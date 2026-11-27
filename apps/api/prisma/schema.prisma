@@ -1,0 +1,513 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum LessonStatus {
+  PENDING
+  DOWNLOADING
+  EXTRACTING_AUDIO
+  TRANSCRIBING
+  ANALYZING
+  GENERATING_EXERCISES
+  READY
+  FAILED
+}
+
+enum MediaSourceType {
+  UPLOAD_MP3
+  UPLOAD_MP4
+  DIRECT_URL
+  YOUTUBE_EMBED
+}
+
+enum MediaKind {
+  ORIGINAL_VIDEO
+  NORMALIZED_AUDIO
+}
+
+enum JobStatus {
+  QUEUED
+  ACTIVE
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ListeningMode {
+  FILL_BLANKS
+  DICTATION
+  LISTEN_AND_READ
+  LISTEN_AND_REPEAT
+}
+
+enum ListeningDifficulty {
+  EASY
+  NORMAL
+  HARD
+}
+
+enum VocabStatus {
+  NEW
+  LEARNING
+  MASTERED
+}
+
+enum FsrsState {
+  NEW
+  LEARNING
+  REVIEW
+  RELEARNING
+}
+
+enum ReviewRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+enum WritingMode {
+  SENTENCE_CONSTRUCTION
+  SENTENCE_REWRITING
+  GUIDED_WRITING
+  PARAGRAPH_TRANSLATION
+  LESSON_SUMMARIZATION
+  FREE_WRITING
+  VOCABULARY_WRITING
+}
+
+enum MistakeCategory {
+  GRAMMAR
+  SPELLING
+  WORD_CHOICE
+  NATURALNESS
+  STRUCTURE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(USER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  preference       UserPreference?
+  refreshTokens    RefreshToken[]
+  lessons          Lesson[]
+  processingJobs   ProcessingJob[]
+  exerciseAttempts ExerciseAttempt[]
+  userVocabularies    UserVocabulary[]
+  vocabReviews        VocabularyReview[]
+  translationAttempts       TranslationAttempt[]
+  generatedTranslationItems GeneratedTranslationItem[]
+  generatedReadingStories   GeneratedReadingStory[]
+  writingAttempts           WritingAttempt[]
+  learningMistakes    LearningMistake[]
+
+  @@index([email])
+}
+
+model UserPreference {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  uiLanguage       String    @default("vi")
+  theme            String    @default("light")
+  cefrLevel        CefrLevel @default(B1)
+  dailyGoalMinutes Int       @default(30)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model Lesson {
+  id              String          @id @default(cuid())
+  userId          String
+  title           String
+  description     String?
+  sourceType      MediaSourceType
+  sourceUrl       String?
+  youtubeVideoId  String?
+  subtitleText    String?
+  sourceHash      String?
+  retainVideo     Boolean         @default(false)
+  category        String?
+  cefrLevel       CefrLevel?
+  durationSeconds Int?
+  status          LessonStatus    @default(PENDING)
+  progressPercent Int             @default(0)
+  errorMessage    String?
+  lastStudiedAt   DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaAssets      MediaAsset[]
+  processingJobs   ProcessingJob[]
+  transcript       Transcript?
+  exerciseAttempts ExerciseAttempt[]
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([sourceHash])
+}
+
+model MediaAsset {
+  id              String    @id @default(cuid())
+  lessonId        String
+  kind            MediaKind
+  mimeType        String
+  storagePath     String
+  sizeBytes       BigInt
+  durationSeconds Int?
+  sha256          String?
+  retained        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+}
+
+model ProcessingJob {
+  id           String    @id @default(cuid())
+  userId       String
+  lessonId     String
+  pgBossJobId  String?
+  queueName    String
+  stage        String    @default("pending")
+  status       JobStatus @default(QUEUED)
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(3)
+  payload      Json?
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([lessonId])
+  @@index([status])
+}
+
+model Transcript {
+  id              String   @id @default(cuid())
+  lessonId        String   @unique
+  language        String   @default("en")
+  provider        String
+  model           String
+  rawText         String
+  originalPayload Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  lesson    Lesson               @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  sentences TranscriptSentence[]
+}
+
+model TranscriptSentence {
+  id         String     @id @default(cuid())
+  transcriptId String
+  orderIndex Int
+  startMs    Int?
+  endMs      Int?
+  enText     String
+  viText     String?
+  cefrLevel  CefrLevel?
+
+  transcript Transcript       @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  words      TranscriptWord[]
+
+  @@unique([transcriptId, orderIndex])
+  @@index([transcriptId, orderIndex])
+}
+
+model TranscriptWord {
+  id             String  @id @default(cuid())
+  sentenceId     String
+  orderIndex     Int
+  word           String
+  normalizedWord String
+  startMs        Int?
+  endMs          Int?
+  confidence     Float?
+
+  sentence TranscriptSentence @relation(fields: [sentenceId], references: [id], onDelete: Cascade)
+
+  @@unique([sentenceId, orderIndex])
+  @@index([sentenceId, orderIndex])
+}
+
+model AIRequestLog {
+  id               String   @id @default(cuid())
+  userId           String?
+  lessonId         String?
+  task             String
+  provider         String
+  model            String
+  status           String
+  latencyMs        Int
+  promptTokens     Int?
+  completionTokens Int?
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+
+  @@index([lessonId])
+  @@index([createdAt])
+}
+
+model ExerciseAttempt {
+  id              String              @id @default(cuid())
+  userId          String
+  lessonId        String
+  sentenceId      String
+  mode            ListeningMode
+  difficulty      ListeningDifficulty
+  userAnswers     Json
+  isCorrect       Boolean
+  accuracyPercent Int
+  hintUsed        Boolean             @default(false)
+  revealed        Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+  @@index([userId, createdAt])
+}
+
+model VocabularyItem {
+  id           String     @id @default(cuid())
+  normalizedKey String    @unique
+  term         String
+  lemma        String
+  ipa          String?
+  partOfSpeech String?
+  viMeaning    String
+  enDefinition String
+  collocations String[]   @default([])
+  synonyms     String[]   @default([])
+  cefrLevel    CefrLevel?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  contexts         VocabularyContext[]
+  userVocabularies UserVocabulary[]
+}
+
+model VocabularyContext {
+  id                 String   @id @default(cuid())
+  vocabularyItemId   String
+  lessonId           String?
+  sentenceId         String?
+  contextHash        String   @unique
+  contextExplanation String?
+  originalSentence   String?
+  viSentence         String?
+  examples           String[] @default([])
+  createdAt          DateTime @default(now())
+
+  vocabularyItem VocabularyItem @relation(fields: [vocabularyItemId], references: [id], onDelete: Cascade)
+
+  @@index([vocabularyItemId])
+  @@index([lessonId])
+}
+
+model UserVocabulary {
+  id               String      @id @default(cuid())
+  userId           String
+  vocabularyItemId String
+  status           VocabStatus @default(NEW)
+  tags             String[]    @default([])
+  note             String?
+  stability        Float       @default(0)
+  difficulty       Float       @default(5)
+  reps             Int         @default(0)
+  lapses           Int         @default(0)
+  state            FsrsState   @default(NEW)
+  lastReviewedAt   DateTime?
+  nextDueAt        DateTime    @default(now())
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabularyItem VocabularyItem     @relation(fields: [vocabularyItemId], references: [id], onDelete: Cascade)
+  reviews        VocabularyReview[]
+
+  @@unique([userId, vocabularyItemId])
+  @@index([userId, nextDueAt])
+  @@index([userId, status])
+}
+
+model VocabularyReview {
+  id               String       @id @default(cuid())
+  userVocabularyId String
+  userId           String
+  rating           ReviewRating
+  elapsedDays      Float
+  scheduledDays    Float
+  reviewedAt       DateTime     @default(now())
+
+  userVocabulary UserVocabulary @relation(fields: [userVocabularyId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, reviewedAt])
+  @@index([userVocabularyId])
+}
+
+model TranslationAttempt {
+  id               String   @id @default(cuid())
+  userId           String
+  lessonId         String
+  sentenceId       String
+  viPrompt         String
+  expectedEn       String
+  userTranslation  String
+  overallScore     Int
+  semanticScore    Int
+  grammarScore     Int
+  vocabularyScore  Int
+  naturalnessScore Int
+  spellingScore    Int
+  feedbackJson     Json
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+  @@index([userId, createdAt])
+}
+
+model GeneratedTranslationItem {
+  id          String    @id @default(cuid())
+  userId      String
+  packId      String
+  cefrLevel   CefrLevel
+  viPrompt    String
+  referenceEn String
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, packId])
+}
+
+model GeneratedReadingStory {
+  id             String    @id @default(cuid())
+  userId         String
+  cefrLevel      CefrLevel
+  title          String
+  titleVi        String
+  topic          String
+  imageUrl       String
+  readingMinutes Int       @default(2)
+  paragraphsJson Json
+  questionsJson  Json
+  createdAt      DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model WritingAttempt {
+  id           String      @id @default(cuid())
+  userId       String
+  lessonId     String?
+  mode         WritingMode
+  promptText   String
+  targetVocab  String[]    @default([])
+  userText     String
+  overallScore Int
+  feedbackJson Json
+  createdAt    DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model LearningMistake {
+  id              String          @id @default(cuid())
+  userId          String
+  lessonId        String?
+  sourceType      String
+  category        MistakeCategory
+  originalText    String
+  correction      String
+  explanationVi   String
+  occurrenceCount Int             @default(1)
+  lastSeenAt      DateTime        @default(now())
+  createdAt       DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, category])
+  @@index([userId, lastSeenAt])
+}
+
+model AITaskConfig {
+  id                String   @id @default(cuid())
+  task              String   @unique
+  provider          String
+  primaryModel      String
+  fallbackModels    String[] @default([])
+  systemPrompt      String
+  promptVersion     Int      @default(1)
+  temperature       Float    @default(0.2)
+  maxOutputTokens   Int      @default(2048)
+  timeoutMs         Int      @default(45000)
+  retryCount        Int      @default(2)
+  allowPaidFallback Boolean  @default(false)
+  enabled           Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+
+
+

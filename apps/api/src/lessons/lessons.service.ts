@@ -1,0 +1,340 @@
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import type {
+  CreateLessonDto,
+  ImportUrlLessonDto,
+  ImportYouTubeLessonDto,
+  LessonDto,
+  PaginatedLessonsDto,
+  TranscriptDto,
+  UpdateLessonDto,
+} from "@english-learning/contracts";
+import type { CefrLevel, Lesson, LessonStatus, MediaSourceType, Prisma } from "@prisma/client";
+import { JobsService } from "../jobs/jobs.service";
+import { UrlSecurityService } from "../media/url-security.service";
+import { YouTubeService } from "../media/youtube.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { StorageService } from "../storage/storage.service";
+
+export function toLessonDto(lesson: Lesson): LessonDto {
+  return {
+    id: lesson.id,
+    userId: lesson.userId,
+    title: lesson.title,
+    description: lesson.description,
+    sourceType: lesson.sourceType,
+    sourceUrl: lesson.sourceUrl,
+    youtubeVideoId: lesson.youtubeVideoId,
+    retainVideo: lesson.retainVideo,
+    category: lesson.category,
+    cefrLevel: lesson.cefrLevel,
+    durationSeconds: lesson.durationSeconds,
+    status: lesson.status,
+    progressPercent: lesson.progressPercent,
+    errorMessage: lesson.errorMessage,
+    lastStudiedAt: lesson.lastStudiedAt ? lesson.lastStudiedAt.toISOString() : null,
+    createdAt: lesson.createdAt.toISOString(),
+    updatedAt: lesson.updatedAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class LessonsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobsService: JobsService,
+    private readonly storageService: StorageService,
+    private readonly urlSecurity: UrlSecurityService,
+    private readonly youtube: YouTubeService,
+  ) {}
+
+  async listForUser(
+    userId: string,
+    query: { page?: number; limit?: number; search?: string; status?: LessonStatus },
+  ): Promise<PaginatedLessonsDto> {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(50, Math.max(1, query.limit ?? 20));
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.LessonWhereInput = {
+      userId,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { title: { contains: query.search, mode: "insensitive" } },
+              { category: { contains: query.search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.lesson.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      this.prisma.lesson.count({ where }),
+    ]);
+
+    return {
+      items: items.map(toLessonDto),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async getForUser(userId: string, lessonId: string): Promise<LessonDto> {
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, userId },
+    });
+
+    if (!lesson) {
+      throw new NotFoundException("Lesson not found");
+    }
+
+    return toLessonDto(lesson);
+  }
+
+  async createForUser(userId: string, dto: CreateLessonDto): Promise<LessonDto> {
+    const lesson = await this.prisma.lesson.create({
+      data: {
+        userId,
+        title: dto.title,
+        description: dto.description ?? null,
+        sourceType: dto.sourceType as MediaSourceType,
+        sourceUrl: dto.sourceUrl ?? null,
+        category: dto.category ?? null,
+        cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? null,
+        status: "PENDING",
+      },
+    });
+
+    await this.jobsService.enqueueLessonProcessing(userId, lesson.id);
+
+    return toLessonDto(lesson);
+  }
+
+  async updateForUser(
+    userId: string,
+    lessonId: string,
+    dto: UpdateLessonDto,
+  ): Promise<LessonDto> {
+    const existing = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, userId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException("Lesson not found");
+    }
+
+    const updated = await this.prisma.lesson.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.category !== undefined ? { category: dto.category } : {}),
+        ...(dto.cefrLevel !== undefined
+          ? { cefrLevel: dto.cefrLevel as CefrLevel | null }
+          : {}),
+      },
+    });
+
+    return toLessonDto(updated);
+  }
+
+  async deleteForUser(userId: string, lessonId: string): Promise<void> {
+    const existing = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, userId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException("Lesson not found");
+    }
+
+    await this.prisma.lesson.delete({ where: { id: existing.id } });
+    await this.storageService.deleteRelativePath(`lessons/${existing.id}`);
+  }
+
+  async importFromUrl(userId: string, dto: ImportUrlLessonDto): Promise<LessonDto> {
+    const parsed = await this.urlSecurity.assertSafePublicUrl(dto.sourceUrl);
+    const derivedName = parsed.pathname.split("/").filter(Boolean).pop()?.replace(/\.[^.]+$/, "");
+    const title = dto.title?.trim() || derivedName || "Audio Lesson";
+
+    const lesson = await this.prisma.lesson.create({
+      data: {
+        userId,
+        title,
+        sourceType: "DIRECT_URL",
+        sourceUrl: dto.sourceUrl,
+        retainVideo: dto.retainVideo ?? false,
+        category: dto.category ?? null,
+        cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? null,
+        status: "PENDING",
+      },
+    });
+
+    await this.jobsService.enqueueLessonProcessing(userId, lesson.id);
+    return toLessonDto(lesson);
+  }
+
+  async importFromUpload(
+    userId: string,
+    file: Express.Multer.File,
+    body: {
+      title: string;
+      category?: string;
+      cefrLevel?: CefrLevel;
+      retainVideo?: boolean;
+    },
+  ): Promise<LessonDto> {
+    const allowedMimes = new Set([
+      "audio/mpeg",
+      "audio/mp3",
+      "video/mp4",
+      "audio/mp4",
+      "application/octet-stream",
+    ]);
+    if (!allowedMimes.has(file.mimetype) && !/\.(mp3|mp4)$/i.test(file.originalname)) {
+      throw new BadRequestException("Only MP3 and MP4 files are supported");
+    }
+
+    const isMp4 =
+      file.mimetype === "video/mp4" || file.originalname.toLowerCase().endsWith(".mp4");
+
+    const lesson = await this.prisma.lesson.create({
+      data: {
+        userId,
+        title: body.title,
+        sourceType: isMp4 ? "UPLOAD_MP4" : "UPLOAD_MP3",
+        retainVideo: body.retainVideo ?? false,
+        category: body.category ?? null,
+        cefrLevel: body.cefrLevel ?? null,
+        status: "PENDING",
+      },
+    });
+
+    const ext = isMp4 ? "mp4" : "mp3";
+    const relPath = `lessons/${lesson.id}/original.${ext}`;
+    const saved = await this.storageService.saveBuffer(relPath, file.buffer);
+
+    await this.prisma.mediaAsset.create({
+      data: {
+        lessonId: lesson.id,
+        kind: "ORIGINAL_VIDEO",
+        mimeType: file.mimetype,
+        storagePath: relPath,
+        sizeBytes: BigInt(saved.sizeBytes),
+        sha256: saved.sha256,
+        retained: body.retainVideo ?? false,
+      },
+    });
+
+    await this.jobsService.enqueueLessonProcessing(userId, lesson.id);
+    return toLessonDto(lesson);
+  }
+
+  async getTranscriptForUser(userId: string, lessonId: string): Promise<TranscriptDto> {
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, userId },
+      include: {
+        transcript: {
+          include: {
+            sentences: {
+              orderBy: { orderIndex: "asc" },
+              include: {
+                words: { orderBy: { orderIndex: "asc" } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!lesson) {
+      throw new NotFoundException("Lesson not found");
+    }
+    if (!lesson.transcript) {
+      throw new NotFoundException("Transcript not generated yet");
+    }
+
+    return {
+      id: lesson.transcript.id,
+      lessonId: lesson.id,
+      language: lesson.transcript.language,
+      provider: lesson.transcript.provider,
+      model: lesson.transcript.model,
+      rawText: lesson.transcript.rawText,
+      sentences: lesson.transcript.sentences.map((s) => ({
+        id: s.id,
+        orderIndex: s.orderIndex,
+        startMs: s.startMs,
+        endMs: s.endMs,
+        enText: s.enText,
+        viText: s.viText,
+        cefrLevel: s.cefrLevel,
+        words: s.words.map((w) => ({
+          id: w.id,
+          orderIndex: w.orderIndex,
+          word: w.word,
+          normalizedWord: w.normalizedWord,
+          startMs: w.startMs,
+          endMs: w.endMs,
+        })),
+      })),
+    };
+  }
+
+  async retryLessonForUser(userId: string, lessonId: string): Promise<LessonDto> {
+    const lesson = await this.prisma.lesson.findFirst({
+      where: { id: lessonId, userId },
+    });
+    if (!lesson) {
+      throw new NotFoundException("Lesson not found");
+    }
+    if (lesson.status !== "FAILED") {
+      throw new BadRequestException("Only failed lessons can be retried");
+    }
+
+    const updated = await this.prisma.lesson.update({
+      where: { id: lesson.id },
+      data: { status: "PENDING", errorMessage: null },
+    });
+
+    await this.jobsService.enqueueLessonProcessing(userId, lesson.id);
+    return toLessonDto(updated);
+  }
+
+  async importFromYouTube(
+    userId: string,
+    dto: ImportYouTubeLessonDto,
+  ): Promise<LessonDto> {
+    const videoId = this.youtube.extractVideoId(dto.youtubeUrl);
+    const autoTitle =
+      dto.title?.trim() ||
+      (await this.youtube.fetchVideoTitle(videoId)) ||
+      `YouTube Lesson (${videoId})`;
+
+    const lesson = await this.prisma.lesson.create({
+      data: {
+        userId,
+        title: autoTitle,
+        sourceType: "YOUTUBE_EMBED",
+        sourceUrl: dto.youtubeUrl,
+        youtubeVideoId: videoId,
+        subtitleText: dto.subtitleText?.trim() || null,
+        retainVideo: true,
+        category: dto.category ?? null,
+        cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? null,
+        status: "PENDING",
+      },
+    });
+
+    await this.jobsService.enqueueLessonProcessing(userId, lesson.id);
+    return toLessonDto(lesson);
+  }
+}
