@@ -65,6 +65,11 @@ export class ReadingService {
       "en-US-AriaNeural",
       "en-US-AndrewNeural",
       "en-GB-SoniaNeural",
+      "en-GB-RyanNeural",
+      "en-AU-NatashaNeural",
+      "en-AU-WilliamNeural",
+      "en-CA-ClaraNeural",
+      "en-CA-LiamNeural",
       "en-US-JennyNeural",
     ]);
     const selectedVoice = allowedVoices.has(voice) ? voice : "en-US-AriaNeural";

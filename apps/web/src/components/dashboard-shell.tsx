@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
+  Award,
   BarChart3,
   BookOpen,
   Bookmark,
@@ -37,6 +38,7 @@ import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
 import { ReadingScreen } from "@/components/reading-screen";
 import { ReviewScreen } from "@/components/review-screen";
+import { ToeicScreen } from "@/components/toeic-screen";
 import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { apiClient } from "@/lib/api";
@@ -47,6 +49,7 @@ type NavTabId =
   | "overview"
   | "create"
   | "listening"
+  | "toeic"
   | "reading"
   | "translation"
   | "vocabulary"
@@ -283,6 +286,7 @@ export function DashboardShell() {
       items: [
         { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
         { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
+        { id: "toeic" as const, label: t("TOEIC", "Luyện TOEIC"), icon: Award },
         { id: "reading" as const, label: t("Reading", "Đọc truyện"), icon: BookOpen },
         { id: "translation" as const, label: t("Translation", "Luyện dịch"), icon: Languages },
       ],
@@ -302,6 +306,7 @@ export function DashboardShell() {
     overview: t("Overview", "Tổng quan"),
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
+    toeic: t("TOEIC Listening", "Luyện nghe TOEIC"),
     reading: t("Reading Stories", "Đọc truyện"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
     review: t("Smart Review", "Ôn tập thông minh"),
@@ -322,6 +327,7 @@ export function DashboardShell() {
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
     { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
+    { id: "toeic" as const, label: "TOEIC", icon: Award },
     { id: "reading" as const, label: t("Reading", "Đọc truyện"), icon: BookOpen },
     { id: "translation" as const, label: t("Translate", "Luyện dịch"), icon: Languages },
     { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), icon: Bookmark },
@@ -1346,6 +1352,8 @@ export function DashboardShell() {
                 );
               })()
               )
+            ) : activeTab === "toeic" ? (
+              <ToeicScreen t={t} onToast={showToast} />
             ) : activeTab === "reading" ? (
               <ReadingScreen
                 t={t}

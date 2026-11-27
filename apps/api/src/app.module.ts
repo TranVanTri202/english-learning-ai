@@ -16,6 +16,7 @@ import { ProgressModule } from "./progress/progress.module";
 import { ReadingModule } from "./reading/reading.module";
 import { ReviewModule } from "./review/review.module";
 import { StorageModule } from "./storage/storage.module";
+import { ToeicModule } from "./toeic/toeic.module";
 import { TranslationModule } from "./translation/translation.module";
 import { UsersModule } from "./users/users.module";
 import { VocabularyModule } from "./vocabulary/vocabulary.module";
@@ -44,6 +45,7 @@ import { WritingModule } from "./writing/writing.module";
     LessonsModule,
     ListeningModule,
     ReadingModule,
+    ToeicModule,
     VocabularyModule,
     ReviewModule,
     TranslationModule,

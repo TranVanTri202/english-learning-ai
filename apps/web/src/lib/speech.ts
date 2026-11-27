@@ -3,7 +3,12 @@ import { useAuthStore } from "@/stores/auth-store";
 export type NeuralVoice =
   | "en-US-AriaNeural"
   | "en-US-AndrewNeural"
-  | "en-GB-SoniaNeural";
+  | "en-GB-SoniaNeural"
+  | "en-GB-RyanNeural"
+  | "en-AU-NatashaNeural"
+  | "en-AU-WilliamNeural"
+  | "en-CA-ClaraNeural"
+  | "en-CA-LiamNeural";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 const audioBlobCache = new Map<string, string>();
@@ -99,4 +104,75 @@ export function speakText(
         speakWithBrowserFallback(clean, rate);
       }
     });
+}
+
+export interface SpeechSegment {
+  text: string;
+  voice: NeuralVoice;
+  pauseMs?: number;
+}
+
+export function speakSequence(
+  segments: SpeechSegment[],
+  rate = 1.0,
+  onStep?: (idx: number) => void,
+  onEnd?: () => void,
+): void {
+  if (segments.length === 0 || typeof window === "undefined") return;
+  stopSpeech();
+  const reqId = playRequestId;
+  const token = useAuthStore.getState().accessToken;
+
+  const fetchAudioUrl = async (text: string, voice: NeuralVoice): Promise<string | null> => {
+    const clean = text.trim();
+    if (!clean || !token) return null;
+    const cacheKey = `${voice}:${clean}`;
+    const cached = audioBlobCache.get(cacheKey);
+    if (cached) return cached;
+    try {
+      const res = await fetch(`${API_BASE}/reading/tts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ text: clean, voice }),
+      });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      if (blob.size === 0) return null;
+      const url = URL.createObjectURL(blob);
+      audioBlobCache.set(cacheKey, url);
+      return url;
+    } catch {
+      return null;
+    }
+  };
+
+  void (async () => {
+    for (let i = 0; i < segments.length; i++) {
+      if (reqId !== playRequestId) return;
+      const seg = segments[i]!;
+      onStep?.(i);
+      const url = await fetchAudioUrl(seg.text, seg.voice);
+      if (reqId !== playRequestId) return;
+      if (url) {
+        await new Promise<void>((resolve) => {
+          const audio = new Audio(url);
+          audio.playbackRate = rate;
+          activeAudio = audio;
+          audio.onended = () => resolve();
+          audio.onerror = () => resolve();
+          void audio.play().catch(() => resolve());
+        });
+      }
+      if (reqId !== playRequestId) return;
+      if (seg.pauseMs && seg.pauseMs > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, seg.pauseMs));
+      }
+    }
+    if (reqId === playRequestId) {
+      onEnd?.();
+    }
+  })();
 }

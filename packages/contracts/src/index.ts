@@ -639,6 +639,90 @@ export const generateReadingStorySchema = z.object({
 
 export type GenerateReadingStoryDto = z.infer<typeof generateReadingStorySchema>;
 
+export const toeicPartSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+]);
+export type ToeicPart = z.infer<typeof toeicPartSchema>;
+
+export const toeicPart1ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(1),
+  imageUrl: z.string(),
+  voice: z.string(),
+  statements: z.array(z.string()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string(),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicPart2ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(2),
+  questionVoice: z.string(),
+  responseVoice: z.string(),
+  questionText: z.string(),
+  responses: z.array(z.string()).length(3),
+  correctIndex: z.number().int().min(0).max(2),
+  questionType: z.string(),
+  explanationVi: z.string(),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicDialogueLineSchema = z.object({
+  speaker: z.string(),
+  voice: z.string(),
+  text: z.string(),
+});
+
+export const toeicQuestionSchema = z.object({
+  question: z.string(),
+  options: z.array(z.string()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string(),
+});
+
+export const toeicPart3ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(3),
+  contextLabel: z.string(),
+  lines: z.array(toeicDialogueLineSchema).min(3),
+  questions: z.array(toeicQuestionSchema).min(2),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicPart4ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(4),
+  talkType: z.string(),
+  voice: z.string(),
+  transcript: z.string(),
+  questions: z.array(toeicQuestionSchema).min(2),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicBankResponseSchema = z.object({
+  part1: z.array(toeicPart1ItemSchema),
+  part2: z.array(toeicPart2ItemSchema),
+  part3: z.array(toeicPart3ItemSchema),
+  part4: z.array(toeicPart4ItemSchema),
+});
+
+export type ToeicPart1ItemDto = z.infer<typeof toeicPart1ItemSchema>;
+export type ToeicPart2ItemDto = z.infer<typeof toeicPart2ItemSchema>;
+export type ToeicPart3ItemDto = z.infer<typeof toeicPart3ItemSchema>;
+export type ToeicPart4ItemDto = z.infer<typeof toeicPart4ItemSchema>;
+export type ToeicBankResponseDto = z.infer<typeof toeicBankResponseSchema>;
+
+export const generateToeicItemSchema = z.object({
+  part: toeicPartSchema,
+  topic: z.string().trim().max(120).optional(),
+});
+
+export type GenerateToeicItemDto = z.infer<typeof generateToeicItemSchema>;
+
 export const translationMistakeSchema = z.object({
   category: mistakeCategorySchema,
   originalText: z.string(),

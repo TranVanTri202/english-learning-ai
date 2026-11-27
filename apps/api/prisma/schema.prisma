@@ -123,6 +123,7 @@ model User {
   translationAttempts       TranslationAttempt[]
   generatedTranslationItems GeneratedTranslationItem[]
   generatedReadingStories   GeneratedReadingStory[]
+  generatedToeicItems       GeneratedToeicItem[]
   writingAttempts           WritingAttempt[]
   learningMistakes    LearningMistake[]
 
@@ -452,6 +453,18 @@ model GeneratedReadingStory {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model GeneratedToeicItem {
+  id          String   @id @default(cuid())
+  userId      String
+  part        Int
+  payloadJson Json
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, part])
 }
 
 model WritingAttempt {

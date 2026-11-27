@@ -1,0 +1,1161 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type {
+  ToeicBankResponseDto,
+  ToeicPart1ItemDto,
+  ToeicPart2ItemDto,
+  ToeicPart3ItemDto,
+  ToeicPart4ItemDto,
+} from "@english-learning/contracts";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  FileText,
+  Headphones,
+  Image as ImageIcon,
+  Loader2,
+  MessageSquare,
+  Mic,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  XCircle,
+} from "lucide-react";
+
+import { apiClient } from "@/lib/api";
+import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
+import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
+
+interface ToeicScreenProps {
+  t: (en: string, vi: string) => string;
+  onToast: (message: string) => void;
+}
+
+type ToeicPartNum = 1 | 2 | 3 | 4;
+
+const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
+
+function normalizeText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9'\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function computeWordAccuracy(expected: string, actual: string): number {
+  const expWords = normalizeText(expected).split(" ").filter(Boolean);
+  const actWords = normalizeText(actual).split(" ").filter(Boolean);
+  if (expWords.length === 0) return 0;
+  if (actWords.length === 0) return 0;
+
+  let matched = 0;
+  const used = new Array<boolean>(actWords.length).fill(false);
+  for (const w of expWords) {
+    const idx = actWords.findIndex((aw, i) => !used[i] && aw === w);
+    if (idx !== -1) {
+      used[idx] = true;
+      matched += 1;
+    }
+  }
+  return Math.round((matched / expWords.length) * 100);
+}
+
+function formatVoiceLabel(voice: string): string {
+  if (voice.startsWith("en-US")) return "US";
+  if (voice.startsWith("en-GB")) return "UK";
+  if (voice.startsWith("en-AU")) return "AU";
+  if (voice.startsWith("en-CA")) return "CA";
+  return "EN";
+}
+
+export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
+  const [part, setPart] = useState<ToeicPartNum>(1);
+  const [bank, setBank] = useState<ToeicBankResponseDto | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [topicInput, setTopicInput] = useState("");
+  const [rate, setRate] = useState<number>(1.0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [activeStep, setActiveStep] = useState<number | null>(null);
+
+  // Per-part active item index
+  const [indices, setIndices] = useState<Record<ToeicPartNum, number>>({
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+  });
+
+  // Part 1 state
+  const [p1Choice, setP1Choice] = useState<number | null>(null);
+  const [p1Dictation, setP1Dictation] = useState<[string, string, string, string]>([
+    "",
+    "",
+    "",
+    "",
+  ]);
+  const [p1Checked, setP1Checked] = useState(false);
+
+  // Part 2 state
+  const [p2Choice, setP2Choice] = useState<number | null>(null);
+  const [p2DictationQ, setP2DictationQ] = useState("");
+  const [p2DictationR, setP2DictationR] = useState<[string, string, string]>(["", "", ""]);
+  const [p2Checked, setP2Checked] = useState(false);
+
+  // Part 3 & 4 state
+  const [multiChoices, setMultiChoices] = useState<Record<number, number>>({});
+  const [multiChecked, setMultiChecked] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
+
+  const loadBank = async () => {
+    setLoading(true);
+    try {
+      const data = await apiClient.getToeicBank();
+      setBank(data);
+    } catch (error) {
+      onToast(
+        error instanceof Error
+          ? error.message
+          : t("Failed to load TOEIC exercises.", "Không tải được bài tập TOEIC."),
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    apiClient
+      .getToeicBank()
+      .then((data) => {
+        if (active) setBank(data);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          onToast(
+            error instanceof Error
+              ? error.message
+              : t("Failed to load TOEIC exercises.", "Không tải được bài tập TOEIC."),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      stopSpeech();
+    };
+  }, [onToast, t]);
+
+  const resetCurrentAttempt = () => {
+    stopSpeech();
+    setIsPlaying(false);
+    setActiveStep(null);
+    setP1Choice(null);
+    setP1Dictation(["", "", "", ""]);
+    setP1Checked(false);
+    setP2Choice(null);
+    setP2DictationQ("");
+    setP2DictationR(["", "", ""]);
+    setP2Checked(false);
+    setMultiChoices({});
+    setMultiChecked(false);
+    setShowTranscript(false);
+  };
+
+  const handleSelectPart = (nextPart: ToeicPartNum) => {
+    resetCurrentAttempt();
+    setPart(nextPart);
+  };
+
+  const currentList = useMemo(() => {
+    if (!bank) return [];
+    if (part === 1) return bank.part1;
+    if (part === 2) return bank.part2;
+    if (part === 3) return bank.part3;
+    return bank.part4;
+  }, [bank, part]);
+
+  const currentIndex = Math.min(
+    indices[part],
+    Math.max(0, currentList.length - 1),
+  );
+
+  const currentItem = currentList[currentIndex] ?? null;
+
+  const goToIndex = (nextIdx: number) => {
+    if (currentList.length === 0) return;
+    const clamped = (nextIdx + currentList.length) % currentList.length;
+    resetCurrentAttempt();
+    setIndices((prev) => ({ ...prev, [part]: clamped }));
+  };
+
+  const handleStopAudio = () => {
+    stopSpeech();
+    setIsPlaying(false);
+    setActiveStep(null);
+  };
+
+  const handlePlaySingle = (text: string, voice: string) => {
+    stopSpeech();
+    setIsPlaying(true);
+    setActiveStep(null);
+    speakText(text, rate, voice as NeuralVoice, () => {
+      setIsPlaying(false);
+    });
+  };
+
+  const handlePlayPart1Full = (item: ToeicPart1ItemDto) => {
+    if (isPlaying) {
+      handleStopAudio();
+      return;
+    }
+    setIsPlaying(true);
+    const segments = item.statements.map((stmt, idx) => ({
+      text: `${OPTION_LETTERS[idx]}. ${stmt}`,
+      voice: item.voice as NeuralVoice,
+      pauseMs: 800,
+    }));
+    speakSequence(
+      segments,
+      rate,
+      (idx) => setActiveStep(idx),
+      () => {
+        setIsPlaying(false);
+        setActiveStep(null);
+      },
+    );
+  };
+
+  const handlePlayPart2Full = (item: ToeicPart2ItemDto) => {
+    if (isPlaying) {
+      handleStopAudio();
+      return;
+    }
+    setIsPlaying(true);
+    const segments = [
+      {
+        text: item.questionText,
+        voice: item.questionVoice as NeuralVoice,
+        pauseMs: 850,
+      },
+      ...item.responses.map((resp, idx) => ({
+        text: `${OPTION_LETTERS[idx]}. ${resp}`,
+        voice: item.responseVoice as NeuralVoice,
+        pauseMs: 700,
+      })),
+    ];
+    speakSequence(
+      segments,
+      rate,
+      (idx) => setActiveStep(idx),
+      () => {
+        setIsPlaying(false);
+        setActiveStep(null);
+      },
+    );
+  };
+
+  const handlePlayPart3Full = (item: ToeicPart3ItemDto) => {
+    if (isPlaying) {
+      handleStopAudio();
+      return;
+    }
+    setIsPlaying(true);
+    const segments = item.lines.map((line) => ({
+      text: line.text,
+      voice: line.voice as NeuralVoice,
+      pauseMs: 350,
+    }));
+    speakSequence(
+      segments,
+      rate,
+      (idx) => setActiveStep(idx),
+      () => {
+        setIsPlaying(false);
+        setActiveStep(null);
+      },
+    );
+  };
+
+  const handlePlayPart4Full = (item: ToeicPart4ItemDto) => {
+    if (isPlaying) {
+      handleStopAudio();
+      return;
+    }
+    setIsPlaying(true);
+    speakText(item.transcript, rate, item.voice as NeuralVoice, () => {
+      setIsPlaying(false);
+      setActiveStep(null);
+    });
+  };
+
+  const handleGenerateNew = async () => {
+    if (part === 1) return;
+    setGenerating(true);
+    try {
+      await apiClient.generateToeicItem({
+        part,
+        topic: topicInput.trim() || undefined,
+      });
+      await loadBank();
+      setTopicInput("");
+      resetCurrentAttempt();
+      setIndices((prev) => ({
+        ...prev,
+        [part]: 0,
+      }));
+      onToast(
+        t("Generated a new TOEIC exercise!", "Đã tạo thêm đề TOEIC mới bằng AI!"),
+      );
+    } catch (error) {
+      onToast(
+        error instanceof Error
+          ? error.message
+          : t("Failed to generate TOEIC item.", "Không thể tạo đề mới lúc này."),
+      );
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const checkPart1 = (item: ToeicPart1ItemDto) => {
+    if (p1Choice === null && p1Dictation.every((d) => d.trim() === "")) {
+      onToast(
+        t(
+          "Please select A/B/C/D or type what you heard first.",
+          "Hãy chọn đáp án A/B/C/D hoặc gõ lại câu bạn nghe được trước nhé.",
+        ),
+      );
+      return;
+    }
+    setP1Checked(true);
+    if (p1Choice === item.correctIndex) {
+      playSuccessSound();
+    } else if (p1Choice !== null) {
+      playErrorSound();
+    } else {
+      playSuccessSound();
+    }
+  };
+
+  const checkPart2 = (item: ToeicPart2ItemDto) => {
+    if (p2Choice === null) {
+      onToast(t("Select A, B, or C first.", "Hãy chọn đáp án A, B hoặc C trước."));
+      return;
+    }
+    setP2Checked(true);
+    if (p2Choice === item.correctIndex) {
+      playSuccessSound();
+    } else {
+      playErrorSound();
+    }
+  };
+
+  const checkPart3Or4 = (questions: ToeicPart3ItemDto["questions"]) => {
+    if (Object.keys(multiChoices).length < questions.length) {
+      onToast(
+        t(
+          "Please answer all 3 questions before checking.",
+          "Hãy chọn đáp án cho cả 3 câu hỏi trước khi kiểm tra.",
+        ),
+      );
+      return;
+    }
+    setMultiChecked(true);
+    const score = questions.filter(
+      (q, idx) => multiChoices[idx] === q.correctIndex,
+    ).length;
+    if (score >= 2) {
+      playSuccessSound();
+    } else {
+      playErrorSound();
+    }
+  };
+
+  const partTabs: Array<{
+    id: ToeicPartNum;
+    title: string;
+    subtitle: string;
+    icon: typeof ImageIcon;
+    count: number;
+  }> = [
+    {
+      id: 1,
+      title: "Part 1",
+      subtitle: t("Photographs", "Mô tả tranh"),
+      icon: ImageIcon,
+      count: bank?.part1.length ?? 0,
+    },
+    {
+      id: 2,
+      title: "Part 2",
+      subtitle: t("Question-Response", "Hỏi - Đáp"),
+      icon: MessageSquare,
+      count: bank?.part2.length ?? 0,
+    },
+    {
+      id: 3,
+      title: "Part 3",
+      subtitle: t("Conversations", "Hội thoại"),
+      icon: Headphones,
+      count: bank?.part3.length ?? 0,
+    },
+    {
+      id: 4,
+      title: "Part 4",
+      subtitle: t("Talks", "Bài nói đơn"),
+      icon: Mic,
+      count: bank?.part4.length ?? 0,
+    },
+  ];
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+      {/* Header & Part Tabs */}
+      <div className="rounded-3xl border border-stone-200/80 bg-white/90 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#86BEA7]">
+              <Headphones className="h-3.5 w-3.5" />
+              {t("TOEIC Listening Lab · US / UK / AU / CA", "Phòng luyện nghe TOEIC · Giọng chuẩn US / UK / AU / CA")}
+            </div>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900 dark:text-zinc-100">
+              {t("TOEIC Listening Practice (Parts 1–4)", "Luyện Nghe Hiểu TOEIC (Part 1–4)")}
+            </h2>
+            <p className="mt-0.5 text-sm text-stone-500 dark:text-zinc-400">
+              {t(
+                "Authentic exam accents, picture dictation, traps analysis, and AI-generated drills.",
+                "Nghe giọng đọc chuẩn phòng thi, chép chính tả 4 câu Part 1, phân tích bẫy và tạo đề mới bằng AI.",
+              )}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
+              {t("Speed", "Tốc độ")}:
+            </span>
+            {[0.85, 1.0].map((val) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setRate(val)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  rate === val
+                    ? "bg-[#4E7E6A] text-white shadow-sm"
+                    : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300"
+                }`}
+              >
+                {val === 1.0 ? "1.0x (Chuẩn)" : "0.85x (Chậm)"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {partTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = part === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectPart(tab.id)}
+                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                  active
+                    ? "border-[#6B9D89] bg-[#6B9D89]/10 shadow-sm dark:border-[#6B9D89]/60 dark:bg-[#6B9D89]/15"
+                    : "border-stone-200 bg-stone-50/70 hover:border-stone-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-950/40 dark:hover:border-zinc-700"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+                      active
+                        ? "bg-[#4E7E6A] text-white"
+                        : "bg-white text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-stone-600 dark:bg-zinc-800 dark:text-zinc-300">
+                    {tab.count} {t("items", "bài")}
+                  </span>
+                </div>
+                <div className="mt-2.5 font-bold text-stone-900 dark:text-zinc-100">
+                  {tab.title}
+                </div>
+                <div className="text-xs text-stone-500 dark:text-zinc-400">
+                  {tab.subtitle}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Exercise Area */}
+      {loading ? (
+        <div className="flex min-h-[300px] items-center justify-center rounded-3xl border border-stone-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/90">
+          <div className="flex items-center gap-3 text-sm font-medium text-stone-500">
+            <Loader2 className="h-5 w-5 animate-spin text-[#4E7E6A]" />
+            {t("Loading TOEIC Listening bank...", "Đang tải ngân hàng đề nghe TOEIC...")}
+          </div>
+        </div>
+      ) : !currentItem ? (
+        <div className="rounded-3xl border border-stone-200/80 bg-white p-8 text-center text-sm text-stone-500 dark:border-zinc-800 dark:bg-zinc-900">
+          {t("No exercises found for this part.", "Chưa có bài tập cho phần này.")}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Exercise Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white/90 px-4 py-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => goToIndex(currentIndex - 1)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                title={t("Previous", "Câu trước")}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="px-2 text-sm font-bold text-stone-800 dark:text-zinc-100">
+                {t("Question", "Bài")} {currentIndex + 1} / {currentList.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToIndex(currentIndex + 1)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                title={t("Next", "Câu tiếp")}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {part !== 1 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={topicInput}
+                  onChange={(e) => setTopicInput(e.target.value)}
+                  placeholder={t(
+                    "Optional topic (e.g. Airport, Office)",
+                    "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
+                  )}
+                  className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                />
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={() => void handleGenerateNew()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3.5 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
+                >
+                  {generating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  {t("Generate New (AI)", "Tạo đề mới (AI)")}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* PART 1: PHOTOGRAPHS + 4-SENTENCE DICTATION */}
+          {currentItem.part === 1 && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-6">
+                <div className="overflow-hidden rounded-3xl border border-stone-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="relative aspect-video w-full bg-stone-100 dark:bg-zinc-800">
+                    <img
+                      src={currentItem.imageUrl}
+                      alt={`TOEIC Part 1 Scene ${currentIndex + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                      {formatVoiceLabel(currentItem.voice)} Voice
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <button
+                      type="button"
+                      onClick={() => handlePlayPart1Full(currentItem)}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3F6957]"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Pause className="h-4 w-4" />
+                          {t("Stop Audio", "Dừng phát")}
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4" />
+                          {t("Play Full (A → D)", "Nghe cả 4 câu (A → D)")}
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetCurrentAttempt}
+                      className="inline-flex items-center gap-1.5 rounded-2xl border border-stone-200 px-3.5 py-3 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      {t("Reset", "Làm lại")}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Choice A/B/C/D */}
+                <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="text-sm font-bold text-stone-900 dark:text-zinc-100">
+                    {t(
+                      "1. Select the best description (A–D)",
+                      "1. Chọn câu mô tả đúng nhất bức ảnh (A–D)",
+                    )}
+                  </div>
+                  <div className="mt-3 grid grid-cols-4 gap-2.5">
+                    {OPTION_LETTERS.map((letter, idx) => {
+                      const selected = p1Choice === idx;
+                      const isCorrect = currentItem.correctIndex === idx;
+                      let style =
+                        "border-stone-200 bg-stone-50 text-stone-800 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200";
+                      if (p1Checked) {
+                        if (isCorrect) {
+                          style =
+                            "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
+                        } else if (selected) {
+                          style =
+                            "border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300";
+                        }
+                      } else if (selected) {
+                        style =
+                          "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-2 ring-[#6B9D89]/30 dark:text-[#86BEA7]";
+                      }
+
+                      return (
+                        <button
+                          key={letter}
+                          type="button"
+                          onClick={() => !p1Checked && setP1Choice(idx)}
+                          className={`flex items-center justify-center gap-1.5 rounded-2xl border py-3 text-sm font-bold transition ${style}`}
+                        >
+                          ({letter})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4-Sentence Dictation Panel */}
+              <div className="space-y-4 lg:col-span-6">
+                <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">
+                        {t(
+                          "2. Dictation: Type all 4 spoken statements",
+                          "2. Nghe & viết lại cả 4 câu (Chép chính tả)",
+                        )}
+                      </h3>
+                      <p className="text-xs text-stone-500 dark:text-zinc-400">
+                        {t(
+                          "Click each speaker button to replay one statement.",
+                          "Bấm từng nút loa nhỏ để nghe lại riêng từng câu A, B, C, D.",
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-3">
+                    {currentItem.statements.map((stmt, idx) => {
+                      const letter = OPTION_LETTERS[idx];
+                      const accuracy = p1Checked
+                        ? computeWordAccuracy(stmt, p1Dictation[idx])
+                        : null;
+                      const isActiveAudio = activeStep === idx;
+
+                      return (
+                        <div
+                          key={letter}
+                          className={`rounded-2xl border p-3 transition ${
+                            isActiveAudio
+                              ? "border-[#6B9D89] bg-[#6B9D89]/10"
+                              : "border-stone-200/80 bg-stone-50/70 dark:border-zinc-800 dark:bg-zinc-950/40"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePlaySingle(stmt, currentItem.voice)
+                              }
+                              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-bold text-[#4E7E6A] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-zinc-800 dark:text-[#86BEA7] dark:ring-zinc-700"
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />({letter})
+                            </button>
+                            <input
+                              type="text"
+                              value={p1Dictation[idx]}
+                              disabled={p1Checked}
+                              onChange={(e) => {
+                                const next: [string, string, string, string] = [
+                                  ...p1Dictation,
+                                ];
+                                next[idx] = e.target.value;
+                                setP1Dictation(next);
+                              }}
+                              placeholder={t(
+                                `Type statement (${letter})...`,
+                                `Nhập câu (${letter}) bạn nghe được...`,
+                              )}
+                              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] disabled:opacity-80 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            />
+                          </div>
+
+                          {p1Checked && (
+                            <div className="mt-2.5 space-y-1 pl-1 text-xs">
+                              <div className="flex items-center justify-between">
+                                <span
+                                  className={`font-semibold ${
+                                    idx === currentItem.correctIndex
+                                      ? "text-emerald-700 dark:text-emerald-400"
+                                      : "text-stone-600 dark:text-zinc-300"
+                                  }`}
+                                >
+                                  {idx === currentItem.correctIndex
+                                    ? `✓ ${t("Correct answer", "Đáp án đúng")}: `
+                                    : `${t("Transcript", "Lời thoại")}: `}
+                                  {stmt}
+                                </span>
+                                {p1Dictation[idx].trim() !== "" && (
+                                  <span
+                                    className={`ml-2 shrink-0 rounded-full px-2 py-0.5 font-semibold ${
+                                      (accuracy ?? 0) >= 80
+                                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                        : "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                                    }`}
+                                  >
+                                    {accuracy}%
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {!p1Checked ? (
+                    <button
+                      type="button"
+                      onClick={() => checkPart1(currentItem)}
+                      className="mt-4 w-full rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6957]"
+                    >
+                      {t("Check Answer & Transcript", "Kiểm tra đáp án & Lời thoại")}
+                    </button>
+                  ) : (
+                    <div className="mt-4 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4 text-sm text-stone-800 dark:text-zinc-200">
+                      <div className="flex items-center gap-2 font-bold text-[#3F6957] dark:text-[#86BEA7]">
+                        {p1Choice === currentItem.correctIndex ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-rose-500" />
+                        )}
+                        {t("Answer", "Đáp án")}: ({OPTION_LETTERS[currentItem.correctIndex]})
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
+                        {currentItem.explanationVi}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PART 2: QUESTION - RESPONSE */}
+          {currentItem.part === 2 && (
+            <div className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                    {formatVoiceLabel(currentItem.questionVoice)} Q ·{" "}
+                    {formatVoiceLabel(currentItem.responseVoice)} A
+                  </span>
+                  {p2Checked && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                      {currentItem.questionType}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayPart2Full(currentItem)}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#3F6957]"
+                  >
+                    {isPlaying ? (
+                      <>
+                        <Pause className="h-4 w-4" />
+                        {t("Stop", "Dừng")}
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-4 w-4" />
+                        {t("Play Question + A/B/C", "Nghe Câu hỏi + A/B/C")}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetCurrentAttempt}
+                    className="inline-flex items-center gap-1.5 rounded-2xl border border-stone-200 px-3 py-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-300"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    {t("Reset", "Làm lại")}
+                  </button>
+                </div>
+              </div>
+
+              {/* Optional Question Dictation */}
+              <div className="mt-5 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/40">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-stone-700 dark:text-zinc-300">
+                    {t(
+                      "Question (Listen & type optional)",
+                      "Câu hỏi (Nghe lại & chép chính tả nếu muốn)",
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePlaySingle(
+                        currentItem.questionText,
+                        currentItem.questionVoice,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-[#4E7E6A] ring-1 ring-stone-200 dark:bg-zinc-800 dark:text-[#86BEA7] dark:ring-zinc-700"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    {t("Replay Q", "Nghe câu hỏi")}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={p2DictationQ}
+                  disabled={p2Checked}
+                  onChange={(e) => setP2DictationQ(e.target.value)}
+                  placeholder={t(
+                    "Type the question you heard...",
+                    "Gõ lại câu hỏi bạn nghe được...",
+                  )}
+                  className="mt-2 h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                />
+                {p2Checked && (
+                  <p className="mt-2 text-xs font-semibold text-[#3F6957] dark:text-[#86BEA7]">
+                    Q: {currentItem.questionText}
+                  </p>
+                )}
+              </div>
+
+              {/* 3 Response Choices */}
+              <div className="mt-4 space-y-2.5">
+                {currentItem.responses.map((resp, idx) => {
+                  const letter = OPTION_LETTERS[idx];
+                  const selected = p2Choice === idx;
+                  const isCorrect = currentItem.correctIndex === idx;
+                  let borderClass =
+                    "border-stone-200 bg-white dark:border-zinc-800 dark:bg-zinc-900";
+                  if (p2Checked) {
+                    if (isCorrect) {
+                      borderClass =
+                        "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30";
+                    } else if (selected) {
+                      borderClass =
+                        "border-rose-500 bg-rose-50/70 dark:bg-rose-950/30";
+                    }
+                  } else if (selected) {
+                    borderClass =
+                      "border-[#4E7E6A] bg-[#6B9D89]/10 ring-2 ring-[#6B9D89]/25";
+                  }
+
+                  return (
+                    <div
+                      key={letter}
+                      className={`rounded-2xl border p-3.5 transition ${borderClass}`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => !p2Checked && setP2Choice(idx)}
+                          className={`inline-flex h-9 min-w-[48px] items-center justify-center rounded-xl text-sm font-bold transition ${
+                            selected
+                              ? "bg-[#4E7E6A] text-white"
+                              : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200"
+                          }`}
+                        >
+                          ({letter})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handlePlaySingle(resp, currentItem.responseVoice)
+                          }
+                          className="inline-flex h-9 items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-300"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                        <input
+                          type="text"
+                          value={p2DictationR[idx]}
+                          disabled={p2Checked}
+                          onChange={(e) => {
+                            const next: [string, string, string] = [
+                              ...p2DictationR,
+                            ];
+                            next[idx] = e.target.value;
+                            setP2DictationR(next);
+                          }}
+                          placeholder={t(
+                            `Optional dictation for (${letter})...`,
+                            `Gõ lại câu (${letter}) nếu muốn...`,
+                          )}
+                          className="h-9 min-w-[200px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        />
+                      </div>
+
+                      {p2Checked && (
+                        <div className="mt-2 pl-1 text-xs font-medium text-stone-700 dark:text-zinc-300">
+                          ({letter}) {resp}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {!p2Checked ? (
+                <button
+                  type="button"
+                  onClick={() => checkPart2(currentItem)}
+                  className="mt-5 w-full rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                >
+                  {t("Check Answer", "Kiểm tra đáp án")}
+                </button>
+              ) : (
+                <div className="mt-5 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4 text-sm">
+                  <div className="flex items-center gap-2 font-bold text-[#3F6957] dark:text-[#86BEA7]">
+                    {p2Choice === currentItem.correctIndex ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-rose-500" />
+                    )}
+                    {t("Correct Response", "Đáp án đúng")}: ({OPTION_LETTERS[currentItem.correctIndex]})
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
+                    {currentItem.explanationVi}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* PART 3 & PART 4: CONVERSATIONS & TALKS */}
+          {(currentItem.part === 3 || currentItem.part === 4) && (
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-5">
+                <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                    <FileText className="h-3.5 w-3.5" />
+                    {currentItem.part === 3
+                      ? currentItem.contextLabel
+                      : `${currentItem.talkType} (${formatVoiceLabel(currentItem.voice)})`}
+                  </div>
+
+                  <p className="mt-3 text-xs leading-relaxed text-stone-500 dark:text-zinc-400">
+                    {currentItem.part === 3
+                      ? t(
+                          "Listen to the conversation between multiple speakers, then answer the 3 questions on the right.",
+                          "Nghe đoạn hội thoại nhiều người nói (giọng US/UK/AU/CA), sau đó trả lời 3 câu hỏi bên phải.",
+                        )
+                      : t(
+                          "Listen to the short talk or announcement, then answer the 3 questions on the right.",
+                          "Nghe bài nói đơn (thông báo, quảng cáo, hướng dẫn), sau đó trả lời 3 câu hỏi bên phải.",
+                        )}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        currentItem.part === 3
+                          ? handlePlayPart3Full(currentItem)
+                          : handlePlayPart4Full(currentItem)
+                      }
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#3F6957]"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Pause className="h-4 w-4" />
+                          {t("Stop Audio", "Dừng phát")}
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4" />
+                          {t("Play Audio", "Nghe toàn bài")}
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowTranscript((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 rounded-2xl border border-stone-200 px-3.5 py-3 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-200"
+                    >
+                      {showTranscript ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                      {t("Transcript", "Lời thoại")}
+                    </button>
+                  </div>
+
+                  {showTranscript && (
+                    <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto rounded-2xl border border-stone-200/80 bg-stone-50 p-3.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/60">
+                      {currentItem.part === 3 ? (
+                        currentItem.lines.map((line, idx) => (
+                          <div
+                            key={`${line.speaker}-${idx}`}
+                            className={`rounded-xl p-2 ${
+                              activeStep === idx
+                                ? "bg-[#6B9D89]/20 font-medium"
+                                : ""
+                            }`}
+                          >
+                            <span className="font-bold text-[#4E7E6A] dark:text-[#86BEA7]">
+                              {line.speaker} ({formatVoiceLabel(line.voice)}):{" "}
+                            </span>
+                            <span className="text-stone-700 dark:text-zinc-300">
+                              {line.text}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="leading-relaxed text-stone-700 dark:text-zinc-300">
+                          {currentItem.transcript}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 3 Comprehension Questions */}
+              <div className="space-y-4 lg:col-span-7">
+                <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="space-y-5">
+                    {currentItem.questions.map((q, qIdx) => (
+                      <div
+                        key={q.question}
+                        className="border-b border-stone-100 pb-4 last:border-none last:pb-0 dark:border-zinc-800"
+                      >
+                        <div className="text-sm font-bold text-stone-900 dark:text-zinc-100">
+                          {qIdx + 1}. {q.question}
+                        </div>
+                        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                          {q.options.map((opt, oIdx) => {
+                            const selected = multiChoices[qIdx] === oIdx;
+                            const isCorrect = q.correctIndex === oIdx;
+                            let optStyle =
+                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
+                            if (multiChecked) {
+                              if (isCorrect) {
+                                optStyle =
+                                  "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300";
+                              } else if (selected) {
+                                optStyle =
+                                  "border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300";
+                              }
+                            } else if (selected) {
+                              optStyle =
+                                "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-1 ring-[#6B9D89] dark:text-[#86BEA7]";
+                            }
+
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() =>
+                                  !multiChecked &&
+                                  setMultiChoices((prev) => ({
+                                    ...prev,
+                                    [qIdx]: oIdx,
+                                  }))
+                                }
+                                className={`rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition ${optStyle}`}
+                              >
+                                <span className="mr-1.5 font-bold">
+                                  ({OPTION_LETTERS[oIdx]})
+                                </span>
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {multiChecked && (
+                          <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">
+                            {q.explanationVi}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 flex gap-3">
+                    {!multiChecked ? (
+                      <button
+                        type="button"
+                        onClick={() => checkPart3Or4(currentItem.questions)}
+                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                      >
+                        {t("Check 3 Answers", "Kiểm tra cả 3 câu")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => goToIndex(currentIndex + 1)}
+                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                      >
+                        {t("Next Exercise →", "Bài tiếp theo →")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={resetCurrentAttempt}
+                      className="rounded-2xl border border-stone-200 px-4 py-3 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:text-zinc-300"
+                    >
+                      {t("Reset", "Làm lại")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

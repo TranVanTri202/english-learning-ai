@@ -14,6 +14,7 @@ import {
   processingJobSchema,
   quickAddVocabularyResultSchema,
   readingStorySchema,
+  toeicBankResponseSchema,
   revealListeningWordResultSchema,
   submitReviewResultSchema,
   transcriptSchema,
@@ -48,6 +49,8 @@ import {
   type GenerateTranslationPackResultDto,
   type GenerateReadingStoryDto,
   type ReadingStoryDto,
+  type GenerateToeicItemDto,
+  type ToeicBankResponseDto,
   type EvaluateWritingDto,
   type HealthResponse,
   type ImportUrlLessonDto,
@@ -592,6 +595,20 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: readingStorySchema,
+    });
+  }
+
+  getToeicBank(): Promise<ToeicBankResponseDto> {
+    return this.request("/toeic/bank", {
+      method: "GET",
+      schema: toeicBankResponseSchema,
+    });
+  }
+
+  generateToeicItem(dto: GenerateToeicItemDto): Promise<unknown> {
+    return this.request("/toeic/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
     });
   }
 
