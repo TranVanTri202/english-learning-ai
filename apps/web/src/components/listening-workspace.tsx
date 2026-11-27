@@ -1,0 +1,1206 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bookmark,
+  Check,
+  Eye,
+  HelpCircle,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  Volume2,
+  X,
+} from "lucide-react";
+import WaveSurfer from "wavesurfer.js";
+import type {
+  CheckListeningResultDto,
+  ListeningDifficultyApi,
+  ListeningModeApi,
+  VocabularyLookupResponseDto,
+} from "@english-learning/contracts";
+import {
+  YouTubePlayer,
+  type YouTubePlayerControls,
+} from "@/components/youtube-player";
+import { apiClient } from "@/lib/api";
+import { playErrorSound, playSuccessSound, playWordOkSound } from "@/lib/sound-effects";
+import { speakText } from "@/lib/speech";
+
+interface ListeningWorkspaceProps {
+  lessonId: string;
+  t: (en: string, vi: string) => string;
+  onToast: (msg: string) => void;
+}
+
+export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceProps) {
+  const queryClient = useQueryClient();
+
+  const [mode, setMode] = useState<ListeningModeApi>("FILL_BLANKS");
+  const [difficulty, setDifficulty] = useState<ListeningDifficultyApi>("NORMAL");
+  const [currentIdx, setCurrentIdx] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    const saved = window.localStorage.getItem(`luma_listen_idx_${lessonId}`);
+    const parsed = saved ? Number(saved) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`luma_listen_idx_${lessonId}`, String(currentIdx));
+    }
+  }, [lessonId, currentIdx]);
+  const [showEnTranscript, setShowEnTranscript] = useState(true);
+  const [showViTranslation, setShowViTranslation] = useState(true);
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [loopSentence, setLoopSentence] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1.0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTimeMs, setCurrentTimeMs] = useState(0);
+
+  const [blankAnswers, setBlankAnswers] = useState<Record<string, string>>({});
+  const [verifiedBlanks, setVerifiedBlanks] = useState<Record<string, boolean>>({});
+  const [revealedBlanks, setRevealedBlanks] = useState<Record<string, boolean>>({});
+  const [dictationText, setDictationText] = useState("");
+  const [hintUsed, setHintUsed] = useState(false);
+  const [hintText, setHintText] = useState<string | null>(null);
+  const [checkResult, setCheckResult] = useState<CheckListeningResultDto | null>(null);
+  const [completedSentences, setCompletedSentences] = useState<Record<string, boolean>>({});
+  const [lookupModalOpen, setLookupModalOpen] = useState(false);
+  const [lookupTerm, setLookupTerm] = useState("");
+  const [lookupResult, setLookupResult] = useState<VocabularyLookupResponseDto | null>(null);
+  const blankInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const [audioBlobUrl, setAudioBlobUrl] = useState<string | null>(null);
+  const [videoBlobUrl, setVideoBlobUrl] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const ytControlsRef = useRef<YouTubePlayerControls | null>(null);
+  const waveformContainerRef = useRef<HTMLDivElement | null>(null);
+  const waveSurferRef = useRef<WaveSurfer | null>(null);
+
+  const lessonQuery = useQuery({
+    queryKey: ["lesson-detail", lessonId],
+    queryFn: () => apiClient.getLesson(lessonId),
+  });
+
+  const exerciseQuery = useQuery({
+    queryKey: ["listening-exercises", lessonId, mode, difficulty],
+    queryFn: () => apiClient.getListeningExercises(lessonId, mode, difficulty),
+  });
+
+  const isYouTube =
+    lessonQuery.data?.sourceType === "YOUTUBE_EMBED" &&
+    Boolean(lessonQuery.data?.youtubeVideoId);
+  const isRetainedVideo =
+    lessonQuery.data?.sourceType === "UPLOAD_MP4" &&
+    Boolean(lessonQuery.data?.retainVideo);
+
+  useEffect(() => {
+    if (!lessonQuery.data || isYouTube) return;
+    let active = true;
+    let createdUrl: string | null = null;
+
+    const loader = isRetainedVideo
+      ? apiClient.fetchLessonVideoBlobUrl(lessonId)
+      : apiClient.fetchLessonAudioBlobUrl(lessonId);
+
+    loader
+      .then((url) => {
+        if (active) {
+          createdUrl = url;
+          if (isRetainedVideo) {
+            setVideoBlobUrl(url);
+          } else {
+            setAudioBlobUrl(url);
+          }
+        } else {
+          URL.revokeObjectURL(url);
+        }
+      })
+      .catch(() => {
+        // Media may not exist for draft lessons
+      });
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [lessonId, lessonQuery.data, isYouTube, isRetainedVideo]);
+
+  useEffect(() => {
+    if (!waveformContainerRef.current || !audioRef.current || !audioBlobUrl) return;
+
+    const ws = WaveSurfer.create({
+      container: waveformContainerRef.current,
+      media: audioRef.current,
+      waveColor: "#CDD7D0",
+      progressColor: "#4E7E6A",
+      cursorColor: "#396654",
+      height: 56,
+      barWidth: 2,
+      barGap: 2,
+      barRadius: 2,
+    });
+
+    waveSurferRef.current = ws;
+    return () => {
+      ws.destroy();
+      waveSurferRef.current = null;
+    };
+  }, [audioBlobUrl]);
+
+  const sentences = useMemo(
+    () => exerciseQuery.data?.sentences ?? [],
+    [exerciseQuery.data?.sentences],
+  );
+  const activeSentence =
+    sentences[Math.min(currentIdx, Math.max(0, sentences.length - 1))];
+
+  const resetInteraction = useCallback(() => {
+    setBlankAnswers({});
+    setVerifiedBlanks({});
+    setRevealedBlanks({});
+    setDictationText("");
+    setHintUsed(false);
+    setHintText(null);
+    setCheckResult(null);
+  }, []);
+
+  const jumpToSentence = useCallback(
+    (index: number, autoPlay = true) => {
+      const target = sentences[index];
+      if (!target) return;
+      setCurrentIdx(index);
+      resetInteraction();
+      if (target.startMs === null) return;
+      setCurrentTimeMs(target.startMs);
+      const startSec = target.startMs / 1000;
+
+      if (isYouTube && ytControlsRef.current) {
+        ytControlsRef.current.seekToSeconds(startSec, autoPlay);
+        return;
+      }
+
+      const media = isRetainedVideo ? videoRef.current : audioRef.current;
+      if (media) {
+        media.currentTime = startSec;
+        if (autoPlay) {
+          void media.play();
+        }
+      }
+    },
+    [sentences, resetInteraction, isYouTube, isRetainedVideo],
+  );
+
+  const togglePlayPause = useCallback(() => {
+    if (isYouTube && ytControlsRef.current) {
+      if (isPlaying) {
+        ytControlsRef.current.pause();
+      } else {
+        if (
+          activeSentence &&
+          activeSentence.startMs !== null &&
+          activeSentence.endMs !== null &&
+          currentTimeMs >= activeSentence.endMs - 50
+        ) {
+          ytControlsRef.current.seekToSeconds(activeSentence.startMs / 1000, true);
+        } else {
+          ytControlsRef.current.play();
+        }
+      }
+      return;
+    }
+
+    const media = isRetainedVideo ? videoRef.current : audioRef.current;
+    if (!media) return;
+    if (media.paused) {
+      if (
+        activeSentence &&
+        activeSentence.startMs !== null &&
+        activeSentence.endMs !== null &&
+        media.currentTime * 1000 >= activeSentence.endMs - 50
+      ) {
+        media.currentTime = activeSentence.startMs / 1000;
+      }
+      void media.play();
+    } else {
+      media.pause();
+    }
+  }, [activeSentence, isYouTube, isRetainedVideo, isPlaying, currentTimeMs]);
+
+  const repeatCurrentSentence = useCallback(() => {
+    jumpToSentence(currentIdx, true);
+  }, [currentIdx, jumpToSentence]);
+
+  useEffect(() => {
+    if (isYouTube && ytControlsRef.current) {
+      ytControlsRef.current.setPlaybackRate(playbackRate);
+    }
+    const media = isRetainedVideo ? videoRef.current : audioRef.current;
+    if (media) {
+      media.playbackRate = playbackRate;
+    }
+  }, [playbackRate, isYouTube, isRetainedVideo]);
+
+  useEffect(() => {
+    if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
+    // Gentle 40ms lead so words at the end of a sentence aren't clipped
+    const leadMs = isYouTube ? 40 : 30;
+    const stopAtMs = Math.max(
+      (activeSentence.startMs ?? 0) + 300,
+      activeSentence.endMs - leadMs,
+    );
+    if (currentTimeMs >= stopAtMs) {
+      if (loopSentence) {
+        const startMs = activeSentence.startMs ?? 0;
+        if (isYouTube && ytControlsRef.current) {
+          ytControlsRef.current.seekToSeconds(startMs / 1000, true);
+        } else {
+          const media = isRetainedVideo ? videoRef.current : audioRef.current;
+          if (media) {
+            media.currentTime = startMs / 1000;
+            void media.play();
+          }
+        }
+        setCurrentTimeMs(startMs);
+      } else if (autoAdvance && currentIdx < sentences.length - 1) {
+        setCurrentIdx((i) => i + 1);
+        resetInteraction();
+      } else if (isYouTube && ytControlsRef.current) {
+        ytControlsRef.current.pause();
+      } else {
+        const media = isRetainedVideo ? videoRef.current : audioRef.current;
+        if (media) media.pause();
+      }
+    }
+  }, [
+    currentTimeMs,
+    isPlaying,
+    activeSentence,
+    playbackRate,
+    loopSentence,
+    autoAdvance,
+    currentIdx,
+    sentences.length,
+    resetInteraction,
+    isYouTube,
+    isRetainedVideo,
+  ]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && lookupModalOpen) {
+        setLookupModalOpen(false);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        repeatCurrentSentence();
+        return;
+      }
+      if (e.altKey && e.code === "ArrowLeft" && currentIdx > 0) {
+        e.preventDefault();
+        jumpToSentence(currentIdx - 1, true);
+        return;
+      }
+      if (e.altKey && e.code === "ArrowRight" && currentIdx < sentences.length - 1) {
+        e.preventDefault();
+        jumpToSentence(currentIdx + 1, true);
+        return;
+      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        repeatCurrentSentence();
+      } else if (e.code === "ArrowLeft" && currentIdx > 0) {
+        jumpToSentence(currentIdx - 1, false);
+      } else if (e.code === "ArrowRight" && currentIdx < sentences.length - 1) {
+        jumpToSentence(currentIdx + 1, false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    togglePlayPause,
+    repeatCurrentSentence,
+    currentIdx,
+    sentences.length,
+    jumpToSentence,
+    lookupModalOpen,
+  ]);
+
+  const verifySingleWord = useCallback(
+    async (wordIndex: number, answer: string, posInBlanks: number) => {
+      if (!activeSentence || !answer.trim()) return;
+      try {
+        const res = await apiClient.checkListeningWord({
+          lessonId,
+          sentenceId: activeSentence.sentenceId,
+          wordIndex,
+          answer,
+        });
+        const key = String(wordIndex);
+        if (res.correct) {
+          playWordOkSound();
+          setVerifiedBlanks((prev) => ({ ...prev, [key]: true }));
+          const nextBlank = activeSentence.blanks.find(
+            (b, i) => i > posInBlanks && !verifiedBlanks[String(b.wordIndex)],
+          );
+          if (nextBlank) {
+            blankInputRefs.current[String(nextBlank.wordIndex)]?.focus();
+          }
+        }
+      } catch {
+        // Ignore transient network errors during instant check
+      }
+    },
+    [activeSentence, lessonId, verifiedBlanks],
+  );
+
+  const checkMutation = useMutation({
+    mutationFn: (revealed: boolean) =>
+      apiClient.checkListeningAnswer({
+        lessonId,
+        sentenceId: activeSentence!.sentenceId,
+        mode,
+        difficulty,
+        blankAnswers: mode === "FILL_BLANKS" ? blankAnswers : undefined,
+        dictationText: mode === "DICTATION" ? dictationText : undefined,
+        hintUsed,
+        revealed,
+      }),
+    onSuccess: (res) => {
+      setCheckResult(res);
+      if (res.accuracyPercent >= 80) {
+        playSuccessSound();
+      } else {
+        playErrorSound();
+      }
+      if (activeSentence) {
+        setCompletedSentences((prev) => ({ ...prev, [activeSentence.sentenceId]: true }));
+      }
+      void queryClient.invalidateQueries({ queryKey: ["listening-history", lessonId] });
+      if (res.isCorrect) {
+        onToast(t("Spot on! 100% accurate.", "Chính xác tuyệt đối! 100%"));
+      }
+    },
+  });
+
+  const hintMutation = useMutation({
+    mutationFn: () => {
+      const firstEmptyBlank = activeSentence?.blanks.find(
+        (b) => !(blankAnswers[String(b.wordIndex)] ?? "").trim(),
+      );
+      return apiClient.getListeningHint({
+        lessonId,
+        sentenceId: activeSentence!.sentenceId,
+        wordIndex: firstEmptyBlank?.wordIndex,
+      });
+    },
+    onSuccess: (res) => {
+      setHintUsed(true);
+      setHintText(res.hintText);
+    },
+  });
+
+  const lookupMutation = useMutation({
+    mutationFn: (params: {
+      term: string;
+      sentenceId: string;
+      originalSentence: string;
+      viSentence?: string | null;
+    }) =>
+      apiClient.lookupVocabulary({
+        term: params.term,
+        lessonId,
+        sentenceId: params.sentenceId,
+        originalSentence: params.originalSentence,
+        viSentence: params.viSentence ?? undefined,
+      }),
+    onSuccess: (res) => {
+      setLookupResult(res);
+    },
+  });
+
+  const handleLookupWord = useCallback(
+    (
+      term: string,
+      sentence: {
+        sentenceId: string;
+        viText: string | null;
+        tokens: Array<{ display: string | null }>;
+      },
+    ) => {
+      const cleanTerm = term.replace(/^[.,!?;:"'()]+|[.,!?;:"'()]+$/g, "").trim();
+      if (!cleanTerm) return;
+      setLookupTerm(cleanTerm);
+      setLookupResult(null);
+      setLookupModalOpen(true);
+      const sentenceText = sentence.tokens.map((tItem) => tItem.display ?? "____").join(" ");
+      lookupMutation.mutate({
+        term: cleanTerm,
+        sentenceId: sentence.sentenceId,
+        originalSentence: sentenceText,
+        viSentence: sentence.viText,
+      });
+    },
+    [lookupMutation],
+  );
+
+  const handleRevealSingleWord = useCallback(
+    async (wordIndex: number) => {
+      if (!activeSentence) return;
+      try {
+        const res = await apiClient.revealListeningWord({
+          lessonId,
+          sentenceId: activeSentence.sentenceId,
+          wordIndex,
+        });
+        const key = String(wordIndex);
+        setBlankAnswers((prev) => ({ ...prev, [key]: res.word }));
+        setRevealedBlanks((prev) => ({ ...prev, [key]: true }));
+      } catch {
+        onToast(t("Unable to reveal word", "Không thể hiện từ này"));
+      }
+    },
+    [activeSentence, lessonId, onToast, t],
+  );
+
+  const saveVocabMutation = useMutation({
+    mutationFn: (vocabularyItemId: string) =>
+      apiClient.saveVocabulary({ vocabularyItemId }),
+    onSuccess: () => {
+      setLookupResult((prev) => (prev ? { ...prev, alreadySaved: true } : null));
+      void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
+      onToast(t("Saved to My Vocabulary!", "Đã lưu vào Từ vựng cần học!"));
+    },
+  });
+
+  if (exerciseQuery.isLoading) {
+    return (
+      <div className="luma-card p-10 text-center text-[14px]">
+        {t("Loading listening workspace...", "Đang tải không gian luyện nghe...")}
+      </div>
+    );
+  }
+
+  if (exerciseQuery.isError || sentences.length === 0) {
+    return (
+      <div className="luma-card p-10 text-center space-y-2">
+        <div className="font-semibold">
+          {t("No transcript available for this lesson yet.", "Bài học này chưa có transcript để luyện nghe.")}
+        </div>
+        <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
+          {t(
+            "Wait until the AI pipeline finishes generating the lesson.",
+            "Vui lòng đợi quy trình AI xử lý xong bài học.",
+          )}
+        </p>
+      </div>
+    );
+  }
+
+  const solvedCount = Object.keys(completedSentences).length;
+  const progressPct = Math.round((solvedCount / Math.max(1, sentences.length)) * 100);
+
+  return (
+    <div className="space-y-4">
+      {/* Top Lesson Bar */}
+      <div className="luma-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold shrink-0"
+            style={{
+              backgroundColor: "var(--brand-primary-soft)",
+              color: "var(--brand-primary-text)",
+            }}
+          >
+            {t("Sentence", "Câu")} {currentIdx + 1}/{sentences.length}
+          </span>
+          <h2 className="font-bold text-[15px] truncate">{exerciseQuery.data?.lessonTitle}</h2>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as ListeningModeApi);
+              resetInteraction();
+            }}
+            className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold"
+            style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+          >
+            <option value="FILL_BLANKS">{t("Fill in missing words", "Điền từ còn thiếu")}</option>
+            <option value="DICTATION">{t("Dictation", "Chép chính tả")}</option>
+            <option value="LISTEN_AND_READ">{t("Listen & Read", "Nghe & Đọc")}</option>
+            <option value="LISTEN_AND_REPEAT">{t("Listen & Repeat", "Nghe & Nhắc lại")}</option>
+          </select>
+
+          {mode === "FILL_BLANKS" && (
+            <div
+              className="flex items-center p-0.5 rounded-xl border text-[12px]"
+              style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
+            >
+              {(["EASY", "NORMAL", "HARD"] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  onClick={() => {
+                    setDifficulty(lvl);
+                    resetInteraction();
+                  }}
+                  className="px-2.5 py-1 rounded-lg font-semibold transition-colors"
+                  style={{
+                    backgroundColor: difficulty === lvl ? "var(--bg-surface)" : "transparent",
+                    color: difficulty === lvl ? "var(--brand-primary-text)" : "var(--text-muted)",
+                  }}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main 2-Column Workspace: LEFT = Video/Audio + Exercise, RIGHT = Transcript */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN (8/12): Media Player + Interactive Exercise */}
+        <div className="lg:col-span-8 space-y-4">
+          <div className="luma-card p-4 md:p-5 space-y-4">
+            {isYouTube && lessonQuery.data?.youtubeVideoId ? (
+              <YouTubePlayer
+                videoId={lessonQuery.data.youtubeVideoId}
+                onTimeUpdateMs={setCurrentTimeMs}
+                onPlayingChange={setIsPlaying}
+                controlsRef={ytControlsRef}
+              />
+            ) : isRetainedVideo ? (
+              <video
+                ref={videoRef}
+                src={videoBlobUrl ?? undefined}
+                controls
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onTimeUpdate={(e) => setCurrentTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
+                className="w-full aspect-video rounded-xl bg-black"
+              />
+            ) : (
+              <>
+                <audio
+                  ref={audioRef}
+                  src={audioBlobUrl ?? undefined}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onTimeUpdate={(e) => setCurrentTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
+                  className="hidden"
+                />
+
+                <div
+                  ref={waveformContainerRef}
+                  className="w-full min-h-[56px] rounded-xl px-2 flex items-center justify-center"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  {!audioBlobUrl && (
+                    <div className="flex items-center gap-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      <Volume2 className="w-4 h-4" />
+                      <span>{t("Audio stream unavailable", "Chưa có file audio")}</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Transport Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={togglePlayPause}
+                  className="px-4 py-2 rounded-xl font-semibold text-[13.5px] inline-flex items-center gap-2 transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+                  title="Space"
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  <span>{isPlaying ? t("Pause", "Tạm dừng") : t("Play", "Phát câu")}</span>
+                </button>
+
+                <button
+                  onClick={repeatCurrentSentence}
+                  className="px-3.5 py-2 rounded-xl border text-[13px] font-medium inline-flex items-center gap-1.5"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  title={t("Repeat sentence (R)", "Nghe lại câu (R)")}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{t("Replay", "Phát lại")}</span>
+                </button>
+
+                <button
+                  onClick={() => jumpToSentence(Math.max(0, currentIdx - 1), true)}
+                  disabled={currentIdx === 0}
+                  className="p-2 rounded-xl border disabled:opacity-40"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  title={t("Previous sentence", "Câu trước")}
+                >
+                  <SkipBack className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => jumpToSentence(Math.min(sentences.length - 1, currentIdx + 1), true)}
+                  disabled={currentIdx >= sentences.length - 1}
+                  className="p-2 rounded-xl border disabled:opacity-40"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  title={t("Next sentence", "Câu tiếp theo")}
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 text-[12.5px]">
+                <select
+                  value={playbackRate}
+                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                  className="px-2.5 py-1.5 rounded-xl border font-medium"
+                  style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                >
+                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
+                    <option key={r} value={r}>
+                      {r}x
+                    </option>
+                  ))}
+                </select>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none" style={{ color: "var(--text-secondary)" }}>
+                  <input
+                    type="checkbox"
+                    checked={loopSentence}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setLoopSentence(next);
+                      if (next) setAutoAdvance(false);
+                    }}
+                  />
+                  <span>{t("Loop", "Lặp câu")}</span>
+                </label>
+                <label className="flex items-center gap-1.5 cursor-pointer select-none" style={{ color: "var(--text-secondary)" }}>
+                  <input
+                    type="checkbox"
+                    checked={autoAdvance}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setAutoAdvance(next);
+                      if (next) setLoopSentence(false);
+                    }}
+                  />
+                  <span>{t("Auto-next", "Tự chuyển")}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Exercise Interaction Card */}
+          {activeSentence && (
+            <div className="luma-card p-5 md:p-6 space-y-4">
+              {mode === "FILL_BLANKS" && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-end gap-2.5 leading-loose text-[15.5px]">
+                    {activeSentence.tokens.map((tok) => {
+                      if (!tok.isBlank && tok.display) {
+                        return (
+                          <span
+                            key={tok.wordIndex}
+                            onClick={() => handleLookupWord(tok.display!, activeSentence)}
+                            onDoubleClick={() => handleLookupWord(tok.display!, activeSentence)}
+                            className="cursor-pointer rounded-md px-1 py-0.5 hover:underline transition-colors"
+                            title={t("Click to view meaning & save", "Bấm để xem nghĩa & lưu từ")}
+                          >
+                            {tok.display}
+                          </span>
+                        );
+                      }
+                      if (!tok.isBlank) {
+                        return <span key={tok.wordIndex}>{tok.display}</span>;
+                      }
+                      const key = String(tok.wordIndex);
+                      const result = checkResult?.blankResults[key];
+                      const isWordGreen = Boolean(verifiedBlanks[key] || result?.correct);
+                      const isWordRevealed = Boolean(revealedBlanks[key]);
+                      const blankList = activeSentence.blanks;
+                      const posInBlanks = blankList.findIndex((b) => b.wordIndex === tok.wordIndex);
+                      const targetLen = blankList[posInBlanks]?.charLength ?? 3;
+                      const currentVal = blankAnswers[key] ?? "";
+                      return (
+                        <div key={key} className="inline-flex flex-col items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isWordGreen || isWordRevealed) {
+                                if (currentVal.trim()) {
+                                  handleLookupWord(currentVal.trim(), activeSentence);
+                                }
+                              } else {
+                                void handleRevealSingleWord(tok.wordIndex);
+                              }
+                            }}
+                            className="p-0.5 rounded opacity-65 hover:opacity-100 transition-opacity"
+                            style={{ color: "var(--text-muted)" }}
+                            title={
+                              isWordGreen || isWordRevealed
+                                ? t("Look up this word", "Tra nghĩa từ này")
+                                : t("Reveal this word", "Hiện từ này")
+                            }
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            ref={(el) => {
+                              blankInputRefs.current[key] = el;
+                            }}
+                            type="text"
+                            value={currentVal}
+                            onDoubleClick={() => {
+                              if ((isWordGreen || isWordRevealed) && currentVal.trim()) {
+                                handleLookupWord(currentVal.trim(), activeSentence);
+                              }
+                            }}
+                            onChange={(e) => {
+                              const cleaned = e.target.value.replace(/\s+/g, "");
+                              setBlankAnswers((prev) => ({
+                                ...prev,
+                                [key]: cleaned,
+                              }));
+                              if (verifiedBlanks[key]) {
+                                setVerifiedBlanks((prev) => ({ ...prev, [key]: false }));
+                              }
+                              if (revealedBlanks[key]) {
+                                setRevealedBlanks((prev) => ({ ...prev, [key]: false }));
+                              }
+                              if (cleaned.length >= Math.max(2, targetLen - 1)) {
+                                void verifySingleWord(tok.wordIndex, cleaned, posInBlanks);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === " " || e.code === "Space") {
+                                e.preventDefault();
+                                void verifySingleWord(tok.wordIndex, currentVal, posInBlanks);
+                                const nextBlank = blankList[posInBlanks + 1];
+                                if (nextBlank) {
+                                  blankInputRefs.current[String(nextBlank.wordIndex)]?.focus();
+                                }
+                              } else if (
+                                e.key === "Backspace" &&
+                                !currentVal &&
+                                posInBlanks > 0
+                              ) {
+                                e.preventDefault();
+                                const prevBlank = blankList[posInBlanks - 1];
+                                if (prevBlank) {
+                                  blankInputRefs.current[String(prevBlank.wordIndex)]?.focus();
+                                }
+                              } else if (e.key === "Enter") {
+                                e.preventDefault();
+                                checkMutation.mutate(false);
+                              }
+                            }}
+                            placeholder="••••"
+                            className="px-2.5 py-1.5 rounded-xl border text-[14px] w-28 outline-none transition-colors text-center font-medium"
+                            style={{
+                              backgroundColor: isWordGreen
+                                ? "var(--status-success-soft)"
+                                : isWordRevealed
+                                  ? "var(--accent-warm-soft)"
+                                  : "var(--bg-canvas)",
+                              color: isWordGreen
+                                ? "var(--status-success-text)"
+                                : isWordRevealed
+                                  ? "var(--accent-warm-text)"
+                                  : "inherit",
+                              borderColor: isWordGreen
+                                ? "var(--status-success)"
+                                : isWordRevealed
+                                  ? "var(--accent-warm)"
+                                  : result && !result.correct
+                                    ? "var(--status-error)"
+                                    : "var(--border-strong)",
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                    {t(
+                      "Tip: Click the eye icon to reveal a word, click/double-click any word to see its meaning & save it.",
+                      "Mẹo: Bấm con mắt để hiện từ chưa biết · Bấm/double-click vào từ bất kỳ để xem nghĩa & lưu từ vựng.",
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {mode === "DICTATION" && (
+                <textarea
+                  rows={3}
+                  value={dictationText}
+                  onChange={(e) => setDictationText(e.target.value)}
+                  placeholder={t("Type the full sentence you hear...", "Gõ lại toàn bộ câu bạn nghe được...")}
+                  className="w-full p-3.5 rounded-xl border text-[14.5px] outline-none"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+              )}
+
+              {(mode === "LISTEN_AND_READ" || mode === "LISTEN_AND_REPEAT") && (
+                <div
+                  className="p-4 rounded-xl text-[15.5px] leading-relaxed flex flex-wrap gap-x-1.5"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  {activeSentence.tokens.map((tok) => (
+                    <span
+                      key={tok.wordIndex}
+                      onClick={() => tok.display && handleLookupWord(tok.display, activeSentence)}
+                      onDoubleClick={() =>
+                        tok.display && handleLookupWord(tok.display, activeSentence)
+                      }
+                      className="cursor-pointer hover:underline rounded px-0.5"
+                    >
+                      {tok.display}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {hintText && (
+                <div
+                  className="px-3.5 py-2 rounded-xl text-[13px]"
+                  style={{
+                    backgroundColor: "var(--accent-warm-soft)",
+                    color: "var(--accent-warm-text)",
+                  }}
+                >
+                  {t("Hint", "Gợi ý")}: {hintText}
+                </div>
+              )}
+
+              {checkResult && (
+                <div
+                  className="p-4 rounded-xl space-y-1.5 text-[13.5px]"
+                  style={{
+                    backgroundColor: checkResult.isCorrect
+                      ? "var(--status-success-soft)"
+                      : "var(--status-error-soft)",
+                    color: checkResult.isCorrect
+                      ? "var(--status-success-text)"
+                      : "var(--status-error-text)",
+                  }}
+                >
+                  <div className="font-semibold flex items-center gap-1.5">
+                    {checkResult.isCorrect ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+                    <span>
+                      {t("Accuracy", "Độ chính xác")}: {checkResult.accuracyPercent}%
+                    </span>
+                  </div>
+                  <div>{checkResult.expectedSentence}</div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {(mode === "FILL_BLANKS" || mode === "DICTATION") && (
+                  <>
+                    <button
+                      onClick={() => checkMutation.mutate(false)}
+                      disabled={checkMutation.isPending}
+                      className="px-4 py-2 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5"
+                      style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>{t("Check", "Kiểm tra")}</span>
+                    </button>
+                    <button
+                      onClick={() => hintMutation.mutate()}
+                      className="px-3 py-2 rounded-xl border text-[13px] inline-flex items-center gap-1.5"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    >
+                      <HelpCircle className="w-4 h-4" />
+                      <span>{t("Hint", "Gợi ý")}</span>
+                    </button>
+                    <button
+                      onClick={() => checkMutation.mutate(true)}
+                      className="px-3 py-2 rounded-xl border text-[13px] inline-flex items-center gap-1.5"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>{t("Reveal all", "Hiện tất cả")}</span>
+                    </button>
+                  </>
+                )}
+                {currentIdx < sentences.length - 1 && (
+                  <button
+                    onClick={() => jumpToSentence(currentIdx + 1, true)}
+                    className="px-4 py-2 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 ml-auto"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <span>{t("Next Sentence", "Tiếp theo")}</span>
+                    <SkipForward className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN (4/12): Transcript Panel */}
+        <aside className="lg:col-span-4 luma-card p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-100px)]">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-[15px]">{t("Transcript", "Lời thoại")}</h3>
+              <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                {solvedCount}/{sentences.length} {t("completed", "đã hoàn thành")} ({progressPct}%)
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11.5px]">
+              <button
+                onClick={() => setShowEnTranscript((v) => !v)}
+                className="px-2.5 py-1 rounded-lg border font-semibold"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: showEnTranscript ? "var(--brand-primary-soft)" : "transparent",
+                  color: showEnTranscript ? "var(--brand-primary-text)" : "var(--text-muted)",
+                }}
+              >
+                EN
+              </button>
+              <button
+                onClick={() => setShowViTranslation((v) => !v)}
+                className="px-2.5 py-1 rounded-lg border font-semibold"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: showViTranslation ? "var(--brand-primary-soft)" : "transparent",
+                  color: showViTranslation ? "var(--brand-primary-text)" : "var(--text-muted)",
+                }}
+              >
+                VI
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="w-full h-1.5 rounded-full overflow-hidden"
+            style={{ backgroundColor: "var(--bg-elevated)" }}
+          >
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${progressPct}%`,
+                backgroundColor: "var(--brand-primary-action)",
+              }}
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+            {sentences.map((s, idx) => {
+              const isCurrent = idx === currentIdx;
+              const isSolved = Boolean(completedSentences[s.sentenceId]);
+              const hideTextForExercise =
+                !showEnTranscript ||
+                ((mode === "DICTATION" || mode === "FILL_BLANKS") &&
+                  !isSolved &&
+                  !(isCurrent && checkResult));
+              return (
+                <div
+                  key={s.sentenceId}
+                  onClick={() => jumpToSentence(idx, true)}
+                  className="w-full text-left p-3 rounded-xl border transition-colors space-y-1 cursor-pointer"
+                  style={{
+                    borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
+                    backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                  }}
+                >
+                  <div
+                    className="flex items-center justify-between text-[11px]"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <span className="font-semibold">#{idx + 1}</span>
+                    {s.startMs !== null && <span>{(s.startMs / 1000).toFixed(1)}s</span>}
+                  </div>
+                  {hideTextForExercise ? (
+                    <div className="text-[12.5px] tracking-wide" style={{ color: "var(--text-muted)" }}>
+                      •••• •••• ••••• ••••
+                    </div>
+                  ) : (
+                    <div className="text-[13.5px] leading-relaxed flex flex-wrap gap-x-1">
+                      {s.tokens.map((tok) => {
+                        const wordActive =
+                          isPlaying &&
+                          tok.startMs !== null &&
+                          tok.endMs !== null &&
+                          currentTimeMs >= tok.startMs &&
+                          currentTimeMs <= tok.endMs;
+                        return (
+                          <span
+                            key={tok.wordIndex}
+                            onClick={(e) => {
+                              if (!tok.display) return;
+                              e.stopPropagation();
+                              handleLookupWord(tok.display, s);
+                            }}
+                            onDoubleClick={(e) => {
+                              if (!tok.display) return;
+                              e.stopPropagation();
+                              handleLookupWord(tok.display, s);
+                            }}
+                            className={`rounded px-0.5 ${tok.display ? "hover:underline cursor-pointer" : ""}`}
+                            style={{
+                              backgroundColor: wordActive ? "var(--accent-warm)" : "transparent",
+                              color: wordActive ? "#293C36" : "inherit",
+                            }}
+                          >
+                            {tok.display ?? "____"}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {showViTranslation && s.viText && (
+                    <div className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                      {s.viText}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
+
+      {/* Vocabulary Lookup Popup Modal */}
+      {lookupModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+          onClick={() => setLookupModalOpen(false)}
+        >
+          <div
+            className="luma-card w-full max-w-md p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-8 h-8 rounded-xl flex items-center justify-center"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[18px] leading-tight">
+                    {lookupResult?.term ?? lookupTerm}
+                  </h3>
+                  {lookupResult && (
+                    <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      {lookupResult.ipa ?? ""}{" "}
+                      {lookupResult.partOfSpeech ? `· ${lookupResult.partOfSpeech}` : ""}
+                      {lookupResult.cefrLevel ? ` · ${lookupResult.cefrLevel}` : ""}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => speakText(lookupResult?.term ?? lookupTerm)}
+                  className="p-2 rounded-xl border"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  title={t("Pronounce", "Phát âm")}
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setLookupModalOpen(false)}
+                  className="p-2 rounded-xl border"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {lookupMutation.isPending ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t("Looking up word meaning...", "Đang tra nghĩa từ vựng...")}</span>
+              </div>
+            ) : lookupResult ? (
+              <div className="space-y-3">
+                <div
+                  className="p-3.5 rounded-xl space-y-1"
+                  style={{ backgroundColor: "var(--brand-primary-soft)" }}
+                >
+                  <div className="text-[11px] font-semibold uppercase" style={{ color: "var(--brand-primary-text)" }}>
+                    {t("Vietnamese Meaning", "Nghĩa tiếng Việt")}
+                  </div>
+                  <div className="text-[15px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                    {lookupResult.viMeaning}
+                  </div>
+                </div>
+
+                <div className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  {lookupResult.enDefinition}
+                </div>
+
+                {lookupResult.context?.originalSentence && (
+                  <div
+                    className="p-3 rounded-xl border text-[12.5px] italic"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    “{lookupResult.context.originalSentence}”
+                  </div>
+                )}
+
+                <button
+                  disabled={lookupResult.alreadySaved || saveVocabMutation.isPending}
+                  onClick={() => saveVocabMutation.mutate(lookupResult.vocabularyItemId)}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-[13.5px] flex items-center justify-center gap-2 disabled:opacity-65"
+                  style={{
+                    backgroundColor: lookupResult.alreadySaved
+                      ? "var(--status-success-soft)"
+                      : "var(--brand-primary-action)",
+                    color: lookupResult.alreadySaved ? "var(--status-success-text)" : "#FFFFFF",
+                  }}
+                >
+                  <Bookmark className="w-4 h-4" />
+                  <span>
+                    {lookupResult.alreadySaved
+                      ? t("Saved in My Vocabulary", "Đã có trong Từ vựng cần học")
+                      : t("Add to My Vocabulary", "Thêm vào Từ vựng cần học")}
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="text-[13px]" style={{ color: "var(--status-error-text)" }}>
+                {t("Could not load word details.", "Không thể tải nghĩa từ vựng.")}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

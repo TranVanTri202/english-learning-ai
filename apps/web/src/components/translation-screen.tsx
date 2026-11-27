@@ -1,0 +1,687 @@
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Bookmark,
+  CheckCircle2,
+  Languages,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  X,
+} from "lucide-react";
+import type {
+  CefrLevel,
+  LessonDto,
+  TranslationEvaluationResultDto,
+  VocabularyLookupResponseDto,
+} from "@english-learning/contracts";
+import { apiClient } from "@/lib/api";
+import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
+import { speakText } from "@/lib/speech";
+
+interface TranslationScreenProps {
+  t: (en: string, vi: string) => string;
+  lessons: LessonDto[];
+  initialLessonId?: string | null;
+  defaultLevel?: CefrLevel;
+  onToast?: (msg: string) => void;
+}
+
+const CEFR_LEVELS: Array<{ level: CefrLevel; hintVi: string; hintEn: string }> = [
+  { level: "A1", hintVi: "Cơ bản", hintEn: "Starter" },
+  { level: "A2", hintVi: "Giao tiếp", hintEn: "Elementary" },
+  { level: "B1", hintVi: "Trung cấp", hintEn: "Intermediate" },
+  { level: "B2", hintVi: "Nâng cao", hintEn: "Upper-Int" },
+  { level: "C1", hintVi: "Thảo luận", hintEn: "Advanced" },
+  { level: "C2", hintVi: "Thành thạo", hintEn: "Mastery" },
+];
+
+export function TranslationScreen({
+  t,
+  lessons,
+  initialLessonId,
+  defaultLevel = "A2",
+  onToast,
+}: TranslationScreenProps) {
+  const queryClient = useQueryClient();
+  const readyLessons = lessons.filter((l) => l.status === "READY");
+
+  const [sourceMode, setSourceMode] = useState<"packs" | "lesson">("packs");
+  const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
+  const [lessonId, setLessonId] = useState<string>(
+    initialLessonId ?? readyLessons[0]?.id ?? "",
+  );
+  const [sentenceIdx, setSentenceIdx] = useState(0);
+  const [userInput, setUserInput] = useState("");
+  const [evaluation, setEvaluation] = useState<TranslationEvaluationResultDto | null>(null);
+
+  // Quick vocabulary lookup & save modal state
+  const [vocabModalOpen, setVocabModalOpen] = useState(false);
+  const [vocabTerm, setVocabTerm] = useState("");
+  const [vocabLookup, setVocabLookup] = useState<VocabularyLookupResponseDto | null>(null);
+  const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
+
+  const packsQuery = useQuery({
+    queryKey: ["translation-packs"],
+    queryFn: () => apiClient.getTranslationPacks(),
+  });
+
+  const translationQuery = useQuery({
+    queryKey: ["translation-lesson", lessonId],
+    queryFn: () => apiClient.getTranslationLesson(lessonId),
+    enabled: sourceMode === "lesson" && Boolean(lessonId),
+  });
+
+  const activePack =
+    packsQuery.data?.find((p) => p.cefrLevel === selectedLevel) ?? packsQuery.data?.[0];
+
+  const evaluateMutation = useMutation({
+    mutationFn: (itemId: string) =>
+      sourceMode === "packs"
+        ? apiClient.evaluatePackTranslation({
+            packId: activePack?.id ?? "daily-life",
+            itemId,
+            userTranslation: userInput,
+          })
+        : apiClient.evaluateTranslation({
+            lessonId,
+            sentenceId: itemId,
+            userTranslation: userInput,
+          }),
+    onSuccess: (res) => {
+      setEvaluation(res);
+      if (res.overallScore >= 50) {
+        playSuccessSound();
+      } else {
+        playErrorSound();
+      }
+      if (sourceMode === "packs") {
+        void queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ["translation-lesson", lessonId] });
+      }
+    },
+  });
+
+  const items: Array<{
+    id: string;
+    viPrompt: string;
+    cefrLevel: string | null;
+    lastScore: number | null;
+  }> =
+    sourceMode === "packs"
+      ? (activePack?.items ?? []).map((i) => ({
+          id: i.id,
+          viPrompt: i.viPrompt,
+          cefrLevel: i.cefrLevel,
+          lastScore: i.lastScore,
+        }))
+      : (translationQuery.data?.items ?? []).map((i) => ({
+          id: i.sentenceId,
+          viPrompt: i.viPrompt,
+          cefrLevel: i.cefrLevel,
+          lastScore: i.lastScore,
+        }));
+
+  const activeItem = items[sentenceIdx];
+  const completedCount = items.filter((i) => i.lastScore !== null).length;
+  const progressPct = items.length > 0 ? Math.round(((sentenceIdx + 1) / items.length) * 100) : 0;
+
+  const resetSentenceState = (nextIdx: number) => {
+    setSentenceIdx(nextIdx);
+    setUserInput("");
+    setEvaluation(null);
+  };
+
+  const generatePackMutation = useMutation({
+    mutationFn: () => {
+      if (!activePack) throw new Error("No pack selected");
+      return apiClient.generateTranslationPack({
+        packId: activePack.id,
+        cefrLevel: selectedLevel,
+        count: 5,
+      });
+    },
+    onSuccess: async (res) => {
+      const nextStartIdx = items.length;
+      await queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
+      resetSentenceState(nextStartIdx);
+      onToast?.(
+        t(
+          `Generated ${res.items.length} new sentences!`,
+          `Đã tạo thêm ${res.items.length} câu luyện dịch mới!`,
+        ),
+      );
+    },
+    onError: (err) => {
+      onToast?.(err instanceof Error ? err.message : t("Failed to generate", "Không tạo thêm được câu"));
+    },
+  });
+
+  const lookupVocabMutation = useMutation({
+    mutationFn: ({ term, contextSentence }: { term: string; contextSentence?: string }) =>
+      apiClient.lookupVocabulary({
+        term,
+        lessonId: sourceMode === "lesson" && lessonId ? lessonId : undefined,
+        originalSentence: contextSentence,
+      }),
+    onSuccess: (res) => {
+      setVocabLookup(res);
+    },
+  });
+
+  const saveVocabMutation = useMutation({
+    mutationFn: () => {
+      if (!vocabLookup) {
+        throw new Error("No vocabulary selected");
+      }
+      return apiClient.saveVocabulary({
+        vocabularyItemId: vocabLookup.vocabularyItemId,
+      });
+    },
+    onSuccess: (saved) => {
+      setSavedTerms((prev) => ({ ...prev, [saved.term.toLowerCase()]: true }));
+      void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
+      void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+      setVocabModalOpen(false);
+      onToast?.(t("Saved to vocabulary list!", "Đã thêm vào danh sách từ vựng!"));
+    },
+    onError: (err) => {
+      onToast?.(err instanceof Error ? err.message : t("Failed to save word", "Không lưu được từ"));
+    },
+  });
+
+  const openVocabLookup = (rawWord: string, contextSentence?: string) => {
+    const cleaned = rawWord.replace(/^[^\w']+|[^\w']+$/g, "").trim();
+    if (!cleaned) return;
+    setVocabTerm(cleaned);
+    setVocabLookup(null);
+    setVocabModalOpen(true);
+    lookupVocabMutation.mutate({ term: cleaned, contextSentence });
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      {/* Simple 1-step Level Selector: A1 -> C2 or From Lesson */}
+      <div className="luma-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[13px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+            {t("Choose your level to start:", "Chọn trình độ để bắt đầu:")}
+          </div>
+          {readyLessons.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode(sourceMode === "lesson" ? "packs" : "lesson");
+                resetSentenceState(0);
+              }}
+              className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold border inline-flex items-center gap-1.5 transition-colors"
+              style={{
+                backgroundColor:
+                  sourceMode === "lesson" ? "var(--accent-lavender-soft)" : "var(--bg-canvas)",
+                borderColor:
+                  sourceMode === "lesson" ? "var(--accent-lavender)" : "var(--border-subtle)",
+                color:
+                  sourceMode === "lesson" ? "var(--accent-lavender-text)" : "var(--text-secondary)",
+              }}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{t("Practice from my lesson", "Dịch từ bài học của tôi")}</span>
+            </button>
+          )}
+        </div>
+
+        {sourceMode === "packs" ? (
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {CEFR_LEVELS.map(({ level, hintVi, hintEn }) => {
+              const selected = selectedLevel === level;
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLevel(level);
+                    const targetPack = packsQuery.data?.find((p) => p.cefrLevel === level);
+                    const firstTodo = targetPack?.items.findIndex((i) => i.lastScore === null) ?? 0;
+                    resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
+                  }}
+                  className="px-3 py-2.5 rounded-xl border text-left transition-all"
+                  style={{
+                    backgroundColor: selected ? "var(--brand-primary-action)" : "var(--bg-canvas)",
+                    borderColor: selected ? "var(--brand-primary-action)" : "var(--border-subtle)",
+                    color: selected ? "#FFFFFF" : "var(--text-primary)",
+                  }}
+                >
+                  <div className="text-[14px] font-bold leading-tight">{level}</div>
+                  <div
+                    className="text-[11px] truncate"
+                    style={{
+                      color: selected ? "rgba(255,255,255,0.85)" : "var(--text-muted)",
+                    }}
+                  >
+                    {t(hintEn, hintVi)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <select
+            value={lessonId}
+            onChange={(e) => {
+              setLessonId(e.target.value);
+              resetSentenceState(0);
+            }}
+            className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] font-medium outline-none"
+            style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+          >
+            {readyLessons.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.title}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {/* Exercise Card */}
+      {(sourceMode === "packs" && packsQuery.isLoading) ||
+      (sourceMode === "lesson" && translationQuery.isLoading) ? (
+        <div className="luma-card p-8 text-center text-[14px]">
+          {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
+        </div>
+      ) : activeItem ? (
+        <div className="luma-card p-5 md:p-7 space-y-5">
+          {/* Clean Progress Bar */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="font-semibold" style={{ color: "var(--brand-primary-text)" }}>
+                {sourceMode === "packs" && activePack
+                  ? `${activePack.cefrLevel} · ${activePack.titleVi}`
+                  : t("From lesson", "Từ bài học")}
+              </span>
+              <span style={{ color: "var(--text-muted)" }}>
+                {t("Sentence", "Câu")} {sentenceIdx + 1} / {items.length} · {completedCount}{" "}
+                {t("done", "đã làm")}
+              </span>
+            </div>
+            <div
+              className="h-1.5 w-full rounded-full overflow-hidden"
+              style={{ backgroundColor: "var(--bg-elevated)" }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${progressPct}%`,
+                  backgroundColor: "var(--brand-primary-action)",
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Vietnamese Prompt */}
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("Write this sentence in English:", "Viết lại câu sau bằng tiếng Anh:")}
+              </div>
+              {activeItem.lastScore !== null && (
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold"
+                  style={{
+                    backgroundColor:
+                      activeItem.lastScore >= 50
+                        ? "var(--status-success-soft)"
+                        : "var(--status-error-soft)",
+                    color:
+                      activeItem.lastScore >= 50
+                        ? "var(--status-success-text)"
+                        : "var(--status-error-text)",
+                  }}
+                >
+                  {t("Last score", "Lần trước")}: {activeItem.lastScore}/100
+                </span>
+              )}
+            </div>
+            <div className="text-lg md:text-xl font-semibold leading-relaxed">
+              {activeItem.viPrompt}
+            </div>
+          </div>
+
+          {/* Input */}
+          <textarea
+            rows={3}
+            value={userInput}
+            onChange={(e) => setUserInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (userInput.trim() && !evaluateMutation.isPending) {
+                  evaluateMutation.mutate(activeItem.id);
+                }
+              }
+            }}
+            placeholder={t(
+              "Type your English translation here... (Press Enter to check)",
+              "Nhập câu tiếng Anh của bạn... (Nhấn Enter để chấm điểm)",
+            )}
+            className="w-full p-4 rounded-2xl border text-[15px] outline-none focus:ring-2"
+            style={{
+              backgroundColor: "var(--bg-canvas)",
+              borderColor: "var(--border-subtle)",
+            }}
+          />
+
+          {/* Primary Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                disabled={!userInput.trim() || evaluateMutation.isPending}
+                onClick={() => evaluateMutation.mutate(activeItem.id)}
+                className="px-5 py-2.5 rounded-xl font-semibold text-[13.5px] inline-flex items-center gap-2 disabled:opacity-50"
+                style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+              >
+                {evaluateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{t("Check Answer", "Kiểm tra")}</span>
+              </button>
+
+              {evaluation && (
+                <button
+                  onClick={() => {
+                    setEvaluation(null);
+                    setUserInput("");
+                  }}
+                  className="px-3.5 py-2.5 rounded-xl border text-[13px] font-medium inline-flex items-center gap-1.5"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t("Try again", "Làm lại")}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                disabled={sentenceIdx === 0}
+                onClick={() => resetSentenceState(sentenceIdx - 1)}
+                className="p-2.5 rounded-xl border disabled:opacity-40"
+                style={{ borderColor: "var(--border-subtle)" }}
+                title={t("Previous", "Câu trước")}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button
+                disabled={sentenceIdx >= items.length - 1}
+                onClick={() => resetSentenceState(sentenceIdx + 1)}
+                className="px-4 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
+                }}
+              >
+                <span>{t("Next", "Câu tiếp")}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              {sourceMode === "packs" && activePack && (
+                <button
+                  type="button"
+                  disabled={generatePackMutation.isPending}
+                  onClick={() => generatePackMutation.mutate()}
+                  className="px-3.5 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                  style={{
+                    backgroundColor: "var(--accent-lavender-soft)",
+                    color: "var(--accent-lavender-text)",
+                  }}
+                  title={t("Generate 5 more AI sentences at this level", "Tạo thêm 5 câu mới bằng AI")}
+                >
+                  {generatePackMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  <span>{t("+5 AI sentences", "+5 câu AI")}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Evaluation Feedback */}
+          {evaluation && (
+            <div
+              className="p-5 rounded-2xl border space-y-3.5"
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-[15.5px]">
+                  <CheckCircle2
+                    className="w-5 h-5"
+                    style={{ color: "var(--brand-primary-action)" }}
+                  />
+                  <span>
+                    {evaluation.overallScore}/100 {t("points", "điểm")}
+                  </span>
+                </div>
+                {evaluation.isOfflineFallback && (
+                  <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                    Offline mode
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1 text-[14px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {t("Natural English (click any word to save):", "Câu gợi ý tự nhiên (bấm từ để xem nghĩa & lưu):")}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => speakText(evaluation.correctedSentence)}
+                    className="p-1 rounded-lg hover:opacity-80"
+                    style={{ color: "var(--brand-primary-text)" }}
+                    title={t("Listen", "Nghe câu gợi ý")}
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="font-semibold flex flex-wrap gap-x-1 gap-y-0.5 leading-relaxed" style={{ color: "var(--brand-primary-text)" }}>
+                  {evaluation.correctedSentence.split(/\s+/).map((word, idx) => (
+                    <span
+                      key={`${word}-${idx}`}
+                      onClick={() => openVocabLookup(word, evaluation.correctedSentence)}
+                      className="cursor-pointer rounded px-0.5 hover:underline"
+                      title={t("Click to look up & save", "Bấm để tra nghĩa & lưu từ")}
+                    >
+                      {word}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {evaluation.suggestedVocabulary.length > 0 && (
+                <div className="space-y-1.5 text-[13px]">
+                  <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {t("Useful vocabulary (click to add):", "Từ vựng nên lưu (bấm để thêm):")}:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {evaluation.suggestedVocabulary.map((term) => {
+                      const isSaved = savedTerms[term.toLowerCase()];
+                      return (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => openVocabLookup(term, evaluation.correctedSentence)}
+                          className="px-2.5 py-1 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1 transition-colors"
+                          style={{
+                            backgroundColor: isSaved
+                              ? "var(--status-success-soft)"
+                              : "var(--bg-surface)",
+                            borderColor: isSaved
+                              ? "var(--status-success)"
+                              : "var(--border-subtle)",
+                            color: isSaved
+                              ? "var(--status-success-text)"
+                              : "var(--accent-lavender-text)",
+                          }}
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>{term}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {evaluation.alternatives.length > 0 && (
+                <div className="space-y-1 text-[13px]">
+                  <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {t("Other ways to say it:", "Cách diễn đạt khác:")}
+                  </div>
+                  <ul className="list-disc pl-5 space-y-0.5" style={{ color: "var(--text-secondary)" }}>
+                    {evaluation.alternatives.map((alt, i) => (
+                      <li key={i}>{alt}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {evaluation.mistakes.length > 0 && (
+                <div className="space-y-2 text-[13px]">
+                  <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {t("Notes:", "Góp ý chi tiết:")}
+                  </div>
+                  {evaluation.mistakes.map((m, i) => (
+                    <div
+                      key={i}
+                      className="p-3 rounded-xl border space-y-1"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <div>
+                        <span className="line-through opacity-65">{m.originalText}</span> →{" "}
+                        <span className="font-semibold">{m.correction}</span>
+                      </div>
+                      <div style={{ color: "var(--text-secondary)" }}>{m.explanationVi}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="luma-card p-8 text-center space-y-2">
+          <Languages className="w-8 h-8 mx-auto" style={{ color: "var(--text-muted)" }} />
+          <div className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
+            {t("No sentences available yet.", "Chưa có câu luyện dịch nào.")}
+          </div>
+        </div>
+      )}
+
+      {/* Vocabulary Meaning & Save Popup */}
+      {vocabModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => setVocabModalOpen(false)}
+        >
+          <div
+            className="luma-card w-full max-w-md p-6 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-bold">{vocabTerm}</h3>
+                  <button
+                    type="button"
+                    onClick={() => speakText(vocabTerm)}
+                    className="p-1.5 rounded-lg hover:opacity-80"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                    title={t("Pronounce", "Phát âm")}
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                </div>
+                {vocabLookup?.ipa && (
+                  <div className="text-[13px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    {vocabLookup.ipa}
+                    {vocabLookup.partOfSpeech ? ` · ${vocabLookup.partOfSpeech}` : ""}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setVocabModalOpen(false)}
+                className="p-1.5 rounded-lg"
+                style={{ color: "var(--text-muted)" }}
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {lookupVocabMutation.isPending ? (
+              <div className="py-6 flex items-center justify-center gap-2 text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{t("Looking up meaning...", "Đang tra nghĩa...")}</span>
+              </div>
+            ) : vocabLookup ? (
+              <div className="space-y-3">
+                <div
+                  className="p-3.5 rounded-xl space-y-1"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  <div className="text-[15px] font-semibold" style={{ color: "var(--brand-primary-text)" }}>
+                    {vocabLookup.viMeaning}
+                  </div>
+                  <div className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
+                    {vocabLookup.enDefinition}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={saveVocabMutation.isPending}
+                  onClick={() => saveVocabMutation.mutate()}
+                  className="w-full py-2.5 px-4 rounded-xl font-semibold text-[13.5px] inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  style={{
+                    backgroundColor: "var(--brand-primary-action)",
+                    color: "#FFFFFF",
+                  }}
+                >
+                  {saveVocabMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Bookmark className="w-4 h-4" />
+                  )}
+                  <span>{t("Add to Vocabulary List", "Thêm vào danh sách từ vựng")}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="text-[13px]" style={{ color: "var(--status-error-text)" }}>
+                {t("Could not look up this word.", "Không tra được nghĩa từ này.")}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

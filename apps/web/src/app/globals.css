@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f8f9f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f2f5f0;
+  --brand-primary: #6b9d89;
+  --brand-primary-action: #4e7e6a;
+  --brand-primary-hover: #416b59;
+  --brand-primary-soft: #e8f2ec;
+  --brand-primary-text: #396654;
+  --accent-lavender: #a6a1d9;
+  --accent-lavender-action: #6a63b5;
+  --accent-lavender-soft: #f0eef9;
+  --accent-lavender-text: #57509a;
+  --accent-warm: #f5d99b;
+  --accent-warm-soft: #fdf6e5;
+  --accent-warm-text: #7d5b14;
+  --text-primary: #293c36;
+  --text-secondary: #596861;
+  --text-muted: #6f7e77;
+  --border-subtle: #e5eae6;
+  --border-strong: #cdd7d0;
+  --status-success: #78b794;
+  --status-success-soft: #eaf5ee;
+  --status-success-text: #2d6a4a;
+  --status-error: #e69a96;
+  --status-error-soft: #fdf0ef;
+  --status-error-text: #a83e3a;
+  --shadow-soft: 0 2px 12px -2px rgba(41, 60, 54, 0.05);
+}
+
+.dark {
+  --bg-canvas: #19221e;
+  --bg-surface: #232f29;
+  --bg-elevated: #2b3932;
+  --brand-primary: #8bbba5;
+  --brand-primary-action: #6da48c;
+  --brand-primary-hover: #7eb39c;
+  --brand-primary-soft: #243a31;
+  --brand-primary-text: #a6d6c0;
+  --accent-lavender: #b4afe5;
+  --accent-lavender-action: #8e88cc;
+  --accent-lavender-soft: #2c2a42;
+  --accent-lavender-text: #cfcbf5;
+  --accent-warm: #e8c97f;
+  --accent-warm-soft: #363022;
+  --accent-warm-text: #f5dfa6;
+  --text-primary: #edf3ee;
+  --text-secondary: #a7b7ae;
+  --text-muted: #82948a;
+  --border-subtle: #39483f;
+  --border-strong: #4a5d52;
+  --status-success: #68a884;
+  --status-success-soft: #1f352a;
+  --status-success-text: #8fd1ac;
+  --status-error: #d9827e;
+  --status-error-soft: #3b2524;
+  --status-error-text: #f2aca8;
+  --shadow-soft: 0 4px 16px -2px rgba(0, 0, 0, 0.25);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), var(--font-vietnam), system-ui, -apple-system, sans-serif;
+}
+
+.luma-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+}

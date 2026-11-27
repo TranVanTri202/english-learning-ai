@@ -1,0 +1,39 @@
+{
+  "name": "@english-learning/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint src",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@english-learning/api-client": "workspace:*",
+    "@english-learning/contracts": "workspace:*",
+    "@english-learning/shared": "workspace:*",
+    "@tanstack/react-query": "5.71.10",
+    "lucide-react": "0.487.0",
+    "next": "15.3.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "wavesurfer.js": "^8.1.1",
+    "zod": "3.24.2",
+    "zustand": "5.0.3"
+  },
+  "devDependencies": {
+    "@english-learning/eslint-config": "workspace:*",
+    "@english-learning/typescript-config": "workspace:*",
+    "@types/node": "22.14.1",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "autoprefixer": "10.4.21",
+    "eslint": "9.24.0",
+    "postcss": "8.5.3",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.2",
+    "vitest": "3.1.1"
+  }
+}
