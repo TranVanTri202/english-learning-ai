@@ -85,13 +85,14 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeStep, setActiveStep] = useState<number | null>(null);
 
-  // Per-part active item index
+  // Per-part active item index & completed tracker
   const [indices, setIndices] = useState<Record<ToeicPartNum, number>>({
     1: 0,
     2: 0,
     3: 0,
     4: 0,
   });
+  const [completedIds, setCompletedIds] = useState<Record<string, boolean>>({});
 
   // Part 1 state
   const [p1Choice, setP1Choice] = useState<number | null>(null);
@@ -340,6 +341,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       return;
     }
     setP1Checked(true);
+    setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
     if (p1Choice === item.correctIndex) {
       playSuccessSound();
     } else if (p1Choice !== null) {
@@ -355,6 +357,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       return;
     }
     setP2Checked(true);
+    setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
     if (p2Choice === item.correctIndex) {
       playSuccessSound();
     } else {
@@ -373,6 +376,9 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       return;
     }
     setMultiChecked(true);
+    if (currentItem) {
+      setCompletedIds((prev) => ({ ...prev, [currentItem.id]: true }));
+    }
     const score = questions.filter(
       (q, idx) => multiChoices[idx] === q.correctIndex,
     ).length;
@@ -568,6 +574,33 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Quick Jump Question Grid */}
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-white/80 px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/80">
+            <span className="mr-1 text-[11px] font-semibold text-stone-400 dark:text-zinc-500">
+              {t("Select", "Chọn bài")}:
+            </span>
+            {currentList.map((item, idx) => {
+              const isActive = idx === currentIndex;
+              const isDone = Boolean(completedIds[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => goToIndex(idx)}
+                  className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-bold transition ${
+                    isActive
+                      ? "bg-[#4E7E6A] text-white shadow-sm"
+                      : isDone
+                        ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300"
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
           </div>
 
           {/* PART 1: PHOTOGRAPHS + 4-SENTENCE DICTATION */}

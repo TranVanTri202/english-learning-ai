@@ -1,0 +1,356 @@
+import type { ToeicPart1ItemDto } from "@english-learning/contracts";
+
+export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
+  {
+    id: "p1-1",
+    part: 1,
+    imageUrl: "/toeic/part1-1.jpg",
+    voice: "en-US-AndrewNeural",
+    statements: [
+      "They are packing their laptops into briefcases.",
+      "One of the colleagues is pointing at a laptop screen.",
+      "The conference room is completely empty.",
+      "A man is hanging a chart on the window.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: một đồng nghiệp đang chỉ tay vào màn hình laptop trong buổi họp nhóm. (A) sai vì họ đang mở máy làm việc; (C) phòng có người họp; (D) không có ai treo biểu đồ.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-2",
+    part: 1,
+    imageUrl: "/toeic/part1-2.jpg",
+    voice: "en-GB-SoniaNeural",
+    statements: [
+      "A barista is pouring coffee into a cup behind the counter.",
+      "The customer is wiping down the glass display case.",
+      "Several chairs have been stacked on top of the counter.",
+      "The espresso machine is being repaired by a technician.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: nhân viên pha chế đang rót cà phê vào ly phía sau quầy. (B) khách đang đứng chờ; (C) và (D) không có trong ảnh.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-3",
+    part: 1,
+    imageUrl: "/toeic/part1-3.jpg",
+    voice: "en-AU-NatashaNeural",
+    statements: [
+      "Bicycles are being ridden through the crosswalk.",
+      "Pedestrians are crossing the street on a marked crosswalk.",
+      "A streetlamp has fallen onto the pavement.",
+      "Workers are painting white lines on the road.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: người đi bộ đang băng qua đường trên vạch kẻ qua đường. (A), (C), (D) không đúng với bối cảnh ảnh.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-4",
+    part: 1,
+    imageUrl: "/toeic/part1-4.jpg",
+    voice: "en-CA-LiamNeural",
+    statements: [
+      "A worker is pushing a cart loaded with cardboard boxes.",
+      "Forklifts are parked outside the warehouse entrance.",
+      "The worker is climbing a tall metal ladder.",
+      "All of the warehouse shelves are completely bare.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: một nhân viên kho đang đẩy xe hàng chất đầy thùng carton. (B), (C), (D) đều sai so với ảnh.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-5",
+    part: 1,
+    imageUrl: "/toeic/part1-5.jpg",
+    voice: "en-US-AriaNeural",
+    statements: [
+      "A woman is jogging along a paved park trail.",
+      "A woman is seated on a wooden bench reading a book.",
+      "Several people are having a picnic on the grass.",
+      "A gardener is trimming the bushes behind the bench.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: một người phụ nữ đang ngồi trên ghế gỗ công viên đọc sách.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-6",
+    part: 1,
+    imageUrl: "/toeic/part1-6.jpg",
+    voice: "en-GB-RyanNeural",
+    statements: [
+      "A traveler is pulling a wheeled suitcase through the terminal.",
+      "Passengers are boarding an airplane on the runway.",
+      "A security officer is inspecting a backpack at a counter.",
+      "Luggage has been piled high against the glass wall.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: hành khách đang kéo vali có bánh xe đi qua sảnh nhà ga sân bay.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-7",
+    part: 1,
+    imageUrl: "/toeic/part1-7.jpg",
+    voice: "en-US-AriaNeural",
+    statements: [
+      "A mechanic is washing the windshield of a sedan.",
+      "A mechanic is inspecting an open car engine with a flashlight.",
+      "Two drivers are exchanging insurance documents.",
+      "A vehicle is being towed out of the garage.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: thợ sửa xe đang cầm đèn pin kiểm tra khoang động cơ ô tô đang mở nắp.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-8",
+    part: 1,
+    imageUrl: "/toeic/part1-8.jpg",
+    voice: "en-AU-WilliamNeural",
+    statements: [
+      "Waiters are clearing dirty dishes from a dining table.",
+      "Chefs in white coats are plating food at a kitchen counter.",
+      "A customer is ordering a meal at the register.",
+      "Pots and pans are hanging from the ceiling above a stove.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: hai đầu bếp mặc áo trắng đang bày món ăn lên đĩa tại quầy bếp inox.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-9",
+    part: 1,
+    imageUrl: "/toeic/part1-9.jpg",
+    voice: "en-CA-ClaraNeural",
+    statements: [
+      "A librarian is placing a book onto a wooden cart.",
+      "Students are taking notes at a long study table.",
+      "A technician is repairing a computer monitor.",
+      "Boxes of new magazines are stacked on the floor.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: thủ thư đang xếp sách bìa cứng lên xe đẩy sách bằng gỗ trong lối đi thư viện.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-10",
+    part: 1,
+    imageUrl: "/toeic/part1-10.jpg",
+    voice: "en-GB-SoniaNeural",
+    statements: [
+      "Commuters are waiting on a platform next to a train.",
+      "Passengers are purchasing tickets from a vending machine.",
+      "A conductor is checking tickets inside the train car.",
+      "The train station platform is closed for maintenance.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: hành khách đang đứng chờ trên sân ga bên cạnh đoàn tàu đang dừng.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-11",
+    part: 1,
+    imageUrl: "/toeic/part1-11.jpg",
+    voice: "en-US-AndrewNeural",
+    statements: [
+      "A gardener is mowing a large grassy lawn.",
+      "A gardener wearing a sun hat is watering potted plants.",
+      "Workers are installing glass panels on a greenhouse roof.",
+      "Flower pots are lined up along a brick sidewalk.",
+    ],
+    correctIndex: 1,
+    explanationVi:
+      "Đáp án (B) đúng: người làm vườn đội mũ chống nắng đang dùng bình tưới tưới cho các chậu cây.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-12",
+    part: 1,
+    imageUrl: "/toeic/part1-1.jpg",
+    voice: "en-GB-RyanNeural",
+    statements: [
+      "Notebooks and laptops are open on the meeting table.",
+      "The chairs have been pushed neatly under an empty table.",
+      "A projector screen is being lowered from the ceiling.",
+      "Coffee cups are being collected onto a serving tray.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng (luyện tập chi tiết vật thể/bị động): máy tính xách tay và sổ ghi chép đang được mở trên bàn họp.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-13",
+    part: 1,
+    imageUrl: "/toeic/part1-2.jpg",
+    voice: "en-CA-LiamNeural",
+    statements: [
+      "The barista is wearing an apron while working behind the counter.",
+      "A customer is sitting at a table reading a newspaper.",
+      "Pastries are being removed from an oven.",
+      "The cafe lights have all been switched off.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: nhân viên pha chế đeo tạp dề khi làm việc sau quầy.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-14",
+    part: 1,
+    imageUrl: "/toeic/part1-3.jpg",
+    voice: "en-US-AriaNeural",
+    statements: [
+      "Tall buildings line both sides of the city street.",
+      "A delivery truck is blocking the entire intersection.",
+      "Rain umbrellas are being carried by every pedestrian.",
+      "Trees along the sidewalk have lost all their leaves.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: các tòa nhà cao tầng nằm dọc hai bên con phố.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-15",
+    part: 1,
+    imageUrl: "/toeic/part1-4.jpg",
+    voice: "en-AU-NatashaNeural",
+    statements: [
+      "The warehouse worker is wearing a high-visibility vest.",
+      "Shipping labels are being scanned at a reception desk.",
+      "A crane is lifting heavy metal beams outdoors.",
+      "Cardboard boxes are scattered across a parking lot.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: nhân viên kho mặc áo gile phản quang bảo hộ.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-16",
+    part: 1,
+    imageUrl: "/toeic/part1-5.jpg",
+    voice: "en-GB-SoniaNeural",
+    statements: [
+      "Trees cast shadows across the park pathway.",
+      "A bicycle is leaning against the park bench.",
+      "Construction barriers surround the grassy area.",
+      "The bench is made of painted white metal.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: hàng cây đổ bóng xuống lối đi trong công viên.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-17",
+    part: 1,
+    imageUrl: "/toeic/part1-6.jpg",
+    voice: "en-CA-ClaraNeural",
+    statements: [
+      "Large glass windows brighten the airport concourse.",
+      "Passengers are seated in rows of waiting-area chairs.",
+      "A janitor is mopping the terminal floor.",
+      "Flight attendants are checking passports at a gate.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: các ô cửa kính lớn chiếu sáng khu vực sảnh chờ sân bay.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-18",
+    part: 1,
+    imageUrl: "/toeic/part1-7.jpg",
+    voice: "en-AU-WilliamNeural",
+    statements: [
+      "The hood of the silver car has been propped open.",
+      "A mechanic is inflating a flat tire on the floor.",
+      "Tools are lying scattered across the car roof.",
+      "The garage door is closed and locked.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng (dạng bị động đặc trưng Part 1): nắp capo của chiếc xe màu bạc đang được chống mở lên.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-19",
+    part: 1,
+    imageUrl: "/toeic/part1-8.jpg",
+    voice: "en-US-AndrewNeural",
+    statements: [
+      "White plates are arranged side by side on a stainless steel counter.",
+      "Diners are eating lunch in an outdoor courtyard.",
+      "A chef is washing vegetables in a deep sink.",
+      "Menus are being handed out to seated guests.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: những chiếc đĩa trắng được xếp cạnh nhau trên mặt bàn bếp inox.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-20",
+    part: 1,
+    imageUrl: "/toeic/part1-9.jpg",
+    voice: "en-GB-RyanNeural",
+    statements: [
+      "Rows of books fill the tall wooden shelves.",
+      "A ceiling fan is spinning above a reading lounge.",
+      "A librarian is unlocking the front doors of the library.",
+      "Newspapers are hanging on a wall rack.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: các hàng sách xếp đầy trên những kệ gỗ cao.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-21",
+    part: 1,
+    imageUrl: "/toeic/part1-10.jpg",
+    voice: "en-US-AriaNeural",
+    statements: [
+      "Several people on the platform are carrying backpacks.",
+      "The train is passing through a rural bridge.",
+      "Suitcases are being unloaded from a cargo truck.",
+      "Snow covers the roof of the commuter train.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: nhiều người trên sân ga đang đeo ba lô.",
+    isGenerated: false,
+  },
+  {
+    id: "p1-22",
+    part: 1,
+    imageUrl: "/toeic/part1-11.jpg",
+    voice: "en-CA-LiamNeural",
+    statements: [
+      "Potted plants are arranged on a wooden bench outside a greenhouse.",
+      "A gardener is digging a hole in the middle of a lawn.",
+      "A hose is coiled on top of a glass roof.",
+      "Wooden crates are stacked inside a delivery van.",
+    ],
+    correctIndex: 0,
+    explanationVi:
+      "Đáp án (A) đúng: các chậu cây được xếp trên chiếc bàn gỗ bên ngoài nhà kính.",
+    isGenerated: false,
+  },
+];

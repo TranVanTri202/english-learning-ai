@@ -1,0 +1,1294 @@
+import type { ToeicPart3ItemDto } from "@english-learning/contracts";
+
+export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
+  {
+    id: "p3-1",
+    part: 3,
+    contextLabel: "Office · Printer Maintenance",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Hi Mark, the main printer on the fourth floor is jamming again, and I need to print fifty copies of the client proposal before two o'clock.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Oh, I already called IT support about that this morning. A technician is coming at one-thirty to replace the paper roller.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "That might cut it a bit close. Is there another color printer I can use in the meantime?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Yes, use the one inside the marketing department on the second floor. Just let Rachel know before you send the file.",
+      },
+    ],
+    questions: [
+      {
+        question: "What problem does the woman mention?",
+        options: [
+          "Her laptop will not connect to Wi-Fi.",
+          "A printer on the fourth floor is malfunctioning.",
+          "The client proposal has missing pages.",
+          "She missed an earlier IT meeting.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Người phụ nữ nói máy in chính ở tầng 4 lại bị kẹt giấy ('jamming again').",
+      },
+      {
+        question: "What is scheduled to happen at 1:30?",
+        options: [
+          "A client will arrive for a presentation.",
+          "The marketing team will relocate.",
+          "A technician will fix a printer part.",
+          "Rachel will leave for the day.",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Người đàn ông cho biết kỹ thuật viên sẽ đến lúc 1:30 để thay con lăn giấy.",
+      },
+      {
+        question: "What does the man suggest the woman do?",
+        options: [
+          "Postpone the client meeting.",
+          "Print the documents on another floor.",
+          "Email the proposal instead of printing it.",
+          "Ask Rachel to deliver the paper.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy gợi ý dùng máy in ở phòng Marketing trên tầng 2.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-2",
+    part: 3,
+    contextLabel: "Restaurant · Catering Order",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Good afternoon, Harbor Bistro. How can I help you?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Hi, I placed a catering order for thirty lunch boxes under the name Elena Rostova for tomorrow at noon. I need to add five vegetarian meals.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Let me pull up your order... Yes, thirty boxes. Adding five vegetarian options is no problem at all since you called more than twenty-four hours in advance.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Wonderful. Could your driver also call me when he arrives at the East Gate loading dock? Security requires a visitor badge.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why is the woman calling?",
+        options: [
+          "To cancel a restaurant reservation",
+          "To modify a food delivery order",
+          "To complain about missing items",
+          "To apply for a catering job",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Cô ấy gọi để thêm 5 suất ăn chay vào đơn đặt cơm trưa đã đặt trước.",
+      },
+      {
+        question: "Why can the restaurant easily accommodate the change?",
+        options: [
+          "The order has not been paid yet.",
+          "The chef already prepared extra meals.",
+          "The request was made early enough.",
+          "The vegetarian menu is discounted.",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Nhân viên nói việc thêm món không thành vấn đề vì cô gọi trước hơn 24 giờ.",
+      },
+      {
+        question: "What does the woman ask the driver to do?",
+        options: [
+          "Park in the underground garage",
+          "Bring extra napkins and utensils",
+          "Phone her upon arrival",
+          "Sign a form at the main lobby",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Cô ấy nhờ tài xế gọi điện cho mình khi đến cổng East Gate.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-3",
+    part: 3,
+    contextLabel: "Travel · Hotel Check-in",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Welcome to the Grandview Hotel. Are you checking in?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Yes, I have a reservation for three nights under Daniel Brooks. I requested a quiet room away from the elevator if possible.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Let's see... We do have a corner room available on the eighth floor overlooking the courtyard. Would you like me to assign you there?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "That sounds ideal. Also, does my booking include breakfast?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "It does. Breakfast is served in the Garden Cafe from six-thirty to ten every morning.",
+      },
+    ],
+    questions: [
+      {
+        question: "What kind of room did the man request?",
+        options: [
+          "A room on the ground floor",
+          "A suite with a balcony",
+          "A quiet room far from the elevator",
+          "Two adjoining single rooms",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy yêu cầu một phòng yên tĩnh xa thang máy.",
+      },
+      {
+        question: "What does the hotel room overlook?",
+        options: [
+          "The main highway",
+          "A courtyard",
+          "A swimming pool",
+          "The city train station",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Lễ tân thông báo có phòng góc tầng 8 nhìn ra sân trong ('overlooking the courtyard').",
+      },
+      {
+        question: "When does breakfast service end?",
+        options: ["At 6:30 A.M.", "At 9:00 A.M.", "At 9:30 A.M.", "At 10:00 A.M."],
+        correctIndex: 3,
+        explanationVi:
+          "Bữa sáng phục vụ từ 6:30 đến 10:00 sáng.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-4",
+    part: 3,
+    contextLabel: "Retail · Return & Exchange",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Hello, I bought this wireless keyboard here last Saturday, but the space bar sticks whenever I type quickly.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "I'm sorry to hear that. Do you have your receipt and the original packaging?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Yes, everything is right here in the bag. Ideally, I'd just like to swap it for another unit of the same model.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "We just sold our last one this morning, unfortunately. I can either issue a full refund to your card or order a replacement to be delivered to your home by Wednesday.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is wrong with the keyboard?",
+        options: [
+          "The battery does not charge.",
+          "One of the keys gets stuck.",
+          "It is missing a USB receiver.",
+          "The backlight will not turn off.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Khách hàng nói phím cách ('space bar') bị kẹt khi gõ nhanh.",
+      },
+      {
+        question: "Why can't the woman exchange the item immediately?",
+        options: [
+          "The warranty has expired.",
+          "The man forgot his receipt.",
+          "The store is temporarily out of stock.",
+          "The model was discontinued.",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Cửa hàng vừa bán chiếc cuối cùng sáng nay nên tạm hết hàng.",
+      },
+      {
+        question: "What option does the woman offer besides a refund?",
+        options: [
+          "A store credit voucher",
+          "Free repair by a technician",
+          "Home delivery of a new unit",
+          "An upgrade to a wired keyboard",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Cô ấy đề nghị đặt hàng giao tận nhà vào thứ Tư.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-5",
+    part: 3,
+    contextLabel: "HR · Onboarding Schedule",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Carlos, have you finalized the welcome packets for the six interns starting next Monday?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Almost. I'm just waiting for Security to activate their building access badges.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Great. Also, remember we moved their morning orientation from Room 204 to the Boardroom because of the larger group size.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Got it. I'll update the schedule sheet before printing it.",
+      },
+    ],
+    questions: [
+      {
+        question: "Who are the welcome packets for?",
+        options: [
+          "Visiting clients",
+          "New interns",
+          "Board members",
+          "Security officers",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Họ đang chuẩn bị bộ tài liệu chào mừng cho 6 thực tập sinh mới.",
+      },
+      {
+        question: "What is the man waiting for?",
+        options: [
+          "Updated laptop passwords",
+          "Signed employment contracts",
+          "Activated entry badges",
+          "Printed training manuals",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy đang chờ bộ phận an ninh kích hoạt thẻ ra vào tòa nhà.",
+      },
+      {
+        question: "Why was the orientation room changed?",
+        options: [
+          "Room 204 is being painted.",
+          "The projector in Room 204 broke.",
+          "More space is needed for the group.",
+          "The Boardroom has better acoustics.",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Phòng được đổi sang Boardroom vì nhóm thực tập sinh đông hơn ('larger group size').",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-6",
+    part: 3,
+    contextLabel: "Logistics · Delayed Shipment",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Hannah, did the shipment of ceramic tiles from Valencia arrive on the morning truck?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "No, the freight company called an hour ago. Heavy fog at the port delayed unloading until midday.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "That's frustrating. Our installation crew is supposed to start at the Greenway Hotel tomorrow at eight.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Don't worry—the driver promised to deliver directly to our warehouse by five P.M. today, so we'll still load the vans tonight.",
+      },
+    ],
+    questions: [
+      {
+        question: "What caused the delivery delay?",
+        options: [
+          "A mechanical issue with the truck",
+          "Poor weather conditions at the port",
+          "An incorrect shipping address",
+          "A shortage of warehouse staff",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Sương mù dày đặc ở cảng ('Heavy fog at the port') làm chậm việc bốc dỡ.",
+      },
+      {
+        question: "Where will the crew work tomorrow morning?",
+        options: [
+          "At a residential apartment",
+          "At the Valencia port",
+          "At the Greenway Hotel",
+          "At the main warehouse",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Đội lắp đặt dự kiến bắt đầu thi công ở Greenway Hotel lúc 8 giờ sáng mai.",
+      },
+      {
+        question: "When is the shipment expected at the warehouse?",
+        options: [
+          "At noon today",
+          "By 5:00 P.M. today",
+          "At 8:00 A.M. tomorrow",
+          "Next Monday morning",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Tài xế hứa giao thẳng đến kho trước 5 giờ chiều nay.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-7",
+    part: 3,
+    contextLabel: "IT Support · Software Access",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "Hi, I'm calling from Accounting. Ever since the system update last night, I haven't been able to open our payroll software.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Let me check your user profile. What error message appears on your screen?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "It says 'Access denied—license expired.'",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Aha, the update reset a few department permissions. I'm refreshing your license key right now—just restart the app in two minutes.",
+      },
+    ],
+    questions: [
+      {
+        question: "Which department does the woman work in?",
+        options: ["Human Resources", "IT Support", "Accounting", "Sales"],
+        correctIndex: 2,
+        explanationVi:
+          "Cô ấy giới thiệu mình gọi từ phòng Kế toán ('Accounting').",
+      },
+      {
+        question: "What happened right before the problem started?",
+        options: [
+          "She changed her password.",
+          "A system update took place.",
+          "She received a new laptop.",
+          "The office power went out.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Sự cố xảy ra ngay sau bản cập nhật hệ thống tối qua.",
+      },
+      {
+        question: "What does the man tell the woman to do?",
+        options: [
+          "Reinstall the operating system",
+          "Bring her computer to IT",
+          "Restart the application shortly",
+          "Use a colleague's account",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy bảo cô ấy khởi động lại ứng dụng sau 2 phút.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-8",
+    part: 3,
+    contextLabel: "Event Planning · Conference Venue",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Have we chosen a venue for the annual tech summit in October?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "We're deciding between the Riverside Convention Center and the Metro Hall. Metro Hall is cheaper, but Riverside has three breakout rooms and better parking.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Since we're expecting over four hundred attendees and running parallel workshops, those breakout rooms are essential.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Agreed. I'll call Riverside today to lock in the reservation.",
+      },
+    ],
+    questions: [
+      {
+        question: "What advantage does Metro Hall have?",
+        options: [
+          "More breakout rooms",
+          "Lower cost",
+          "Larger parking lot",
+          "Closer to the airport",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Metro Hall có ưu điểm là giá rẻ hơn ('cheaper').",
+      },
+      {
+        question: "Why do they decide on the Riverside Convention Center?",
+        options: [
+          "It offers free catering.",
+          "It can host parallel workshops.",
+          "Metro Hall is already booked.",
+          "It is within walking distance.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Họ cần các phòng nhỏ ('breakout rooms') cho các hội thảo song song.",
+      },
+      {
+        question: "What will the woman do next?",
+        options: [
+          "Send invitations to speakers",
+          "Compare catering menus",
+          "Contact the venue to book it",
+          "Visit Metro Hall in person",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Cô ấy sẽ gọi cho Riverside hôm nay để chốt đặt chỗ.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-9",
+    part: 3,
+    contextLabel: "Medical · Clinic Appointment",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Oakwood Dental Clinic, good morning. How may I assist you?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Hi, I have a cleaning scheduled with Dr. Lin this Thursday at three, but my company just scheduled an urgent client call at that time.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "No problem. Dr. Lin has an opening on Friday morning at nine-fifteen, or next Tuesday afternoon at four.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Friday at nine-fifteen works great. Thank you!",
+      },
+    ],
+    questions: [
+      {
+        question: "Why does the man need to reschedule?",
+        options: [
+          "He is going out of town.",
+          "He has a conflicting work call.",
+          "He feels unwell today.",
+          "Dr. Lin is unavailable.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Công ty anh ấy vừa xếp một cuộc gọi khẩn với khách hàng trùng giờ hẹn.",
+      },
+      {
+        question: "When is the man's new appointment?",
+        options: [
+          "Thursday at 3:00 P.M.",
+          "Friday at 9:15 A.M.",
+          "Tuesday at 4:00 P.M.",
+          "Monday at 9:15 A.M.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy chọn lịch trống vào sáng thứ Sáu lúc 9:15.",
+      },
+      {
+        question: "What type of clinic did the man call?",
+        options: [
+          "An eye clinic",
+          "A dental clinic",
+          "A physical therapy center",
+          "A veterinary clinic",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Người nghe máy xưng là 'Oakwood Dental Clinic' (phòng khám nha khoa).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-10",
+    part: 3,
+    contextLabel: "Marketing · Ad Campaign Review",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Priya, the online banner ads for our summer running shoes have been live for two weeks. How are the click-through rates looking?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Pretty strong on mobile—up eighteen percent compared to last year. However, desktop engagement is lower than expected.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Interesting. Should we shift more of our budget toward mobile video ads?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Yes, let's reallocate thirty percent of the desktop budget starting next Monday.",
+      },
+    ],
+    questions: [
+      {
+        question: "What product are the speakers promoting?",
+        options: [
+          "Athletic footwear",
+          "Winter jackets",
+          "Smartwatches",
+          "Sports drinks",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Họ đang chạy quảng cáo cho dòng giày chạy bộ mùa hè ('summer running shoes').",
+      },
+      {
+        question: "What trend does the woman report?",
+        options: [
+          "Desktop ads are outperforming mobile.",
+          "Mobile click-through rates increased.",
+          "Overall sales dropped by 18 percent.",
+          "Video ads are too expensive.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Tỷ lệ nhấp trên thiết bị di động tăng 18% so với năm ngoái.",
+      },
+      {
+        question: "What do the speakers decide to do?",
+        options: [
+          "End the campaign early",
+          "Hire a new design agency",
+          "Move part of the budget to mobile",
+          "Lower the price of the shoes",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Họ quyết định chuyển 30% ngân sách desktop sang quảng cáo di động.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-11",
+    part: 3,
+    contextLabel: "Building Management · Elevator Repair",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Excuse me, is the freight elevator working yet? We have three pallets of office chairs waiting on the loading dock.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Not yet. The safety inspector found a worn cable, so it's shut down until four o'clock.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Oh no, our movers are leaving at three-thirty.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "You can store the chairs in the ground-floor storage room overnight, and my crew will move them upstairs tomorrow morning.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why is the freight elevator out of service?",
+        options: [
+          "A power outage occurred.",
+          "A worn cable needs attention.",
+          "It is being repainted.",
+          "The doors are jammed.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Thanh tra an toàn phát hiện dây cáp bị mòn ('worn cable').",
+      },
+      {
+        question: "What is the woman's concern?",
+        options: [
+          "The chairs might get rained on.",
+          "The moving crew leaves before 4:00.",
+          "The storage room is locked.",
+          "The wrong chairs were delivered.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Đội chuyển đồ rời đi lúc 3:30, trước khi thang máy hoạt động lại lúc 4:00.",
+      },
+      {
+        question: "What solution does the man offer?",
+        options: [
+          "Using the passenger elevator",
+          "Paying the movers overtime",
+          "Storing the items downstairs overnight",
+          "Returning the chairs to the supplier",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy đề nghị cất ghế ở phòng kho tầng trệt qua đêm và đội của anh sẽ chuyển lên sáng mai.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-12",
+    part: 3,
+    contextLabel: "Banking · Business Account",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Good morning. I'd like to open a business checking account for my bakery.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Certainly! Did you bring your business registration certificate and your photo ID?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "I have my driver's license, and I have a digital copy of the registration on my phone—is that acceptable?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Yes, you can email the PDF to our branch address, and I'll print it out for the file right here.",
+      },
+    ],
+    questions: [
+      {
+        question: "What kind of business does the man own?",
+        options: ["A bookstore", "A bakery", "A travel agency", "A coffee roastery"],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy muốn mở tài khoản doanh nghiệp cho tiệm bánh ('bakery').",
+      },
+      {
+        question: "How does the man have his registration document?",
+        options: [
+          "As a laminated paper copy",
+          "Stored on his mobile phone",
+          "Inside a sealed envelope",
+          "At his accountant's office",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy có bản kỹ thuật số lưu trên điện thoại.",
+      },
+      {
+        question: "What will the woman do with the emailed PDF?",
+        options: [
+          "Forward it to headquarters",
+          "Print it for the bank's records",
+          "Send it to the city hall",
+          "Delete it after checking",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Nhân viên ngân hàng sẽ in bản PDF đó ra để lưu hồ sơ.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-13",
+    part: 3,
+    contextLabel: "Airport · Gate Change & Lounge",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "Excuse me, the board says Flight 408 to Toronto has moved from Gate 12 to Gate 27. Is that far?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "It's in the West Wing, about a ten-minute walk from here—or you can take the shuttle train right behind the coffee shop.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "Thanks, I'll take the shuttle. Do you know if boarding has started yet?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Not for another twenty-five minutes, so you have plenty of time.",
+      },
+    ],
+    questions: [
+      {
+        question: "Where is Gate 27 located?",
+        options: [
+          "On the lower level",
+          "In the West Wing",
+          "Next to Gate 12",
+          "Across from baggage claim",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Nhân viên chỉ dẫn Cổng 27 nằm ở khu West Wing.",
+      },
+      {
+        question: "How does the woman decide to reach the gate?",
+        options: [
+          "By walking briskly",
+          "By taking the shuttle train",
+          "By requesting an airport cart",
+          "By taking an escalator",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Cô ấy nói sẽ đi tàu trung chuyển ('take the shuttle').",
+      },
+      {
+        question: "How soon will boarding begin?",
+        options: [
+          "Immediately",
+          "In 10 minutes",
+          "In 25 minutes",
+          "In an hour",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Nhân viên nói 25 phút nữa mới bắt đầu lên máy bay.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-14",
+    part: 3,
+    contextLabel: "Publishing · Magazine Deadline",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Claire, did the photographer send over the high-resolution images for the cover story?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "He uploaded six shots this morning, and the editorial team already picked the one with the city skyline.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Great! Does the layout still need any text adjustments before we send it to the printer tonight?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Just one small thing: the author asked us to shorten the subtitle so it fits on a single line.",
+      },
+    ],
+    questions: [
+      {
+        question: "What was chosen for the cover story?",
+        options: [
+          "A portrait of the author",
+          "A photograph of the city skyline",
+          "An illustration of a bridge",
+          "A black-and-white archive photo",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Ban biên tập đã chọn bức ảnh chụp đường chân trời thành phố ('city skyline').",
+      },
+      {
+        question: "When will the magazine be sent to the printer?",
+        options: ["This morning", "Tonight", "Tomorrow afternoon", "Next week"],
+        correctIndex: 1,
+        explanationVi:
+          "Người đàn ông nhắc việc gửi file cho nhà in vào tối nay ('tonight').",
+      },
+      {
+        question: "What final change is needed?",
+        options: [
+          "Correcting a spelling error",
+          "Cropping the cover photo",
+          "Shortening a subtitle",
+          "Adding a page number",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Tác giả yêu cầu rút ngắn tiêu đề phụ ('shorten the subtitle') cho vừa một dòng.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-15",
+    part: 3,
+    contextLabel: "Gym · Membership Inquiry",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Hi, I'm interested in signing up for a monthly membership, especially for the evening yoga classes.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Welcome to Peak Fitness! Our standard plan includes the weight room and cardio equipment, while the Plus plan includes unlimited group classes like yoga and cycling.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "I'd definitely want the Plus plan then. Is there a sign-up fee?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "We're actually waiving the registration fee all this month, and you get a free session with a personal trainer.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why does the woman choose the Plus plan?",
+        options: [
+          "It includes locker rental.",
+          "It covers group fitness classes.",
+          "It allows access to multiple branches.",
+          "It has no cancellation penalty.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Gói Plus bao gồm các lớp tập nhóm không giới hạn như yoga mà cô ấy muốn tham gia.",
+      },
+      {
+        question: "What promotion is currently offered?",
+        options: [
+          "Half off the first month",
+          "No registration fee",
+          "Free workout gear",
+          "Two guest passes",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Phòng tập đang miễn phí đăng ký ('waiving the registration fee') trong tháng này.",
+      },
+      {
+        question: "What bonus comes with the membership?",
+        options: [
+          "A nutrition guidebook",
+          "A complimentary trainer session",
+          "Free parking validation",
+          "A discounted smoothie card",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Hội viên mới được tặng một buổi tập miễn phí với huấn luyện viên cá nhân.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-16",
+    part: 3,
+    contextLabel: "Real Estate · Office Lease",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Ms. Kim, thank you for touring Suite 500 with me today. What do you think of the space for your architecture firm?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "The natural lighting is fantastic, and the open floor plan fits our drafting tables well. My only concern is whether the lease includes utilities.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Water and heating are covered in the monthly rent, though electricity is billed separately based on usage.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "That's reasonable. Could you email me the draft lease so our legal advisor can review it?",
+      },
+    ],
+    questions: [
+      {
+        question: "What type of company does the woman represent?",
+        options: [
+          "A law firm",
+          "An architecture firm",
+          "An accounting agency",
+          "A software startup",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Người môi giới nhắc đến công ty kiến trúc ('architecture firm') của cô ấy.",
+      },
+      {
+        question: "Which utility is NOT included in the rent?",
+        options: ["Water", "Heating", "Electricity", "Trash collection"],
+        correctIndex: 2,
+        explanationVi:
+          "Tiền điện ('electricity') được tính hóa đơn riêng theo mức sử dụng.",
+      },
+      {
+        question: "What does the woman ask for at the end?",
+        options: [
+          "A second tour tomorrow",
+          "A discount on the deposit",
+          "A draft contract by email",
+          "Measurements of the windows",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Cô ấy nhờ gửi email bản nháp hợp đồng thuê để cố vấn pháp lý xem xét.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-17",
+    part: 3,
+    contextLabel: "Factory · Safety Inspection",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Tom, the regional safety inspector just arrived at the main gate. Are the assembly line floors clear?",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Yes, we finished sweeping and organizing the tool racks an hour ago. Everyone is wearing their protective eyewear too.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-US-AriaNeural",
+        text: "Good. Make sure the maintenance logbooks for the packaging machines are on the supervisor's desk—she always checks those first.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-GB-RyanNeural",
+        text: "Already placed them there this morning.",
+      },
+    ],
+    questions: [
+      {
+        question: "Who has just arrived at the facility?",
+        options: [
+          "A new plant manager",
+          "A regional safety inspector",
+          "A packaging machine vendor",
+          "A group of trainees",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Thanh tra an toàn khu vực ('regional safety inspector') vừa tới cổng chính.",
+      },
+      {
+        question: "What did the workers do an hour ago?",
+        options: [
+          "Shut down the assembly line",
+          "Cleaned floors and arranged tools",
+          "Replaced protective eyewear",
+          "Updated the payroll system",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Họ đã quét dọn sàn và sắp xếp giá dụng cụ xong cách đây 1 giờ.",
+      },
+      {
+        question: "Where are the maintenance logbooks?",
+        options: [
+          "Inside the security booth",
+          "On the supervisor's desk",
+          "Next to the main gate",
+          "In the tool storage room",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Sổ nhật ký bảo trì đã được đặt trên bàn của giám sát viên.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-18",
+    part: 3,
+    contextLabel: "Library · Digital Archive",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Excuse me, I'm researching local newspaper articles from the 1970s. Where are those stored?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "Most of our historical newspapers have been digitized! You can search them directly from the computers in the Reference Section on the second floor.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-CA-LiamNeural",
+        text: "Oh, that's much faster than scrolling through microfilm. Can I save articles to a flash drive?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-AU-NatashaNeural",
+        text: "Yes, or you can email PDFs straight to yourself for free.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is the man looking for?",
+        options: [
+          "Recent business magazines",
+          "Old local newspaper articles",
+          "City zoning maps",
+          "Audio recordings of speeches",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy đang tìm các bài báo địa phương từ thập niên 1970.",
+      },
+      {
+        question: "Where should the man go?",
+        options: [
+          "To the basement archive",
+          "To the first-floor front desk",
+          "To the second-floor Reference Section",
+          "To the computer repair lab",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Thủ thư hướng dẫn lên khu Tra cứu (Reference Section) ở tầng 2.",
+      },
+      {
+        question: "How can the man keep copies of the articles?",
+        options: [
+          "By purchasing photocopies at the desk",
+          "By saving them or emailing PDFs",
+          "By borrowing the bound volumes",
+          "By scanning microfilm",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy có thể lưu vào USB hoặc tự gửi PDF qua email miễn phí.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-19",
+    part: 3,
+    contextLabel: "Auto Repair · Car Pickup",
+    lines: [
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Hello, this is Anna from Apex Auto Service calling for Mr. Chen. Your sedan is ready for pickup.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Great news! Were the brake pads the only thing that needed replacing?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-GB-SoniaNeural",
+        text: "Yes, we replaced the front brake pads and rotated the tires as part of the standard checkup. Your total comes to two hundred forty dollars.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-US-AndrewNeural",
+        text: "Thanks. I'll be over around five-fifteen after I leave the office.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why does Anna call Mr. Chen?",
+        options: [
+          "To get approval for an extra repair",
+          "To let him know his car is ready",
+          "To reschedule his service appointment",
+          "To ask about his insurance policy",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Cô ấy gọi báo xe của ông Chen đã sửa xong và có thể đến lấy.",
+      },
+      {
+        question: "What service was performed in addition to replacing brake pads?",
+        options: [
+          "An oil change",
+          "Windshield replacement",
+          "Tire rotation",
+          "Battery testing",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Ngoài thay má phanh trước, gara còn đảo lốp ('rotated the tires').",
+      },
+      {
+        question: "When will Mr. Chen pick up his vehicle?",
+        options: [
+          "At noon",
+          "At 2:40 P.M.",
+          "Around 5:15 P.M.",
+          "Tomorrow morning",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy sẽ qua lấy xe khoảng 5:15 chiều sau khi tan làm.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p3-20",
+    part: 3,
+    contextLabel: "Train Station · Ticket Upgrade",
+    lines: [
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Hi, I have a standard-class ticket for the ten-thirty express train to Boston. Is it possible to upgrade to business class?",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Let me check seat availability... Yes, there are two window seats left in Car 3. The upgrade fee is twenty-five dollars.",
+      },
+      {
+        speaker: "Man",
+        voice: "en-AU-WilliamNeural",
+        text: "Perfect, I have a lot of laptop work to finish on the ride. Here is my credit card.",
+      },
+      {
+        speaker: "Woman",
+        voice: "en-CA-ClaraNeural",
+        text: "Thank you. Here is your new boarding pass—enjoy the extra legroom and complimentary Wi-Fi!",
+      },
+    ],
+    questions: [
+      {
+        question: "Where is the man traveling?",
+        options: ["To New York", "To Toronto", "To Boston", "To Chicago"],
+        correctIndex: 2,
+        explanationVi:
+          "Anh ấy đi chuyến tàu tốc hành lúc 10:30 tới Boston.",
+      },
+      {
+        question: "Why does the man want to upgrade?",
+        options: [
+          "He missed his earlier train.",
+          "He needs to work on his laptop.",
+          "Standard class is sold out.",
+          "He wants a free meal.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Anh ấy có nhiều việc phải làm trên laptop suốt chuyến đi.",
+      },
+      {
+        question: "Which car will the man sit in?",
+        options: ["Car 1", "Car 2", "Car 3", "Car 5"],
+        correctIndex: 2,
+        explanationVi:
+          "Nhân viên bán vé cho biết còn ghế cạnh cửa sổ ở toa số 3 ('Car 3').",
+      },
+    ],
+    isGenerated: false,
+  },
+];
