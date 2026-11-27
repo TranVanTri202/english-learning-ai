@@ -644,6 +644,9 @@ export const toeicPartSchema = z.union([
   z.literal(2),
   z.literal(3),
   z.literal(4),
+  z.literal(5),
+  z.literal(6),
+  z.literal(7),
 ]);
 export type ToeicPart = z.infer<typeof toeicPartSchema>;
 
@@ -703,17 +706,65 @@ export const toeicPart4ItemSchema = z.object({
   isGenerated: z.boolean().default(false),
 });
 
+export const toeicPart5ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(5),
+  grammarPoint: z.string(),
+  sentence: z.string(),
+  options: z.array(z.string()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string(),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicPart6BlankSchema = z.object({
+  blankNumber: z.number().int().min(1).max(4),
+  options: z.array(z.string()).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string(),
+});
+
+export const toeicPart6ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(6),
+  title: z.string(),
+  passage: z.string(),
+  questions: z.array(toeicPart6BlankSchema).length(4),
+  isGenerated: z.boolean().default(false),
+});
+
+export const toeicPart7PassageSchema = z.object({
+  label: z.string(),
+  content: z.string(),
+});
+
+export const toeicPart7ItemSchema = z.object({
+  id: z.string(),
+  part: z.literal(7),
+  passageType: z.enum(["Single", "Double", "Triple"]),
+  title: z.string(),
+  passages: z.array(toeicPart7PassageSchema).min(1).max(3),
+  questions: z.array(toeicQuestionSchema).min(2),
+  isGenerated: z.boolean().default(false),
+});
+
 export const toeicBankResponseSchema = z.object({
   part1: z.array(toeicPart1ItemSchema),
   part2: z.array(toeicPart2ItemSchema),
   part3: z.array(toeicPart3ItemSchema),
   part4: z.array(toeicPart4ItemSchema),
+  part5: z.array(toeicPart5ItemSchema),
+  part6: z.array(toeicPart6ItemSchema),
+  part7: z.array(toeicPart7ItemSchema),
 });
 
 export type ToeicPart1ItemDto = z.infer<typeof toeicPart1ItemSchema>;
 export type ToeicPart2ItemDto = z.infer<typeof toeicPart2ItemSchema>;
 export type ToeicPart3ItemDto = z.infer<typeof toeicPart3ItemSchema>;
 export type ToeicPart4ItemDto = z.infer<typeof toeicPart4ItemSchema>;
+export type ToeicPart5ItemDto = z.infer<typeof toeicPart5ItemSchema>;
+export type ToeicPart6ItemDto = z.infer<typeof toeicPart6ItemSchema>;
+export type ToeicPart7ItemDto = z.infer<typeof toeicPart7ItemSchema>;
 export type ToeicBankResponseDto = z.infer<typeof toeicBankResponseSchema>;
 
 export const generateToeicItemSchema = z.object({

@@ -1,0 +1,348 @@
+import type { ToeicPart6ItemDto } from "@english-learning/contracts";
+
+export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
+  {
+    id: "p6-1",
+    part: 6,
+    title: "Internal Memo · Office Relocation",
+    passage:
+      "To: All Marketing Staff\nFrom: Rachel Lin, Operations Manager\nSubject: Second-Floor Workspace Update\n\nAs our team continues to grow, we will be [1] _______ three new workstations along the east windows next Monday. Technicians will install power outlets and network cables starting at 8:00 A.M. [2] _______. To minimize disruption, employees seated near that wall may work [3] _______ from home on Monday or use the quiet study lounge on the fourth floor. We appreciate your [4] _______ during this brief transition.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["adding", "add", "addition", "added"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'will be' diễn tả kế hoạch tương lai tiếp diễn ở thể chủ động -> dùng V-ing: 'adding'.",
+      },
+      {
+        blankNumber: 2,
+        options: [
+          "The cafeteria menu will also change next month.",
+          "Some drilling noise is expected throughout the morning.",
+          "Please submit your vacation requests to Human Resources.",
+          "Our annual sales target was exceeded last quarter.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Câu trước nói về kỹ thuật viên lắp ổ điện và cáp mạng, câu sau nói về giảm thiểu gián đoạn -> câu chèn hợp lý nhất là báo trước sẽ có tiếng ồn khoan đục suốt buổi sáng.",
+      },
+      {
+        blankNumber: 3,
+        options: ["remote", "remotely", "remoteness", "remoter"],
+        correctIndex: 1,
+        explanationVi:
+          "Bổ nghĩa cho động từ 'work' cần trạng từ 'remotely' (làm việc từ xa).",
+      },
+      {
+        blankNumber: 4,
+        options: ["cooperative", "cooperate", "cooperation", "cooperatively"],
+        correctIndex: 2,
+        explanationVi:
+          "Sau tính từ sở hữu 'your' cần danh từ: 'cooperation' (sự hợp tác).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-2",
+    part: 6,
+    title: "Email · Software Subscription Renewal",
+    passage:
+      "Dear Ms. Gomez,\n\nThank you for using CloudBooks Accounting for the past twelve months. Your annual Pro Plan subscription is scheduled to [1] _______ on November 30. If you do not wish to make any changes, your saved corporate card will be billed automatically. [2] _______, if you need to add more user seats before the next billing cycle, please update your account settings by November 25. [3] _______. Should you have any questions, feel free to reply [4] _______ to this message.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["renew", "renewal", "renewing", "renewed"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'scheduled to' cần động từ nguyên mẫu: 'renew' (gia hạn).",
+      },
+      {
+        blankNumber: 2,
+        options: ["Therefore", "However", "Moreover", "For example"],
+        correctIndex: 1,
+        explanationVi:
+          "Vế trước nói nếu không đổi gì thì tự động trừ tiền; vế sau nêu trường hợp ngược lại nếu muốn thêm tài khoản -> dùng 'However' (Tuy nhiên).",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "Additional seats are billed at a prorated monthly rate.",
+          "Our office is closed on national holidays.",
+          "Thank you for attending yesterday's webinar.",
+          "The hardware warranty covers accidental drops.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Câu trước nhắc đến việc thêm user seats -> câu tiếp theo giải thích cách tính phí cho các seats bổ sung đó.",
+      },
+      {
+        blankNumber: 4,
+        options: ["direct", "directly", "direction", "directness"],
+        correctIndex: 1,
+        explanationVi:
+          "Bổ nghĩa cho động từ 'reply' cần trạng từ 'directly' (trả lời trực tiếp).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-3",
+    part: 6,
+    title: "Notice · Public Library Extended Hours",
+    passage:
+      "Starting this October, the Westside Public Library will extend its evening hours to better [1] _______ working professionals and university students. From Monday through Thursday, the main reading room and computer lab will remain open [2] _______ 9:30 P.M. [3] _______. Weekend hours will stay unchanged, with doors opening at 10:00 A.M. on Saturdays and Sundays. Visitors who arrive after 7:00 P.M. are asked to enter [4] _______ the North Courtyard doors.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["serve", "service", "serving", "served"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'to better + V nguyên mẫu' -> dùng 'serve' (phục vụ).",
+      },
+      {
+        blankNumber: 2,
+        options: ["until", "since", "between", "among"],
+        correctIndex: 0,
+        explanationVi:
+          "'remain open until 9:30 P.M.' = tiếp tục mở cửa cho đến 9:30 tối.",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "Parking in the underground lot is free after 6:00 P.M.",
+          "Late fees for overdue books have been doubled.",
+          "The children's story hour takes place every Tuesday morning.",
+          "Please silence your mobile phones inside the archive.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Đoạn văn nói về việc kéo dài giờ mở cửa buổi tối -> thông tin về bãi đỗ xe miễn phí sau 6 giờ tối liên kết mạch lạc nhất.",
+      },
+      {
+        blankNumber: 4,
+        options: ["through", "across", "within", "during"],
+        correctIndex: 0,
+        explanationVi:
+          "'enter through the doors' = đi vào qua cửa nào đó.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-4",
+    part: 6,
+    title: "Customer Email · Damaged Shipment",
+    passage:
+      "Dear Harbor Home Goods Support,\n\nI recently ordered a set of six ceramic dining bowls from your online store (Order #HG-8841). When the package [1] _______ yesterday afternoon, I noticed that two of the bowls were cracked despite the bubble wrap inside. I have attached photographs of the [2] _______ items and the shipping label for your reference. [3] _______. I would prefer to receive two replacement bowls rather [4] _______ a partial refund. Thank you for your prompt assistance.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["arrives", "arrived", "will arrive", "had arrived"],
+        correctIndex: 1,
+        explanationVi:
+          "Có mốc thời gian quá khứ 'yesterday afternoon' -> dùng quá khứ đơn 'arrived'.",
+      },
+      {
+        blankNumber: 2,
+        options: ["damage", "damaging", "damaged", "damages"],
+        correctIndex: 2,
+        explanationVi:
+          "Trước danh từ 'items' mang nghĩa bị động (món hàng bị hư hỏng) -> dùng phân từ quá khứ làm tính từ: 'damaged'.",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "The remaining four bowls arrived in perfect condition.",
+          "Your store hours are very convenient for commuters.",
+          "I also ordered a matching tablecloth last month.",
+          "Ceramic tiles require special adhesive during installation.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Câu trước nói 2 trong 6 chiếc bát bị nứt -> câu bổ sung tự nhiên là 4 chiếc còn lại vẫn nguyên vẹn.",
+      },
+      {
+        blankNumber: 4,
+        options: ["that", "than", "then", "as"],
+        correctIndex: 1,
+        explanationVi:
+          "Cấu trúc 'rather than' = thay vì.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-5",
+    part: 6,
+    title: "Press Release · New Eco-Friendly Packaging",
+    passage:
+      "PORTLAND — FreshRoast Coffee Company announced today that all of its retail coffee bags will switch to 100% compostable materials [1] _______ the end of this quarter. The transition follows two years of research aimed at [2] _______ single-use plastic waste across the company's supply chain. [3] _______. Customers can now drop off empty bags at any FreshRoast cafe to receive a fifty-cent discount on their next [4] _______.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["by", "on", "at", "since"],
+        correctIndex: 0,
+        explanationVi:
+          "'by the end of this quarter' = chậm nhất là vào cuối quý này.",
+      },
+      {
+        blankNumber: 2,
+        options: ["reduce", "reducing", "reduction", "reduced"],
+        correctIndex: 1,
+        explanationVi:
+          "Sau giới từ 'at' trong 'aimed at' cần danh động từ V-ing: 'reducing'.",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "The new bags still keep roasted beans fresh for up to twelve months.",
+          "Coffee prices rose sharply in South America last winter.",
+          "FreshRoast plans to hire twenty baristas in Seattle.",
+          "Espresso machines require daily cleaning after closing.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Nói về ưu điểm của loại túi mới phân hủy sinh học nhưng vẫn giữ hạt cà phê tươi lâu đến 12 tháng.",
+      },
+      {
+        blankNumber: 4,
+        options: ["purchase", "purchasing", "purchased", "purchaser"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'their next' cần danh từ: 'purchase' (lần mua hàng tiếp theo).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-6",
+    part: 6,
+    title: "Job Posting · Senior UX Designer",
+    passage:
+      "BrightPath Technologies is seeking a talented Senior UX Designer to join our mobile product team in Austin. The ideal candidate will have at least five years of experience [1] _______ intuitive interfaces for consumer apps. Responsibilities include conducting user interviews, building interactive prototypes, and [2] _______ closely with front-end engineers. [3] _______. We offer a competitive salary, comprehensive health benefits, and a [4] _______ hybrid work schedule.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["design", "designing", "designed", "designer"],
+        correctIndex: 1,
+        explanationVi:
+          "Cấu trúc 'experience (in) + V-ing': 'experience designing...'.",
+      },
+      {
+        blankNumber: 2,
+        options: ["collaborate", "collaborates", "collaborating", "collaboration"],
+        correctIndex: 2,
+        explanationVi:
+          "Cấu trúc song song sau 'include': 'conducting..., building..., and collaborating...'.",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "Familiarity with accessibility standards is strongly preferred.",
+          "Our Austin office is located near the central train station.",
+          "Candidates should bring a printed receipt to the reception desk.",
+          "Annual performance reviews take place every December.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Đoạn đang liệt kê yêu cầu và trách nhiệm chuyên môn của vị trí UX Designer -> câu bổ sung ưu tiên ứng viên am hiểu tiêu chuẩn khả năng tiếp cận (accessibility) rất hợp lý.",
+      },
+      {
+        blankNumber: 4,
+        options: ["flexibility", "flexibly", "flexible", "flex"],
+        correctIndex: 2,
+        explanationVi:
+          "Trước cụm danh từ 'hybrid work schedule' cần tính từ: 'flexible' (linh hoạt).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-7",
+    part: 6,
+    title: "Travel Advisory · Airport Shuttle Schedule",
+    passage:
+      "Attention Grandview Hotel guests: Please be advised that the Central Avenue bridge will be closed for [1] _______ roadwork from 9:00 P.M. Friday until 5:00 A.M. Monday. During this period, our complimentary airport shuttle will take an [2] _______ route via Highway 12. [3] _______. Guests with morning flights are strongly encouraged to reserve a seat at the concierge desk at [4] _______ twenty-four hours in advance.",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["schedule", "scheduled", "scheduling", "scheduler"],
+        correctIndex: 1,
+        explanationVi:
+          "Trước danh từ 'roadwork' cần tính từ mang nghĩa 'đã được lên lịch trước': 'scheduled'.",
+      },
+      {
+        blankNumber: 2,
+        options: ["alternate", "alternating", "alternation", "alternately"],
+        correctIndex: 0,
+        explanationVi:
+          "'an alternate route' = một tuyến đường thay thế (cụm cố định trong TOEIC).",
+      },
+      {
+        blankNumber: 3,
+        options: [
+          "As a result, travel time to the terminal may increase by 15 minutes.",
+          "Breakfast is served in the Garden Cafe starting at 6:30 A.M.",
+          "Luggage carts are available near the main lobby elevators.",
+          "Flight 408 has been moved to Gate 27 in the West Wing.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Do phải đi đường vòng qua Highway 12 nên hệ quả ('As a result') là thời gian ra sân bay có thể tăng thêm 15 phút.",
+      },
+      {
+        blankNumber: 4,
+        options: ["least", "last", "most", "best"],
+        correctIndex: 0,
+        explanationVi:
+          "Cụm cố định 'at least' = ít nhất (ít nhất 24 giờ trước).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p6-8",
+    part: 6,
+    title: "Newsletter · Annual Wellness Fair",
+    passage:
+      "We are excited to invite all employees to our fifth annual Workplace Wellness Fair this Thursday in the Atrium from 11:00 A.M. to 3:00 P.M. Local nutritionists and physical therapists will be on site to offer [1] _______ health screenings and posture assessments. [2] _______. Employees who visit at least four booths will be entered into a raffle to [3] _______ a fitness tracker or a one-month gym pass. Don't miss this great opportunity to invest in your [4] _______!",
+    questions: [
+      {
+        blankNumber: 1,
+        options: ["compliment", "complimentary", "complimented", "complimenting"],
+        correctIndex: 1,
+        explanationVi:
+          "Trước cụm danh từ 'health screenings' cần tính từ 'complimentary' (miễn phí).",
+      },
+      {
+        blankNumber: 2,
+        options: [
+          "Healthy snacks and herbal teas will also be provided free of charge.",
+          "The quarterly financial report is due next Wednesday.",
+          "All company laptops must be updated before Friday.",
+          "Parking permits expire at the end of the calendar year.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Bổ sung thông tin về các hoạt động/tiện ích tại Ngày hội Sức khỏe (đồ ăn nhẹ lành mạnh và trà thảo mộc miễn phí).",
+      },
+      {
+        blankNumber: 3,
+        options: ["win", "won", "winning", "winner"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'to' chỉ mục đích cần động từ nguyên mẫu 'win' (trúng thưởng).",
+      },
+      {
+        blankNumber: 4,
+        options: ["well-being", "well-known", "well-made", "well-paid"],
+        correctIndex: 0,
+        explanationVi:
+          "Sau 'your' cần danh từ: 'well-being' (sức khỏe & hạnh phúc).",
+      },
+    ],
+    isGenerated: false,
+  },
+];

@@ -7,6 +7,9 @@ import type {
   ToeicPart2ItemDto,
   ToeicPart3ItemDto,
   ToeicPart4ItemDto,
+  ToeicPart5ItemDto,
+  ToeicPart6ItemDto,
+  ToeicPart7ItemDto,
 } from "@english-learning/contracts";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -17,6 +20,9 @@ import {
   CURATED_TOEIC_PART2,
   CURATED_TOEIC_PART3,
   CURATED_TOEIC_PART4,
+  CURATED_TOEIC_PART5,
+  CURATED_TOEIC_PART6,
+  CURATED_TOEIC_PART7,
 } from "./toeic-bank";
 
 const PART1_PHOTO_SCENES: Array<{ imageUrl: string; scene: string }> = [
@@ -132,6 +138,54 @@ const aiPart4ItemSchema = z.object({
     .max(3),
 });
 
+const aiPart5ItemSchema = z.object({
+  grammarPoint: z.string().min(2),
+  sentence: z.string().min(10),
+  options: z.array(z.string().min(1)).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string().min(5),
+});
+
+const aiPart6ItemSchema = z.object({
+  title: z.string().min(3),
+  passage: z.string().min(50),
+  questions: z
+    .array(
+      z.object({
+        blankNumber: z.number().int().min(1).max(4),
+        options: z.array(z.string().min(1)).length(4),
+        correctIndex: z.number().int().min(0).max(3),
+        explanationVi: z.string().min(5),
+      }),
+    )
+    .length(4),
+});
+
+const aiPart7ItemSchema = z.object({
+  passageType: z.enum(["Single", "Double", "Triple"]),
+  title: z.string().min(3),
+  passages: z
+    .array(
+      z.object({
+        label: z.string().min(2),
+        content: z.string().min(30),
+      }),
+    )
+    .min(1)
+    .max(3),
+  questions: z
+    .array(
+      z.object({
+        question: z.string().min(5),
+        options: z.array(z.string().min(1)).length(4),
+        correctIndex: z.number().int().min(0).max(3),
+        explanationVi: z.string().min(5),
+      }),
+    )
+    .min(2)
+    .max(4),
+});
+
 const TOEIC_VOICES = [
   "en-US-AndrewNeural",
   "en-US-AriaNeural",
@@ -166,6 +220,9 @@ export class ToeicService {
     const genPart2: ToeicPart2ItemDto[] = [];
     const genPart3: ToeicPart3ItemDto[] = [];
     const genPart4: ToeicPart4ItemDto[] = [];
+    const genPart5: ToeicPart5ItemDto[] = [];
+    const genPart6: ToeicPart6ItemDto[] = [];
+    const genPart7: ToeicPart7ItemDto[] = [];
 
     for (const row of generated) {
       const payload = row.payloadJson as Record<string, unknown>;
@@ -193,6 +250,24 @@ export class ToeicService {
           id: row.id,
           isGenerated: true,
         });
+      } else if (row.part === 5) {
+        genPart5.push({
+          ...(payload as Omit<ToeicPart5ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
+      } else if (row.part === 6) {
+        genPart6.push({
+          ...(payload as Omit<ToeicPart6ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
+      } else if (row.part === 7) {
+        genPart7.push({
+          ...(payload as Omit<ToeicPart7ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
       }
     }
 
@@ -201,6 +276,9 @@ export class ToeicService {
       part2: [...genPart2, ...CURATED_TOEIC_PART2],
       part3: [...genPart3, ...CURATED_TOEIC_PART3],
       part4: [...genPart4, ...CURATED_TOEIC_PART4],
+      part5: [...genPart5, ...CURATED_TOEIC_PART5],
+      part6: [...genPart6, ...CURATED_TOEIC_PART6],
+      part7: [...genPart7, ...CURATED_TOEIC_PART7],
     };
   }
 
@@ -361,40 +439,157 @@ export class ToeicService {
       return { count: savedList.length, items: savedList };
     }
 
-    // Part 4
+    if (dto.part === 4) {
+      // Part 4
+      const batchSchema = z.object({
+        items: z.array(aiPart4ItemSchema).min(1).max(5),
+      });
+      let items: Array<z.infer<typeof aiPart4ItemSchema>>;
+      if (hasOpenRouter) {
+        const res = await this.openRouter.generateStructuredJson({
+          task: "lesson_analysis",
+          systemPrompt:
+            `Create ${count} diverse, authentic TOEIC Listening Part 4 Short Talks (announcements, voicemails, ads, tour intros, ~65-85 words each) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. ` +
+            "Return strict JSON: { items: [{ talkType, transcript, questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
+          userPrompt: `Topics: ${topicHint}`,
+          schema: batchSchema,
+          context: { userId },
+        });
+        items = res.items;
+      } else {
+        items = CURATED_TOEIC_PART4.slice(0, count);
+      }
+
+      const savedList: ToeicPart4ItemDto[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i]!;
+        const payload: Omit<ToeicPart4ItemDto, "id" | "isGenerated"> = {
+          part: 4,
+          talkType: item.talkType,
+          voice: pickVoice(baseSeed + i),
+          transcript: item.transcript,
+          questions: item.questions,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 4,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
+    }
+
+    if (dto.part === 5) {
+      const batchSchema = z.object({
+        items: z.array(aiPart5ItemSchema).min(1).max(5),
+      });
+      let items: Array<z.infer<typeof aiPart5ItemSchema>>;
+      if (hasOpenRouter) {
+        const res = await this.openRouter.generateStructuredJson({
+          task: "lesson_analysis",
+          systemPrompt:
+            `Create ${count} diverse TOEIC Reading Part 5 Incomplete Sentences (testing word forms, prepositions, conjunctions, verb tenses, and business collocations) with '_______' blank and Vietnamese explanations. ` +
+            "Return strict JSON: { items: [{ grammarPoint, sentence, options: [4 strings], correctIndex: 0..3, explanationVi }] }.",
+          userPrompt: `Topics: ${topicHint}`,
+          schema: batchSchema,
+          context: { userId },
+        });
+        items = res.items;
+      } else {
+        items = CURATED_TOEIC_PART5.slice(0, count);
+      }
+
+      const savedList: ToeicPart5ItemDto[] = [];
+      for (const item of items) {
+        const payload: Omit<ToeicPart5ItemDto, "id" | "isGenerated"> = {
+          part: 5,
+          ...item,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 5,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
+    }
+
+    if (dto.part === 6) {
+      const p6Count = Math.min(count, 3);
+      const batchSchema = z.object({
+        items: z.array(aiPart6ItemSchema).min(1).max(5),
+      });
+      let items: Array<z.infer<typeof aiPart6ItemSchema>>;
+      if (hasOpenRouter) {
+        const res = await this.openRouter.generateStructuredJson({
+          task: "lesson_analysis",
+          systemPrompt:
+            `Create ${p6Count} authentic TOEIC Reading Part 6 Text Completion passages (emails, memos, or notices with 4 numbered blanks '[1] _______', '[2] _______', '[3] _______', '[4] _______', including 1 sentence-insertion blank) + Vietnamese explanations. ` +
+            "Return strict JSON: { items: [{ title, passage, questions: [{ blankNumber: 1..4, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
+          userPrompt: `Topics: ${topicHint}`,
+          schema: batchSchema,
+          context: { userId },
+        });
+        items = res.items;
+      } else {
+        items = CURATED_TOEIC_PART6.slice(0, p6Count);
+      }
+
+      const savedList: ToeicPart6ItemDto[] = [];
+      for (const item of items) {
+        const payload: Omit<ToeicPart6ItemDto, "id" | "isGenerated"> = {
+          part: 6,
+          ...item,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 6,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
+    }
+
+    // Part 7
+    const p7Count = Math.min(count, 3);
     const batchSchema = z.object({
-      items: z.array(aiPart4ItemSchema).min(1).max(5),
+      items: z.array(aiPart7ItemSchema).min(1).max(5),
     });
-    let items: Array<z.infer<typeof aiPart4ItemSchema>>;
+    let items: Array<z.infer<typeof aiPart7ItemSchema>>;
     if (hasOpenRouter) {
       const res = await this.openRouter.generateStructuredJson({
         task: "lesson_analysis",
         systemPrompt:
-          `Create ${count} diverse, authentic TOEIC Listening Part 4 Short Talks (announcements, voicemails, ads, tour intros, ~65-85 words each) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. ` +
-          "Return strict JSON: { items: [{ talkType, transcript, questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
+          `Create ${p7Count} authentic TOEIC Reading Part 7 Reading Comprehension sets (mix Single, Double, and Triple passages such as emails, invoices, notices, chat threads, or schedules) with 3 comprehension questions each and Vietnamese explanations. ` +
+          "Return strict JSON: { items: [{ passageType: 'Single'|'Double'|'Triple', title, passages: [{ label, content }], questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
         userPrompt: `Topics: ${topicHint}`,
         schema: batchSchema,
         context: { userId },
       });
       items = res.items;
     } else {
-      items = CURATED_TOEIC_PART4.slice(0, count);
+      items = CURATED_TOEIC_PART7.slice(0, p7Count);
     }
 
-    const savedList: ToeicPart4ItemDto[] = [];
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i]!;
-      const payload: Omit<ToeicPart4ItemDto, "id" | "isGenerated"> = {
-        part: 4,
-        talkType: item.talkType,
-        voice: pickVoice(baseSeed + i),
-        transcript: item.transcript,
-        questions: item.questions,
+    const savedList: ToeicPart7ItemDto[] = [];
+    for (const item of items) {
+      const payload: Omit<ToeicPart7ItemDto, "id" | "isGenerated"> = {
+        part: 7,
+        ...item,
       };
       const saved = await this.prisma.generatedToeicItem.create({
         data: {
           userId,
-          part: 4,
+          part: 7,
           payloadJson: payload as unknown as Prisma.InputJsonValue,
         },
       });
