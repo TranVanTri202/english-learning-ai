@@ -106,7 +106,8 @@ enum MistakeCategory {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
-  passwordHash String
+  passwordHash String?
+  googleId     String?  @unique
   fullName     String
   role         Role     @default(USER)
   isActive     Boolean  @default(true)

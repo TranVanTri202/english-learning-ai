@@ -79,12 +79,65 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password");
     }
 
+    if (!user.passwordHash) {
+      throw new UnauthorizedException("This account uses Google Sign-In");
+    }
+
     const validPassword = await argon2.verify(user.passwordHash, dto.password);
     if (!validPassword) {
       throw new UnauthorizedException("Invalid email or password");
     }
 
     return this.issueTokenPair(user);
+  }
+
+  async loginWithGoogle(params: {
+    googleId: string;
+    email: string;
+    fullName: string;
+  }): Promise<IssuedTokensResult> {
+    const normalizedEmail = params.email.toLowerCase();
+
+    let user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ googleId: params.googleId }, { email: normalizedEmail }],
+      },
+      include: { preference: true },
+    });
+
+    if (user) {
+      if (!user.isActive) {
+        throw new UnauthorizedException("Account is disabled");
+      }
+      if (!user.googleId) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: { googleId: params.googleId },
+          include: { preference: true },
+        });
+      }
+      return this.issueTokenPair(user);
+    }
+
+    const created = await this.prisma.user.create({
+      data: {
+        email: normalizedEmail,
+        googleId: params.googleId,
+        passwordHash: null,
+        fullName: params.fullName || normalizedEmail.split("@")[0] || "Learner",
+        preference: {
+          create: {
+            uiLanguage: "vi",
+            theme: "light",
+            cefrLevel: "B1",
+            dailyGoalMinutes: 30,
+          },
+        },
+      },
+      include: { preference: true },
+    });
+
+    return this.issueTokenPair(created);
   }
 
   async refresh(rawRefreshToken: string): Promise<IssuedTokensResult> {

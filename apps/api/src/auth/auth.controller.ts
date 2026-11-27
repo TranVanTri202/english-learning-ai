@@ -2,13 +2,16 @@ import {
   Body,
   Controller,
   ForbiddenException,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   loginSchema,
@@ -17,6 +20,7 @@ import {
   type LoginDto,
   type RegisterDto,
 } from "@english-learning/contracts";
+import { randomBytes } from "crypto";
 import type { Request, Response } from "express";
 import {
   CurrentUser,
@@ -28,12 +32,16 @@ import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 
 const REFRESH_COOKIE_NAME = "luma_refresh_token";
 const CSRF_COOKIE_NAME = "luma_csrf_token";
+const OAUTH_STATE_COOKIE_NAME = "luma_oauth_state";
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly configService: ConfigService,
+  ) {}
 
   private setAuthCookies(res: Response, refreshToken: string, csrfToken: string): void {
     const isProd = process.env.NODE_ENV === "production";
@@ -131,5 +139,135 @@ export class AuthController {
   ): Promise<void> {
     await this.authService.logoutAll(user.id);
     this.clearAuthCookies(res);
+  }
+
+  @Get("google")
+  @ApiOperation({ summary: "Initiate Google OAuth 2.0 login flow" })
+  googleAuth(@Res() res: Response): void {
+    const clientId = this.configService.get<string>("GOOGLE_CLIENT_ID");
+    const clientSecret = this.configService.get<string>("GOOGLE_CLIENT_SECRET");
+    const webUrl =
+      this.configService.get<string>("WEB_APP_URL") ?? "http://localhost:3002";
+    const callbackUrl =
+      this.configService.get<string>("GOOGLE_CALLBACK_URL") ??
+      "http://localhost:3001/api/v1/auth/google/callback";
+
+    if (!clientId || !clientSecret) {
+      res.redirect(`${webUrl}/?auth_error=google_not_configured`);
+      return;
+    }
+
+    const state = randomBytes(24).toString("hex");
+    res.cookie(OAUTH_STATE_COOKIE_NAME, state, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/api/v1/auth",
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: callbackUrl,
+      response_type: "code",
+      scope: "openid email profile",
+      state,
+      access_type: "online",
+      prompt: "select_account",
+    });
+
+    res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  }
+
+  @Get("google/callback")
+  @ApiOperation({ summary: "Handle Google OAuth 2.0 callback" })
+  async googleCallback(
+    @Query("code") code: string | undefined,
+    @Query("state") state: string | undefined,
+    @Query("error") oauthError: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const webUrl =
+      this.configService.get<string>("WEB_APP_URL") ?? "http://localhost:3002";
+    const storedState = req.cookies?.[OAUTH_STATE_COOKIE_NAME] as
+      | string
+      | undefined;
+    res.clearCookie(OAUTH_STATE_COOKIE_NAME, { path: "/api/v1/auth" });
+
+    if (oauthError || !code || !state || !storedState || state !== storedState) {
+      res.redirect(`${webUrl}/?auth_error=google_failed`);
+      return;
+    }
+
+    const clientId = this.configService.get<string>("GOOGLE_CLIENT_ID");
+    const clientSecret = this.configService.get<string>("GOOGLE_CLIENT_SECRET");
+    const callbackUrl =
+      this.configService.get<string>("GOOGLE_CALLBACK_URL") ??
+      "http://localhost:3001/api/v1/auth/google/callback";
+
+    if (!clientId || !clientSecret) {
+      res.redirect(`${webUrl}/?auth_error=google_not_configured`);
+      return;
+    }
+
+    try {
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: callbackUrl,
+          grant_type: "authorization_code",
+        }),
+      });
+
+      if (!tokenRes.ok) {
+        res.redirect(`${webUrl}/?auth_error=google_failed`);
+        return;
+      }
+
+      const tokenData = (await tokenRes.json()) as { access_token?: string };
+      if (!tokenData.access_token) {
+        res.redirect(`${webUrl}/?auth_error=google_failed`);
+        return;
+      }
+
+      const userInfoRes = await fetch(
+        "https://www.googleapis.com/oauth2/v3/userinfo",
+        {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        },
+      );
+      if (!userInfoRes.ok) {
+        res.redirect(`${webUrl}/?auth_error=google_failed`);
+        return;
+      }
+
+      const profile = (await userInfoRes.json()) as {
+        sub?: string;
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+      };
+
+      if (!profile.sub || !profile.email || profile.email_verified !== true) {
+        res.redirect(`${webUrl}/?auth_error=google_failed`);
+        return;
+      }
+
+      const result = await this.authService.loginWithGoogle({
+        googleId: profile.sub,
+        email: profile.email,
+        fullName: profile.name ?? profile.email.split("@")[0] ?? "Learner",
+      });
+
+      this.setAuthCookies(res, result.refreshToken, result.response.csrfToken);
+      res.redirect(`${webUrl}/?google_auth=1`);
+    } catch {
+      res.redirect(`${webUrl}/?auth_error=google_failed`);
+    }
   }
 }
