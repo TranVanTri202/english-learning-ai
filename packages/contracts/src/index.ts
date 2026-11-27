@@ -1,0 +1,787 @@
+import { z } from "zod";
+
+export const healthResponseSchema = z.object({
+  status: z.enum(["ok", "degraded"]),
+  service: z.string(),
+  version: z.string(),
+  timestamp: z.string(),
+  uptimeSeconds: z.number(),
+  database: z.object({
+    status: z.enum(["up", "down"]),
+  }),
+});
+
+export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+export const apiErrorSchema = z.object({
+  statusCode: z.number(),
+  error: z.string(),
+  message: z.string(),
+  details: z.array(z.unknown()).optional(),
+});
+
+export type ApiErrorResponse = z.infer<typeof apiErrorSchema>;
+
+export const cefrLevelSchema = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);
+export type CefrLevel = z.infer<typeof cefrLevelSchema>;
+export const userRoleSchema = z.enum(["USER", "ADMIN"]);
+export const uiLanguageSchema = z.enum(["vi", "en"]);
+export const themeSchema = z.enum(["light", "dark"]);
+
+export const userPreferenceSchema = z.object({
+  uiLanguage: uiLanguageSchema,
+  theme: themeSchema,
+  cefrLevel: cefrLevelSchema,
+  dailyGoalMinutes: z.number().int().min(5).max(480),
+});
+
+export type UserPreferenceDto = z.infer<typeof userPreferenceSchema>;
+
+export const userProfileSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  fullName: z.string(),
+  role: userRoleSchema,
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  preference: userPreferenceSchema.nullable(),
+});
+
+export type UserProfileDto = z.infer<typeof userProfileSchema>;
+
+export const registerSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(8).max(128),
+  fullName: z.string().trim().min(2).max(100),
+});
+
+export type RegisterDto = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(128),
+});
+
+export type LoginDto = z.infer<typeof loginSchema>;
+
+export const authResponseSchema = z.object({
+  accessToken: z.string(),
+  csrfToken: z.string(),
+  user: userProfileSchema,
+});
+
+export type AuthResponseDto = z.infer<typeof authResponseSchema>;
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100).optional(),
+});
+
+export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;
+
+export const updatePreferencesSchema = z.object({
+  uiLanguage: uiLanguageSchema.optional(),
+  theme: themeSchema.optional(),
+  cefrLevel: cefrLevelSchema.optional(),
+  dailyGoalMinutes: z.number().int().min(5).max(480).optional(),
+});
+
+export type UpdatePreferencesDto = z.infer<typeof updatePreferencesSchema>;
+
+export const lessonStatusSchema = z.enum([
+  "PENDING",
+  "DOWNLOADING",
+  "EXTRACTING_AUDIO",
+  "TRANSCRIBING",
+  "ANALYZING",
+  "GENERATING_EXERCISES",
+  "READY",
+  "FAILED",
+]);
+
+export const mediaSourceTypeSchema = z.enum([
+  "UPLOAD_MP3",
+  "UPLOAD_MP4",
+  "DIRECT_URL",
+  "YOUTUBE_EMBED",
+]);
+
+export const lessonSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  sourceType: mediaSourceTypeSchema,
+  sourceUrl: z.string().nullable(),
+  youtubeVideoId: z.string().nullable(),
+  retainVideo: z.boolean(),
+  category: z.string().nullable(),
+  cefrLevel: cefrLevelSchema.nullable(),
+  durationSeconds: z.number().nullable(),
+  status: lessonStatusSchema,
+  progressPercent: z.number().int().min(0).max(100),
+  errorMessage: z.string().nullable(),
+  lastStudiedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type LessonDto = z.infer<typeof lessonSchema>;
+
+export const createLessonSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  description: z.string().trim().max(1000).optional(),
+  sourceType: mediaSourceTypeSchema.default("DIRECT_URL"),
+  sourceUrl: z.string().url().optional(),
+  category: z.string().trim().max(60).optional(),
+  cefrLevel: cefrLevelSchema.optional(),
+});
+
+export type CreateLessonDto = z.infer<typeof createLessonSchema>;
+
+export const updateLessonSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  category: z.string().trim().max(60).nullable().optional(),
+  cefrLevel: cefrLevelSchema.nullable().optional(),
+});
+
+export type UpdateLessonDto = z.infer<typeof updateLessonSchema>;
+
+export const paginatedLessonsSchema = z.object({
+  items: z.array(lessonSchema),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  limit: z.number().int().positive(),
+});
+
+export type PaginatedLessonsDto = z.infer<typeof paginatedLessonsSchema>;
+
+export const jobStatusSchema = z.enum(["QUEUED", "ACTIVE", "COMPLETED", "FAILED", "CANCELLED"]);
+
+export const processingJobSchema = z.object({
+  id: z.string(),
+  lessonId: z.string(),
+  queueName: z.string(),
+  stage: z.string(),
+  status: jobStatusSchema,
+  attempts: z.number().int(),
+  maxAttempts: z.number().int(),
+  errorMessage: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type ProcessingJobDto = z.infer<typeof processingJobSchema>;
+
+export const importUrlLessonSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  sourceUrl: z.string().trim().url(),
+  category: z.string().trim().max(60).optional(),
+  cefrLevel: cefrLevelSchema.optional(),
+  retainVideo: z.boolean().optional(),
+});
+
+export type ImportUrlLessonDto = z.infer<typeof importUrlLessonSchema>;
+
+export const transcriptWordSchema = z.object({
+  id: z.string(),
+  orderIndex: z.number().int(),
+  word: z.string(),
+  normalizedWord: z.string(),
+  startMs: z.number().int().nullable(),
+  endMs: z.number().int().nullable(),
+});
+
+export type TranscriptWordDto = z.infer<typeof transcriptWordSchema>;
+
+export const transcriptSentenceSchema = z.object({
+  id: z.string(),
+  orderIndex: z.number().int(),
+  startMs: z.number().int().nullable(),
+  endMs: z.number().int().nullable(),
+  enText: z.string(),
+  viText: z.string().nullable(),
+  cefrLevel: cefrLevelSchema.nullable(),
+  words: z.array(transcriptWordSchema),
+});
+
+export type TranscriptSentenceDto = z.infer<typeof transcriptSentenceSchema>;
+
+export const transcriptSchema = z.object({
+  id: z.string(),
+  lessonId: z.string(),
+  language: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  rawText: z.string(),
+  sentences: z.array(transcriptSentenceSchema),
+});
+
+export type TranscriptDto = z.infer<typeof transcriptSchema>;
+
+export const listeningModeApiSchema = z.enum([
+  "FILL_BLANKS",
+  "DICTATION",
+  "LISTEN_AND_READ",
+  "LISTEN_AND_REPEAT",
+]);
+export type ListeningModeApi = z.infer<typeof listeningModeApiSchema>;
+
+export const listeningDifficultyApiSchema = z.enum(["EASY", "NORMAL", "HARD"]);
+export type ListeningDifficultyApi = z.infer<typeof listeningDifficultyApiSchema>;
+
+export const listeningBlankSchema = z.object({
+  wordIndex: z.number().int().nonnegative(),
+  charLength: z.number().int().positive(),
+});
+
+export const listeningSentenceExerciseSchema = z.object({
+  sentenceId: z.string(),
+  orderIndex: z.number().int(),
+  startMs: z.number().int().nullable(),
+  endMs: z.number().int().nullable(),
+  viText: z.string().nullable(),
+  // Hidden words are masked as null in FILL_BLANKS; full text is omitted in DICTATION before submit
+  tokens: z.array(
+    z.object({
+      wordIndex: z.number().int(),
+      display: z.string().nullable(),
+      isBlank: z.boolean(),
+      startMs: z.number().int().nullable(),
+      endMs: z.number().int().nullable(),
+    }),
+  ),
+  blanks: z.array(listeningBlankSchema),
+});
+
+export type ListeningSentenceExerciseDto = z.infer<typeof listeningSentenceExerciseSchema>;
+
+export const listeningExerciseSetSchema = z.object({
+  lessonId: z.string(),
+  lessonTitle: z.string(),
+  mode: listeningModeApiSchema,
+  difficulty: listeningDifficultyApiSchema,
+  sentences: z.array(listeningSentenceExerciseSchema),
+});
+
+export type ListeningExerciseSetDto = z.infer<typeof listeningExerciseSetSchema>;
+
+export const checkListeningSchema = z.object({
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  mode: listeningModeApiSchema,
+  difficulty: listeningDifficultyApiSchema,
+  blankAnswers: z.record(z.string(), z.string()).optional(),
+  dictationText: z.string().optional(),
+  hintUsed: z.boolean().optional(),
+  revealed: z.boolean().optional(),
+});
+
+export type CheckListeningDto = z.infer<typeof checkListeningSchema>;
+
+export const checkListeningResultSchema = z.object({
+  isCorrect: z.boolean(),
+  accuracyPercent: z.number().int().min(0).max(100),
+  expectedSentence: z.string(),
+  blankResults: z.record(
+    z.string(),
+    z.object({
+      correct: z.boolean(),
+      expected: z.string(),
+    }),
+  ),
+});
+
+export type CheckListeningResultDto = z.infer<typeof checkListeningResultSchema>;
+
+export const checkListeningWordSchema = z.object({
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  wordIndex: z.number().int().nonnegative(),
+  answer: z.string(),
+});
+
+export type CheckListeningWordDto = z.infer<typeof checkListeningWordSchema>;
+
+export const checkListeningWordResultSchema = z.object({
+  correct: z.boolean(),
+});
+
+export type CheckListeningWordResultDto = z.infer<typeof checkListeningWordResultSchema>;
+
+export const revealListeningWordSchema = z.object({
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  wordIndex: z.number().int().nonnegative(),
+});
+
+export type RevealListeningWordDto = z.infer<typeof revealListeningWordSchema>;
+
+export const revealListeningWordResultSchema = z.object({
+  word: z.string(),
+});
+
+export type RevealListeningWordResultDto = z.infer<typeof revealListeningWordResultSchema>;
+
+export const listeningHintSchema = z.object({
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  wordIndex: z.number().int().nonnegative().optional(),
+});
+
+export type ListeningHintDto = z.infer<typeof listeningHintSchema>;
+
+export const listeningHintResultSchema = z.object({
+  hintText: z.string(),
+});
+
+export type ListeningHintResultDto = z.infer<typeof listeningHintResultSchema>;
+
+export const listeningHistorySchema = z.object({
+  totalAttempts: z.number().int(),
+  correctAttempts: z.number().int(),
+  averageAccuracy: z.number().int(),
+  recentAttempts: z.array(
+    z.object({
+      id: z.string(),
+      sentenceId: z.string(),
+      mode: listeningModeApiSchema,
+      difficulty: listeningDifficultyApiSchema,
+      isCorrect: z.boolean(),
+      accuracyPercent: z.number().int(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+
+export type ListeningHistoryDto = z.infer<typeof listeningHistorySchema>;
+
+export const vocabStatusSchema = z.enum(["NEW", "LEARNING", "MASTERED"]);
+export type VocabStatusDto = z.infer<typeof vocabStatusSchema>;
+
+export const reviewRatingApiSchema = z.enum(["AGAIN", "HARD", "GOOD", "EASY"]);
+export type ReviewRatingApi = z.infer<typeof reviewRatingApiSchema>;
+
+export const vocabularyLookupRequestSchema = z.object({
+  term: z.string().trim().min(1).max(120),
+  lessonId: z.string().optional(),
+  sentenceId: z.string().optional(),
+  originalSentence: z.string().max(1000).optional(),
+  viSentence: z.string().max(1000).optional(),
+});
+
+export type VocabularyLookupRequestDto = z.infer<typeof vocabularyLookupRequestSchema>;
+
+export const vocabularyContextSchema = z.object({
+  id: z.string(),
+  lessonId: z.string().nullable(),
+  sentenceId: z.string().nullable(),
+  contextExplanation: z.string().nullable(),
+  originalSentence: z.string().nullable(),
+  viSentence: z.string().nullable(),
+  examples: z.array(z.string()),
+});
+
+export const vocabularyLookupResponseSchema = z.object({
+  vocabularyItemId: z.string(),
+  term: z.string(),
+  lemma: z.string(),
+  ipa: z.string().nullable(),
+  partOfSpeech: z.string().nullable(),
+  viMeaning: z.string(),
+  enDefinition: z.string(),
+  collocations: z.array(z.string()),
+  synonyms: z.array(z.string()),
+  cefrLevel: cefrLevelSchema.nullable(),
+  context: vocabularyContextSchema.nullable(),
+  alreadySaved: z.boolean(),
+});
+
+export type VocabularyLookupResponseDto = z.infer<typeof vocabularyLookupResponseSchema>;
+
+export const saveVocabularySchema = z.object({
+  vocabularyItemId: z.string(),
+  tags: z.array(z.string().trim().max(40)).optional(),
+  note: z.string().max(1000).optional(),
+});
+
+export type SaveVocabularyDto = z.infer<typeof saveVocabularySchema>;
+
+export const updateUserVocabularySchema = z.object({
+  tags: z.array(z.string().trim().max(40)).optional(),
+  note: z.string().max(1000).nullable().optional(),
+  status: vocabStatusSchema.optional(),
+});
+
+export type UpdateUserVocabularyDto = z.infer<typeof updateUserVocabularySchema>;
+
+export const userVocabularyItemSchema = z.object({
+  id: z.string(),
+  vocabularyItemId: z.string(),
+  term: z.string(),
+  lemma: z.string(),
+  ipa: z.string().nullable(),
+  partOfSpeech: z.string().nullable(),
+  viMeaning: z.string(),
+  enDefinition: z.string(),
+  collocations: z.array(z.string()),
+  synonyms: z.array(z.string()),
+  cefrLevel: cefrLevelSchema.nullable(),
+  status: vocabStatusSchema,
+  tags: z.array(z.string()),
+  note: z.string().nullable(),
+  reps: z.number().int(),
+  lapses: z.number().int(),
+  stability: z.number(),
+  difficulty: z.number(),
+  nextDueAt: z.string(),
+  contexts: z.array(vocabularyContextSchema),
+  createdAt: z.string(),
+});
+
+export type UserVocabularyItemDto = z.infer<typeof userVocabularyItemSchema>;
+
+export const paginatedVocabularySchema = z.object({
+  items: z.array(userVocabularyItemSchema),
+  total: z.number().int(),
+  dueCount: z.number().int(),
+});
+
+export type PaginatedVocabularyDto = z.infer<typeof paginatedVocabularySchema>;
+
+export const coreVocabularyEntrySchema = z.object({
+  term: z.string(),
+  ipa: z.string().nullable(),
+  partOfSpeech: z.string(),
+  viMeaning: z.string(),
+  enDefinition: z.string(),
+  cefrLevel: cefrLevelSchema,
+  topic: z.string(),
+  example: z.string(),
+  alreadySaved: z.boolean(),
+});
+
+export type CoreVocabularyEntryDto = z.infer<typeof coreVocabularyEntrySchema>;
+
+export const coreVocabularyListSchema = z.object({
+  totalAvailable: z.number().int(),
+  savedCount: z.number().int(),
+  topics: z.array(z.string()),
+  items: z.array(coreVocabularyEntrySchema),
+});
+
+export type CoreVocabularyListDto = z.infer<typeof coreVocabularyListSchema>;
+
+export const addCoreVocabularySchema = z.object({
+  terms: z.array(z.string().trim().min(1).max(120)).min(1).max(50),
+});
+
+export type AddCoreVocabularyDto = z.infer<typeof addCoreVocabularySchema>;
+
+export const addCoreVocabularyResultSchema = z.object({
+  addedCount: z.number().int(),
+  skippedCount: z.number().int(),
+});
+
+export type AddCoreVocabularyResultDto = z.infer<typeof addCoreVocabularyResultSchema>;
+
+export const quickAddVocabularySchema = z.object({
+  term: z.string().trim().min(1).max(120),
+});
+
+export type QuickAddVocabularyDto = z.infer<typeof quickAddVocabularySchema>;
+
+export const quickAddVocabularyResultSchema = z.object({
+  item: userVocabularyItemSchema,
+  alreadyExisted: z.boolean(),
+});
+
+export type QuickAddVocabularyResultDto = z.infer<typeof quickAddVocabularyResultSchema>;
+
+export const submitReviewSchema = z.object({
+  userVocabularyId: z.string(),
+  rating: reviewRatingApiSchema,
+});
+
+export type SubmitReviewDto = z.infer<typeof submitReviewSchema>;
+
+export const submitReviewResultSchema = z.object({
+  userVocabularyId: z.string(),
+  nextDueAt: z.string(),
+  scheduledDays: z.number(),
+  stability: z.number(),
+  difficulty: z.number(),
+  status: vocabStatusSchema,
+});
+
+export type SubmitReviewResultDto = z.infer<typeof submitReviewResultSchema>;
+
+export const weakTranslationItemSchema = z.object({
+  id: z.string(),
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  isPack: z.boolean(),
+  packId: z.string().nullable(),
+  viPrompt: z.string(),
+  expectedEn: z.string(),
+  lastUserTranslation: z.string(),
+  lastScore: z.number().int(),
+  createdAt: z.string(),
+});
+
+export type WeakTranslationItemDto = z.infer<typeof weakTranslationItemSchema>;
+
+export const mistakeCategorySchema = z.enum([
+  "GRAMMAR",
+  "SPELLING",
+  "WORD_CHOICE",
+  "NATURALNESS",
+  "STRUCTURE",
+]);
+
+export const translationExerciseItemSchema = z.object({
+  sentenceId: z.string(),
+  orderIndex: z.number().int(),
+  viPrompt: z.string(),
+  cefrLevel: cefrLevelSchema.nullable(),
+  lastScore: z.number().int().nullable(),
+});
+
+export const translationLessonSetSchema = z.object({
+  lessonId: z.string(),
+  lessonTitle: z.string(),
+  items: z.array(translationExerciseItemSchema),
+});
+
+export type TranslationLessonSetDto = z.infer<typeof translationLessonSetSchema>;
+
+export const evaluateTranslationSchema = z.object({
+  lessonId: z.string(),
+  sentenceId: z.string(),
+  userTranslation: z.string().trim().min(1).max(2000),
+});
+
+export type EvaluateTranslationDto = z.infer<typeof evaluateTranslationSchema>;
+
+export const translationPackItemSchema = z.object({
+  id: z.string(),
+  viPrompt: z.string(),
+  cefrLevel: cefrLevelSchema,
+  lastScore: z.number().int().nullable(),
+});
+
+export const translationPackSchema = z.object({
+  id: z.string(),
+  titleVi: z.string(),
+  titleEn: z.string(),
+  cefrLevel: cefrLevelSchema,
+  items: z.array(translationPackItemSchema),
+});
+
+export type TranslationPackDto = z.infer<typeof translationPackSchema>;
+
+export const evaluatePackTranslationSchema = z.object({
+  packId: z.string(),
+  itemId: z.string(),
+  userTranslation: z.string().trim().min(1).max(2000),
+});
+
+export type EvaluatePackTranslationDto = z.infer<typeof evaluatePackTranslationSchema>;
+
+export const generateTranslationPackSchema = z.object({
+  packId: z.string(),
+  cefrLevel: cefrLevelSchema,
+  count: z.number().int().min(1).max(10).default(5),
+});
+
+export type GenerateTranslationPackDto = z.infer<typeof generateTranslationPackSchema>;
+
+export const generateTranslationPackResultSchema = z.object({
+  packId: z.string(),
+  items: z.array(translationPackItemSchema),
+});
+
+export type GenerateTranslationPackResultDto = z.infer<
+  typeof generateTranslationPackResultSchema
+>;
+
+export const readingParagraphSchema = z.object({
+  en: z.string(),
+  vi: z.string(),
+});
+
+export const readingQuestionSchema = z.object({
+  question: z.string(),
+  options: z.array(z.string()).min(2),
+  correctIndex: z.number().int().min(0),
+  explanationVi: z.string(),
+});
+
+export const readingStorySchema = z.object({
+  id: z.string(),
+  cefrLevel: cefrLevelSchema,
+  title: z.string(),
+  titleVi: z.string(),
+  topic: z.string(),
+  imageUrl: z.string(),
+  readingMinutes: z.number().int(),
+  isGenerated: z.boolean(),
+  paragraphs: z.array(readingParagraphSchema),
+  questions: z.array(readingQuestionSchema),
+});
+
+export type ReadingStoryDto = z.infer<typeof readingStorySchema>;
+
+export const generateReadingStorySchema = z.object({
+  cefrLevel: cefrLevelSchema,
+  topic: z.string().trim().max(120).optional(),
+});
+
+export type GenerateReadingStoryDto = z.infer<typeof generateReadingStorySchema>;
+
+export const translationMistakeSchema = z.object({
+  category: mistakeCategorySchema,
+  originalText: z.string(),
+  correction: z.string(),
+  explanationVi: z.string(),
+});
+
+export const translationEvaluationResultSchema = z.object({
+  overallScore: z.number().int().min(0).max(100),
+  dimensions: z.object({
+    semantic: z.number().int().min(0).max(100),
+    grammar: z.number().int().min(0).max(100),
+    vocabulary: z.number().int().min(0).max(100),
+    naturalness: z.number().int().min(0).max(100),
+    spelling: z.number().int().min(0).max(100),
+  }),
+  correctedSentence: z.string(),
+  alternatives: z.array(z.string()),
+  mistakes: z.array(translationMistakeSchema),
+  suggestedVocabulary: z.array(z.string()),
+  originalEnglish: z.string(),
+  isOfflineFallback: z.boolean().optional(),
+});
+
+export type TranslationEvaluationResultDto = z.infer<
+  typeof translationEvaluationResultSchema
+>;
+
+export const writingModeSchema = z.enum([
+  "SENTENCE_CONSTRUCTION",
+  "SENTENCE_REWRITING",
+  "GUIDED_WRITING",
+  "PARAGRAPH_TRANSLATION",
+  "LESSON_SUMMARIZATION",
+  "FREE_WRITING",
+  "VOCABULARY_WRITING",
+]);
+export type WritingModeDto = z.infer<typeof writingModeSchema>;
+
+export const writingPromptItemSchema = z.object({
+  mode: writingModeSchema,
+  titleEn: z.string(),
+  titleVi: z.string(),
+  promptText: z.string(),
+  targetVocab: z.array(z.string()),
+});
+
+export const writingPromptsResponseSchema = z.object({
+  prompts: z.array(writingPromptItemSchema),
+});
+
+export type WritingPromptsResponseDto = z.infer<typeof writingPromptsResponseSchema>;
+
+export const evaluateWritingSchema = z.object({
+  lessonId: z.string().optional(),
+  mode: writingModeSchema,
+  promptText: z.string().min(1).max(2000),
+  targetVocab: z.array(z.string()).optional(),
+  userText: z.string().trim().min(3).max(5000),
+});
+
+export type EvaluateWritingDto = z.infer<typeof evaluateWritingSchema>;
+
+export const writingEvaluationResultSchema = z.object({
+  overallScore: z.number().int().min(0).max(100),
+  improvedVersion: z.string(),
+  feedbackVi: z.string(),
+  mistakes: z.array(translationMistakeSchema),
+  isOfflineFallback: z.boolean().optional(),
+});
+
+export type WritingEvaluationResultDto = z.infer<typeof writingEvaluationResultSchema>;
+
+export const progressSummarySchema = z.object({
+  totalLessons: z.number().int(),
+  completedLessons: z.number().int(),
+  vocabularyLearned: z.number().int(),
+  vocabularyDue: z.number().int(),
+  listeningAccuracy: z.number().int(),
+  translationAverageScore: z.number().int(),
+  writingAverageScore: z.number().int(),
+  studyStreakDays: z.number().int(),
+  weeklyActivity: z.array(
+    z.object({
+      date: z.string(),
+      attemptsCount: z.number().int(),
+    }),
+  ),
+  topMistakes: z.array(
+    z.object({
+      id: z.string(),
+      sourceType: z.string(),
+      category: mistakeCategorySchema,
+      originalText: z.string(),
+      correction: z.string(),
+      explanationVi: z.string(),
+      occurrenceCount: z.number().int(),
+    }),
+  ),
+});
+
+export type ProgressSummaryDto = z.infer<typeof progressSummarySchema>;
+
+export const aiTaskConfigSchema = z.object({
+  id: z.string(),
+  task: z.string(),
+  provider: z.string(),
+  primaryModel: z.string(),
+  fallbackModels: z.array(z.string()),
+  systemPrompt: z.string(),
+  promptVersion: z.number().int(),
+  temperature: z.number(),
+  maxOutputTokens: z.number().int(),
+  timeoutMs: z.number().int(),
+  retryCount: z.number().int(),
+  allowPaidFallback: z.boolean(),
+  enabled: z.boolean(),
+});
+
+export type AiTaskConfigDto = z.infer<typeof aiTaskConfigSchema>;
+
+export const updateAiTaskConfigSchema = z.object({
+  primaryModel: z.string().min(1).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  maxOutputTokens: z.number().int().min(128).max(16384).optional(),
+  allowPaidFallback: z.boolean().optional(),
+  enabled: z.boolean().optional(),
+});
+
+export type UpdateAiTaskConfigDto = z.infer<typeof updateAiTaskConfigSchema>;
+
+export const importYouTubeLessonSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  youtubeUrl: z.string().trim().url(),
+  category: z.string().trim().max(60).optional(),
+  cefrLevel: cefrLevelSchema.optional(),
+  subtitleText: z.string().max(500_000).optional(),
+});
+
+export type ImportYouTubeLessonDto = z.infer<typeof importYouTubeLessonSchema>;
+
+
+
+
+
+

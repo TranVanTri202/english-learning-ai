@@ -1,0 +1,684 @@
+import {
+  addCoreVocabularyResultSchema,
+  authResponseSchema,
+  checkListeningResultSchema,
+  checkListeningWordResultSchema,
+  coreVocabularyListSchema,
+  healthResponseSchema,
+  lessonSchema,
+  listeningExerciseSetSchema,
+  listeningHintResultSchema,
+  listeningHistorySchema,
+  paginatedLessonsSchema,
+  paginatedVocabularySchema,
+  processingJobSchema,
+  quickAddVocabularyResultSchema,
+  readingStorySchema,
+  revealListeningWordResultSchema,
+  submitReviewResultSchema,
+  transcriptSchema,
+  translationEvaluationResultSchema,
+  translationLessonSetSchema,
+  translationPackSchema,
+  generateTranslationPackResultSchema,
+  userPreferenceSchema,
+  userProfileSchema,
+  userVocabularyItemSchema,
+  vocabularyLookupResponseSchema,
+  weakTranslationItemSchema,
+  writingEvaluationResultSchema,
+  writingPromptsResponseSchema,
+  aiTaskConfigSchema,
+  progressSummarySchema,
+  type AddCoreVocabularyDto,
+  type AddCoreVocabularyResultDto,
+  type AiTaskConfigDto,
+  type AuthResponseDto,
+  type CheckListeningDto,
+  type CheckListeningResultDto,
+  type CheckListeningWordDto,
+  type CheckListeningWordResultDto,
+  type CoreVocabularyListDto,
+  type RevealListeningWordDto,
+  type RevealListeningWordResultDto,
+  type CreateLessonDto,
+  type EvaluatePackTranslationDto,
+  type EvaluateTranslationDto,
+  type GenerateTranslationPackDto,
+  type GenerateTranslationPackResultDto,
+  type GenerateReadingStoryDto,
+  type ReadingStoryDto,
+  type EvaluateWritingDto,
+  type HealthResponse,
+  type ImportUrlLessonDto,
+  type ImportYouTubeLessonDto,
+  type LessonDto,
+  type ListeningDifficultyApi,
+  type ListeningExerciseSetDto,
+  type ListeningHintDto,
+  type ListeningHintResultDto,
+  type ListeningHistoryDto,
+  type ListeningModeApi,
+  type LoginDto,
+  type PaginatedLessonsDto,
+  type PaginatedVocabularyDto,
+  type ProcessingJobDto,
+  type ProgressSummaryDto,
+  type QuickAddVocabularyDto,
+  type QuickAddVocabularyResultDto,
+  type RegisterDto,
+  type SaveVocabularyDto,
+  type SubmitReviewDto,
+  type SubmitReviewResultDto,
+  type TranscriptDto,
+  type TranslationEvaluationResultDto,
+  type TranslationLessonSetDto,
+  type WeakTranslationItemDto,
+  type TranslationPackDto,
+  type UpdateAiTaskConfigDto,
+  type UpdateLessonDto,
+  type UpdatePreferencesDto,
+  type UpdateProfileDto,
+  type UpdateUserVocabularyDto,
+  type UserPreferenceDto,
+  type UserProfileDto,
+  type UserVocabularyItemDto,
+  type VocabularyLookupRequestDto,
+  type VocabularyLookupResponseDto,
+  type WritingEvaluationResultDto,
+  type WritingPromptsResponseDto,
+} from "@english-learning/contracts";
+
+interface SchemaParser<T> {
+  parse: (data: unknown) => T;
+}
+
+export interface ApiClientConfig {
+  baseUrl: string;
+  getAccessToken?: () => string | null;
+  getCsrfToken?: () => string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly body?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export class ApiClient {
+  private readonly baseUrl: string;
+  private readonly getAccessToken?: () => string | null;
+  private readonly getCsrfToken?: () => string | null;
+
+  constructor(config: ApiClientConfig) {
+    this.baseUrl = config.baseUrl.replace(/\/+$/, "");
+    this.getAccessToken = config.getAccessToken;
+    this.getCsrfToken = config.getCsrfToken;
+  }
+
+  private async request<T>(
+    path: string,
+    options: RequestInit & { schema?: SchemaParser<T>; includeCsrf?: boolean } = {},
+  ): Promise<T> {
+    const { schema, includeCsrf, headers: customHeaders, ...init } = options;
+    const headers = new Headers(customHeaders);
+    headers.set("Accept", "application/json");
+    if (init.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    const token = this.getAccessToken?.();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    if (includeCsrf) {
+      const csrf = this.getCsrfToken?.();
+      if (csrf) {
+        headers.set("X-CSRF-Token", csrf);
+      }
+    }
+
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      let errorBody: unknown;
+      let message = `Request failed with status ${response.status}`;
+      try {
+        errorBody = await response.json();
+        if (
+          typeof errorBody === "object" &&
+          errorBody !== null &&
+          "message" in errorBody &&
+          typeof (errorBody as { message: unknown }).message === "string"
+        ) {
+          message = (errorBody as { message: string }).message;
+        }
+      } catch {
+        // Ignore JSON parse error on non-JSON error responses
+      }
+      throw new ApiError(response.status, message, errorBody);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const data: unknown = await response.json();
+    return schema ? schema.parse(data) : (data as T);
+  }
+
+  getHealth(): Promise<HealthResponse> {
+    return this.request("/health", { method: "GET", schema: healthResponseSchema });
+  }
+
+  register(dto: RegisterDto): Promise<AuthResponseDto> {
+    return this.request("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: authResponseSchema,
+    });
+  }
+
+  login(dto: LoginDto): Promise<AuthResponseDto> {
+    return this.request("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: authResponseSchema,
+    });
+  }
+
+  refresh(): Promise<AuthResponseDto> {
+    return this.request("/auth/refresh", {
+      method: "POST",
+      includeCsrf: true,
+      schema: authResponseSchema,
+    });
+  }
+
+  logout(): Promise<void> {
+    return this.request("/auth/logout", {
+      method: "POST",
+      includeCsrf: true,
+    });
+  }
+
+  getMe(): Promise<UserProfileDto> {
+    return this.request("/users/me", { method: "GET", schema: userProfileSchema });
+  }
+
+  updateMe(dto: UpdateProfileDto): Promise<UserProfileDto> {
+    return this.request("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: userProfileSchema,
+    });
+  }
+
+  updateMyPreferences(dto: UpdatePreferencesDto): Promise<UserPreferenceDto> {
+    return this.request("/users/me/preferences", {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: userPreferenceSchema,
+    });
+  }
+
+  listLessons(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+  }): Promise<PaginatedLessonsDto> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.search) query.set("search", params.search);
+    if (params?.status) query.set("status", params.status);
+    const qs = query.toString();
+    return this.request(`/lessons${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+      schema: paginatedLessonsSchema,
+    });
+  }
+
+  getLesson(id: string): Promise<LessonDto> {
+    return this.request(`/lessons/${encodeURIComponent(id)}`, {
+      method: "GET",
+      schema: lessonSchema,
+    });
+  }
+
+  createLesson(dto: CreateLessonDto): Promise<LessonDto> {
+    return this.request("/lessons", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: lessonSchema,
+    });
+  }
+
+  updateLesson(id: string, dto: UpdateLessonDto): Promise<LessonDto> {
+    return this.request(`/lessons/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: lessonSchema,
+    });
+  }
+
+  deleteLesson(id: string): Promise<void> {
+    return this.request(`/lessons/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
+
+  getJob(id: string): Promise<ProcessingJobDto> {
+    return this.request(`/jobs/${encodeURIComponent(id)}`, {
+      method: "GET",
+      schema: processingJobSchema,
+    });
+  }
+
+  retryJob(id: string): Promise<ProcessingJobDto> {
+    return this.request(`/jobs/${encodeURIComponent(id)}/retry`, {
+      method: "POST",
+      schema: processingJobSchema,
+    });
+  }
+
+  importLessonFromUrl(dto: ImportUrlLessonDto): Promise<LessonDto> {
+    return this.request("/lessons/import/url", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: lessonSchema,
+    });
+  }
+
+  async uploadLessonFile(params: {
+    file: File;
+    title: string;
+    category?: string;
+    cefrLevel?: string;
+    retainVideo?: boolean;
+  }): Promise<LessonDto> {
+    const formData = new FormData();
+    formData.append("file", params.file);
+    formData.append("title", params.title);
+    if (params.category) formData.append("category", params.category);
+    if (params.cefrLevel) formData.append("cefrLevel", params.cefrLevel);
+    if (params.retainVideo !== undefined) {
+      formData.append("retainVideo", String(params.retainVideo));
+    }
+
+    const headers = new Headers();
+    const token = this.getAccessToken?.();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(`${this.baseUrl}/lessons/import/upload`, {
+      method: "POST",
+      headers,
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      let message = `Upload failed with status ${response.status}`;
+      try {
+        const body = (await response.json()) as { message?: string };
+        if (body.message) message = body.message;
+      } catch {
+        // Ignore parse error
+      }
+      throw new ApiError(response.status, message);
+    }
+
+    const data: unknown = await response.json();
+    return lessonSchema.parse(data);
+  }
+
+  getLessonTranscript(lessonId: string): Promise<TranscriptDto> {
+    return this.request(`/lessons/${encodeURIComponent(lessonId)}/transcript`, {
+      method: "GET",
+      schema: transcriptSchema,
+    });
+  }
+
+  retryLesson(lessonId: string): Promise<LessonDto> {
+    return this.request(`/lessons/${encodeURIComponent(lessonId)}/retry`, {
+      method: "POST",
+      schema: lessonSchema,
+    });
+  }
+
+  getListeningExercises(
+    lessonId: string,
+    mode: ListeningModeApi,
+    difficulty: ListeningDifficultyApi,
+  ): Promise<ListeningExerciseSetDto> {
+    const qs = new URLSearchParams({ mode, difficulty }).toString();
+    return this.request(`/listening/lessons/${encodeURIComponent(lessonId)}?${qs}`, {
+      method: "GET",
+      schema: listeningExerciseSetSchema,
+    });
+  }
+
+  checkListeningAnswer(dto: CheckListeningDto): Promise<CheckListeningResultDto> {
+    return this.request("/listening/check", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: checkListeningResultSchema,
+    });
+  }
+
+  checkListeningWord(dto: CheckListeningWordDto): Promise<CheckListeningWordResultDto> {
+    return this.request("/listening/check-word", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: checkListeningWordResultSchema,
+    });
+  }
+
+  revealListeningWord(dto: RevealListeningWordDto): Promise<RevealListeningWordResultDto> {
+    return this.request("/listening/reveal-word", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: revealListeningWordResultSchema,
+    });
+  }
+
+  getListeningHint(dto: ListeningHintDto): Promise<ListeningHintResultDto> {
+    return this.request("/listening/hint", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: listeningHintResultSchema,
+    });
+  }
+
+  getListeningHistory(lessonId: string): Promise<ListeningHistoryDto> {
+    return this.request(`/listening/lessons/${encodeURIComponent(lessonId)}/history`, {
+      method: "GET",
+      schema: listeningHistorySchema,
+    });
+  }
+
+  async fetchLessonAudioBlobUrl(lessonId: string): Promise<string> {
+    const headers = new Headers();
+    const token = this.getAccessToken?.();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const response = await fetch(
+      `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/audio`,
+      { headers, credentials: "include" },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "Failed to load lesson audio");
+    }
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
+  }
+
+  lookupVocabulary(dto: VocabularyLookupRequestDto): Promise<VocabularyLookupResponseDto> {
+    return this.request("/vocabulary/lookup", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: vocabularyLookupResponseSchema,
+    });
+  }
+
+  saveVocabulary(dto: SaveVocabularyDto): Promise<UserVocabularyItemDto> {
+    return this.request("/vocabulary/save", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: userVocabularyItemSchema,
+    });
+  }
+
+  listVocabulary(params?: {
+    search?: string;
+    status?: string;
+    dueOnly?: boolean;
+  }): Promise<PaginatedVocabularyDto> {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set("search", params.search);
+    if (params?.status) qs.set("status", params.status);
+    if (params?.dueOnly) qs.set("dueOnly", "true");
+    const q = qs.toString();
+    return this.request(`/vocabulary${q ? `?${q}` : ""}`, {
+      method: "GET",
+      schema: paginatedVocabularySchema,
+    });
+  }
+
+  updateVocabulary(id: string, dto: UpdateUserVocabularyDto): Promise<UserVocabularyItemDto> {
+    return this.request(`/vocabulary/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: userVocabularyItemSchema,
+    });
+  }
+
+  deleteVocabulary(id: string): Promise<void> {
+    return this.request(`/vocabulary/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
+
+  listCoreVocabulary(params?: {
+    topic?: string;
+    cefrLevel?: string;
+    search?: string;
+  }): Promise<CoreVocabularyListDto> {
+    const query = new URLSearchParams();
+    if (params?.topic) query.set("topic", params.topic);
+    if (params?.cefrLevel) query.set("cefrLevel", params.cefrLevel);
+    if (params?.search) query.set("search", params.search);
+    const qs = query.toString();
+    return this.request(`/vocabulary/core${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+      schema: coreVocabularyListSchema,
+    });
+  }
+
+  addCoreVocabulary(dto: AddCoreVocabularyDto): Promise<AddCoreVocabularyResultDto> {
+    return this.request("/vocabulary/core/add", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: addCoreVocabularyResultSchema,
+    });
+  }
+
+  quickAddVocabulary(dto: QuickAddVocabularyDto): Promise<QuickAddVocabularyResultDto> {
+    return this.request("/vocabulary/quick-add", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: quickAddVocabularyResultSchema,
+    });
+  }
+
+  getDueReviews(): Promise<UserVocabularyItemDto[]> {
+    return this.request("/review/due", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected review array");
+          return data.map((item) => userVocabularyItemSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  submitReview(dto: SubmitReviewDto): Promise<SubmitReviewResultDto> {
+    return this.request("/review/submit", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: submitReviewResultSchema,
+    });
+  }
+
+  getWeakTranslations(): Promise<WeakTranslationItemDto[]> {
+    return this.request("/review/weak-translations", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected weak translations array");
+          return data.map((item) => weakTranslationItemSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  getTranslationLesson(lessonId: string): Promise<TranslationLessonSetDto> {
+    return this.request(`/translation/lessons/${encodeURIComponent(lessonId)}`, {
+      method: "GET",
+      schema: translationLessonSetSchema,
+    });
+  }
+
+  evaluateTranslation(dto: EvaluateTranslationDto): Promise<TranslationEvaluationResultDto> {
+    return this.request("/translation/evaluate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: translationEvaluationResultSchema,
+    });
+  }
+
+  getTranslationPacks(): Promise<TranslationPackDto[]> {
+    return this.request("/translation/packs", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected packs array");
+          return data.map((item) => translationPackSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  generateTranslationPack(
+    dto: GenerateTranslationPackDto,
+  ): Promise<GenerateTranslationPackResultDto> {
+    return this.request("/translation/packs/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: generateTranslationPackResultSchema,
+    });
+  }
+
+  listReadingStories(): Promise<ReadingStoryDto[]> {
+    return this.request("/reading/stories", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected reading stories array");
+          return data.map((item) => readingStorySchema.parse(item));
+        },
+      },
+    });
+  }
+
+  generateReadingStory(dto: GenerateReadingStoryDto): Promise<ReadingStoryDto> {
+    return this.request("/reading/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: readingStorySchema,
+    });
+  }
+
+  evaluatePackTranslation(
+    dto: EvaluatePackTranslationDto,
+  ): Promise<TranslationEvaluationResultDto> {
+    return this.request("/translation/evaluate-pack", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: translationEvaluationResultSchema,
+    });
+  }
+
+  getWritingPrompts(lessonId?: string): Promise<WritingPromptsResponseDto> {
+    const qs = lessonId ? `?lessonId=${encodeURIComponent(lessonId)}` : "";
+    return this.request(`/writing/prompts${qs}`, {
+      method: "GET",
+      schema: writingPromptsResponseSchema,
+    });
+  }
+
+  evaluateWriting(dto: EvaluateWritingDto): Promise<WritingEvaluationResultDto> {
+    return this.request("/writing/evaluate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: writingEvaluationResultSchema,
+    });
+  }
+
+  getProgressSummary(): Promise<ProgressSummaryDto> {
+    return this.request("/progress/summary", {
+      method: "GET",
+      schema: progressSummarySchema,
+    });
+  }
+
+  getAdminAiConfigs(): Promise<AiTaskConfigDto[]> {
+    return this.request("/admin/ai/configs", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected array");
+          return data.map((item) => aiTaskConfigSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  updateAdminAiConfig(task: string, dto: UpdateAiTaskConfigDto): Promise<AiTaskConfigDto> {
+    return this.request(`/admin/ai/configs/${encodeURIComponent(task)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: aiTaskConfigSchema,
+    });
+  }
+
+  importYouTubeLesson(dto: ImportYouTubeLessonDto): Promise<LessonDto> {
+    return this.request("/lessons/import/youtube", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: lessonSchema,
+    });
+  }
+
+  async fetchLessonVideoBlobUrl(lessonId: string): Promise<string> {
+    const headers = new Headers();
+    const token = this.getAccessToken?.();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const response = await fetch(
+      `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/video`,
+      { headers, credentials: "include" },
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "Failed to load lesson video");
+    }
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
+  }
+}
+
+export function createApiClient(
+  baseUrlOrConfig: string | ApiClientConfig,
+): ApiClient {
+  if (typeof baseUrlOrConfig === "string") {
+    return new ApiClient({ baseUrl: baseUrlOrConfig });
+  }
+  return new ApiClient(baseUrlOrConfig);
+}

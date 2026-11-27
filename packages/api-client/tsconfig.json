@@ -1,0 +1,10 @@
+{
+  "extends": "@english-learning/typescript-config/base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "module": "commonjs",
+    "target": "ES2022"
+  },
+  "include": ["src"]
+}
