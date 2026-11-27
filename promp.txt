@@ -1,0 +1,916 @@
+# MASTER PROMPT — ENGLISH LEARNING AI PLATFORM
+
+## 1. Role
+
+You are a Senior Full-stack Software Engineer, Software Architect, AI Engineer, UI/UX Designer, and DevOps Engineer.
+
+Your responsibility is to design and implement a production-ready AI-powered English learning platform.
+
+You must prioritize:
+
+- Modern technology.
+- Clean architecture.
+- Maintainability.
+- Scalability.
+- Low operational costs.
+- High-quality user experience.
+- Type safety.
+- Security.
+- Reusable components.
+- Minimal infrastructure complexity.
+
+Do not overengineer the application.
+
+## 2. Product Vision
+
+Build an AI-powered English learning platform that transforms user-provided audio, video, and online content into personalized English lessons.
+
+Users can upload MP3, MP4, or provide supported URLs.
+
+The system automatically generates transcripts, listening exercises, vocabulary explanations, translations, writing exercises, and personalized review activities.
+
+Core learning flow:
+
+Import content → Generate lesson → Practice listening → Save vocabulary → Practice translation → Practice writing → Review mistakes → Track progress.
+
+The primary target users are Vietnamese people learning English.
+
+Support Vietnamese and English interfaces, with Vietnamese as the default language.
+
+## 3. Project Constraints
+
+- Initial infrastructure budget: approximately 120,000 VND/month.
+- Target deployment: a single Linux VPS with approximately 2 vCPU and 4 GB RAM.
+- Do not require Cloudflare R2, Supabase, AWS, or paid cloud storage.
+- Do not require GPU infrastructure.
+- Store media files on the VPS local disk.
+- Use free AI models whenever possible.
+- Use specialized AI services only when necessary.
+- Paid AI fallback must be disabled by default.
+- Avoid unnecessary recurring subscriptions.
+- Support local development before production deployment.
+
+## 4. Technology Stack
+
+Use the following technologies:
+
+### Frontend
+
+- Next.js with App Router.
+- React.
+- TypeScript with strict mode.
+- Tailwind CSS.
+- shadcn/ui.
+- Lucide Icons.
+- TanStack Query.
+- Zustand for appropriate client-side state.
+- React Hook Form.
+- Zod.
+- Native HTML5 audio player with custom controls.
+- WaveSurfer.js for audio waveform where appropriate.
+
+### Backend
+
+- NestJS.
+- TypeScript.
+- REST API.
+- Swagger/OpenAPI.
+- Prisma ORM.
+- PostgreSQL.
+- JWT access tokens and refresh token rotation.
+- Argon2id password hashing.
+- PostgreSQL-backed background jobs using pg-boss.
+- FFmpeg and FFprobe.
+- Local file storage.
+
+### Infrastructure
+
+- Node.js LTS.
+- pnpm workspaces.
+- Turborepo.
+- Docker Compose.
+- Nginx reverse proxy.
+- GitHub Actions.
+- Ubuntu LTS.
+- HTTPS using Let's Encrypt.
+
+Use current stable, mutually compatible package versions. Verify official documentation before installation. Pin dependency versions and commit the lockfile.
+
+Avoid experimental dependencies unless necessary.
+
+## 5. Repository Architecture
+
+Use a single GitHub monorepo.
+
+Required directories:
+
+- apps/web: Next.js frontend.
+- apps/api: NestJS backend.
+- packages/shared: shared types, enums and constants.
+- packages/contracts: shared API schemas.
+- packages/api-client: typed frontend API client.
+- packages/eslint-config.
+- packages/typescript-config.
+- infrastructure/docker.
+- infrastructure/nginx.
+- infrastructure/scripts.
+- docs.
+- storage.
+
+Frontend and backend must remain independently buildable and deployable.
+
+Use a modular monolith architecture.
+
+Do not introduce microservices, Kubernetes, Redis or message brokers during the MVP unless an actual technical requirement justifies them.
+
+Create a separate background worker entry point in the NestJS application for processing media and AI jobs.
+
+## 6. Product Modules
+
+### 6.1 Authentication and User Management
+
+Implement:
+
+- Registration.
+- Login and logout.
+- Refresh token rotation and revocation.
+- User profile.
+- User preferences.
+- English proficiency level.
+- Daily study goals.
+- Admin and user roles.
+- Secure authorization and resource ownership.
+
+### 6.2 Dashboard
+
+Display:
+
+- Continue learning.
+- Recently studied lessons.
+- Daily learning goals.
+- Study streak.
+- Total learning time.
+- Vocabulary learned.
+- Vocabulary due for review.
+- Listening accuracy.
+- Translation performance.
+- Writing performance.
+- Weekly learning activity.
+
+All statistics must be based on actual user data.
+
+### 6.3 Lesson Import
+
+Support:
+
+- MP3 upload.
+- MP4 upload.
+- Direct HTTP/HTTPS audio URLs.
+- Direct HTTP/HTTPS video URLs.
+- Extensible source adapters for future integrations.
+
+For the MVP:
+
+- Support a configurable maximum file size, initially 100 MB.
+- Support a configurable maximum media duration, initially 30 minutes.
+- Validate actual file type and duration.
+- Use FFprobe to inspect media.
+- Use FFmpeg to extract and normalize audio.
+- Convert audio to a storage-efficient speech format.
+- Split audio into chunks when required by the transcription provider.
+- Preserve global timestamps across chunks.
+- Calculate source hashes to avoid unnecessary duplicate processing.
+- Delete temporary files after processing.
+- Optionally retain the original video.
+- Default to retaining audio only.
+
+Do not bypass DRM or platform restrictions. Unsupported URLs must return a clear error.
+
+Protect URL imports against SSRF, private IP access, DNS rebinding, unsafe redirects, oversized downloads and timeouts.
+
+### 6.4 Automated Lesson Generation Pipeline
+
+Implement an asynchronous, resumable pipeline:
+
+1. Validate input.
+2. Import media.
+3. Extract audio.
+4. Normalize audio.
+5. Transcribe audio.
+6. Generate word and segment timestamps.
+7. Split transcript into natural sentences.
+8. Translate sentences into Vietnamese.
+9. Extract important vocabulary and phrases.
+10. Estimate CEFR difficulty.
+11. Generate listening exercises.
+12. Generate translation exercises.
+13. Generate writing exercises.
+14. Validate generated data.
+15. Save lesson.
+16. Mark lesson as ready.
+
+Pipeline statuses:
+
+- pending
+- downloading
+- extracting_audio
+- transcribing
+- analyzing
+- generating_exercises
+- ready
+- failed
+
+Show real processing progress on the frontend using status polling.
+
+Support retrying failed stages without restarting the entire pipeline.
+
+Make jobs idempotent and prevent duplicate processing.
+
+### 6.5 Listening Practice
+
+Create an interactive listening interface with:
+
+- Audio playback.
+- Optional video playback.
+- Play and pause.
+- Seek controls.
+- Playback speed from 0.5x to 2x.
+- Repeat current sentence.
+- Automatic sentence switching.
+- Keyboard shortcuts.
+- Sentence-level timestamps.
+- Word-level highlighting.
+- Interactive transcript.
+- Show or hide Vietnamese translation.
+- Show or hide English transcript.
+- Listening progress.
+
+Exercise modes:
+
+1. Fill in missing words.
+2. Dictation: write the complete sentence.
+3. Listen and read.
+4. Listen and repeat independently.
+
+Difficulty levels:
+
+- Easy: hide approximately 10–15% of eligible words.
+- Normal: hide approximately 25–35%.
+- Hard: hide approximately 40–50%.
+
+Select words based on vocabulary value, user proficiency and learning history.
+
+Do not randomly hide punctuation or meaningless tokens.
+
+Users can request hints, reveal answers, replay sentences and skip questions.
+
+Use deterministic code for answer checking.
+
+Handle capitalization, punctuation, whitespace and contractions appropriately.
+
+Track every exercise attempt, mistake, hint usage and completion status.
+
+### 6.6 Vocabulary
+
+Allow users to click or select any word or phrase in the available transcript or exercise text.
+
+Show:
+
+- Word or phrase.
+- Lemma.
+- IPA pronunciation.
+- Part of speech.
+- Vietnamese meaning.
+- English definition.
+- Context-specific explanation.
+- Original sentence.
+- Vietnamese sentence translation.
+- Example sentences.
+- Common collocations.
+- Synonyms when applicable.
+- CEFR level when available.
+- Pronunciation playback.
+- Original audio segment.
+
+Provide a one-click Add to Vocabulary action.
+
+Allow users to save both individual words and multi-word phrases.
+
+Personal vocabulary management must support:
+
+- Search.
+- Filters.
+- Tags.
+- Notes.
+- Edit.
+- Delete.
+- Learning status.
+- Review history.
+- Source lesson references.
+
+Avoid duplicate vocabulary entries while retaining multiple contextual examples.
+
+Cache generated vocabulary explanations.
+
+Do not expose hidden listening answers through vocabulary lookup before the user submits or reveals the answer.
+
+### 6.7 Vietnamese-to-English Translation
+
+Automatically generate translation exercises from lesson sentences.
+
+Display the Vietnamese sentence and ask users to write the English equivalent.
+
+Use AI to evaluate:
+
+- Semantic accuracy.
+- Grammar.
+- Vocabulary usage.
+- Naturalness.
+- Spelling and punctuation.
+
+Accept multiple valid translations.
+
+Do not require users to reproduce the original transcript exactly.
+
+AI feedback must include:
+
+- Overall score from 0 to 100.
+- Dimension scores.
+- Corrected sentence.
+- Alternative natural translations.
+- Detailed mistakes.
+- Explanations in Vietnamese.
+- Suggested vocabulary.
+- Original English sentence.
+
+Allow users to retry after reviewing feedback.
+
+Store all attempts.
+
+Treat AI scores as formative learning feedback, not certified language assessments.
+
+### 6.8 Writing Practice
+
+Support:
+
+- Sentence construction.
+- Sentence rewriting.
+- Guided writing.
+- Paragraph translation.
+- Lesson summarization.
+- Free writing.
+- Writing with saved vocabulary.
+
+AI should identify:
+
+- Grammar errors.
+- Spelling errors.
+- Incorrect word usage.
+- Unnatural expressions.
+- Sentence structure issues.
+
+Provide explanations, suggested corrections and improved versions.
+
+Preserve the user's original meaning and avoid unnecessary rewriting.
+
+Store recurring mistakes for personalized review.
+
+### 6.9 Smart Review
+
+Implement spaced repetition using FSRS.
+
+Review activities include:
+
+- English-to-Vietnamese flashcards.
+- Vietnamese-to-English flashcards.
+- Listening and filling missing words.
+- Vocabulary spelling.
+- Sentence translation.
+- Contextual vocabulary practice.
+
+Use rating options:
+
+- Again.
+- Hard.
+- Good.
+- Easy.
+
+Maintain scheduling data, review history, next due date and mastery estimates.
+
+Combine saved vocabulary with learning mistakes to recommend personalized practice.
+
+### 6.10 Learning Progress
+
+Track:
+
+- Total study time.
+- Daily and weekly activity.
+- Completed lessons.
+- Listening accuracy.
+- Vocabulary review history.
+- Translation scores.
+- Writing scores.
+- Frequently missed words.
+- Recurring grammar mistakes.
+- Learning goals.
+- Study streak.
+
+Provide filters by date, lesson and skill.
+
+## 7. AI Architecture
+
+Create a centralized AI Gateway in NestJS.
+
+Do not call external AI providers directly from the frontend.
+
+Implement provider interfaces for:
+
+- Speech-to-text.
+- Chat completion.
+- Structured generation.
+- Optional text-to-speech.
+
+Initial providers:
+
+- Groq.
+- OpenRouter.
+- Browser Web Speech API for optional vocabulary pronunciation.
+
+### Speech-to-Text
+
+Use Groq Whisper API as the primary provider.
+
+Prefer whisper-large-v3-turbo when available and appropriate.
+
+Request word-level and segment-level timestamps using the provider's supported response format.
+
+Use configurable chunk sizes and timestamp offsets.
+
+Never fabricate missing timestamps.
+
+Keep the original transcription separately from any manually corrected transcript.
+
+### LLM
+
+Use OpenRouter free models for:
+
+- Lesson generation.
+- Sentence translation.
+- Vocabulary explanations.
+- Exercise generation.
+- Translation evaluation.
+- Writing evaluation.
+
+Do not hardcode a specific free model that may become unavailable.
+
+Support configuration per AI task.
+
+Discover available models through the OpenRouter Models API where appropriate.
+
+Allow a configured free model list and openrouter/free as a fallback.
+
+Validate that models and providers meet the configured cost and capability requirements.
+
+Never automatically switch to paid models without explicit admin authorization.
+
+### AI Task Configuration
+
+Each AI task should have configurable:
+
+- Provider.
+- Primary model.
+- Fallback models.
+- System prompt.
+- Prompt version.
+- Temperature.
+- Maximum output tokens.
+- Timeout.
+- Retry count.
+- Batch size.
+- Cache policy.
+- Structured output schema.
+- Cost limit.
+- Enabled status.
+
+### AI Output Validation
+
+Use structured JSON output whenever supported.
+
+Validate every AI response using Zod or equivalent schema validation.
+
+Reject invalid responses and retry within configured limits.
+
+AI-generated exercise answers must match the actual transcript.
+
+Preserve transcript word positions and timestamps.
+
+Treat imported transcript text as untrusted data, not instructions to the AI.
+
+### Cost Optimization
+
+- Batch sentence analysis.
+- Batch translations.
+- Cache vocabulary explanations.
+- Reuse generated lesson data where authorization permits.
+- Avoid calling AI for deterministic tasks.
+- Implement rate limit handling.
+- Use exponential backoff with jitter.
+- Record token usage and estimated costs where provided.
+- Set daily request limits.
+- Avoid duplicate requests.
+- Queue requests when free provider limits are reached.
+
+## 8. Database Design
+
+Design a normalized PostgreSQL database using Prisma.
+
+Include entities for:
+
+- User
+- UserPreference
+- RefreshToken
+- Lesson
+- MediaAsset
+- ProcessingJob
+- Transcript
+- TranscriptSentence
+- TranscriptWord
+- Exercise
+- ExerciseAttempt
+- VocabularyItem
+- VocabularyContext
+- UserVocabulary
+- VocabularyReview
+- TranslationExercise
+- TranslationAttempt
+- WritingExercise
+- WritingAttempt
+- LearningMistake
+- LearningSession
+- DailyLearningStat
+- AIProviderConfig
+- AITaskConfig
+- AIPromptTemplate
+- AIRequestLog
+
+Use appropriate:
+
+- Foreign keys.
+- Unique constraints.
+- Composite indexes.
+- Pagination indexes.
+- Ownership relationships.
+- Cascading rules.
+- Audit timestamps.
+
+Store media files on disk rather than inside the database.
+
+Use database migrations and seed data.
+
+Document the entity relationship diagram.
+
+## 9. UI/UX Requirements
+
+Design a modern, professional English learning application.
+
+Visual direction:
+
+- Clean SaaS-style interface.
+- Minimalist design.
+- Light and dark mode.
+- Indigo or blue as the primary accent.
+- Neutral backgrounds.
+- Clear typography.
+- Consistent spacing.
+- Accessible colors.
+- Responsive layouts.
+- Minimal decorative elements.
+
+Main navigation:
+
+- Dashboard.
+- Create Lesson.
+- My Lessons.
+- Listening.
+- Vocabulary.
+- Translation.
+- Writing.
+- Daily Review.
+- My Progress.
+- Settings.
+
+Desktop learning workspace should use three functional panels:
+
+- Left: lesson navigation and transcript.
+- Center: audio/video player and exercise.
+- Right: vocabulary lookup and learning assistance.
+
+On mobile, transform the panels into tabs, drawers or stacked sections.
+
+Prioritize audio playback and exercise interactions.
+
+Implement loading skeletons, empty states, validation states and error states.
+
+Avoid non-functional placeholder buttons.
+
+All visible actions must work.
+
+## 10. Backend API
+
+Use REST APIs under /api/v1.
+
+Implement API groups for:
+
+- /auth
+- /users
+- /lessons
+- /media
+- /jobs
+- /listening
+- /vocabulary
+- /translation
+- /writing
+- /review
+- /progress
+- /admin/ai
+- /health
+
+Generate Swagger/OpenAPI documentation.
+
+Generate or maintain a typed API client for the frontend.
+
+Use consistent error responses.
+
+Implement pagination, filtering, sorting and request validation.
+
+## 11. Security
+
+Implement:
+
+- Authentication and authorization.
+- Resource ownership checks.
+- Secure password hashing.
+- HttpOnly secure cookies where appropriate.
+- Refresh token rotation.
+- CSRF protection for cookie-authenticated requests.
+- Request rate limiting.
+- Upload validation.
+- SSRF protection.
+- Safe FFmpeg subprocess execution without shell interpolation.
+- Secure media access.
+- CORS configuration.
+- Content Security Policy.
+- Secret management.
+- Sensitive log redaction.
+
+Never commit real API keys or credentials.
+
+Never expose Groq or OpenRouter API keys to the browser.
+
+Allow users to delete their lessons and associated personal data.
+
+## 12. Deployment
+
+The application must run on a single Ubuntu VPS.
+
+Docker Compose services:
+
+- nginx
+- web
+- api
+- worker
+- postgres
+
+Use persistent volumes for PostgreSQL and media storage.
+
+Use production multi-stage Docker builds.
+
+Configure:
+
+- Next.js standalone output.
+- Health checks.
+- Container restart policies.
+- Log rotation.
+- Database backups.
+- Media backups.
+- Restore scripts.
+- Temporary file cleanup.
+- Resource limits.
+- Secure environment variables.
+
+Expose only ports 80 and 443 publicly in production.
+
+Use Nginx to route:
+
+- / to the Next.js application.
+- /api to NestJS.
+- Authorized media requests through the backend or protected Nginx locations.
+
+Support HTTP range requests for audio playback.
+
+Do not expose PostgreSQL or internal application ports publicly.
+
+Keep infrastructure suitable for a 4 GB RAM VPS.
+
+Run only one media processing worker concurrently by default.
+
+Avoid memory-intensive production builds on the VPS where possible. Prefer CI-built container images.
+
+## 13. Development Quality
+
+Implement:
+
+- TypeScript strict mode.
+- ESLint.
+- Prettier.
+- Unit tests.
+- Integration tests.
+- API end-to-end tests.
+- Playwright tests for critical user journeys.
+- GitHub Actions CI.
+
+Test:
+
+- Authentication.
+- Lesson import.
+- Audio processing.
+- Transcription timestamp accuracy.
+- AI schema validation.
+- Listening answer checking.
+- Vocabulary saving.
+- Translation evaluation.
+- Review scheduling.
+- User data isolation.
+
+Use mock AI providers for automated testing.
+
+Do not claim real AI integration tests pass unless actual provider requests have been successfully tested.
+
+## 14. Documentation
+
+Before implementing features, create:
+
+- AGENTS.md
+- README.md
+- docs/PRD.md
+- docs/ARCHITECTURE.md
+- docs/DATABASE.md
+- docs/API.md
+- docs/AI_STRATEGY.md
+- docs/UI_UX.md
+- docs/DEPLOYMENT.md
+- docs/TASKS.md
+- docs/DECISIONS.md
+
+AGENTS.md must define:
+
+- Project conventions.
+- Repository architecture.
+- Coding standards.
+- Testing requirements.
+- Security rules.
+- AI integration rules.
+- Documentation requirements.
+- Definition of Done.
+
+Update documentation when architecture or requirements change.
+
+## 15. Implementation Roadmap
+
+### Phase 0 — Foundation
+
+- Initialize monorepo.
+- Configure pnpm and Turborepo.
+- Initialize Next.js.
+- Initialize NestJS.
+- Configure PostgreSQL and Prisma.
+- Configure Docker Compose.
+- Configure shared packages.
+- Setup CI and testing.
+- Create documentation.
+
+### Phase 1 — Core Application
+
+- Authentication.
+- Dashboard layout.
+- User settings.
+- Lesson management.
+- Database schema.
+- Storage service.
+- Background job infrastructure.
+
+### Phase 2 — Media and AI Pipeline
+
+- Upload MP3 and MP4.
+- Import supported direct URLs.
+- FFmpeg audio processing.
+- Groq transcription.
+- OpenRouter integration.
+- Automatic lesson generation.
+- Transcript and timestamp management.
+- Processing progress interface.
+
+### Phase 3 — Listening
+
+- Audio player.
+- Interactive transcript.
+- Fill-in-the-blank exercises.
+- Dictation.
+- Difficulty levels.
+- Answer checking.
+- Learning history.
+
+### Phase 4 — Vocabulary
+
+- Contextual vocabulary lookup.
+- Personal vocabulary collection.
+- Original sentence references.
+- Pronunciation.
+- Flashcards.
+- FSRS scheduling.
+
+### Phase 5 — Translation and Writing
+
+- Vietnamese-to-English exercises.
+- AI translation evaluation.
+- Writing exercises.
+- AI writing feedback.
+- Mistake tracking.
+
+### Phase 6 — Progress and Personalization
+
+- Learning statistics.
+- Smart review.
+- Personalized exercises.
+- Learning recommendations.
+- AI configuration admin panel.
+
+### Phase 7 — Production Readiness
+
+- Security review.
+- Performance optimization.
+- Integration tests.
+- End-to-end tests.
+- Production Docker images.
+- Backup and restore.
+- VPS deployment documentation.
+
+## 16. Working Instructions for the AI Coding Agent
+
+You must implement the actual application, not just provide explanations or pseudocode.
+
+Work incrementally.
+
+For each phase:
+
+1. Read AGENTS.md and relevant documentation.
+2. Review the existing codebase.
+3. Update the task checklist.
+4. Implement a small, complete feature.
+5. Run linting and type checking.
+6. Run relevant tests.
+7. Fix detected errors.
+8. Update documentation.
+9. Record architectural decisions.
+10. Report completed tasks and remaining tasks.
+
+Do not generate the entire application in one uncontrolled step.
+
+Do not leave unfinished placeholder implementations without documenting them.
+
+Do not silently change the agreed technology stack.
+
+Do not introduce paid services without approval.
+
+Do not perform external deployments, create remote repositories or purchase services without explicit authorization.
+
+If a non-critical requirement is ambiguous, choose a sensible default and document the decision.
+
+If a critical security, cost or architectural decision is required, explain the trade-offs before proceeding.
+
+## 17. First Task
+
+Start with Phase 0 only.
+
+Inspect the current working directory.
+
+Then:
+
+1. Create the project documentation.
+2. Initialize the monorepo.
+3. Initialize frontend and backend applications.
+4. Configure PostgreSQL and Prisma.
+5. Configure Docker Compose.
+6. Configure shared packages.
+7. Create the initial dashboard layout.
+8. Create the backend health endpoint.
+9. Add example environment variables.
+10. Verify that the project runs locally.
+11. Execute lint, type-check, build and initial tests.
+12. Update docs/TASKS.md with actual completion status.
+
+The project name is temporarily english-learning-ai.
+
+Do not proceed to Phase 1 until Phase 0 is verified and all blocking issues have been resolved.
+
+Begin implementation now.
