@@ -6,6 +6,7 @@ import {
   Bookmark,
   Check,
   Layers,
+  LayoutGrid,
   Loader2,
   Plus,
   Search,
@@ -14,6 +15,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { VocabStatusDto } from "@english-learning/contracts";
+import { VocabTopicBrowser } from "@/components/vocab-topic-browser";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
 
@@ -25,7 +27,7 @@ interface VocabularyScreenProps {
 
 export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
-  const [subTab, setSubTab] = useState<"mine" | "core">("mine");
+  const [subTab, setSubTab] = useState<"topics" | "mine" | "core">("topics");
 
   // My Vocabulary state
   const [search, setSearch] = useState("");
@@ -157,9 +159,22 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* Top Switcher + Quick Add + Review CTA */}
       <div className="luma-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div
-          className="grid grid-cols-2 p-1 rounded-xl gap-1 shrink-0"
+          className="grid grid-cols-3 p-1 rounded-xl gap-1 shrink-0"
           style={{ backgroundColor: "var(--bg-elevated)" }}
         >
+          <button
+            type="button"
+            onClick={() => setSubTab("topics")}
+            className="px-3.5 py-2 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
+            style={{
+              backgroundColor: subTab === "topics" ? "var(--bg-surface)" : "transparent",
+              color: subTab === "topics" ? "var(--brand-primary-text)" : "var(--text-muted)",
+            }}
+          >
+            <LayoutGrid className="w-4 h-4" />
+            <span>{t("By Topic", "Theo chủ đề")}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setSubTab("mine")}
@@ -237,8 +252,10 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         </div>
       </div>
 
-      {/* TAB 1: MY SAVED VOCABULARY */}
-      {subTab === "mine" ? (
+      {/* TAB 0: VOCABULARY BY TOPIC */}
+      {subTab === "topics" ? (
+        <VocabTopicBrowser t={t} onToast={onToast} onSavedWords={invalidateVocab} />
+      ) : subTab === "mine" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[220px] max-w-md">
