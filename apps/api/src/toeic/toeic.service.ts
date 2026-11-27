@@ -19,7 +19,72 @@ import {
   CURATED_TOEIC_PART4,
 } from "./toeic-bank";
 
-const aiPart2Schema = z.object({
+const PART1_PHOTO_SCENES: Array<{ imageUrl: string; scene: string }> = [
+  {
+    imageUrl: "/toeic/part1-1.jpg",
+    scene:
+      "Colleagues sitting around a bright office conference table with open laptops and notebooks; one colleague is pointing at a laptop screen.",
+  },
+  {
+    imageUrl: "/toeic/part1-2.jpg",
+    scene:
+      "A barista wearing an apron behind a cafe counter pouring coffee into a cup near an espresso machine while a customer waits.",
+  },
+  {
+    imageUrl: "/toeic/part1-3.jpg",
+    scene:
+      "Pedestrians crossing a city street on a white-striped crosswalk lined with tall buildings and trees along the sidewalk.",
+  },
+  {
+    imageUrl: "/toeic/part1-4.jpg",
+    scene:
+      "A warehouse worker wearing a high-visibility reflective vest pushing a wheeled cart loaded with cardboard boxes past tall metal storage shelves.",
+  },
+  {
+    imageUrl: "/toeic/part1-5.jpg",
+    scene:
+      "A woman seated on a wooden park bench reading an open book under leafy trees casting shadows on a paved pathway.",
+  },
+  {
+    imageUrl: "/toeic/part1-6.jpg",
+    scene:
+      "A traveler pulling a wheeled suitcase through a bright modern airport terminal concourse with large glass windows.",
+  },
+  {
+    imageUrl: "/toeic/part1-7.jpg",
+    scene:
+      "A mechanic in dark blue coveralls holding a flashlight while inspecting the propped-open engine hood of a silver sedan inside a clean auto repair garage.",
+  },
+  {
+    imageUrl: "/toeic/part1-8.jpg",
+    scene:
+      "Two chefs in white coats and aprons plating food onto white plates arranged side by side on a stainless steel restaurant kitchen counter.",
+  },
+  {
+    imageUrl: "/toeic/part1-9.jpg",
+    scene:
+      "A librarian standing in a quiet library aisle with tall wooden bookshelves full of books, placing a hardcover book onto a wooden book cart.",
+  },
+  {
+    imageUrl: "/toeic/part1-10.jpg",
+    scene:
+      "Several commuters in coats carrying backpacks waiting on a covered train station platform beside a stopped modern commuter train.",
+  },
+  {
+    imageUrl: "/toeic/part1-11.jpg",
+    scene:
+      "A gardener wearing a straw sun hat and gloves watering potted plants arranged on a wooden bench with a metal watering can outside a glass greenhouse.",
+  },
+];
+
+const aiPart1ItemSchema = z.object({
+  photoIndex: z.number().int().min(0).max(PART1_PHOTO_SCENES.length - 1),
+  statements: z.array(z.string().min(5)).length(4),
+  correctIndex: z.number().int().min(0).max(3),
+  explanationVi: z.string().min(5),
+});
+
+const aiPart2ItemSchema = z.object({
   questionText: z.string().min(5),
   responses: z.array(z.string().min(2)).length(3),
   correctIndex: z.number().int().min(0).max(2),
@@ -27,7 +92,7 @@ const aiPart2Schema = z.object({
   explanationVi: z.string().min(5),
 });
 
-const aiPart3Schema = z.object({
+const aiPart3ItemSchema = z.object({
   contextLabel: z.string().min(3),
   lines: z
     .array(
@@ -51,7 +116,7 @@ const aiPart3Schema = z.object({
     .max(3),
 });
 
-const aiPart4Schema = z.object({
+const aiPart4ItemSchema = z.object({
   talkType: z.string().min(3),
   transcript: z.string().min(30),
   questions: z
@@ -94,7 +159,7 @@ export class ToeicService {
     const generated = await this.prisma.generatedToeicItem.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
-      take: 40,
+      take: 120,
     });
 
     const genPart1: ToeicPart1ItemDto[] = [];
@@ -105,13 +170,29 @@ export class ToeicService {
     for (const row of generated) {
       const payload = row.payloadJson as Record<string, unknown>;
       if (row.part === 1) {
-        genPart1.push({ ...(payload as unknown as ToeicPart1ItemDto), id: row.id, isGenerated: true });
+        genPart1.push({
+          ...(payload as Omit<ToeicPart1ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
       } else if (row.part === 2) {
-        genPart2.push({ ...(payload as unknown as ToeicPart2ItemDto), id: row.id, isGenerated: true });
+        genPart2.push({
+          ...(payload as Omit<ToeicPart2ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
       } else if (row.part === 3) {
-        genPart3.push({ ...(payload as unknown as ToeicPart3ItemDto), id: row.id, isGenerated: true });
+        genPart3.push({
+          ...(payload as Omit<ToeicPart3ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
       } else if (row.part === 4) {
-        genPart4.push({ ...(payload as unknown as ToeicPart4ItemDto), id: row.id, isGenerated: true });
+        genPart4.push({
+          ...(payload as Omit<ToeicPart4ItemDto, "id" | "isGenerated">),
+          id: row.id,
+          isGenerated: true,
+        });
       }
     }
 
@@ -123,107 +204,202 @@ export class ToeicService {
     };
   }
 
-  async generateItem(userId: string, dto: GenerateToeicItemDto): Promise<unknown> {
+  async generateItem(
+    userId: string,
+    dto: GenerateToeicItemDto,
+  ): Promise<{ count: number; items: unknown[] }> {
     const hasOpenRouter = Boolean(this.configService.get<string>("OPENROUTER_API_KEY"));
-    const topicHint = dto.topic?.trim() || "office & daily business";
-    const randIdx = Math.floor(Math.random() * TOEIC_VOICES.length);
+    const count = dto.count ?? 5;
+    const topicHint = dto.topic?.trim() || "business, travel, office, or daily services";
+    const baseSeed = Math.floor(Math.random() * 100);
 
-    if (dto.part === 2) {
-      let data: z.infer<typeof aiPart2Schema>;
+    if (dto.part === 1) {
+      const shuffled = [...PART1_PHOTO_SCENES.keys()].sort(() => Math.random() - 0.5);
+      const selectedIndices = shuffled.slice(0, count);
+      const batchSchema = z.object({
+        items: z.array(aiPart1ItemSchema).min(1).max(5),
+      });
+
+      let items: Array<z.infer<typeof aiPart1ItemSchema>>;
       if (hasOpenRouter) {
-        data = await this.openRouter.generateStructuredJson({
+        const sceneList = selectedIndices
+          .map((idx) => `- photoIndex ${idx}: ${PART1_PHOTO_SCENES[idx]!.scene}`)
+          .join("\n");
+        const res = await this.openRouter.generateStructuredJson({
           task: "lesson_analysis",
           systemPrompt:
-            "Create 1 authentic TOEIC Listening Part 2 Question-Response item. " +
-            "Return strict JSON: { questionText, responses: [3 short options], correctIndex: 0|1|2, questionType: 'Wh-'|'Yes/No'|'Choice'|'Request', explanationVi }. " +
-            "Include realistic TOEIC traps (word repetition or wrong tense) in the 2 wrong options.",
-          userPrompt: `Topic: ${topicHint}`,
-          schema: aiPart2Schema,
+            `Create ${count} authentic TOEIC Listening Part 1 Photograph exercises, one for each provided photoIndex. ` +
+            "Each exercise must have 4 short spoken statements (A-D): ONLY 1 accurately describes the scene (mix active & passive voice, e.g. 'is being...', 'are arranged...'), and 3 are realistic TOEIC distractors (wrong action, wrong object, or absent element). " +
+            "Return strict JSON: { items: [{ photoIndex, statements: [4 strings], correctIndex: 0..3, explanationVi }] }.",
+          userPrompt: `Focus/hint: ${topicHint}\nPhotos:\n${sceneList}`,
+          schema: batchSchema,
           context: { userId },
         });
+        items = res.items;
       } else {
-        data = {
-          questionText: "Have you sent the updated schedule to the team?",
-          responses: [
-            "Yes, I emailed everyone ten minutes ago.",
-            "The schedule is on the wall.",
-            "Around five team members.",
-          ],
-          correctIndex: 0,
-          questionType: "Yes/No",
-          explanationVi: "Câu hỏi Yes/No hỏi đã gửi lịch chưa → (A) 'Rồi, tôi đã gửi email cho mọi người 10 phút trước'.",
-        };
+        items = selectedIndices.map((idx, i) => ({
+          photoIndex: idx,
+          statements: CURATED_TOEIC_PART1[i % CURATED_TOEIC_PART1.length]!.statements,
+          correctIndex: CURATED_TOEIC_PART1[i % CURATED_TOEIC_PART1.length]!.correctIndex,
+          explanationVi: CURATED_TOEIC_PART1[i % CURATED_TOEIC_PART1.length]!.explanationVi,
+        }));
       }
-      const payload: Omit<ToeicPart2ItemDto, "id" | "isGenerated"> = {
-        part: 2,
-        questionVoice: pickVoice(randIdx),
-        responseVoice: pickVoice(randIdx + 1),
-        ...data,
-      };
-      const saved = await this.prisma.generatedToeicItem.create({
-        data: { userId, part: 2, payloadJson: payload as unknown as Prisma.InputJsonValue },
+
+      const savedList: ToeicPart1ItemDto[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i]!;
+        const scene =
+          PART1_PHOTO_SCENES[item.photoIndex] ?? PART1_PHOTO_SCENES[0]!;
+        const payload: Omit<ToeicPart1ItemDto, "id" | "isGenerated"> = {
+          part: 1,
+          imageUrl: scene.imageUrl,
+          voice: pickVoice(baseSeed + i),
+          statements: item.statements,
+          correctIndex: item.correctIndex,
+          explanationVi: item.explanationVi,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 1,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
+    }
+
+    if (dto.part === 2) {
+      const batchSchema = z.object({
+        items: z.array(aiPart2ItemSchema).min(1).max(5),
       });
-      return { ...payload, id: saved.id, isGenerated: true };
+      let items: Array<z.infer<typeof aiPart2ItemSchema>>;
+      if (hasOpenRouter) {
+        const res = await this.openRouter.generateStructuredJson({
+          task: "lesson_analysis",
+          systemPrompt:
+            `Create ${count} diverse, authentic TOEIC Listening Part 2 Question-Response items (mix Wh-questions, Yes/No indirect answers, Choice, Tag/Negative questions, and Statements) with realistic TOEIC traps and Vietnamese explanations. ` +
+            "Return strict JSON: { items: [{ questionText, responses: [3 strings], correctIndex: 0..2, questionType, explanationVi }] }.",
+          userPrompt: `Topics: ${topicHint}`,
+          schema: batchSchema,
+          context: { userId },
+        });
+        items = res.items;
+      } else {
+        items = CURATED_TOEIC_PART2.slice(0, count);
+      }
+
+      const savedList: ToeicPart2ItemDto[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i]!;
+        const payload: Omit<ToeicPart2ItemDto, "id" | "isGenerated"> = {
+          part: 2,
+          questionVoice: pickVoice(baseSeed + i * 2),
+          responseVoice: pickVoice(baseSeed + i * 2 + 1),
+          ...item,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 2,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
     }
 
     if (dto.part === 3) {
-      let data: z.infer<typeof aiPart3Schema>;
+      const batchSchema = z.object({
+        items: z.array(aiPart3ItemSchema).min(1).max(5),
+      });
+      let items: Array<z.infer<typeof aiPart3ItemSchema>>;
       if (hasOpenRouter) {
-        data = await this.openRouter.generateStructuredJson({
+        const res = await this.openRouter.generateStructuredJson({
           task: "lesson_analysis",
           systemPrompt:
-            "Create 1 authentic TOEIC Listening Part 3 Conversation (4 natural turns between Woman and Man) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. " +
-            "Return strict JSON: { contextLabel, lines: [{ speaker: 'Woman'|'Man', text }], questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }.",
-          userPrompt: `Topic: ${topicHint}`,
-          schema: aiPart3Schema,
+            `Create ${count} diverse, authentic TOEIC Listening Part 3 Conversations (each 4 natural turns between Woman and Man) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. ` +
+            "Return strict JSON: { items: [{ contextLabel, lines: [{ speaker: 'Woman'|'Man', text }], questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
+          userPrompt: `Topics: ${topicHint}`,
+          schema: batchSchema,
           context: { userId },
         });
+        items = res.items;
       } else {
-        data = CURATED_TOEIC_PART3[0]!;
+        items = CURATED_TOEIC_PART3.slice(0, count);
       }
-      const womanVoice = "en-US-AriaNeural";
-      const manVoice = "en-GB-RyanNeural";
-      const payload: Omit<ToeicPart3ItemDto, "id" | "isGenerated"> = {
-        part: 3,
-        contextLabel: data.contextLabel,
-        lines: data.lines.map((l, i) => ({
-          speaker: l.speaker,
-          voice: l.speaker.toLowerCase().includes("woman") || i % 2 === 0 ? womanVoice : manVoice,
-          text: l.text,
-        })),
-        questions: data.questions,
-      };
-      const saved = await this.prisma.generatedToeicItem.create({
-        data: { userId, part: 3, payloadJson: payload as unknown as Prisma.InputJsonValue },
-      });
-      return { ...payload, id: saved.id, isGenerated: true };
+
+      const savedList: ToeicPart3ItemDto[] = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i]!;
+        const womanVoice = i % 2 === 0 ? "en-US-AriaNeural" : "en-AU-NatashaNeural";
+        const manVoice = i % 2 === 0 ? "en-GB-RyanNeural" : "en-CA-LiamNeural";
+        const payload: Omit<ToeicPart3ItemDto, "id" | "isGenerated"> = {
+          part: 3,
+          contextLabel: item.contextLabel,
+          lines: item.lines.map((l, idx) => ({
+            speaker: l.speaker,
+            voice:
+              l.speaker.toLowerCase().includes("woman") || idx % 2 === 0
+                ? womanVoice
+                : manVoice,
+            text: l.text,
+          })),
+          questions: item.questions,
+        };
+        const saved = await this.prisma.generatedToeicItem.create({
+          data: {
+            userId,
+            part: 3,
+            payloadJson: payload as unknown as Prisma.InputJsonValue,
+          },
+        });
+        savedList.push({ ...payload, id: saved.id, isGenerated: true });
+      }
+      return { count: savedList.length, items: savedList };
     }
 
-    // Default / Part 4 (and Part 1 if requested, fallback to Part 4 talk)
-    let data: z.infer<typeof aiPart4Schema>;
+    // Part 4
+    const batchSchema = z.object({
+      items: z.array(aiPart4ItemSchema).min(1).max(5),
+    });
+    let items: Array<z.infer<typeof aiPart4ItemSchema>>;
     if (hasOpenRouter) {
-      data = await this.openRouter.generateStructuredJson({
+      const res = await this.openRouter.generateStructuredJson({
         task: "lesson_analysis",
         systemPrompt:
-          "Create 1 authentic TOEIC Listening Part 4 Short Talk (announcement, voicemail, or advertisement, ~70-90 words) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. " +
-          "Return strict JSON: { talkType, transcript, questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }.",
-        userPrompt: `Topic: ${topicHint}`,
-        schema: aiPart4Schema,
+          `Create ${count} diverse, authentic TOEIC Listening Part 4 Short Talks (announcements, voicemails, ads, tour intros, ~65-85 words each) + 3 multiple-choice questions (4 options each) with Vietnamese explanations. ` +
+          "Return strict JSON: { items: [{ talkType, transcript, questions: [{ question, options: [4 strings], correctIndex: 0..3, explanationVi }] }] }.",
+        userPrompt: `Topics: ${topicHint}`,
+        schema: batchSchema,
         context: { userId },
       });
+      items = res.items;
     } else {
-      data = CURATED_TOEIC_PART4[0]!;
+      items = CURATED_TOEIC_PART4.slice(0, count);
     }
-    const payload: Omit<ToeicPart4ItemDto, "id" | "isGenerated"> = {
-      part: 4,
-      talkType: data.talkType,
-      voice: pickVoice(randIdx),
-      transcript: data.transcript,
-      questions: data.questions,
-    };
-    const saved = await this.prisma.generatedToeicItem.create({
-      data: { userId, part: 4, payloadJson: payload as unknown as Prisma.InputJsonValue },
-    });
-    return { ...payload, id: saved.id, isGenerated: true };
+
+    const savedList: ToeicPart4ItemDto[] = [];
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i]!;
+      const payload: Omit<ToeicPart4ItemDto, "id" | "isGenerated"> = {
+        part: 4,
+        talkType: item.talkType,
+        voice: pickVoice(baseSeed + i),
+        transcript: item.transcript,
+        questions: item.questions,
+      };
+      const saved = await this.prisma.generatedToeicItem.create({
+        data: {
+          userId,
+          part: 4,
+          payloadJson: payload as unknown as Prisma.InputJsonValue,
+        },
+      });
+      savedList.push({ ...payload, id: saved.id, isGenerated: true });
+    }
+    return { count: savedList.length, items: savedList };
   }
 }

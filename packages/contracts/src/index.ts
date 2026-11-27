@@ -719,6 +719,7 @@ export type ToeicBankResponseDto = z.infer<typeof toeicBankResponseSchema>;
 export const generateToeicItemSchema = z.object({
   part: toeicPartSchema,
   topic: z.string().trim().max(120).optional(),
+  count: z.number().int().min(1).max(5).optional(),
 });
 
 export type GenerateToeicItemDto = z.infer<typeof generateToeicItemSchema>;

@@ -302,12 +302,12 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   };
 
   const handleGenerateNew = async () => {
-    if (part === 1) return;
     setGenerating(true);
     try {
       await apiClient.generateToeicItem({
         part,
         topic: topicInput.trim() || undefined,
+        count: 5,
       });
       await loadBank();
       setTopicInput("");
@@ -317,7 +317,10 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
         [part]: 0,
       }));
       onToast(
-        t("Generated a new TOEIC exercise!", "Đã tạo thêm đề TOEIC mới bằng AI!"),
+        t(
+          `Generated 5 new Part ${part} exercises!`,
+          `Đã tạo thêm 5 bài Part ${part} mới bằng AI!`,
+        ),
       );
     } catch (error) {
       onToast(
@@ -547,33 +550,33 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
               </button>
             </div>
 
-            {part !== 1 && (
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={topicInput}
-                  onChange={(e) => setTopicInput(e.target.value)}
-                  placeholder={t(
-                    "Optional topic (e.g. Airport, Office)",
-                    "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
-                  )}
-                  className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                />
-                <button
-                  type="button"
-                  disabled={generating}
-                  onClick={() => void handleGenerateNew()}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3.5 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
-                >
-                  {generating ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  {t("Generate New (AI)", "Tạo đề mới (AI)")}
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={topicInput}
+                onChange={(e) => setTopicInput(e.target.value)}
+                placeholder={t(
+                  "Optional topic (e.g. Airport, Office)",
+                  "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
+                )}
+                className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              />
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => void handleGenerateNew()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3.5 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
+              >
+                {generating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                {generating
+                  ? t("Generating 5...", "Đang tạo 5 bài...")
+                  : t("Generate 5 New (AI)", "Tạo 5 bài mới (AI)")}
+              </button>
+            </div>
           </div>
 
           {/* Quick Jump Question Grid */}
