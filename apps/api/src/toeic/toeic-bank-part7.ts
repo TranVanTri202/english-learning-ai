@@ -548,4 +548,390 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
     ],
     isGenerated: false,
   },
+  {
+    id: "p7-11",
+    part: 7,
+    passageType: "Single",
+    title: "Internal Memo · Hybrid Work Guidelines",
+    passages: [
+      {
+        label: "HR Policy Memo",
+        content:
+          "TO: All Northbridge Analytics Employees\nFROM: Human Resources\nEFFECTIVE: January 1\n\nFollowing our Q4 employee survey, Northbridge Analytics will transition to a permanent hybrid schedule. Employees are expected to work on site Tuesdays and Wednesdays for team collaboration, while Mondays, Thursdays, and Fridays may be worked remotely. Core online availability hours remain 10:00 A.M. to 3:00 P.M. across all departments. Staff wishing to request a home-office equipment stipend of up to $300 should submit receipts through the HR portal by February 15.",
+      },
+    ],
+    questions: [
+      {
+        question: "Which days must employees work in the office?",
+        options: [
+          "Mondays and Fridays",
+          "Tuesdays and Wednesdays",
+          "Thursdays and Fridays",
+          "Mondays through Wednesdays",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Nhân viên làm việc trực tiếp tại văn phòng vào thứ Ba và thứ Tư ('Tuesdays and Wednesdays').",
+      },
+      {
+        question: "What are the core online availability hours?",
+        options: [
+          "8:00 A.M. to 12:00 P.M.",
+          "9:00 A.M. to 5:00 P.M.",
+          "10:00 A.M. to 3:00 P.M.",
+          "1:00 P.M. to 6:00 P.M.",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Khung giờ online cốt lõi là 10:00 A.M. đến 3:00 P.M.",
+      },
+      {
+        question: "What is the deadline to claim the home-office stipend?",
+        options: ["January 1", "January 15", "February 15", "March 1"],
+        correctIndex: 2,
+        explanationVi:
+          "Hạn nộp hóa đơn nhận trợ cấp thiết bị làm việc tại nhà là ngày 15 tháng 2.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-12",
+    part: 7,
+    passageType: "Single",
+    title: "Customer Review · CloudSync Storage",
+    passages: [
+      {
+        label: "Software Review",
+        content:
+          "★★★★☆ — Reliable Backup for Small Teams\nReviewed by: Owen Patel, Studio Manager\n\nOur architecture studio migrated 12 terabytes of project blueprints to CloudSync six months ago. Upload speeds are noticeably faster than our previous provider, and the version-history tool saved us twice when large CAD files were accidentally overwritten. My only complaint is that the mobile app does not yet support offline viewing for 3D models. Still, at $12 per user per month, CloudSync offers outstanding value.",
+      },
+    ],
+    questions: [
+      {
+        question: "What feature helped Owen Patel's studio twice?",
+        options: [
+          "Offline mobile viewing",
+          "Automated billing",
+          "Version history",
+          "Live chat support",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Công cụ lịch sử phiên bản ('version-history tool') đã cứu họ hai lần khi tệp CAD bị ghi đè nhầm.",
+      },
+      {
+        question: "What limitation does the reviewer mention?",
+        options: [
+          "Slow upload speeds",
+          "High monthly subscription cost",
+          "No offline 3D model viewing on mobile",
+          "Frequent server downtime",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Ứng dụng di động chưa hỗ trợ xem ngoại tuyến các mô hình 3D.",
+      },
+      {
+        question: "How long has the studio used CloudSync?",
+        options: ["One month", "Six months", "One year", "Two years"],
+        correctIndex: 1,
+        explanationVi:
+          "Họ đã chuyển dữ liệu sang CloudSync cách đây 6 tháng.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-13",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Gym Class Schedule & Email",
+    passages: [
+      {
+        label: "Passage 1: Autumn Fitness Schedule",
+        content:
+          "HARBOR WELLNESS STUDIO — AUTUMN SCHEDULE\n- Sunrise Yoga | Mon & Wed | 6:30 A.M. | Studio A (Instructor: Mei Lin)\n- Core Pilates | Tue & Thu | 12:15 P.M. | Studio B (Instructor: Sarah Ortiz)\n- Spin Express | Mon, Wed, Fri | 5:45 P.M. | Cycle Room (Instructor: Derek Shaw)\n* All classes require online booking at least 2 hours before start time.",
+      },
+      {
+        label: "Passage 2: Member Notice Email",
+        content:
+          "Subject: Schedule Update for This Wednesday\n\nDear Harbor Wellness Members,\nPlease note that Mei Lin is attending a wellness conference this Wednesday, so Sunrise Yoga will be led by guest instructor Clara Brooks. Additionally, Studio B is having its mirrors replaced on Thursday afternoon, meaning Thursday's Core Pilates class will move to Studio A at the usual time. Spin Express classes are unaffected.",
+      },
+    ],
+    questions: [
+      {
+        question: "Who will teach Sunrise Yoga this Wednesday?",
+        options: ["Mei Lin", "Sarah Ortiz", "Derek Shaw", "Clara Brooks"],
+        correctIndex: 3,
+        explanationVi:
+          "Mei Lin đi dự hội nghị nên giảng viên khách mời Clara Brooks sẽ dạy thay Sunrise Yoga thứ Tư này.",
+      },
+      {
+        question: "Where will Thursday's Core Pilates class take place?",
+        options: ["Studio A", "Studio B", "Cycle Room", "Main Lobby"],
+        correctIndex: 0,
+        explanationVi:
+          "Studio B thay gương nên lớp Core Pilates thứ Năm chuyển sang Studio A.",
+      },
+      {
+        question: "What time does Thursday's Core Pilates class start?",
+        options: ["6:30 A.M.", "12:15 P.M.", "2:00 P.M.", "5:45 P.M."],
+        correctIndex: 1,
+        explanationVi:
+          "Lớp vẫn giữ giờ cũ ('at the usual time') là 12:15 P.M. theo lịch ở Passage 1.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-14",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Trade Show Booth Map & Email",
+    passages: [
+      {
+        label: "Passage 1: Exhibitor Information",
+        content:
+          "MIDWEST PACKAGING EXPO — EXHIBITOR GUIDE\nSetup Hours: May 2, 1:00 P.M. – 7:00 P.M.\nStandard Booth (10x10 ft): Includes 1 table, 2 chairs, and standard Wi-Fi.\nElectrical Hookup: $90 (must be requested by April 22).\nFreight Dock Access: East Entrance (Gate C) for vehicles under 20 feet.",
+      },
+      {
+        label: "Passage 2: Email",
+        content:
+          "To: operations@midwestexpo.org\nFrom: Lucas Meyer <lmeyer@ecobox.io>\nDate: April 20\nSubject: Booth #412 Setup Requirements\n\nHello,\nEcoBox Packaging has reserved Standard Booth #412. Because we will run a live demo of our automated box sealer, we would like to add the electrical hookup to our invoice. We will arrive in a 16-foot cargo van at 2:00 P.M. on May 2 to unload our display stands.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why does Lucas Meyer request an electrical hookup?",
+        options: [
+          "To power overhead spotlights",
+          "To demonstrate an automated box sealer",
+          "To charge staff laptops",
+          "To run a coffee machine",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Họ cần điện để chạy thử trực tiếp máy dán thùng tự động ('automated box sealer').",
+      },
+      {
+        question: "Which entrance should EcoBox's van use on May 2?",
+        options: [
+          "North Main Lobby",
+          "West Passenger Drop-off",
+          "East Entrance (Gate C)",
+          "South Underground Garage",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Xe tải dài 16 feet (dưới 20 feet) nên dùng lối East Entrance (Gate C).",
+      },
+      {
+        question: "Did Lucas request the electrical hookup on time?",
+        options: [
+          "Yes, he emailed two days before the deadline.",
+          "No, the deadline passed on April 15.",
+          "No, electrical hookups are sold out.",
+          "Yes, setup day is April 22.",
+        ],
+        correctIndex: 0,
+        explanationVi:
+          "Hạn chót là 22/4 và Lucas gửi email ngày 20/4 (sớm 2 ngày).",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-15",
+    part: 7,
+    passageType: "Single",
+    title: "Text Message Chain · Delivery Reroute",
+    passages: [
+      {
+        label: "SMS Thread",
+        content:
+          "10:05 A.M. | Driver (Ben): Hi Ms. Cho, I'm 15 minutes away from your Oak Street office with the floral arrangements for the lobby.\n10:07 A.M. | Ms. Cho: Oh, thanks for the heads-up! Oak Street is blocked by a parade right now. Please turn onto Pine Avenue and pull into the rear loading zone.\n10:08 A.M. | Driver (Ben): Got it—Pine Avenue rear loading zone. Should I ask for you at security?\n10:09 A.M. | Ms. Cho: Ask for Kevin at the service desk; I'm stepping into a board meeting until 11:00.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is Ben delivering?",
+        options: [
+          "Catering trays",
+          "Office chairs",
+          "Floral arrangements",
+          "Printed brochures",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Ben đang giao hoa trang trí ('floral arrangements') cho sảnh.",
+      },
+      {
+        question: "Why must Ben change his route?",
+        options: [
+          "The loading dock is closed.",
+          "A parade is blocking Oak Street.",
+          "Heavy rain flooded Pine Avenue.",
+          "The address on the invoice was wrong.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Đường Oak Street đang bị chặn bởi một cuộc diễu hành ('blocked by a parade').",
+      },
+      {
+        question: "Who will receive the delivery?",
+        options: ["Ms. Cho", "Ben", "Kevin", "The board chair"],
+        correctIndex: 2,
+        explanationVi:
+          "Cô Cho đang vào họp nên bảo Ben gặp Kevin ở quầy dịch vụ.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-16",
+    part: 7,
+    passageType: "Triple",
+    title: "Triple Passage · Airline Promo, Ticket & Receipt",
+    passages: [
+      {
+        label: "Passage 1: Airline Baggage Policy",
+        content:
+          "SKYWAY AIRLINES — CHECKED BAGGAGE FEES\n- Economy Basic: $35 first bag, $45 second bag\n- Economy Flex: 1st bag FREE, $45 second bag\n- SkyClub Silver Members: 1st & 2nd bags FREE on all fares\n* Oversize/overweight bags (over 23 kg): +$75 surcharge.",
+      },
+      {
+        label: "Passage 2: Flight Itinerary",
+        content:
+          "Passenger: Nadia Hassan (SkyClub Silver #SC-9041)\nFlight: SW-302 | Chicago to Denver | June 18\nFare Class: Economy Basic\nChecked Bags: 2 suitcases (19 kg and 25 kg)",
+      },
+      {
+        label: "Passage 3: Airport Counter Receipt",
+        content:
+          "SKYWAY AIRLINES — BAGGAGE RECEIPT\nPassenger: Nadia Hassan\nBag 1 (19 kg): $0 (Silver Member Waiver)\nBag 2 (25 kg): $0 base fee + $75 overweight fee\nTotal Paid: $75",
+      },
+    ],
+    questions: [
+      {
+        question: "Why did Nadia pay $0 for her first suitcase despite booking Economy Basic?",
+        options: [
+          "She used a promotional coupon.",
+          "She is a SkyClub Silver Member.",
+          "Economy Basic includes one free bag.",
+          "Her flight was delayed.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Hội viên SkyClub Silver được miễn phí 2 kiện hành lý ký gửi trên mọi hạng vé.",
+      },
+      {
+        question: "Why was Nadia charged $75 at the airport?",
+        options: [
+          "For checking a second suitcase",
+          "For upgrading to Economy Flex",
+          "Because her second bag weighed over 23 kg",
+          "For selecting a window seat",
+        ],
+        correctIndex: 2,
+        explanationVi:
+          "Vali thứ hai nặng 25 kg, vượt mức 23 kg nên chịu phụ phí quá cân $75.",
+      },
+      {
+        question: "Where is Flight SW-302 flying to?",
+        options: ["Chicago", "Denver", "Seattle", "Boston"],
+        correctIndex: 1,
+        explanationVi:
+          "Chuyến bay SW-302 bay từ Chicago đến Denver.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-17",
+    part: 7,
+    passageType: "Single",
+    title: "Press Release · Electric Shuttle Fleet",
+    passages: [
+      {
+        label: "City Transit Press Release",
+        content:
+          "PORTLAND — Metro Transit announced today that twelve zero-emission electric shuttles will begin operating along the Downtown Loop on September 1. Funded jointly by a federal green-transit grant and city parking revenue, the new vehicles feature low-floor boarding ramps, free passenger Wi-Fi, and real-time GPS tracking via the MetroGo app. Officials estimate the fleet will cut annual fuel costs by $140,000 while providing quieter service every eight minutes during weekday rush hours.",
+      },
+    ],
+    questions: [
+      {
+        question: "When will the electric shuttles enter service?",
+        options: ["Immediately", "August 1", "September 1", "October 1"],
+        correctIndex: 2,
+        explanationVi:
+          "12 xe buýt điện sẽ bắt đầu vận hành vào ngày 1 tháng 9.",
+      },
+      {
+        question: "How much is the city expected to save on fuel each year?",
+        options: ["$12,000", "$40,000", "$140,000", "$400,000"],
+        correctIndex: 2,
+        explanationVi:
+          "Ước tính đội xe mới giúp tiết kiệm $140,000 tiền nhiên liệu mỗi năm.",
+      },
+      {
+        question: "How often will the shuttles run during weekday rush hours?",
+        options: [
+          "Every 5 minutes",
+          "Every 8 minutes",
+          "Every 12 minutes",
+          "Every 15 minutes",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Tần suất phục vụ là mỗi 8 phút một chuyến vào giờ cao điểm ngày thường.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-18",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Repair Estimate & Approval Email",
+    passages: [
+      {
+        label: "Passage 1: Plumbing Estimate",
+        content:
+          "CLEARFLOW PLUMBING — ESTIMATE #CF-209\nClient: Maple Leaf Cafe\nWork Scope:\n1. Replace leaking commercial dish-sink valve — $280\n2. Clear main floor drain line — $190\n3. Optional: Install water pressure regulator — $210\nNote: Work takes ~3 hours; water supply must be shut off during repair.",
+      },
+      {
+        label: "Passage 2: Email",
+        content:
+          "To: dispatch@clearflow.com\nFrom: Ethan Ross <ethan@mapleleafcafe.com>\nSubject: Approval for Estimate #CF-209\n\nHi ClearFlow Team,\nWe approve items 1 and 2 from Estimate #CF-209, as well as the optional water pressure regulator so we can prevent future leaks. Because the cafe is closed to customers on Mondays, please schedule the technician for next Monday at 8:00 A.M. I will be on site to unlock the back kitchen door.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is the total cost of the work Ethan Ross approved?",
+        options: ["$280", "$470", "$490", "$680"],
+        correctIndex: 3,
+        explanationVi:
+          "Ethan duyệt cả 3 hạng mục: $280 + $190 + $210 = $680.",
+      },
+      {
+        question: "Why does Ethan schedule the repair for Monday morning?",
+        options: [
+          "ClearFlow offers a Monday discount.",
+          "The cafe is closed to customers on Mondays.",
+          "The technician is only free on Mondays.",
+          "Water pressure is lowest on Mondays.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Quán cà phê đóng cửa không đón khách vào thứ Hai nên tiện ngắt nước sửa chữa.",
+      },
+      {
+        question: "How long is the plumbing repair expected to take?",
+        options: ["1 hour", "2 hours", "About 3 hours", "All day"],
+        correctIndex: 2,
+        explanationVi:
+          "Ghi chú trên báo giá: công việc mất khoảng 3 giờ ('~3 hours').",
+      },
+    ],
+    isGenerated: false,
+  },
 ];

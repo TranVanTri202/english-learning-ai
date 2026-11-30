@@ -574,7 +574,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3.5 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
               >
                 <Clock className="h-3.5 w-3.5" />
-                {t("Timed Mini Test (20m)", "Thi thử Mini Test (20p)")}
+                {t("Mock Exam (200 Qs)", "Thi thử Full TOEIC (200 câu)")}
               </button>
             )}
             <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
