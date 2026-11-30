@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   EyeOff,
   FileText,
@@ -32,6 +33,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { ToeicMiniTest } from "@/components/toeic-mini-test";
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
@@ -125,12 +127,20 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   // Part 5 state
   const [p5Choice, setP5Choice] = useState<number | null>(null);
   const [p5Checked, setP5Checked] = useState(false);
+  const [miniTestMode, setMiniTestMode] = useState(false);
+
+  const hydrateCompleted = (ids: string[]) => {
+    const map: Record<string, boolean> = {};
+    for (const id of ids) map[id] = true;
+    setCompletedIds((prev) => ({ ...prev, ...map }));
+  };
 
   const loadBank = async () => {
     setLoading(true);
     try {
       const data = await apiClient.getToeicBank();
       setBank(data);
+      hydrateCompleted(data.completedIds ?? []);
     } catch (error) {
       onToast(
         error instanceof Error
@@ -148,7 +158,10 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     apiClient
       .getToeicBank()
       .then((data) => {
-        if (active) setBank(data);
+        if (active) {
+          setBank(data);
+          hydrateCompleted(data.completedIds ?? []);
+        }
       })
       .catch((error: unknown) => {
         if (active) {
@@ -361,7 +374,16 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     }
     setP1Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
-    if (p1Choice === item.correctIndex) {
+    const isCorrect = p1Choice === item.correctIndex;
+    void apiClient
+      .recordToeicAttempt({
+        itemId: item.id,
+        part: 1,
+        correctCount: isCorrect ? 1 : 0,
+        totalCount: 1,
+      })
+      .catch(() => {});
+    if (isCorrect) {
       playSuccessSound();
     } else if (p1Choice !== null) {
       playErrorSound();
@@ -377,7 +399,16 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     }
     setP2Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
-    if (p2Choice === item.correctIndex) {
+    const isCorrect = p2Choice === item.correctIndex;
+    void apiClient
+      .recordToeicAttempt({
+        itemId: item.id,
+        part: 2,
+        correctCount: isCorrect ? 1 : 0,
+        totalCount: 1,
+      })
+      .catch(() => {});
+    if (isCorrect) {
       playSuccessSound();
     } else {
       playErrorSound();
@@ -395,12 +426,20 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       return;
     }
     setMultiChecked(true);
-    if (currentItem) {
-      setCompletedIds((prev) => ({ ...prev, [currentItem.id]: true }));
-    }
     const score = questions.filter(
       (q, idx) => multiChoices[idx] === q.correctIndex,
     ).length;
+    if (currentItem) {
+      setCompletedIds((prev) => ({ ...prev, [currentItem.id]: true }));
+      void apiClient
+        .recordToeicAttempt({
+          itemId: currentItem.id,
+          part: currentItem.part,
+          correctCount: score,
+          totalCount: questions.length,
+        })
+        .catch(() => {});
+    }
     if (score >= 2) {
       playSuccessSound();
     } else {
@@ -415,7 +454,16 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     }
     setP5Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
-    if (p5Choice === item.correctIndex) {
+    const isCorrect = p5Choice === item.correctIndex;
+    void apiClient
+      .recordToeicAttempt({
+        itemId: item.id,
+        part: 5,
+        correctCount: isCorrect ? 1 : 0,
+        totalCount: 1,
+      })
+      .catch(() => {});
+    if (isCorrect) {
       playSuccessSound();
     } else {
       playErrorSound();
@@ -480,13 +528,27 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     },
   ];
 
+  if (miniTestMode && bank) {
+    return (
+      <div className="mx-auto max-w-5xl pb-10">
+        <ToeicMiniTest
+          bank={bank}
+          rate={rate}
+          t={t}
+          onExit={() => setMiniTestMode(false)}
+          onCompleted={() => void loadBank()}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
       {/* Header & Part Tabs */}
       <div className="rounded-3xl border border-stone-200/80 bg-white/90 p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/90">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#86BEA7]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
               <Headphones className="h-3.5 w-3.5" />
               {t("TOEIC Listening & Reading · Full 7 Parts", "Luyện thi TOEIC 7 Part · Nghe (US/UK/AU/CA) & Đọc hiểu")}
             </div>
@@ -501,7 +563,20 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {bank && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  setMiniTestMode(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3.5 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {t("Timed Mini Test (20m)", "Thi thử Mini Test (20p)")}
+              </button>
+            )}
             <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
               {t("Speed", "Tốc độ")}:
             </span>
@@ -512,7 +587,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 onClick={() => setRate(val)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   rate === val
-                    ? "bg-[#4E7E6A] text-white shadow-sm"
+                    ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
                     : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300"
                 }`}
               >
@@ -533,7 +608,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 onClick={() => handleSelectPart(tab.id)}
                 className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
                   active
-                    ? "border-[#6B9D89] bg-[#6B9D89]/10 shadow-sm dark:border-[#6B9D89]/60 dark:bg-[#6B9D89]/15"
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 shadow-sm dark:border-[var(--brand-primary)]/60 dark:bg-[var(--brand-primary)]/15"
                     : "border-stone-200 bg-stone-50/70 hover:border-stone-300 hover:bg-white dark:border-zinc-800 dark:bg-zinc-950/40 dark:hover:border-zinc-700"
                 }`}
               >
@@ -541,7 +616,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                   <span
                     className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
                       active
-                        ? "bg-[#4E7E6A] text-white"
+                        ? "bg-[var(--brand-primary-action)] text-white"
                         : "bg-white text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
                     }`}
                   >
@@ -567,7 +642,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       {loading ? (
         <div className="flex min-h-[300px] items-center justify-center rounded-3xl border border-stone-200/80 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="flex items-center gap-3 text-sm font-medium text-stone-500">
-            <Loader2 className="h-5 w-5 animate-spin text-[#4E7E6A]" />
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary-action)]" />
             {t("Loading TOEIC Listening bank...", "Đang tải ngân hàng đề nghe TOEIC...")}
           </div>
         </div>
@@ -610,7 +685,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                   "Optional topic (e.g. Airport, Office)",
                   "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
                 )}
-                className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
               />
               <button
                 type="button"
@@ -645,7 +720,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                   onClick={() => goToIndex(idx)}
                   className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-bold transition ${
                     isActive
-                      ? "bg-[#4E7E6A] text-white shadow-sm"
+                      ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
                       : isDone
                         ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
                         : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300"
@@ -676,7 +751,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     <button
                       type="button"
                       onClick={() => handlePlayPart1Full(currentItem)}
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3F6957]"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--brand-primary-action)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
                     >
                       {isPlaying ? (
                         <>
@@ -714,7 +789,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       const selected = p1Choice === idx;
                       const isCorrect = currentItem.correctIndex === idx;
                       let style =
-                        "border-stone-200 bg-stone-50 text-stone-800 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200";
+                        "border-stone-200 bg-stone-50 text-stone-800 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200";
                       if (p1Checked) {
                         if (isCorrect) {
                           style =
@@ -725,7 +800,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         }
                       } else if (selected) {
                         style =
-                          "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-2 ring-[#6B9D89]/30 dark:text-[#86BEA7]";
+                          "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-hover)] ring-2 ring-[var(--brand-primary)]/30 dark:text-[var(--brand-primary-text)]";
                       }
 
                       return (
@@ -776,7 +851,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                           key={letter}
                           className={`rounded-2xl border p-3 transition ${
                             isActiveAudio
-                              ? "border-[#6B9D89] bg-[#6B9D89]/10"
+                              ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10"
                               : "border-stone-200/80 bg-stone-50/70 dark:border-zinc-800 dark:bg-zinc-950/40"
                           }`}
                         >
@@ -786,7 +861,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               onClick={() =>
                                 handlePlaySingle(stmt, currentItem.voice)
                               }
-                              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-bold text-[#4E7E6A] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-zinc-800 dark:text-[#86BEA7] dark:ring-zinc-700"
+                              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-bold text-[var(--brand-primary-action)] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-zinc-800 dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
                             >
                               <Volume2 className="h-3.5 w-3.5" />({letter})
                             </button>
@@ -805,7 +880,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                                 `Type statement (${letter})...`,
                                 `Nhập câu (${letter}) bạn nghe được...`,
                               )}
-                              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] disabled:opacity-80 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                              className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] disabled:opacity-80 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                             />
                           </div>
 
@@ -847,13 +922,13 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     <button
                       type="button"
                       onClick={() => checkPart1(currentItem)}
-                      className="mt-4 w-full rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6957]"
+                      className="mt-4 w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
                     >
                       {t("Check Answer & Transcript", "Kiểm tra đáp án & Lời thoại")}
                     </button>
                   ) : (
-                    <div className="mt-4 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4 text-sm text-stone-800 dark:text-zinc-200">
-                      <div className="flex items-center gap-2 font-bold text-[#3F6957] dark:text-[#86BEA7]">
+                    <div className="mt-4 rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-4 text-sm text-stone-800 dark:text-zinc-200">
+                      <div className="flex items-center gap-2 font-bold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
                         {p1Choice === currentItem.correctIndex ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                         ) : (
@@ -891,7 +966,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                   <button
                     type="button"
                     onClick={() => handlePlayPart2Full(currentItem)}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#3F6957]"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-primary-action)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                   >
                     {isPlaying ? (
                       <>
@@ -933,7 +1008,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         currentItem.questionVoice,
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-[#4E7E6A] ring-1 ring-stone-200 dark:bg-zinc-800 dark:text-[#86BEA7] dark:ring-zinc-700"
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-[var(--brand-primary-action)] ring-1 ring-stone-200 dark:bg-zinc-800 dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     {t("Replay Q", "Nghe câu hỏi")}
@@ -948,10 +1023,10 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     "Type the question you heard...",
                     "Gõ lại câu hỏi bạn nghe được...",
                   )}
-                  className="mt-2 h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  className="mt-2 h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
                 {p2Checked && (
-                  <p className="mt-2 text-xs font-semibold text-[#3F6957] dark:text-[#86BEA7]">
+                  <p className="mt-2 text-xs font-semibold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
                     Q: {currentItem.questionText}
                   </p>
                 )}
@@ -975,7 +1050,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     }
                   } else if (selected) {
                     borderClass =
-                      "border-[#4E7E6A] bg-[#6B9D89]/10 ring-2 ring-[#6B9D89]/25";
+                      "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/10 ring-2 ring-[var(--brand-primary)]/25";
                   }
 
                   return (
@@ -989,7 +1064,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                           onClick={() => !p2Checked && setP2Choice(idx)}
                           className={`inline-flex h-9 min-w-[48px] items-center justify-center rounded-xl text-sm font-bold transition ${
                             selected
-                              ? "bg-[#4E7E6A] text-white"
+                              ? "bg-[var(--brand-primary-action)] text-white"
                               : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-200"
                           }`}
                         >
@@ -1019,7 +1094,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             `Optional dictation for (${letter})...`,
                             `Gõ lại câu (${letter}) nếu muốn...`,
                           )}
-                          className="h-9 min-w-[200px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="h-9 min-w-[200px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                         />
                       </div>
 
@@ -1037,13 +1112,13 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 <button
                   type="button"
                   onClick={() => checkPart2(currentItem)}
-                  className="mt-5 w-full rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                  className="mt-5 w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                 >
                   {t("Check Answer", "Kiểm tra đáp án")}
                 </button>
               ) : (
-                <div className="mt-5 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4 text-sm">
-                  <div className="flex items-center gap-2 font-bold text-[#3F6957] dark:text-[#86BEA7]">
+                <div className="mt-5 rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-4 text-sm">
+                  <div className="flex items-center gap-2 font-bold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
                     {p2Choice === currentItem.correctIndex ? (
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     ) : (
@@ -1091,7 +1166,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                           ? handlePlayPart3Full(currentItem)
                           : handlePlayPart4Full(currentItem)
                       }
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#3F6957]"
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--brand-primary-action)] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                     >
                       {isPlaying ? (
                         <>
@@ -1128,11 +1203,11 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             key={`${line.speaker}-${idx}`}
                             className={`rounded-xl p-2 ${
                               activeStep === idx
-                                ? "bg-[#6B9D89]/20 font-medium"
+                                ? "bg-[var(--brand-primary)]/20 font-medium"
                                 : ""
                             }`}
                           >
-                            <span className="font-bold text-[#4E7E6A] dark:text-[#86BEA7]">
+                            <span className="font-bold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
                               {line.speaker} ({formatVoiceLabel(line.voice)}):{" "}
                             </span>
                             <span className="text-stone-700 dark:text-zinc-300">
@@ -1167,7 +1242,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             const selected = multiChoices[qIdx] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
                             let optStyle =
-                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
+                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
                             if (multiChecked) {
                               if (isCorrect) {
                                 optStyle =
@@ -1178,7 +1253,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               }
                             } else if (selected) {
                               optStyle =
-                                "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-1 ring-[#6B9D89] dark:text-[#86BEA7]";
+                                "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-hover)] ring-1 ring-[var(--brand-primary)] dark:text-[var(--brand-primary-text)]";
                             }
 
                             return (
@@ -1216,7 +1291,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => checkPart3Or4(currentItem.questions)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Check 3 Answers", "Kiểm tra cả 3 câu")}
                       </button>
@@ -1224,7 +1299,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex + 1)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Exercise →", "Bài tiếp theo →")}
                       </button>
@@ -1265,7 +1340,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                   const selected = p5Choice === idx;
                   const isCorrect = currentItem.correctIndex === idx;
                   let optStyle =
-                    "border-stone-200 bg-stone-50/70 text-stone-800 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
+                    "border-stone-200 bg-stone-50/70 text-stone-800 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
                   if (p5Checked) {
                     if (isCorrect) {
                       optStyle =
@@ -1276,7 +1351,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     }
                   } else if (selected) {
                     optStyle =
-                      "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-2 ring-[#6B9D89]/25 dark:text-[#86BEA7]";
+                      "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-hover)] ring-2 ring-[var(--brand-primary)]/25 dark:text-[var(--brand-primary-text)]";
                   }
 
                   return (
@@ -1299,14 +1374,14 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                 <button
                   type="button"
                   onClick={() => checkPart5(currentItem)}
-                  className="mt-5 w-full rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                  className="mt-5 w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                 >
                   {t("Check Answer", "Kiểm tra đáp án")}
                 </button>
               ) : (
                 <div className="mt-5 space-y-3">
-                  <div className="rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4 text-sm">
-                    <div className="flex items-center gap-2 font-bold text-[#3F6957] dark:text-[#86BEA7]">
+                  <div className="rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-4 text-sm">
+                    <div className="flex items-center gap-2 font-bold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
                       {p5Choice === currentItem.correctIndex ? (
                         <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       ) : (
@@ -1322,7 +1397,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     <button
                       type="button"
                       onClick={() => goToIndex(currentIndex + 1)}
-                      className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                      className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                     >
                       {t("Next Question →", "Câu tiếp theo →")}
                     </button>
@@ -1370,7 +1445,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             const selected = multiChoices[qIdx] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
                             let optStyle =
-                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
+                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
                             if (multiChecked) {
                               if (isCorrect) {
                                 optStyle =
@@ -1381,7 +1456,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               }
                             } else if (selected) {
                               optStyle =
-                                "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-1 ring-[#6B9D89] dark:text-[#86BEA7]";
+                                "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-hover)] ring-1 ring-[var(--brand-primary)] dark:text-[var(--brand-primary-text)]";
                             }
                             return (
                               <button
@@ -1418,7 +1493,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => checkPart3Or4(currentItem.questions)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Check 4 Blanks", "Kiểm tra cả 4 chỗ trống")}
                       </button>
@@ -1426,7 +1501,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex + 1)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Passage →", "Đoạn tiếp theo →")}
                       </button>
@@ -1454,7 +1529,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <BookOpen className="h-3.5 w-3.5" />
                       {currentItem.title}
                     </span>
-                    <span className="rounded-full bg-[#6B9D89]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#4E7E6A] dark:text-[#86BEA7]">
+                    <span className="rounded-full bg-[var(--brand-primary)]/15 px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
                       {currentItem.passageType} Passage
                     </span>
                   </div>
@@ -1465,7 +1540,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         key={p.label}
                         className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60"
                       >
-                        <div className="text-xs font-bold uppercase tracking-wide text-[#4E7E6A] dark:text-[#86BEA7]">
+                        <div className="text-xs font-bold uppercase tracking-wide text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
                           {p.label}
                         </div>
                         <div className="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone-800 dark:text-zinc-200">
@@ -1493,7 +1568,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             const selected = multiChoices[qIdx] === oIdx;
                             const isCorrect = q.correctIndex === oIdx;
                             let optStyle =
-                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
+                              "border-stone-200 bg-stone-50/70 text-stone-700 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200";
                             if (multiChecked) {
                               if (isCorrect) {
                                 optStyle =
@@ -1504,7 +1579,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               }
                             } else if (selected) {
                               optStyle =
-                                "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3F6957] ring-1 ring-[#6B9D89] dark:text-[#86BEA7]";
+                                "border-[var(--brand-primary-action)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-hover)] ring-1 ring-[var(--brand-primary)] dark:text-[var(--brand-primary-text)]";
                             }
                             return (
                               <button
@@ -1541,7 +1616,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => checkPart3Or4(currentItem.questions)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Check Answers", "Kiểm tra đáp án")}
                       </button>
@@ -1549,7 +1624,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex + 1)}
-                        className="flex-1 rounded-2xl bg-[#4E7E6A] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#3F6957]"
+                        className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Passage →", "Bài đọc tiếp theo →")}
                       </button>

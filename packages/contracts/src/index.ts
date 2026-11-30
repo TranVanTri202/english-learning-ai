@@ -787,6 +787,8 @@ export const toeicBankResponseSchema = z.object({
   part5: z.array(toeicPart5ItemSchema),
   part6: z.array(toeicPart6ItemSchema),
   part7: z.array(toeicPart7ItemSchema),
+  completedIds: z.array(z.string()).default([]),
+  partAccuracy: z.record(z.string(), z.number().int()).default({}),
 });
 
 export type ToeicPart1ItemDto = z.infer<typeof toeicPart1ItemSchema>;
@@ -805,6 +807,15 @@ export const generateToeicItemSchema = z.object({
 });
 
 export type GenerateToeicItemDto = z.infer<typeof generateToeicItemSchema>;
+
+export const recordToeicAttemptSchema = z.object({
+  itemId: z.string().min(1).max(120),
+  part: toeicPartSchema,
+  correctCount: z.number().int().min(0).max(50),
+  totalCount: z.number().int().min(1).max(50),
+});
+
+export type RecordToeicAttemptDto = z.infer<typeof recordToeicAttemptSchema>;
 
 export const translationMistakeSchema = z.object({
   category: mistakeCategorySchema,

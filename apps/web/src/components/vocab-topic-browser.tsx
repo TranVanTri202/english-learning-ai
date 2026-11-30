@@ -170,7 +170,7 @@ export function VocabTopicBrowser({
               }}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 studyMode === "list"
-                  ? "bg-[#4E7E6A] text-white"
+                  ? "bg-[var(--brand-primary-action)] text-white"
                   : "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
               }`}
             >
@@ -185,7 +185,7 @@ export function VocabTopicBrowser({
               }}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 studyMode === "flashcard"
-                  ? "bg-[#4E7E6A] text-white"
+                  ? "bg-[var(--brand-primary-action)] text-white"
                   : "bg-stone-100 text-stone-600 dark:bg-zinc-800 dark:text-zinc-300"
               }`}
             >
@@ -201,7 +201,7 @@ export function VocabTopicBrowser({
               return (
                 <div
                   key={w.term}
-                  className="flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:border-[#6B9D89]/60 dark:border-zinc-800 dark:bg-zinc-900"
+                  className="flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:border-[var(--brand-primary)]/60 dark:border-zinc-800 dark:bg-zinc-900"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -217,7 +217,7 @@ export function VocabTopicBrowser({
                             {w.ipa}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm font-semibold text-[#4E7E6A] dark:text-[#86BEA7]">
+                        <p className="mt-1 text-sm font-semibold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
                           {w.meaningVi}
                         </p>
                       </div>
@@ -228,7 +228,7 @@ export function VocabTopicBrowser({
                           onClick={() =>
                             speakText(w.term, 0.95, "en-US-AriaNeural")
                           }
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#6B9D89]/15 text-[#4E7E6A] hover:bg-[#6B9D89]/25 dark:text-[#86BEA7]"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] hover:bg-[var(--brand-primary)]/25 dark:text-[var(--brand-primary-text)]"
                           title={t("Pronounce", "Phát âm")}
                         >
                           <Volume2 className="h-4 w-4" />
@@ -240,7 +240,7 @@ export function VocabTopicBrowser({
                           className={`inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold transition ${
                             isSaved
                               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                              : "border border-stone-200 bg-stone-50 text-stone-700 hover:border-[#6B9D89] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                              : "border border-stone-200 bg-stone-50 text-stone-700 hover:border-[var(--brand-primary)] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                           }`}
                         >
                           <Bookmark className="h-3.5 w-3.5" />
@@ -259,7 +259,7 @@ export function VocabTopicBrowser({
                           onClick={() =>
                             speakText(w.exampleEn, 0.95, "en-GB-RyanNeural")
                           }
-                          className="shrink-0 text-stone-400 hover:text-[#4E7E6A]"
+                          className="shrink-0 text-stone-400 hover:text-[var(--brand-primary-action)]"
                           title={t("Listen example", "Nghe câu ví dụ")}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
@@ -287,11 +287,11 @@ export function VocabTopicBrowser({
                     setFlipped((f) => !f);
                   }
                 }}
-                className="flex min-h-[260px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-sm transition hover:border-[#6B9D89] dark:border-zinc-800 dark:bg-zinc-900"
+                className="flex min-h-[260px] cursor-pointer flex-col items-center justify-center rounded-3xl border border-stone-200/80 bg-white p-8 text-center shadow-sm transition hover:border-[var(--brand-primary)] dark:border-zinc-800 dark:bg-zinc-900"
               >
                 {!flipped ? (
                   <>
-                    <span className="rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A]">
+                    <span className="rounded-full bg-[var(--brand-primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--brand-primary-action)]">
                       {currentCard.pos} · {cardIndex + 1}/{words.length}
                     </span>
                     <div className="mt-4 text-3xl font-bold text-stone-900 dark:text-zinc-100">
@@ -318,7 +318,7 @@ export function VocabTopicBrowser({
                   </>
                 ) : (
                   <>
-                    <div className="text-xl font-bold text-[#4E7E6A] dark:text-[#86BEA7]">
+                    <div className="text-xl font-bold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
                       {currentCard.meaningVi}
                     </div>
                     <p className="mt-3 text-sm font-medium text-stone-800 dark:text-zinc-200">
@@ -347,7 +347,7 @@ export function VocabTopicBrowser({
                 <button
                   type="button"
                   onClick={() => void handleSaveWord(currentCard.term)}
-                  className="rounded-2xl bg-[#6B9D89]/15 px-4 py-2.5 text-xs font-bold text-[#3F6957] hover:bg-[#6B9D89]/25 dark:text-[#86BEA7]"
+                  className="rounded-2xl bg-[var(--brand-primary)]/15 px-4 py-2.5 text-xs font-bold text-[var(--brand-primary-hover)] hover:bg-[var(--brand-primary)]/25 dark:text-[var(--brand-primary-text)]"
                 >
                   + {t("Save to My Vocab", "Lưu vào Sổ từ")}
                 </button>
@@ -357,7 +357,7 @@ export function VocabTopicBrowser({
                     setFlipped(false);
                     setCardIndex((prev) => (prev + 1) % words.length);
                   }}
-                  className="rounded-2xl bg-[#4E7E6A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#3F6957]"
+                  className="rounded-2xl bg-[var(--brand-primary-action)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--brand-primary-hover)]"
                 >
                   {t("Next", "Từ tiếp")} →
                 </button>
@@ -427,10 +427,10 @@ export function VocabTopicBrowser({
                   setStudyMode("list");
                 }
               }}
-              className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#6B9D89] hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-[#6B9D89]/60"
+              className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/95 dark:hover:border-[var(--brand-primary)]/60"
             >
               <div className="flex items-start justify-between">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#6B9D89]/15 text-[#4E7E6A] transition group-hover:bg-[#4E7E6A] group-hover:text-white dark:text-[#86BEA7]">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] transition group-hover:bg-[var(--brand-primary-action)] group-hover:text-white dark:text-[var(--brand-primary-text)]">
                   <Icon className="h-5 w-5" />
                 </span>
                 <button
@@ -466,7 +466,7 @@ export function VocabTopicBrowser({
                 <span>
                   {pack.words.length} {t("words", "từ")}
                 </span>
-                <span className="text-[#4E7E6A] opacity-0 transition group-hover:opacity-100 dark:text-[#86BEA7]">
+                <span className="text-[var(--brand-primary-action)] opacity-0 transition group-hover:opacity-100 dark:text-[var(--brand-primary-text)]">
                   {t("Study →", "Học ngay →")}
                 </span>
               </div>

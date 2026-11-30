@@ -2,7 +2,9 @@ import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   generateToeicItemSchema,
+  recordToeicAttemptSchema,
   type GenerateToeicItemDto,
+  type RecordToeicAttemptDto,
   type ToeicBankResponseDto,
 } from "@english-learning/contracts";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -27,11 +29,20 @@ export class ToeicController {
   }
 
   @Post("generate")
-  @ApiOperation({ summary: "Generate a new AI TOEIC Part 2, 3, or 4 practice item" })
+  @ApiOperation({ summary: "Generate new AI TOEIC practice items" })
   generate(
     @CurrentUser() user: AuthenticatedUser,
     @Body(new ZodValidationPipe(generateToeicItemSchema)) dto: GenerateToeicItemDto,
   ): Promise<unknown> {
     return this.toeicService.generateItem(user.id, dto);
+  }
+
+  @Post("attempts")
+  @ApiOperation({ summary: "Record a TOEIC exercise attempt for progress & AI Coach" })
+  recordAttempt(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(recordToeicAttemptSchema)) dto: RecordToeicAttemptDto,
+  ): Promise<{ ok: boolean }> {
+    return this.toeicService.recordAttempt(user.id, dto);
   }
 }

@@ -125,6 +125,7 @@ model User {
   generatedTranslationItems GeneratedTranslationItem[]
   generatedReadingStories   GeneratedReadingStory[]
   generatedToeicItems       GeneratedToeicItem[]
+  toeicAttempts             ToeicAttempt[]
   writingAttempts           WritingAttempt[]
   learningMistakes    LearningMistake[]
 
@@ -520,6 +521,22 @@ model AITaskConfig {
   enabled           Boolean  @default(true)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+}
+
+model ToeicAttempt {
+  id              String   @id @default(cuid())
+  userId          String
+  itemId          String
+  part            Int
+  correctCount    Int
+  totalCount      Int
+  accuracyPercent Int
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, part])
+  @@index([userId, createdAt])
 }
 
 

@@ -36,6 +36,7 @@ export class ProgressService {
       writingAttempts,
       reviews,
       topMistakes,
+      toeicAttempts,
     ] = await this.prisma.$transaction([
       this.prisma.lesson.count({ where: { userId } }),
       this.prisma.lesson.count({ where: { userId, status: "READY" } }),
@@ -62,6 +63,10 @@ export class ProgressService {
         orderBy: [{ occurrenceCount: "desc" }, { lastSeenAt: "desc" }],
         take: 10,
       }),
+      this.prisma.toeicAttempt.findMany({
+        where: { userId },
+        select: { createdAt: true },
+      }),
     ]);
 
     const avg = (nums: number[]): number =>
@@ -77,6 +82,7 @@ export class ProgressService {
     translationAttempts.forEach((a) => addDate(a.createdAt));
     writingAttempts.forEach((a) => addDate(a.createdAt));
     reviews.forEach((r) => addDate(r.reviewedAt));
+    toeicAttempts.forEach((a) => addDate(a.createdAt));
 
     // Calculate consecutive study streak ending today (or yesterday)
     let studyStreakDays = 0;
@@ -127,7 +133,7 @@ export class ProgressService {
     userId: string,
     dto: AiCoachChatRequestDto,
   ): Promise<AiCoachChatResponseDto> {
-    const [summary, user, translationDims, forgottenVocab, readyLessons] =
+    const [summary, user, translationDims, forgottenVocab, readyLessons, toeicRows] =
       await Promise.all([
         this.getSummary(userId),
         this.prisma.user.findUnique({
@@ -157,7 +163,25 @@ export class ProgressService {
           take: 5,
           select: { title: true, cefrLevel: true, sourceType: true },
         }),
+        this.prisma.toeicAttempt.findMany({
+          where: { userId },
+          select: { part: true, accuracyPercent: true },
+        }),
       ]);
+
+    const toeicPartMap = new Map<number, number[]>();
+    for (const r of toeicRows) {
+      const arr = toeicPartMap.get(r.part) ?? [];
+      arr.push(r.accuracyPercent);
+      toeicPartMap.set(r.part, arr);
+    }
+    const toeicByPart: Record<string, { attempts: number; avgAccuracy: number }> = {};
+    for (const [partNum, scores] of toeicPartMap.entries()) {
+      toeicByPart[`Part ${partNum}`] = {
+        attempts: scores.length,
+        avgAccuracy: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+      };
+    }
 
     const avgDim = (v: number | null) => Math.round(v ?? 0);
     const learnerProfile = {
@@ -170,6 +194,8 @@ export class ProgressService {
       listeningAccuracy: summary.listeningAccuracy,
       translationAverageScore: summary.translationAverageScore,
       writingAverageScore: summary.writingAverageScore,
+      toeicTotalAttempts: toeicRows.length,
+      toeicByPart,
       translationBreakdown: {
         attempts: translationDims._count.id,
         semantic: avgDim(translationDims._avg.semanticScore),

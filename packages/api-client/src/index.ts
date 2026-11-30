@@ -57,6 +57,7 @@ import {
   type GenerateReadingStoryDto,
   type ReadingStoryDto,
   type GenerateToeicItemDto,
+  type RecordToeicAttemptDto,
   type ToeicBankResponseDto,
   type EvaluateWritingDto,
   type HealthResponse,
@@ -614,6 +615,13 @@ export class ApiClient {
 
   generateToeicItem(dto: GenerateToeicItemDto): Promise<unknown> {
     return this.request("/toeic/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+    });
+  }
+
+  recordToeicAttempt(dto: RecordToeicAttemptDto): Promise<{ ok: boolean }> {
+    return this.request("/toeic/attempts", {
       method: "POST",
       body: JSON.stringify(dto),
     });

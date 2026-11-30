@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type {
   GenerateToeicItemDto,
+  RecordToeicAttemptDto,
   ToeicBankResponseDto,
   ToeicPart1ItemDto,
   ToeicPart2ItemDto,
@@ -210,11 +211,33 @@ export class ToeicService {
   ) {}
 
   async getBank(userId: string): Promise<ToeicBankResponseDto> {
-    const generated = await this.prisma.generatedToeicItem.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 120,
-    });
+    const [generated, attempts] = await Promise.all([
+      this.prisma.generatedToeicItem.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: 120,
+      }),
+      this.prisma.toeicAttempt.findMany({
+        where: { userId },
+        select: { itemId: true, part: true, accuracyPercent: true },
+      }),
+    ]);
+
+    const completedSet = new Set<string>();
+    const partBuckets = new Map<number, number[]>();
+    for (const a of attempts) {
+      completedSet.add(a.itemId);
+      const list = partBuckets.get(a.part) ?? [];
+      list.push(a.accuracyPercent);
+      partBuckets.set(a.part, list);
+    }
+
+    const partAccuracy: Record<string, number> = {};
+    for (const [p, scores] of partBuckets.entries()) {
+      partAccuracy[String(p)] = Math.round(
+        scores.reduce((s, v) => s + v, 0) / scores.length,
+      );
+    }
 
     const genPart1: ToeicPart1ItemDto[] = [];
     const genPart2: ToeicPart2ItemDto[] = [];
@@ -279,7 +302,29 @@ export class ToeicService {
       part5: [...genPart5, ...CURATED_TOEIC_PART5],
       part6: [...genPart6, ...CURATED_TOEIC_PART6],
       part7: [...genPart7, ...CURATED_TOEIC_PART7],
+      completedIds: Array.from(completedSet),
+      partAccuracy,
     };
+  }
+
+  async recordAttempt(
+    userId: string,
+    dto: RecordToeicAttemptDto,
+  ): Promise<{ ok: boolean }> {
+    const accuracyPercent = Math.round(
+      (Math.min(dto.correctCount, dto.totalCount) / Math.max(1, dto.totalCount)) * 100,
+    );
+    await this.prisma.toeicAttempt.create({
+      data: {
+        userId,
+        itemId: dto.itemId,
+        part: dto.part,
+        correctCount: dto.correctCount,
+        totalCount: dto.totalCount,
+        accuracyPercent,
+      },
+    });
+    return { ok: true };
   }
 
   async generateItem(
