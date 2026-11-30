@@ -605,6 +605,37 @@ export type GenerateTranslationPackResultDto = z.infer<
   typeof generateTranslationPackResultSchema
 >;
 
+export const generateTopicTranslationSchema = z.object({
+  topic: z.string().trim().min(2).max(120),
+  cefrLevel: cefrLevelSchema.default("B1"),
+  count: z.number().int().min(1).max(5).default(3),
+});
+
+export type GenerateTopicTranslationDto = z.infer<
+  typeof generateTopicTranslationSchema
+>;
+
+export const topicTranslationItemSchema = z.object({
+  id: z.string(),
+  topic: z.string(),
+  cefrLevel: cefrLevelSchema,
+  viPrompt: z.string(),
+  referenceEn: z.string(),
+  lastScore: z.number().int().nullable(),
+  createdAt: z.string(),
+});
+
+export type TopicTranslationItemDto = z.infer<typeof topicTranslationItemSchema>;
+
+export const evaluateTopicTranslationSchema = z.object({
+  itemId: z.string().min(1),
+  userTranslation: z.string().trim().min(1).max(4000),
+});
+
+export type EvaluateTopicTranslationDto = z.infer<
+  typeof evaluateTopicTranslationSchema
+>;
+
 export const readingParagraphSchema = z.object({
   en: z.string(),
   vi: z.string(),

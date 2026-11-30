@@ -22,6 +22,7 @@ import {
   translationLessonSetSchema,
   translationPackSchema,
   generateTranslationPackResultSchema,
+  topicTranslationItemSchema,
   userPreferenceSchema,
   userProfileSchema,
   userVocabularyItemSchema,
@@ -44,9 +45,12 @@ import {
   type RevealListeningWordResultDto,
   type CreateLessonDto,
   type EvaluatePackTranslationDto,
+  type EvaluateTopicTranslationDto,
   type EvaluateTranslationDto,
+  type GenerateTopicTranslationDto,
   type GenerateTranslationPackDto,
   type GenerateTranslationPackResultDto,
+  type TopicTranslationItemDto,
   type GenerateReadingStoryDto,
   type ReadingStoryDto,
   type GenerateToeicItemDto,
@@ -616,6 +620,43 @@ export class ApiClient {
     dto: EvaluatePackTranslationDto,
   ): Promise<TranslationEvaluationResultDto> {
     return this.request("/translation/evaluate-pack", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: translationEvaluationResultSchema,
+    });
+  }
+
+  listTopicTranslationItems(): Promise<TopicTranslationItemDto[]> {
+    return this.request("/translation/topics", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected array");
+          return data.map((item) => topicTranslationItemSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  generateTopicTranslation(
+    dto: GenerateTopicTranslationDto,
+  ): Promise<TopicTranslationItemDto[]> {
+    return this.request("/translation/topics/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected array");
+          return data.map((item) => topicTranslationItemSchema.parse(item));
+        },
+      },
+    });
+  }
+
+  evaluateTopicTranslation(
+    dto: EvaluateTopicTranslationDto,
+  ): Promise<TranslationEvaluationResultDto> {
+    return this.request("/translation/topics/evaluate", {
       method: "POST",
       body: JSON.stringify(dto),
       schema: translationEvaluationResultSchema,

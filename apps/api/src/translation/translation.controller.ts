@@ -2,12 +2,17 @@ import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   evaluatePackTranslationSchema,
+  evaluateTopicTranslationSchema,
   evaluateTranslationSchema,
+  generateTopicTranslationSchema,
   generateTranslationPackSchema,
   type EvaluatePackTranslationDto,
+  type EvaluateTopicTranslationDto,
   type EvaluateTranslationDto,
+  type GenerateTopicTranslationDto,
   type GenerateTranslationPackDto,
   type GenerateTranslationPackResultDto,
+  type TopicTranslationItemDto,
   type TranslationEvaluationResultDto,
   type TranslationLessonSetDto,
   type TranslationPackDto,
@@ -70,5 +75,33 @@ export class TranslationController {
     dto: GenerateTranslationPackDto,
   ): Promise<GenerateTranslationPackResultDto> {
     return this.translationService.generatePackItems(user.id, dto);
+  }
+
+  @Get("topics")
+  @ApiOperation({ summary: "List user's AI-generated topic translation paragraphs" })
+  listTopicItems(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<TopicTranslationItemDto[]> {
+    return this.translationService.listTopicItems(user.id);
+  }
+
+  @Post("topics/generate")
+  @ApiOperation({ summary: "Generate AI Vietnamese-to-English paragraphs for a custom topic" })
+  generateTopicParagraphs(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(generateTopicTranslationSchema))
+    dto: GenerateTopicTranslationDto,
+  ): Promise<TopicTranslationItemDto[]> {
+    return this.translationService.generateTopicParagraphs(user.id, dto);
+  }
+
+  @Post("topics/evaluate")
+  @ApiOperation({ summary: "Evaluate a topic paragraph Vietnamese-to-English translation" })
+  evaluateTopicItem(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(evaluateTopicTranslationSchema))
+    dto: EvaluateTopicTranslationDto,
+  ): Promise<TranslationEvaluationResultDto> {
+    return this.translationService.evaluateTopicItem(user.id, dto);
   }
 }

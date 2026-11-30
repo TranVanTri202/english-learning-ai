@@ -2,9 +2,12 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type {
   EvaluatePackTranslationDto,
+  EvaluateTopicTranslationDto,
   EvaluateTranslationDto,
+  GenerateTopicTranslationDto,
   GenerateTranslationPackDto,
   GenerateTranslationPackResultDto,
+  TopicTranslationItemDto,
   TranslationEvaluationResultDto,
   TranslationLessonSetDto,
   TranslationPackDto,
@@ -402,5 +405,120 @@ export class TranslationService {
         lastScore: null,
       })),
     };
+  }
+
+  async listTopicItems(userId: string): Promise<TopicTranslationItemDto[]> {
+    const [rows, attempts] = await this.prisma.$transaction([
+      this.prisma.generatedTranslationItem.findMany({
+        where: { userId, packId: { startsWith: "topic:" } },
+        orderBy: { createdAt: "desc" },
+        take: 60,
+      }),
+      this.prisma.translationAttempt.findMany({
+        where: { userId, lessonId: { startsWith: "pack:topic:" } },
+        orderBy: { createdAt: "desc" },
+        select: { sentenceId: true, overallScore: true },
+      }),
+    ]);
+
+    const lastScoreMap = new Map<string, number>();
+    for (const a of attempts) {
+      if (!lastScoreMap.has(a.sentenceId)) {
+        lastScoreMap.set(a.sentenceId, a.overallScore);
+      }
+    }
+
+    return rows.map((row) => ({
+      id: row.id,
+      topic: row.packId.slice("topic:".length),
+      cefrLevel: row.cefrLevel,
+      viPrompt: row.viPrompt,
+      referenceEn: row.referenceEn,
+      lastScore: lastScoreMap.get(row.id) ?? null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async generateTopicParagraphs(
+    userId: string,
+    dto: GenerateTopicTranslationDto,
+  ): Promise<TopicTranslationItemDto[]> {
+    const cleanTopic = dto.topic.trim();
+    const packId = `topic:${cleanTopic}`;
+    const hasOpenRouter = Boolean(
+      this.configService.get<string>("OPENROUTER_API_KEY"),
+    );
+
+    let newEntries: Array<{ viPrompt: string; referenceEn: string }>;
+    if (hasOpenRouter) {
+      const generated = await this.openRouter.generateStructuredJson({
+        task: "translation_eval",
+        systemPrompt:
+          `Generate ${dto.count} cohesive Vietnamese-to-English translation paragraphs on the requested topic at CEFR ${dto.cefrLevel} level. ` +
+          "Each paragraph must be 3 to 4 connected, natural sentences (not single isolated sentences), suitable for practical Vietnamese learners. " +
+          "Return strict JSON: { items: [{ viPrompt: string, referenceEn: string }] }.",
+        userPrompt: `Topic: ${cleanTopic}\nCEFR level: ${dto.cefrLevel}\nCount: ${dto.count} paragraphs`,
+        schema: aiGeneratedPackSchema,
+        context: { userId },
+      });
+      newEntries = generated.items.slice(0, dto.count);
+    } else {
+      newEntries = [
+        {
+          viPrompt: `Chủ đề "${cleanTopic}": Mỗi buổi sáng, tôi dành ba mươi phút để chuẩn bị cho công việc và lên kế hoạch cho những nhiệm vụ quan trọng nhất. Khi gặp vấn đề mới, tôi luôn trao đổi với đồng nghiệp để tìm giải pháp hiệu quả. Nhờ duy trì thói quen này, công việc của tôi ngày càng suôn sẻ hơn.`,
+          referenceEn:
+            "Every morning, I spend thirty minutes preparing for work and planning my most important tasks. Whenever a new issue comes up, I always discuss it with my colleagues to find an effective solution. Thanks to keeping this habit, my work has become much smoother.",
+        },
+      ];
+    }
+
+    const created = await this.prisma.$transaction(
+      newEntries.map((entry) =>
+        this.prisma.generatedTranslationItem.create({
+          data: {
+            userId,
+            packId,
+            cefrLevel: dto.cefrLevel as CefrLevel,
+            viPrompt: entry.viPrompt.trim(),
+            referenceEn: entry.referenceEn.trim(),
+          },
+        }),
+      ),
+    );
+
+    return created.map((c) => ({
+      id: c.id,
+      topic: cleanTopic,
+      cefrLevel: c.cefrLevel,
+      viPrompt: c.viPrompt,
+      referenceEn: c.referenceEn,
+      lastScore: null,
+      createdAt: c.createdAt.toISOString(),
+    }));
+  }
+
+  async evaluateTopicItem(
+    userId: string,
+    dto: EvaluateTopicTranslationDto,
+  ): Promise<TranslationEvaluationResultDto> {
+    const item = await this.prisma.generatedTranslationItem.findFirst({
+      where: {
+        id: dto.itemId,
+        userId,
+        packId: { startsWith: "topic:" },
+      },
+    });
+    if (!item) {
+      throw new NotFoundException("Topic translation paragraph not found");
+    }
+
+    return this.evaluatePromptPair({
+      userId,
+      lessonId: `pack:${item.packId}`,
+      sentenceId: item.id,
+      viPrompt: item.viPrompt,
+      referenceEn: item.referenceEn,
+      userTranslation: dto.userTranslation,
+    });
   }
 }
