@@ -721,6 +721,189 @@ export function DashboardShell() {
                 </div>
               </section>
 
+              {/* Streak & Progress Overview on Home */}
+              <section className="luma-card p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Flame className="w-4 h-4" style={{ color: "var(--accent-warm-text)" }} />
+                    <h2 className="text-[15px] font-bold">
+                      {t("Streak & Learning Progress", "Chuỗi ngày học & Tiến độ tổng quan")}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectTab("progress")}
+                    className="text-[12.5px] font-semibold inline-flex items-center gap-1 hover:opacity-80"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    <span>{t("Full analytics", "Xem chi tiết")}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {/* Streak + 7-day activity */}
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-2.5"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
+                        {t("Study Streak", "Chuỗi ngày học")}
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                        style={{
+                          backgroundColor: "var(--accent-warm-soft)",
+                          color: "var(--accent-warm-text)",
+                        }}
+                      >
+                        {progressQuery.data?.studyStreakDays ?? 0} {t("days", "ngày")}
+                      </span>
+                    </div>
+                    <div className="flex items-end justify-between gap-1 pt-1">
+                      {(progressQuery.data?.weeklyActivity ?? []).slice(-7).map((day) => {
+                        const active = day.attemptsCount > 0;
+                        const label = day.date.slice(5);
+                        return (
+                          <div key={day.date} className="flex flex-col items-center gap-1 flex-1">
+                            <div
+                              className="w-full h-2.5 rounded-full transition-colors"
+                              style={{
+                                backgroundColor: active
+                                  ? "var(--brand-primary-action)"
+                                  : "var(--bg-elevated)",
+                              }}
+                              title={`${day.date}: ${day.attemptsCount}`}
+                            />
+                            <span className="text-[9.5px]" style={{ color: "var(--text-muted)" }}>
+                              {label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {(progressQuery.data?.weeklyActivity?.length ?? 0) === 0 && (
+                        <span className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                          {t("Start a lesson today!", "Học 1 bài để bắt đầu chuỗi!")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Daily Goal Progress */}
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-2"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
+                        {t("Today's Goal", "Mục tiêu hôm nay")}
+                      </span>
+                      <span className="text-[12px] font-bold">
+                        {Math.floor(studiedSeconds / 60)}/{dailyGoal} {t("min", "phút")}
+                      </span>
+                    </div>
+                    <div
+                      className="w-full h-2 rounded-full overflow-hidden"
+                      style={{ backgroundColor: "var(--bg-elevated)" }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((Math.floor(studiedSeconds / 60) / Math.max(1, dailyGoal)) * 100),
+                          )}%`,
+                          backgroundColor: "var(--brand-primary-action)",
+                        }}
+                      />
+                    </div>
+                    <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                      {Math.floor(studiedSeconds / 60) >= dailyGoal
+                        ? t("Daily goal reached!", "Đã hoàn thành mục tiêu hôm nay!")
+                        : t("Keep going to hit your daily target", "Tiếp tục để đạt mục tiêu mỗi ngày")}
+                    </div>
+                  </div>
+
+                  {/* Listening & Translation Accuracy */}
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1.5"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
+                      {t("Listening & Translation", "Độ chính xác Nghe & Dịch")}
+                    </div>
+                    <div className="flex items-baseline gap-3">
+                      <div>
+                        <span className="text-lg font-bold">
+                          {progressQuery.data?.listeningAccuracy ?? 0}%
+                        </span>
+                        <span className="ml-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {t("Listening", "Nghe")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-lg font-bold">
+                          {progressQuery.data?.translationAverageScore ?? 0}%
+                        </span>
+                        <span className="ml-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {t("Translate", "Dịch")}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                      {t("Writing avg", "Viết TB")}: {progressQuery.data?.writingAverageScore ?? 0}%
+                    </div>
+                  </div>
+
+                  {/* Vocabulary & Lessons */}
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1.5"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
+                      {t("Vocabulary & Lessons", "Từ vựng & Bài học")}
+                    </div>
+                    <div className="flex items-baseline gap-3">
+                      <div>
+                        <span className="text-lg font-bold">
+                          {progressQuery.data?.vocabularyLearned ?? 0}
+                        </span>
+                        <span className="ml-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {t("words", "từ")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-lg font-bold">
+                          {progressQuery.data?.completedLessons ?? 0}/
+                          {progressQuery.data?.totalLessons ?? 0}
+                        </span>
+                        <span className="ml-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {t("lessons", "bài")}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                      {dueCount > 0
+                        ? `${dueCount} ${t("words due for review", "từ đến hạn ôn tập")}`
+                        : t("No overdue reviews", "Không có từ quá hạn")}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               {/* 2-Column Study Focus */}
               <section className="grid grid-cols-1 md:grid-cols-12 gap-5">
                 {/* Continue Latest Lesson */}
