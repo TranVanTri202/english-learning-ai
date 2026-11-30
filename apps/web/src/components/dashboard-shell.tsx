@@ -46,7 +46,20 @@ import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { useAuthStore } from "@/stores/auth-store";
-import { useUiStore } from "@/stores/ui-store";
+import { type ThemeAccent, useUiStore } from "@/stores/ui-store";
+
+const ACCENT_OPTIONS: Array<{
+  id: ThemeAccent;
+  labelVi: string;
+  labelEn: string;
+  swatch: string;
+}> = [
+  { id: "sage", labelVi: "Xanh Luma", labelEn: "Luma Sage", swatch: "#4E7E6A" },
+  { id: "ocean", labelVi: "Xanh Biển", labelEn: "Ocean Blue", swatch: "#2563EB" },
+  { id: "indigo", labelVi: "Tím Lavender", labelEn: "Indigo", swatch: "#6358C7" },
+  { id: "amber", labelVi: "Hổ Phách", labelEn: "Warm Amber", swatch: "#D97706" },
+  { id: "rose", labelVi: "Hồng San Hô", labelEn: "Rose Coral", swatch: "#BE3A5A" },
+];
 
 type NavTabId =
   | "overview"
@@ -65,8 +78,10 @@ export function DashboardShell() {
   const {
     lang,
     darkMode,
+    accent,
     setLang,
     setDarkMode,
+    setAccent,
     toggleLang,
     toggleDarkMode,
   } = useUiStore();
@@ -395,13 +410,32 @@ export function DashboardShell() {
 
   const dueCount = progressQuery.data?.vocabularyDue ?? 0;
   const readyLessons = (lessonsQuery.data?.items ?? []).filter((l) => l.status === "READY");
+  const handleSelectAccent = (next: ThemeAccent) => {
+    setAccent(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("luma_theme_accent", next);
+      document.documentElement.dataset.accent = next;
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("luma_theme_accent") as ThemeAccent | null;
+    if (saved && ACCENT_OPTIONS.some((o) => o.id === saved)) {
+      setAccent(saved);
+      document.documentElement.dataset.accent = saved;
+    } else {
+      document.documentElement.dataset.accent = accent;
+    }
+  }, [accent, setAccent]);
+
   const latestReadyLesson =
     (selectedLessonId ? readyLessons.find((l) => l.id === selectedLessonId) : undefined) ??
     readyLessons[0] ??
     null;
 
   return (
-    <div className={darkMode ? "dark" : ""}>
+    <div className={darkMode ? "dark" : ""} data-accent={accent}>
       <div
         className="min-h-screen flex flex-col transition-colors duration-200"
         style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}
@@ -1604,8 +1638,71 @@ export function DashboardShell() {
                 onToast={showToast}
               />
             ) : activeTab === "settings" ? (
-              <section className="luma-card p-6 max-w-xl space-y-5">
+              <section className="luma-card p-6 max-w-xl space-y-6">
                 <h2 className="text-xl font-bold">{t("Account & Preferences", "Tài khoản & Cài đặt")}</h2>
+
+                {/* Appearance: Light/Dark + Primary Color Theme */}
+                <div
+                  className="rounded-2xl border p-4 space-y-4"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[13.5px] font-bold">
+                        {t("Appearance & Theme Color", "Giao diện & Màu chủ đạo")}
+                      </div>
+                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                        {t(
+                          "Customize light/dark mode and primary accent color",
+                          "Tùy chọn chế độ sáng/tối và bảng màu chủ đạo theo sở thích",
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleDarkMode}
+                      className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                      <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {ACCENT_OPTIONS.map((opt) => {
+                      const active = accent === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleSelectAccent(opt.id)}
+                          className="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: active ? opt.swatch : "var(--border-subtle)",
+                            boxShadow: active ? `0 0 0 2px ${opt.swatch}40` : undefined,
+                          }}
+                        >
+                          <span
+                            className="h-6 w-6 rounded-full shadow-sm"
+                            style={{ backgroundColor: opt.swatch }}
+                          />
+                          <span className="text-[11px] font-semibold leading-tight">
+                            {t(opt.labelEn, opt.labelVi)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <form onSubmit={handleSaveSettingsSubmit} className="space-y-4">
                   <div className="space-y-1">
                     <label className="text-[13px] font-medium">
