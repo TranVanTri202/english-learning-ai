@@ -161,7 +161,8 @@ export class LessonsService {
   }
 
   async importFromUrl(userId: string, dto: ImportUrlLessonDto): Promise<LessonDto> {
-    const parsed = await this.urlSecurity.assertSafePublicUrl(dto.sourceUrl);
+    const maxBytes = Number(process.env.MAX_UPLOAD_MB ?? "100") * 1024 * 1024;
+    const parsed = await this.urlSecurity.assertDirectMediaUrl(dto.sourceUrl, maxBytes);
     const derivedName = parsed.pathname.split("/").filter(Boolean).pop()?.replace(/\.[^.]+$/, "");
     const title = dto.title?.trim() || derivedName || "Audio Lesson";
 

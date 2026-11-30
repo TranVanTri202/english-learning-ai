@@ -29,4 +29,22 @@ describe("UrlSecurityService", () => {
       BadRequestException,
     );
   });
+
+  it("rejects social media web pages and YouTube links in Direct URL mode", async () => {
+    const spy = jest
+      .spyOn(service, "assertSafePublicUrl")
+      .mockImplementation(async (raw: string) => new URL(raw));
+
+    await expect(
+      service.assertDirectMediaUrl("https://www.tiktok.com/@user/video/123", 100_000_000),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.assertDirectMediaUrl("https://www.facebook.com/watch/?v=123", 100_000_000),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.assertDirectMediaUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ", 100_000_000),
+    ).rejects.toThrow(BadRequestException);
+
+    spy.mockRestore();
+  });
 });

@@ -12,6 +12,29 @@ import { YouTubeService } from "../media/youtube.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StorageService } from "../storage/storage.service";
 
+const VIETNAMESE_CHAR_REGEX =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi;
+
+function assertEnglishContent(language: string, rawText: string): void {
+  const normalizedLang = language.trim().toLowerCase();
+  if (normalizedLang && normalizedLang !== "en" && normalizedLang !== "english") {
+    throw new Error(
+      `Nội dung âm thanh không phải tiếng Anh (phát hiện ngôn ngữ: ${language}). Vui lòng chọn video hoặc audio tiếng Anh.`,
+    );
+  }
+
+  const trimmed = rawText.trim();
+  if (trimmed.length >= 20) {
+    const letters = trimmed.replace(/[^a-zA-Z\u00C0-\u1EF9]/g, "");
+    const viMatches = trimmed.match(VIETNAMESE_CHAR_REGEX) ?? [];
+    if (letters.length > 0 && viMatches.length / letters.length > 0.03) {
+      throw new Error(
+        "Phát hiện nội dung tiếng Việt (không phải tiếng Anh). Vui lòng nhập video, audio hoặc phụ đề tiếng Anh.",
+      );
+    }
+  }
+}
+
 @Injectable()
 export class LessonPipelineService {
   private readonly logger = new Logger(LessonPipelineService.name);
@@ -141,6 +164,9 @@ export class LessonPipelineService {
           throw new Error("No captions or subtitles found for YouTube video");
         }
 
+        const rawYoutubeText = segments.map((s) => s.text).join(" ");
+        assertEnglishContent("en", rawYoutubeText);
+
         const totalDuration = Math.ceil((segments[segments.length - 1]?.endMs ?? 0) / 1000);
         await this.prisma.lesson.update({
           where: { id: lesson.id },
@@ -192,6 +218,8 @@ export class LessonPipelineService {
           userId: lesson.userId,
           lessonId: lesson.id,
         });
+
+        assertEnglishContent(stt.language, stt.rawText);
 
         transcript = await this.prisma.transcript.create({
           data: {

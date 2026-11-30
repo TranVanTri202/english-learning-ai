@@ -5,6 +5,24 @@ import { isIP } from "net";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 
+const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
+const UNSUPPORTED_SOCIAL_HOSTS = [
+  "tiktok.com",
+  "facebook.com",
+  "fb.watch",
+  "instagram.com",
+  "threads.net",
+  "twitter.com",
+  "x.com",
+  "vimeo.com",
+  "dailymotion.com",
+  "bilibili.com",
+];
+
+function matchesDomain(hostname: string, domain: string): boolean {
+  return hostname === domain || hostname.endsWith(`.${domain}`);
+}
+
 @Injectable()
 export class UrlSecurityService {
   isPrivateOrReservedIp(ip: string): boolean {
@@ -141,5 +159,91 @@ export class UrlSecurityService {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async assertDirectMediaUrl(rawUrl: string, maxBytes: number): Promise<URL> {
+    const parsed = await this.assertSafePublicUrl(rawUrl);
+    const hostname = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+
+    if (YOUTUBE_HOSTS.has(hostname)) {
+      throw new BadRequestException(
+        "Link YouTube cần nhập ở mục 'YouTube' (không dùng mục Direct URL).",
+      );
+    }
+
+    if (UNSUPPORTED_SOCIAL_HOSTS.some((domain) => matchesDomain(hostname, domain))) {
+      throw new BadRequestException(
+        "Chưa hỗ trợ link trang mạng xã hội (TikTok, Facebook, Instagram...). Vui lòng dùng link YouTube hoặc link file audio/video trực tiếp (.mp4, .mp3, .m4a, .wav).",
+      );
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    try {
+      let currentUrl = parsed;
+      let response: Response | null = null;
+
+      for (let hop = 0; hop <= 3; hop++) {
+        response = await fetch(currentUrl.toString(), {
+          method: "HEAD",
+          redirect: "manual",
+          signal: controller.signal,
+        });
+
+        if (response.status === 405) {
+          response = await fetch(currentUrl.toString(), {
+            method: "GET",
+            headers: { Range: "bytes=0-0" },
+            redirect: "manual",
+            signal: controller.signal,
+          });
+        }
+
+        if (response.status >= 300 && response.status < 400) {
+          const location = response.headers.get("location");
+          if (!location) break;
+          const nextUrl = new URL(location, currentUrl);
+          currentUrl = await this.assertSafePublicUrl(nextUrl.toString());
+          continue;
+        }
+        break;
+      }
+
+      if (response) {
+        if (response.status === 404 || response.status === 403 || response.status === 410) {
+          throw new BadRequestException(
+            `Không thể truy cập file từ URL này (HTTP ${response.status}).`,
+          );
+        }
+
+        const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+        if (
+          contentType.startsWith("text/html") ||
+          contentType.startsWith("application/xhtml+xml") ||
+          contentType.startsWith("application/json")
+        ) {
+          throw new BadRequestException(
+            "URL này trả về trang web (HTML) chứ không phải file audio/video trực tiếp (.mp4, .mp3, .m4a, .wav).",
+          );
+        }
+
+        const contentLength = Number(response.headers.get("content-length") ?? "0");
+        if (contentLength > maxBytes) {
+          const maxMb = Math.round(maxBytes / (1024 * 1024));
+          throw new BadRequestException(
+            `File vượt quá giới hạn dung lượng tối đa (${maxMb} MB).`,
+          );
+        }
+      }
+    } catch (err) {
+      if (err instanceof BadRequestException) {
+        throw err;
+      }
+      // If HEAD/Range times out or isn't supported, allow safeDownloadToFile in worker to handle it
+    } finally {
+      clearTimeout(timer);
+    }
+
+    return parsed;
   }
 }
