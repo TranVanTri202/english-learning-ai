@@ -6,9 +6,7 @@ import {
   ArrowRight,
   Bot,
   Loader2,
-  MessageCircle,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -280,24 +278,24 @@ export function AiCoachWidget({
         </div>
       )}
 
-      {/* Floating Toggle Button */}
+      {/* Compact Floating Mascot Button */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-13 items-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:scale-105"
+        className="relative inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-2 ring-white/80 transition hover:scale-105 active:scale-95 dark:ring-zinc-800"
         style={{
           background:
             "linear-gradient(135deg, var(--brand-primary-action) 0%, #4E7E6A 100%)",
         }}
-        title={t("Open AI Coach", "Mở trợ lý AI Luma")}
+        aria-label={t("Open AI Coach", "Mở trợ lý AI Luma")}
+        title={t("Luma AI Coach", "Trợ lý AI Luma")}
       >
         {open ? (
           <X className="h-5 w-5" />
         ) : (
           <>
-            <MessageCircle className="h-5 w-5" />
-            <span className="hidden sm:inline">{t("AI Coach", "Hỏi AI Coach")}</span>
-            <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+            <Bot className="h-6 w-6" />
+            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-300 dark:border-zinc-900" />
           </>
         )}
       </button>
