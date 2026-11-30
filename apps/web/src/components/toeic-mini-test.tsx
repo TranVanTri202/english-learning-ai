@@ -322,14 +322,14 @@ export function ToeicMiniTest({
               stopSpeech();
               onExit();
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-200"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t("Back to Practice", "Quay lại luyện từng Part")}
           </button>
         </div>
 
-        <div className="rounded-3xl border border-stone-200/80 bg-white p-6 md:p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 space-y-6">
+        <div className="rounded-3xl border border-stone-200/80 bg-white p-6 md:p-8 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] space-y-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-primary-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-primary-text)]">
               <Award className="h-3.5 w-3.5" />
@@ -348,25 +348,25 @@ export function ToeicMiniTest({
 
           {/* 4 Official Exam Stat Pills */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
               <div className="text-xs text-stone-500">{t("Duration", "Thời gian")}</div>
               <div className="mt-1 text-lg font-extrabold text-stone-900 dark:text-zinc-100">
                 {examMode === "full" ? t("2 Hours", "2 giờ (120p)") : t("20 Min", "20 phút")}
               </div>
             </div>
-            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
               <div className="text-xs text-stone-500">Listening</div>
               <div className="mt-1 text-lg font-extrabold text-stone-900 dark:text-zinc-100">
                 {examMode === "full" ? "100 câu" : "12 câu"}
               </div>
             </div>
-            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
               <div className="text-xs text-stone-500">Reading</div>
               <div className="mt-1 text-lg font-extrabold text-stone-900 dark:text-zinc-100">
                 {examMode === "full" ? "100 câu" : "13 câu"}
               </div>
             </div>
-            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
               <div className="text-xs text-stone-500">{t("Max Score", "Điểm tối đa")}</div>
               <div className="mt-1 text-lg font-extrabold text-[var(--brand-primary-text)]">
                 990 điểm
@@ -382,7 +382,7 @@ export function ToeicMiniTest({
               className={`rounded-2xl border p-4 text-left transition ${
                 examMode === "full"
                   ? "border-[var(--brand-primary-action)] bg-[var(--brand-primary-soft)] ring-2 ring-[var(--brand-primary)]/25"
-                  : "border-stone-200 bg-white hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900"
+                  : "border-stone-200 bg-white hover:border-stone-300 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -404,7 +404,7 @@ export function ToeicMiniTest({
               className={`rounded-2xl border p-4 text-left transition ${
                 examMode === "mini"
                   ? "border-[var(--brand-primary-action)] bg-[var(--brand-primary-soft)] ring-2 ring-[var(--brand-primary)]/25"
-                  : "border-stone-200 bg-white hover:border-stone-300 dark:border-zinc-800 dark:bg-zinc-900"
+                  : "border-stone-200 bg-white hover:border-stone-300 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -442,7 +442,7 @@ export function ToeicMiniTest({
                   className={`rounded-2xl border p-3.5 text-left transition ${
                     testPreset === s.idx
                       ? "border-[var(--brand-primary-action)] bg-[var(--brand-primary-soft)]"
-                      : "border-stone-200 bg-stone-50/70 dark:border-zinc-800 dark:bg-zinc-950/50"
+                      : "border-stone-200 bg-stone-50/70 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-zinc-100">
@@ -477,7 +477,7 @@ export function ToeicMiniTest({
   return (
     <div className="space-y-5">
       {/* Sticky Exam Control Bar */}
-      <div className="sticky top-[70px] z-20 space-y-2.5 rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
+      <div className="sticky top-[70px] z-20 space-y-2.5 rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]/95">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
@@ -486,7 +486,7 @@ export function ToeicMiniTest({
                 stopSpeech();
                 setPhase("lobby");
               }}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t("Exit", "Thoát")}
@@ -547,7 +547,7 @@ export function ToeicMiniTest({
                 className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                   active
                     ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
-                    : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300"
+                    : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
                 }`}
               >
                 Part {p} ({submitted ? `${partStat.correct}/${partStat.total}` : partCounts[p]})
@@ -576,13 +576,13 @@ export function ToeicMiniTest({
             </div>
 
             <div className="flex flex-wrap gap-3 text-xs font-semibold">
-              <div className="rounded-2xl bg-white/90 px-4 py-2.5 dark:bg-zinc-900/90">
+              <div className="rounded-2xl bg-white/90 px-4 py-2.5 dark:bg-[var(--bg-surface)]">
                 <div className="text-stone-500">Listening (P1–P4)</div>
                 <div className="text-base font-bold text-stone-900 dark:text-zinc-100">
                   {scoreSummary.listeningCorrect}/{scoreSummary.listeningTotal} (~{scoreSummary.estListening}/495)
                 </div>
               </div>
-              <div className="rounded-2xl bg-white/90 px-4 py-2.5 dark:bg-zinc-900/90">
+              <div className="rounded-2xl bg-white/90 px-4 py-2.5 dark:bg-[var(--bg-surface)]">
                 <div className="text-stone-500">Reading (P5–P7)</div>
                 <div className="text-base font-bold text-stone-900 dark:text-zinc-100">
                   {scoreSummary.readingCorrect}/{scoreSummary.readingTotal} (~{scoreSummary.estReading}/495)
@@ -597,7 +597,7 @@ export function ToeicMiniTest({
               return (
                 <div
                   key={p}
-                  className="rounded-xl bg-white/85 px-2.5 py-2 text-center dark:bg-zinc-900/85"
+                  className="rounded-xl bg-white/85 px-2.5 py-2 text-center dark:bg-[var(--bg-surface)]"
                 >
                   <div className="text-[11px] font-semibold text-stone-500">Part {p}</div>
                   <div className="text-xs font-extrabold text-stone-900 dark:text-zinc-100">
@@ -612,7 +612,7 @@ export function ToeicMiniTest({
 
       {/* PART 1 */}
       {activePart === 1 && (
-        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 1 · Photographs ({testSet.part1.length} {t("questions", "câu")})
           </h3>
@@ -623,7 +623,7 @@ export function ToeicMiniTest({
               return (
                 <div
                   key={key}
-                  className="space-y-3 rounded-2xl border border-stone-200/80 p-3.5 dark:border-zinc-800"
+                  className="space-y-3 rounded-2xl border border-stone-200/80 p-3.5 dark:border-[var(--border-subtle)]"
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span>{t("Question", "Câu")} {idx + 1}</span>
@@ -658,7 +658,7 @@ export function ToeicMiniTest({
                     {LETTERS.map((L, oi) => {
                       const isSelected = chosen === oi;
                       const isRight = item.correctIndex === oi;
-                      let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                      let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                       if (submitted) {
                         if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                         else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -692,7 +692,7 @@ export function ToeicMiniTest({
 
       {/* PART 2 */}
       {activePart === 2 && (
-        <div className="space-y-3 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="space-y-3 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 2 · Question–Response ({testSet.part2.length} {t("questions", "câu")})
           </h3>
@@ -703,7 +703,7 @@ export function ToeicMiniTest({
               return (
                 <div
                   key={key}
-                  className="space-y-2.5 rounded-2xl border border-stone-200/80 p-3.5 dark:border-zinc-800"
+                  className="space-y-2.5 rounded-2xl border border-stone-200/80 p-3.5 dark:border-[var(--border-subtle)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold">
@@ -738,7 +738,7 @@ export function ToeicMiniTest({
                     {(["A", "B", "C"] as const).map((L, oi) => {
                       const isSelected = chosen === oi;
                       const isRight = item.correctIndex === oi;
-                      let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                      let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                       if (submitted) {
                         if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                         else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -778,7 +778,7 @@ export function ToeicMiniTest({
             return (
               <div
                 key={item.instanceKey}
-                className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+                className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
@@ -825,7 +825,7 @@ export function ToeicMiniTest({
                           {q.options.map((opt, oi) => {
                             const isSelected = chosen === oi;
                             const isRight = q.correctIndex === oi;
-                            let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                            let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                             if (submitted) {
                               if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                               else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -863,7 +863,7 @@ export function ToeicMiniTest({
 
       {/* PART 5 */}
       {activePart === 5 && (
-        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 5 · Incomplete Sentences ({testSet.part5.length} {t("questions", "câu")})
           </h3>
@@ -874,7 +874,7 @@ export function ToeicMiniTest({
               return (
                 <div
                   key={key}
-                  className="space-y-2 border-b border-stone-100 pb-4 last:border-none last:pb-0 dark:border-zinc-800"
+                  className="space-y-2 border-b border-stone-100 pb-4 last:border-none last:pb-0 dark:border-[var(--border-subtle)]"
                 >
                   <div className="flex items-start gap-2 text-sm font-semibold">
                     <span>
@@ -891,7 +891,7 @@ export function ToeicMiniTest({
                     {item.options.map((opt, oi) => {
                       const isSelected = chosen === oi;
                       const isRight = item.correctIndex === oi;
-                      let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                      let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                       if (submitted) {
                         if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                         else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -930,13 +930,13 @@ export function ToeicMiniTest({
           {testSet.part6.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:grid-cols-12"
+              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] lg:grid-cols-12"
             >
               <div className="space-y-2 lg:col-span-6">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
                   Part 6 · #{idx + 1} · {item.title}
                 </h3>
-                <div className="whitespace-pre-line rounded-2xl bg-stone-50 p-4 text-xs leading-relaxed dark:bg-zinc-950/60">
+                <div className="whitespace-pre-line rounded-2xl bg-stone-50 p-4 text-xs leading-relaxed dark:bg-[var(--bg-canvas)]">
                   {item.passage}
                 </div>
               </div>
@@ -951,7 +951,7 @@ export function ToeicMiniTest({
                         {q.options.map((opt, oi) => {
                           const isSelected = chosen === oi;
                           const isRight = q.correctIndex === oi;
-                          let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                          let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                           if (submitted) {
                             if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                             else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -992,7 +992,7 @@ export function ToeicMiniTest({
           {testSet.part7.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:grid-cols-12"
+              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] lg:grid-cols-12"
             >
               <div className="space-y-3 lg:col-span-6">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
@@ -1001,7 +1001,7 @@ export function ToeicMiniTest({
                 {item.passages.map((p) => (
                   <div
                     key={p.label}
-                    className="rounded-2xl bg-stone-50 p-3.5 text-xs leading-relaxed dark:bg-zinc-950/60"
+                    className="rounded-2xl bg-stone-50 p-3.5 text-xs leading-relaxed dark:bg-[var(--bg-canvas)]"
                   >
                     <div className="mb-1 font-bold text-[var(--brand-primary-text)]">
                       {p.label}
@@ -1023,7 +1023,7 @@ export function ToeicMiniTest({
                         {q.options.map((opt, oi) => {
                           const isSelected = chosen === oi;
                           const isRight = q.correctIndex === oi;
-                          let cls = "border-stone-200 bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800";
+                          let cls = "border-stone-200 bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)]";
                           if (submitted) {
                             if (isRight) cls = "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
                             else if (isSelected) cls = "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
@@ -1068,7 +1068,7 @@ export function ToeicMiniTest({
             setPlayingKey(null);
             setActivePart((p) => Math.max(1, p - 1) as ExamPart);
           }}
-          className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+          className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 disabled:opacity-40 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-200"
         >
           ← {t("Previous Part", "Part trước")}
         </button>
