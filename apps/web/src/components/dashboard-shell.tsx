@@ -29,6 +29,7 @@ import {
   Link2,
   Film,
   Music,
+  Volume2,
   X,
 } from "lucide-react";
 import type { CefrLevel } from "@english-learning/contracts";
@@ -45,6 +46,7 @@ import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
+import { speakText } from "@/lib/speech";
 import { useAuthStore } from "@/stores/auth-store";
 import { type ThemeAccent, useUiStore } from "@/stores/ui-store";
 
@@ -437,8 +439,8 @@ export function DashboardShell() {
   return (
     <div className={darkMode ? "dark" : ""} data-accent={accent}>
       <div
-        className="min-h-screen flex flex-col transition-colors duration-200"
-        style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}
+        className="luma-aurora-bg min-h-screen flex flex-col transition-colors duration-200"
+        style={{ color: "var(--text-primary)" }}
       >
         {/* Top App Bar */}
         <header
@@ -715,37 +717,38 @@ export function DashboardShell() {
             </div>
           ) : activeTab === "overview" ? (
             <div className="space-y-6 max-w-5xl mx-auto">
-              {/* Warm Learner Greeting */}
-              <section
-                className="luma-card p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--bg-surface) 0%, var(--brand-primary-soft) 100%)",
-                }}
-              >
-                <div className="space-y-2 max-w-xl">
+              {/* Modern 2-Column Hero Showcase */}
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center py-2">
+                {/* Left: Editorial Headline + CTAs */}
+                <div className="lg:col-span-7 space-y-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border"
                       style={{
                         backgroundColor: "var(--bg-surface)",
-                        color: "var(--brand-primary-text)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
                       }}
                     >
-                      <Flame className="w-3.5 h-3.5" style={{ color: "var(--accent-warm-text)" }} />
-                      {progressQuery.data?.studyStreakDays ?? 0} {t("day streak", "ngày liên tiếp")}
+                      <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--accent-warm)" }} />
+                      <span>
+                        {t(
+                          "Luma AI · Smart English & TOEIC Platform",
+                          "Luma AI · Nền tảng luyện Tiếng Anh & TOEIC toàn diện",
+                        )}
+                      </span>
                     </span>
                     <span
-                      className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-medium"
+                      className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-semibold"
                       style={{
                         backgroundColor:
                           Math.floor(studiedSeconds / 60) >= dailyGoal
                             ? "var(--status-success-soft)"
-                            : "var(--bg-surface)",
+                            : "var(--brand-primary-soft)",
                         color:
                           Math.floor(studiedSeconds / 60) >= dailyGoal
                             ? "var(--status-success-text)"
-                            : "var(--text-secondary)",
+                            : "var(--brand-primary-text)",
                       }}
                     >
                       {t("Today", "Hôm nay")}: {Math.floor(studiedSeconds / 60)}/{dailyGoal}{" "}
@@ -753,44 +756,220 @@ export function DashboardShell() {
                       {Math.floor(studiedSeconds / 60) >= dailyGoal ? " ✓" : ""}
                     </span>
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-                    {t(`Ready to practice, ${user.fullName}?`, `Chào ${user.fullName}, cùng học một chút nhé!`)}
+
+                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1.15]">
+                    {t("Master ", "Học & Luyện ")}
+                    <span className="relative inline-block" style={{ color: "var(--brand-primary)" }}>
+                      {t("TOEIC & English", "TOEIC & Tiếng Anh")}
+                      <svg
+                        viewBox="0 0 220 12"
+                        fill="none"
+                        className="absolute -bottom-1.5 left-0 w-full h-2.5"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M3 9C55 2 165 2 217 8"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          opacity="0.7"
+                        />
+                      </svg>
+                    </span>
+                    <br />
+                    <span className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--text-primary)" }}>
+                      {t(`Welcome back, ${user.fullName}`, `Chào ${user.fullName}, sẵn sàng bứt phá chưa?`)}
+                    </span>
                   </h1>
-                  <p className="text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+
+                  <p className="text-[14.5px] leading-relaxed max-w-xl" style={{ color: "var(--text-secondary)" }}>
                     {t(
-                      "Pick up your latest lesson, review due vocabulary, or paste a YouTube link to turn it into a listening & translation session.",
-                      "Tiếp tục bài học gần nhất, ôn lại từ vựng đến hạn hoặc dán link YouTube để luyện nghe và luyện dịch ngay.",
+                      "Vocabulary by topic, 7-Part TOEIC with 200-question mock tests, dictation from YouTube/audio, and AI translation coaching.",
+                      "Từ vựng 600 TOEIC theo chủ đề, luyện đề đủ 7 Part & thi thử 200 câu chuẩn ETS, nghe chép chính tả từ YouTube và luyện dịch cùng AI Coach.",
                     )}
                   </p>
+
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    {latestReadyLesson ? (
+                      <button
+                        onClick={() => {
+                          setSelectedLessonId(latestReadyLesson.id);
+                          setActiveTab("listening");
+                        }}
+                        className="px-5 py-3 rounded-xl font-bold text-[13.5px] inline-flex items-center gap-2 shadow-md transition hover:opacity-95"
+                        style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>{t("Continue Listening", "Học tiếp ngay")}</span>
+                      </button>
+                    ) : null}
+                    <button
+                      onClick={() => selectTab("toeic")}
+                      className="px-5 py-3 rounded-xl font-bold text-[13.5px] inline-flex items-center gap-2 border transition hover:opacity-90"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        borderColor: "var(--brand-primary)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      <Award className="w-4 h-4" />
+                      <span>{t("TOEIC Mock Exam", "Luyện & Thi TOEIC")}</span>
+                    </button>
+                    <button
+                      onClick={() => selectTab("create")}
+                      className="px-4 py-3 rounded-xl font-semibold text-[13.5px] border inline-flex items-center gap-1.5 transition hover:opacity-90"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{t("Add Lesson", "Thêm bài mới")}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 shrink-0">
-                  {latestReadyLesson ? (
-                    <button
-                      onClick={() => {
-                        setSelectedLessonId(latestReadyLesson.id);
-                        setActiveTab("listening");
-                      }}
-                      className="px-5 py-3 rounded-2xl font-semibold text-[14px] inline-flex items-center gap-2 transition-opacity hover:opacity-90"
-                      style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                      <span>{t("Continue Listening", "Học tiếp ngay")}</span>
-                    </button>
-                  ) : null}
-                  <button
-                    onClick={() => selectTab("create")}
-                    className="px-4 py-3 rounded-2xl font-semibold text-[14px] border inline-flex items-center gap-2"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{t("Add Lesson", "Thêm bài mới")}</span>
-                  </button>
-                </div>
+                {/* Right: Interactive TOEIC Word of the Day Card */}
+                {(() => {
+                  const dailyWords = [
+                    {
+                      term: "deadline",
+                      ipa: "/ˈded.laɪn/",
+                      pos: "n",
+                      topic: "Office & Workplace",
+                      vi: "hạn chót, thời hạn cuối cùng",
+                      en: "All quarterly reports must be submitted before Friday's deadline.",
+                    },
+                    {
+                      term: "accommodate",
+                      ipa: "/əˈkɒm.ə.deɪt/",
+                      pos: "v",
+                      topic: "Conferences & Events",
+                      vi: "chứa được, đáp ứng nhu cầu",
+                      en: "The conference hall can accommodate up to 400 guests.",
+                    },
+                    {
+                      term: "reimburse",
+                      ipa: "/ˌriː.ɪmˈbɜːrs/",
+                      pos: "v",
+                      topic: "Finance & Travel",
+                      vi: "hoàn trả chi phí công tác",
+                      en: "Accounting will reimburse your approved travel expenses.",
+                    },
+                  ];
+                  const word = dailyWords[new Date().getDate() % dailyWords.length]!;
+                  return (
+                    <div className="lg:col-span-5 relative">
+                      {/* Floating Streak Badge */}
+                      <div
+                        className="absolute -top-3 right-3 z-10 inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      >
+                        <span
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-xs font-extrabold"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          {progressQuery.data?.studyStreakDays ?? 0}
+                        </span>
+                        <span className="text-xs font-bold">
+                          {t("Day Streak", "Ngày liên tiếp")}
+                        </span>
+                      </div>
+
+                      <div className="luma-card p-5 sm:p-6 space-y-4">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            <BookOpen className="w-5 h-5" />
+                          </span>
+                          <div>
+                            <div className="text-[13px] font-bold">
+                              {t("Vocabulary TOEIC", "Từ vựng TOEIC hôm nay")}
+                            </div>
+                            <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                              {word.topic}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div
+                          className="rounded-2xl border p-4 space-y-2"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-xl font-extrabold">{word.term}</span>
+                                <span
+                                  className="rounded-md px-1.5 py-0.5 text-[11px] font-bold"
+                                  style={{
+                                    backgroundColor: "var(--bg-elevated)",
+                                    color: "var(--text-secondary)",
+                                  }}
+                                >
+                                  {word.pos}
+                                </span>
+                              </div>
+                              <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                                {word.ipa}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => speakText(word.term, 0.95, "en-US-AriaNeural")}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:opacity-85"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                              title={t("Pronounce", "Nghe phát âm")}
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div
+                            className="text-sm font-bold"
+                            style={{ color: "var(--brand-primary-text)" }}
+                          >
+                            {word.vi}
+                          </div>
+                          <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                            “{word.en}”
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => selectTab("vocabulary")}
+                          className="w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition hover:opacity-90"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          <span>{t("Explore 600 TOEIC Topics", "Khám phá bộ 600 từ TOEIC")}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
 
               {/* Streak & Progress Overview on Home */}
