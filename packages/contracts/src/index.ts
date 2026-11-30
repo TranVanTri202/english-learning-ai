@@ -947,6 +947,41 @@ export const importYouTubeLessonSchema = z.object({
 
 export type ImportYouTubeLessonDto = z.infer<typeof importYouTubeLessonSchema>;
 
+export const aiCoachActionTabSchema = z.enum([
+  "overview",
+  "create",
+  "listening",
+  "toeic",
+  "reading",
+  "translation",
+  "vocabulary",
+  "review",
+  "progress",
+]);
+
+export type AiCoachActionTab = z.infer<typeof aiCoachActionTabSchema>;
+
+export const aiCoachMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(2000),
+});
+
+export const aiCoachChatRequestSchema = z.object({
+  message: z.string().trim().min(1).max(2000),
+  history: z.array(aiCoachMessageSchema).max(12).default([]),
+  uiLanguage: z.enum(["vi", "en"]).default("vi"),
+});
+
+export type AiCoachChatRequestDto = z.infer<typeof aiCoachChatRequestSchema>;
+
+export const aiCoachChatResponseSchema = z.object({
+  reply: z.string(),
+  suggestedTab: aiCoachActionTabSchema.nullable().optional(),
+  suggestedActionLabel: z.string().nullable().optional(),
+});
+
+export type AiCoachChatResponseDto = z.infer<typeof aiCoachChatResponseSchema>;
+
 
 
 

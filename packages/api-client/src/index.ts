@@ -31,7 +31,10 @@ import {
   writingEvaluationResultSchema,
   writingPromptsResponseSchema,
   aiTaskConfigSchema,
+  aiCoachChatResponseSchema,
   progressSummarySchema,
+  type AiCoachChatRequestDto,
+  type AiCoachChatResponseDto,
   type AddCoreVocabularyDto,
   type AddCoreVocabularyResultDto,
   type AiTaskConfigDto,
@@ -683,6 +686,14 @@ export class ApiClient {
     return this.request("/progress/summary", {
       method: "GET",
       schema: progressSummarySchema,
+    });
+  }
+
+  askAiCoach(dto: AiCoachChatRequestDto): Promise<AiCoachChatResponseDto> {
+    return this.request("/progress/coach", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: aiCoachChatResponseSchema,
     });
   }
 

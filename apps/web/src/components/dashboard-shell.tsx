@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import type { CefrLevel } from "@english-learning/contracts";
 import { UiLanguage } from "@english-learning/shared";
+import { AiCoachWidget } from "@/components/ai-coach-widget";
 import { AuthCard } from "@/components/auth-card";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
@@ -1709,9 +1710,17 @@ export function DashboardShell() {
         )}
       </div>
 
+      {user && (
+        <AiCoachWidget
+          t={t}
+          uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
+          onNavigate={(tab) => selectTab(tab)}
+        />
+      )}
+
       {toast && (
         <div
-          className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium"
+          className="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium"
           style={{
             backgroundColor: "var(--text-primary)",
             color: "var(--bg-surface)",
