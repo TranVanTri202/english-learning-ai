@@ -20,20 +20,32 @@ interface ChatEntry {
   suggestedActionLabel?: string | null;
 }
 
+export interface ProactiveCoachAlert {
+  id: string;
+  bubbleText: string;
+  message: string;
+  suggestedTab?: AiCoachActionTab;
+  suggestedActionLabel?: string;
+}
+
 interface AiCoachWidgetProps {
   t: (en: string, vi: string) => string;
   uiLanguage: "vi" | "en";
   onNavigate: (tab: AiCoachActionTab) => void;
+  proactiveAlert?: ProactiveCoachAlert | null;
 }
 
 export function AiCoachWidget({
   t,
   uiLanguage,
   onNavigate,
+  proactiveAlert,
 }: AiCoachWidgetProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [unreadBubble, setUnreadBubble] = useState<string | null>(null);
+  const pushedAlertIds = useRef<Set<string>>(new Set());
   const [messages, setMessages] = useState<ChatEntry[]>([
     {
       id: "welcome",
@@ -46,6 +58,25 @@ export function AiCoachWidget({
   ]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (proactiveAlert && !pushedAlertIds.current.has(proactiveAlert.id)) {
+      pushedAlertIds.current.add(proactiveAlert.id);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: proactiveAlert.id,
+          role: "assistant",
+          content: proactiveAlert.message,
+          suggestedTab: proactiveAlert.suggestedTab ?? null,
+          suggestedActionLabel: proactiveAlert.suggestedActionLabel ?? null,
+        },
+      ]);
+      if (!open) {
+        setUnreadBubble(proactiveAlert.bubbleText);
+      }
+    }
+  }, [proactiveAlert, open]);
 
   useEffect(() => {
     if (open && scrollRef.current) {
@@ -278,10 +309,40 @@ export function AiCoachWidget({
         </div>
       )}
 
+      {/* Proactive Bubble Notification */}
+      {!open && unreadBubble && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            setUnreadBubble(null);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setUnreadBubble(null);
+              setOpen(true);
+            }
+          }}
+          className="mb-2 max-w-[230px] cursor-pointer rounded-2xl border px-3 py-2 text-xs font-semibold shadow-md transition hover:scale-[1.02]"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--brand-primary-action)",
+            color: "var(--text-primary)",
+          }}
+        >
+          {unreadBubble}
+        </div>
+      )}
+
       {/* Compact Floating Mascot Button */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setUnreadBubble(null);
+          setOpen((v) => !v);
+        }}
         className="relative inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-2 ring-white/80 transition hover:scale-105 active:scale-95 dark:ring-zinc-800"
         style={{
           background:
@@ -295,7 +356,13 @@ export function AiCoachWidget({
         ) : (
           <>
             <Bot className="h-6 w-6" />
-            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-300 dark:border-zinc-900" />
+            {unreadBubble ? (
+              <span className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[9px] font-bold text-white dark:border-zinc-900">
+                1
+              </span>
+            ) : (
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-300 dark:border-zinc-900" />
+            )}
           </>
         )}
       </button>

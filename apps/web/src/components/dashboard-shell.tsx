@@ -33,8 +33,9 @@ import {
 } from "lucide-react";
 import type { CefrLevel } from "@english-learning/contracts";
 import { UiLanguage } from "@english-learning/shared";
-import { AiCoachWidget } from "@/components/ai-coach-widget";
+import { AiCoachWidget, type ProactiveCoachAlert } from "@/components/ai-coach-widget";
 import { AuthCard } from "@/components/auth-card";
+import { GoalCelebration } from "@/components/goal-celebration";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
 import { ReadingScreen } from "@/components/reading-screen";
@@ -43,6 +44,7 @@ import { ToeicScreen } from "@/components/toeic-screen";
 import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { apiClient } from "@/lib/api";
+import { playSuccessSound } from "@/lib/sound-effects";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -93,6 +95,10 @@ export function DashboardShell() {
   const [settingsGoal, setSettingsGoal] = useState(30);
   const [settingsCefr, setSettingsCefr] = useState<CefrLevel>("B1");
   const [studiedSeconds, setStudiedSeconds] = useState(0);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [proactiveAlert, setProactiveAlert] = useState<ProactiveCoachAlert | null>(
+    null,
+  );
 
   // Track real daily study time in localStorage when actively studying
   useEffect(() => {
@@ -105,6 +111,7 @@ export function DashboardShell() {
 
     const activeStudyTabs: NavTabId[] = [
       "listening",
+      "toeic",
       "reading",
       "translation",
       "vocabulary",
@@ -123,6 +130,36 @@ export function DashboardShell() {
 
     return () => window.clearInterval(timer);
   }, [user, activeTab]);
+
+  // Trigger fireworks + proactive AI Coach message once per day when daily goal is reached
+  useEffect(() => {
+    if (!user || typeof window === "undefined") return;
+    const goalMinutes = user.preference?.dailyGoalMinutes ?? 30;
+    const studiedMinutes = Math.floor(studiedSeconds / 60);
+    if (studiedMinutes < goalMinutes) return;
+
+    const todayDate = new Date().toISOString().slice(0, 10);
+    const celebratedKey = `luma_goal_celebrated_${todayDate}`;
+    if (window.localStorage.getItem(celebratedKey)) return;
+
+    window.localStorage.setItem(celebratedKey, "1");
+    setShowCelebration(true);
+    playSuccessSound();
+    setProactiveAlert({
+      id: `goal-${todayDate}`,
+      bubbleText:
+        lang === UiLanguage.VI
+          ? `🎉 Đạt mục tiêu ${goalMinutes} phút hôm nay rồi!`
+          : `🎉 You hit today's ${goalMinutes}-min goal!`,
+      message:
+        lang === UiLanguage.VI
+          ? `🎉 Tuyệt vời ${user.fullName}! Bạn vừa hoàn thành mục tiêu **${goalMinutes} phút** học hôm nay rồi! Giữ vững chuỗi ngày học nhé — bạn có muốn ôn nhanh vài thẻ từ vựng hoặc thử thêm 1 bài TOEIC không?`
+          : `🎉 Awesome job ${user.fullName}! You just reached today's **${goalMinutes}-minute** study goal! Want to review a few flashcards or try a quick TOEIC drill?`,
+      suggestedTab: "review",
+      suggestedActionLabel:
+        lang === UiLanguage.VI ? "Ôn nhanh từ vựng" : "Quick Vocab Review",
+    });
+  }, [user, studiedSeconds, lang]);
 
   const t = (en: string, vi: string) => (lang === UiLanguage.VI ? vi : en);
 
@@ -1715,8 +1752,14 @@ export function DashboardShell() {
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
           onNavigate={(tab) => selectTab(tab)}
+          proactiveAlert={proactiveAlert}
         />
       )}
+
+      <GoalCelebration
+        active={showCelebration}
+        onDone={() => setShowCelebration(false)}
+      />
 
       {toast && (
         <div
