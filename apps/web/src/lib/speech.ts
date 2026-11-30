@@ -12,8 +12,43 @@ export type NeuralVoice =
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 const audioBlobCache = new Map<string, string>();
+const LEAD_IN_DELAY_MS = 350;
 let activeAudio: HTMLAudioElement | null = null;
+let sharedAudioCtx: AudioContext | null = null;
 let playRequestId = 0;
+
+function warmUpAudioOutput(): void {
+  try {
+    if (typeof window === "undefined") return;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new Ctx();
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      void sharedAudioCtx.resume();
+    }
+    // Play a short silent buffer to wake up Bluetooth / PulseAudio / PipeWire sinks
+    const buffer = sharedAudioCtx.createBuffer(
+      1,
+      Math.floor(sharedAudioCtx.sampleRate * 0.08),
+      sharedAudioCtx.sampleRate,
+    );
+    const source = sharedAudioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(sharedAudioCtx.destination);
+    source.start();
+  } catch {
+    // Ignore audio context warm-up errors
+  }
+}
+
+function waitLeadIn(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export function stopSpeech(): void {
   playRequestId += 1;
@@ -61,14 +96,18 @@ export function speakText(
 
   const playBlobUrl = (blobUrl: string) => {
     if (reqId !== playRequestId) return;
+    warmUpAudioOutput();
     const audio = new Audio(blobUrl);
     audio.playbackRate = rate;
     activeAudio = audio;
     if (onEnd) {
       audio.onended = () => onEnd();
     }
-    void audio.play().catch(() => {
-      speakWithBrowserFallback(clean, rate);
+    void waitLeadIn(LEAD_IN_DELAY_MS).then(() => {
+      if (reqId !== playRequestId) return;
+      void audio.play().catch(() => {
+        speakWithBrowserFallback(clean, rate);
+      });
     });
   };
 
@@ -150,6 +189,9 @@ export function speakSequence(
   };
 
   void (async () => {
+    warmUpAudioOutput();
+    await waitLeadIn(LEAD_IN_DELAY_MS);
+
     for (let i = 0; i < segments.length; i++) {
       if (reqId !== playRequestId) return;
       const seg = segments[i]!;
