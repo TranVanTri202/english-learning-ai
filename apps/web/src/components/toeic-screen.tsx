@@ -180,7 +180,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       active = false;
       stopSpeech();
     };
-  }, [onToast, t]);
+  }, []);
 
   const resetCurrentAttempt = () => {
     stopSpeech();

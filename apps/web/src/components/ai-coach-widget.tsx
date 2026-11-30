@@ -52,8 +52,8 @@ export function AiCoachWidget({
       role: "assistant",
       content:
         uiLanguage === "vi"
-          ? "Chào bạn! Mình là **Luma AI Coach**. Mình nắm rõ streak, điểm yếu, từ vựng hay quên và toàn bộ chức năng trong app. Bạn muốn hỏi gì nào?"
-          : "Hi! I'm **Luma AI Coach**. I know your streak, weak spots, due words, and every feature in Luma AI. How can I help?",
+          ? "Chào bạn! Mình là Luma AI Coach. Mình nắm rõ streak, điểm yếu, từ vựng hay quên và toàn bộ chức năng trong app. Bạn muốn hỏi gì nào?"
+          : "Hi! I'm Luma AI Coach. I know your streak, weak spots, due words, and every feature in Luma AI. How can I help?",
     },
   ]);
 
@@ -160,19 +160,26 @@ export function AiCoachWidget({
         >
           {/* Header */}
           <div
-            className="flex items-center justify-between px-4 py-3 text-white"
+            className="flex items-center justify-between border-b px-4 py-3"
             style={{
-              background:
-                "linear-gradient(135deg, var(--brand-primary-action) 0%, #4E7E6A 100%)",
+              backgroundColor: "var(--bg-elevated)",
+              borderColor: "var(--border-subtle)",
+              color: "var(--text-primary)",
             }}
           >
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/20">
+              <span
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
+                }}
+              >
                 <Bot className="h-4 w-4" />
               </span>
               <div>
                 <div className="text-sm font-bold leading-tight">Luma AI Coach</div>
-                <div className="text-[11px] text-white/80">
+                <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                   {t("Knows your stats & app guide", "Hiểu tiến độ & hướng dẫn học")}
                 </div>
               </div>
@@ -180,7 +187,8 @@ export function AiCoachWidget({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl p-1.5 text-white/80 hover:bg-white/15 hover:text-white"
+              className="rounded-xl p-1.5 transition hover:opacity-80"
+              style={{ color: "var(--text-muted)" }}
               title={t("Close", "Đóng")}
             >
               <X className="h-4 w-4" />
@@ -249,9 +257,9 @@ export function AiCoachWidget({
             )}
           </div>
 
-          {/* Quick Suggestion Chips */}
+          {/* Quick Suggestion Chips (Wrapped, no horizontal scrollbar) */}
           <div
-            className="flex gap-1.5 overflow-x-auto border-t px-3 py-2"
+            className="flex flex-wrap gap-1.5 border-t px-3 py-2.5"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
@@ -263,9 +271,9 @@ export function AiCoachWidget({
                 type="button"
                 disabled={sending}
                 onClick={() => void sendMessage(q)}
-                className="shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:opacity-80 disabled:opacity-50"
+                className="rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:border-[var(--brand-primary)] disabled:opacity-50"
                 style={{
-                  backgroundColor: "var(--bg-canvas)",
+                  backgroundColor: "var(--bg-elevated)",
                   borderColor: "var(--border-subtle)",
                   color: "var(--text-secondary)",
                 }}
@@ -343,10 +351,9 @@ export function AiCoachWidget({
           setUnreadBubble(null);
           setOpen((v) => !v);
         }}
-        className="relative inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-2 ring-white/80 transition hover:scale-105 active:scale-95 dark:ring-zinc-800"
+        className="relative inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-2 ring-white/20 transition hover:scale-105 active:scale-95"
         style={{
-          background:
-            "linear-gradient(135deg, var(--brand-primary-action) 0%, #4E7E6A 100%)",
+          backgroundColor: "var(--brand-primary-action)",
         }}
         aria-label={t("Open AI Coach", "Mở trợ lý AI Luma")}
         title={t("Luma AI Coach", "Trợ lý AI Luma")}
