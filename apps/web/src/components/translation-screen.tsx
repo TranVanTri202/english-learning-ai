@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -99,6 +99,16 @@ export function TranslationScreen({
 
   const activePack =
     packsQuery.data?.find((p) => p.cefrLevel === selectedLevel) ?? packsQuery.data?.[0];
+
+  const hasAutoResumedRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoResumedRef.current || sourceMode !== "packs" || !activePack) return;
+    hasAutoResumedRef.current = true;
+    const firstTodo = activePack.items.findIndex((i) => i.lastScore === null);
+    if (firstTodo > 0) {
+      setSentenceIdx(firstTodo);
+    }
+  }, [activePack, sourceMode]);
 
   const evaluateMutation = useMutation({
     mutationFn: (itemId: string) =>

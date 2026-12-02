@@ -178,7 +178,16 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
       if (!target) return;
       setCurrentIdx(index);
       resetInteraction();
-      if (target.startMs === null) return;
+      const ttsText = target.tokens
+        .map((tk) => tk.display)
+        .filter(Boolean)
+        .join(" ");
+      if (target.startMs === null) {
+        if (autoPlay && ttsText) {
+          speakText(ttsText, playbackRate, "en-US-AriaNeural");
+        }
+        return;
+      }
       setCurrentTimeMs(target.startMs);
       const startSec = target.startMs / 1000;
 
@@ -193,9 +202,11 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         if (autoPlay) {
           void media.play();
         }
+      } else if (autoPlay && ttsText) {
+        speakText(ttsText, playbackRate, "en-US-AriaNeural");
       }
     },
-    [sentences, resetInteraction, isYouTube, isRetainedVideo],
+    [sentences, resetInteraction, isYouTube, isRetainedVideo, playbackRate],
   );
 
   const togglePlayPause = useCallback(() => {
@@ -218,7 +229,14 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
     }
 
     const media = isRetainedVideo ? videoRef.current : audioRef.current;
-    if (!media) return;
+    if (!media || activeSentence?.startMs === null) {
+      const ttsText =
+        activeSentence?.tokens.map((tk) => tk.display).filter(Boolean).join(" ") ?? "";
+      if (ttsText) {
+        speakText(ttsText, playbackRate, "en-US-AriaNeural");
+      }
+      return;
+    }
     if (media.paused) {
       if (
         activeSentence &&
@@ -232,7 +250,7 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
     } else {
       media.pause();
     }
-  }, [activeSentence, isYouTube, isRetainedVideo, isPlaying, currentTimeMs]);
+  }, [activeSentence, isYouTube, isRetainedVideo, isPlaying, currentTimeMs, playbackRate]);
 
   const repeatCurrentSentence = useCallback(() => {
     jumpToSentence(currentIdx, true);

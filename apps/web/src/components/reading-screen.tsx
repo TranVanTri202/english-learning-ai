@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -39,7 +39,33 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
   const [showAllVi, setShowAllVi] = useState(false);
   const [revealedParaVi, setRevealedParaVi] = useState<Record<number, boolean>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
+  const [completedStoryIds, setCompletedStoryIds] = useState<Record<string, boolean>>({});
   const [voice, setVoice] = useState<NeuralVoice>("en-US-AriaNeural");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem("luma_completed_stories");
+      if (raw) {
+        setCompletedStoryIds(JSON.parse(raw) as Record<string, boolean>);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const markStoryCompleted = (storyId: string) => {
+    setCompletedStoryIds((prev) => {
+      if (prev[storyId]) return prev;
+      const next = { ...prev, [storyId]: true };
+      try {
+        window.localStorage.setItem("luma_completed_stories", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
   const [isReadingAloud, setIsReadingAloud] = useState(false);
 
   // AI Story generator state
@@ -414,7 +440,16 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
                               } else {
                                 playErrorSound();
                               }
-                              setQuizAnswers((prev) => ({ ...prev, [qIdx]: optIdx }));
+                              setQuizAnswers((prev) => {
+                                const next = { ...prev, [qIdx]: optIdx };
+                                if (
+                                  selectedStory &&
+                                  Object.keys(next).length >= selectedStory.questions.length
+                                ) {
+                                  markStoryCompleted(selectedStory.id);
+                                }
+                                return next;
+                              });
                             }}
                             className="px-3.5 py-2.5 rounded-xl border text-left text-[13.5px] font-medium transition-colors"
                             style={{ backgroundColor: bg, borderColor: border, color: fg }}
@@ -683,6 +718,18 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>AI</span>
+                  </span>
+                )}
+                {completedStoryIds[story.id] && (
+                  <span
+                    className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1"
+                    style={{
+                      backgroundColor: "var(--status-success)",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>{t("Completed", "Đã đọc")}</span>
                   </span>
                 )}
               </div>
