@@ -32,7 +32,7 @@ export class ListeningService {
     difficulty: ListeningDifficultyApi,
   ): Promise<ListeningExerciseSetDto> {
     const lesson = await this.prisma.lesson.findFirst({
-      where: { id: lessonId, userId },
+      where: { id: lessonId, OR: [{ userId }, { isPublic: true }] },
       include: {
         transcript: {
           include: {
@@ -105,7 +105,7 @@ export class ListeningService {
         id: dto.sentenceId,
         transcript: {
           lessonId: dto.lessonId,
-          lesson: { userId },
+          lesson: { OR: [{ userId }, { isPublic: true }] },
         },
       },
       include: { words: { orderBy: { orderIndex: "asc" } } },
@@ -194,7 +194,7 @@ export class ListeningService {
         sentence: {
           transcript: {
             lessonId: dto.lessonId,
-            lesson: { userId },
+            lesson: { OR: [{ userId }, { isPublic: true }] },
           },
         },
       },
@@ -221,7 +221,7 @@ export class ListeningService {
         sentence: {
           transcript: {
             lessonId: dto.lessonId,
-            lesson: { userId },
+            lesson: { OR: [{ userId }, { isPublic: true }] },
           },
         },
       },
@@ -243,7 +243,7 @@ export class ListeningService {
         id: dto.sentenceId,
         transcript: {
           lessonId: dto.lessonId,
-          lesson: { userId },
+          lesson: { OR: [{ userId }, { isPublic: true }] },
         },
       },
       include: { words: { orderBy: { orderIndex: "asc" } } },

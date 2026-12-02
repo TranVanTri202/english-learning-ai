@@ -15,7 +15,9 @@ import { YouTubeService } from "../media/youtube.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StorageService } from "../storage/storage.service";
 
-export function toLessonDto(lesson: Lesson): LessonDto {
+export function toLessonDto(
+  lesson: Lesson & { user?: { fullName: string } | null },
+): LessonDto {
   return {
     id: lesson.id,
     userId: lesson.userId,
@@ -25,6 +27,8 @@ export function toLessonDto(lesson: Lesson): LessonDto {
     sourceUrl: lesson.sourceUrl,
     youtubeVideoId: lesson.youtubeVideoId,
     retainVideo: lesson.retainVideo,
+    isPublic: lesson.isPublic,
+    authorName: lesson.user?.fullName ?? null,
     category: lesson.category,
     cefrLevel: lesson.cefrLevel,
     durationSeconds: lesson.durationSeconds,
@@ -49,14 +53,21 @@ export class LessonsService {
 
   async listForUser(
     userId: string,
-    query: { page?: number; limit?: number; search?: string; status?: LessonStatus },
+    query: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: LessonStatus;
+      scope?: "mine" | "community";
+    },
   ): Promise<PaginatedLessonsDto> {
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(50, Math.max(1, query.limit ?? 20));
     const skip = (page - 1) * limit;
 
+    const isCommunity = query.scope === "community";
     const where: Prisma.LessonWhereInput = {
-      userId,
+      ...(isCommunity ? { isPublic: true } : { userId }),
       ...(query.status ? { status: query.status } : {}),
       ...(query.search
         ? {
@@ -71,6 +82,7 @@ export class LessonsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.lesson.findMany({
         where,
+        include: { user: { select: { fullName: true } } },
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
@@ -88,7 +100,11 @@ export class LessonsService {
 
   async getForUser(userId: string, lessonId: string): Promise<LessonDto> {
     const lesson = await this.prisma.lesson.findFirst({
-      where: { id: lessonId, userId },
+      where: {
+        id: lessonId,
+        OR: [{ userId }, { isPublic: true }],
+      },
+      include: { user: { select: { fullName: true } } },
     });
 
     if (!lesson) {
@@ -140,6 +156,7 @@ export class LessonsService {
         ...(dto.cefrLevel !== undefined
           ? { cefrLevel: dto.cefrLevel as CefrLevel | null }
           : {}),
+        ...(dto.isPublic !== undefined ? { isPublic: dto.isPublic } : {}),
       },
     });
 
@@ -241,7 +258,10 @@ export class LessonsService {
 
   async getTranscriptForUser(userId: string, lessonId: string): Promise<TranscriptDto> {
     const lesson = await this.prisma.lesson.findFirst({
-      where: { id: lessonId, userId },
+      where: {
+        id: lessonId,
+        OR: [{ userId }, { isPublic: true }],
+      },
       include: {
         transcript: {
           include: {
@@ -329,6 +349,7 @@ export class LessonsService {
         youtubeVideoId: videoId,
         subtitleText: dto.subtitleText?.trim() || null,
         retainVideo: true,
+        isPublic: true,
         category: dto.category ?? null,
         cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? null,
         status: "PENDING",

@@ -29,6 +29,7 @@ import {
   type YouTubePlayerControls,
 } from "@/components/youtube-player";
 import { apiClient } from "@/lib/api";
+import { ShadowingButton } from "@/components/shadowing-button";
 import { playErrorSound, playSuccessSound, playWordOkSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
 
@@ -1031,7 +1032,15 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
                     style={{ color: "var(--text-muted)" }}
                   >
                     <span className="font-semibold">#{idx + 1}</span>
-                    {s.startMs !== null && <span>{(s.startMs / 1000).toFixed(1)}s</span>}
+                    <div className="flex items-center gap-2">
+                      {!hideTextForExercise && (
+                        <ShadowingButton
+                          sentenceText={s.tokens.map((tok) => tok.display ?? "").join(" ")}
+                          t={t}
+                        />
+                      )}
+                      {s.startMs !== null && <span>{(s.startMs / 1000).toFixed(1)}s</span>}
+                    </div>
                   </div>
                   {hideTextForExercise ? (
                     <div className="text-[12.5px] tracking-wide" style={{ color: "var(--text-muted)" }}>

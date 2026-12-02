@@ -6,7 +6,6 @@ import {
   Bookmark,
   Check,
   Layers,
-  LayoutGrid,
   Loader2,
   Plus,
   Search,
@@ -15,7 +14,6 @@ import {
   Volume2,
 } from "lucide-react";
 import type { VocabStatusDto } from "@english-learning/contracts";
-import { VocabTopicBrowser } from "@/components/vocab-topic-browser";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
 
@@ -27,7 +25,7 @@ interface VocabularyScreenProps {
 
 export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
-  const [subTab, setSubTab] = useState<"topics" | "mine" | "core">("topics");
+  const [subTab, setSubTab] = useState<"mine" | "core">("mine");
 
   // My Vocabulary state
   const [search, setSearch] = useState("");
@@ -164,19 +162,6 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         >
           <button
             type="button"
-            onClick={() => setSubTab(subTab === "core" ? "core" : "topics")}
-            className="px-4 py-2 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
-            style={{
-              backgroundColor: subTab !== "mine" ? "var(--bg-surface)" : "transparent",
-              color: subTab !== "mine" ? "var(--brand-primary-text)" : "var(--text-muted)",
-            }}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            <span>{t("Vocab Library", "Kho từ theo chủ đề")}</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setSubTab("mine")}
             className="px-4 py-2 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
             style={{
@@ -186,8 +171,21 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
           >
             <Bookmark className="w-4 h-4" />
             <span>
-              {t("My Vocabulary", "Sổ tay của tôi")} ({vocabQuery.data?.total ?? 0})
+              {t("My Vocabulary", "Từ vựng của tôi")} ({vocabQuery.data?.total ?? 0})
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSubTab("core")}
+            className="px-4 py-2 rounded-lg text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
+            style={{
+              backgroundColor: subTab === "core" ? "var(--bg-surface)" : "transparent",
+              color: subTab === "core" ? "var(--brand-primary-text)" : "var(--text-muted)",
+            }}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{t("Speaking Library", "Kho giao tiếp có sẵn")}</span>
           </button>
         </div>
 
@@ -236,50 +234,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         </div>
       </div>
 
-      {/* Library sub-toggle when browsing Vocab Library */}
-      {subTab !== "mine" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSubTab("topics")}
-            className="px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors"
-            style={{
-              backgroundColor:
-                subTab === "topics" ? "var(--brand-primary-soft)" : "var(--bg-surface)",
-              borderColor:
-                subTab === "topics" ? "var(--brand-primary)" : "var(--border-subtle)",
-              color:
-                subTab === "topics" ? "var(--brand-primary-text)" : "var(--text-secondary)",
-            }}
-          >
-            {t("TOEIC & Common Topics", "Bộ chủ đề TOEIC & Thông dụng")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab("core")}
-            className="px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border inline-flex items-center gap-1.5 transition-colors"
-            style={{
-              backgroundColor:
-                subTab === "core" ? "var(--brand-primary-soft)" : "var(--bg-surface)",
-              borderColor:
-                subTab === "core" ? "var(--brand-primary)" : "var(--border-subtle)",
-              color:
-                subTab === "core" ? "var(--brand-primary-text)" : "var(--text-secondary)",
-            }}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>
-              {t("Core 500+ Speaking", "Kho giao tiếp 500+")} (
-              {coreQuery.data?.savedCount ?? 0}/{coreQuery.data?.totalAvailable ?? 500})
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* TAB 0: VOCABULARY BY TOPIC */}
-      {subTab === "topics" ? (
-        <VocabTopicBrowser t={t} onToast={onToast} onSavedWords={invalidateVocab} />
-      ) : subTab === "mine" ? (
+      {/* Simplified: 2 focused tabs only (My Vocabulary + Speaking Library) */}
+      {subTab === "mine" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[220px] max-w-md">

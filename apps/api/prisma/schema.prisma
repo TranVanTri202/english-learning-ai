@@ -173,6 +173,7 @@ model Lesson {
   subtitleText    String?
   sourceHash      String?
   retainVideo     Boolean         @default(false)
+  isPublic        Boolean         @default(false)
   category        String?
   cefrLevel       CefrLevel?
   durationSeconds Int?
@@ -191,6 +192,7 @@ model Lesson {
 
   @@index([userId, createdAt])
   @@index([userId, status])
+  @@index([isPublic, status, createdAt])
   @@index([sourceHash])
 }
 

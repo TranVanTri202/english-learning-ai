@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LumaMascot } from "./luma-mascot";
 import {
   ArrowRight,
   Award,
@@ -94,6 +95,7 @@ export function DashboardShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [lessonSearch, setLessonSearch] = useState("");
+  const [lessonScope, setLessonScope] = useState<"mine" | "community">("mine");
   const [lessonTypeFilter, setLessonTypeFilter] = useState<
     "ALL" | "YOUTUBE_EMBED" | "UPLOAD_MP3" | "UPLOAD_MP4" | "DIRECT_URL"
   >("ALL");
@@ -228,11 +230,12 @@ export function DashboardShell() {
   }, [user]);
 
   const lessonsQuery = useQuery({
-    queryKey: ["lessons", lessonSearch],
+    queryKey: ["lessons", lessonScope, lessonSearch],
     queryFn: () =>
       apiClient.listLessons({
         limit: 20,
         search: lessonSearch.trim() || undefined,
+        scope: lessonScope,
       }),
     enabled: Boolean(user),
     refetchInterval: (query) => {
@@ -375,9 +378,47 @@ export function DashboardShell() {
       setSelectedLessonId(null);
     }
     setActiveTab(id);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (id === "overview") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", id);
+      }
+      if (url.toString() !== window.location.href) {
+        window.history.pushState({ tab: id }, "", url.toString());
+      }
+    }
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
   };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const validTabs = new Set<NavTabId>([
+      "overview",
+      "create",
+      "listening",
+      "toeic",
+      "reading",
+      "vocabulary",
+      "review",
+      "translation",
+      "progress",
+      "settings",
+    ]);
+    const syncFromUrl = () => {
+      const tabParam = new URLSearchParams(window.location.search).get("tab") as NavTabId | null;
+      if (tabParam && validTabs.has(tabParam)) {
+        setActiveTab(tabParam);
+      } else if (!tabParam) {
+        setActiveTab("overview");
+      }
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
@@ -386,7 +427,6 @@ export function DashboardShell() {
     { id: "reading" as const, label: t("Reading", "Đọc truyện"), icon: BookOpen },
     { id: "translation" as const, label: t("Translate", "Luyện dịch"), icon: Languages },
     { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), icon: Bookmark },
-    { id: "review" as const, label: t("Review", "Ôn tập"), icon: Layers },
   ];
 
   const handleCreateLessonSubmit = (e: FormEvent) => {
@@ -442,7 +482,8 @@ export function DashboardShell() {
         className="luma-aurora-bg min-h-screen flex flex-col transition-colors duration-200"
         style={{ color: "var(--text-primary)" }}
       >
-        {/* Top App Bar */}
+        {/* Top App Bar (only shown when logged in) */}
+        {user && (
         <header
           className="h-[64px] sticky top-0 z-30 border-b backdrop-blur-md"
           style={{
@@ -469,7 +510,7 @@ export function DashboardShell() {
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
                   style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <LumaMascot className="w-8 h-8" />
                 </div>
                 <div className="hidden sm:block">
                   <div className="text-[15.5px] font-bold tracking-tight leading-tight">Luma AI</div>
@@ -485,8 +526,10 @@ export function DashboardShell() {
               <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl" style={{ backgroundColor: "var(--bg-elevated)" }}>
                 {primaryTabs.map((item) => {
                   const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  const showDueBadge = item.id === "review" && dueCount > 0;
+                  const isActive =
+                    activeTab === item.id ||
+                    (item.id === "vocabulary" && activeTab === "review");
+                  const showDueBadge = item.id === "vocabulary" && dueCount > 0;
                   return (
                     <button
                       key={item.id}
@@ -635,6 +678,7 @@ export function DashboardShell() {
             </div>
           </div>
         </header>
+        )}
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
@@ -650,7 +694,7 @@ export function DashboardShell() {
                     className="w-8 h-8 rounded-xl flex items-center justify-center"
                     style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <LumaMascot className="w-7 h-7" />
                   </div>
                   <span className="font-bold text-[15px]">Luma AI</span>
                 </div>
@@ -713,7 +757,15 @@ export function DashboardShell() {
             </div>
           ) : !user ? (
             <div className="py-6">
-              <AuthCard onSuccess={() => showToast(t("Welcome back!", "Chào mừng trở lại!"))} />
+              <AuthCard
+                onSuccess={(mode) =>
+                  showToast(
+                    mode === "register"
+                      ? t("Welcome to Luma AI!", "Chào mừng bạn đến với Luma AI!")
+                      : t("Welcome back!", "Chào mừng trở lại!"),
+                  )
+                }
+              />
             </div>
           ) : activeTab === "overview" ? (
             <div className="space-y-6 max-w-5xl mx-auto">
@@ -839,6 +891,7 @@ export function DashboardShell() {
                       pos: "n",
                       topic: "Office & Workplace",
                       vi: "hạn chót, thời hạn cuối cùng",
+                      enDef: "the latest time or date by which something should be completed",
                       en: "All quarterly reports must be submitted before Friday's deadline.",
                     },
                     {
@@ -847,6 +900,7 @@ export function DashboardShell() {
                       pos: "v",
                       topic: "Conferences & Events",
                       vi: "chứa được, đáp ứng nhu cầu",
+                      enDef: "to provide enough space or fit the needs of someone",
                       en: "The conference hall can accommodate up to 400 guests.",
                     },
                     {
@@ -855,6 +909,7 @@ export function DashboardShell() {
                       pos: "v",
                       topic: "Finance & Travel",
                       vi: "hoàn trả chi phí công tác",
+                      enDef: "to repay a person who has spent or lost money",
                       en: "Accounting will reimburse your approved travel expenses.",
                     },
                   ];
@@ -947,7 +1002,7 @@ export function DashboardShell() {
                             className="text-sm font-bold"
                             style={{ color: "var(--brand-primary-text)" }}
                           >
-                            {word.vi}
+                            {t(word.enDef, word.vi)}
                           </div>
                           <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                             “{word.en}”
@@ -1155,6 +1210,120 @@ export function DashboardShell() {
                 </div>
               </section>
 
+              {/* Daily 15-Minute Mission (Beginner-friendly roadmap) */}
+              <section className="luma-card p-4 md:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-bold">
+                      {t("Today's 15-Min Plan", "Nhiệm vụ 15 phút hôm nay")}
+                    </h2>
+                    <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      {t(
+                        "Not sure where to start? Just follow these 3 quick steps.",
+                        "Chưa biết học gì trước? Cứ đi lần lượt 3 bước ngắn dưới đây.",
+                      )}
+                    </p>
+                  </div>
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    {t("3 steps", "3 bước")}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                  <button
+                    onClick={() => {
+                      setLessonScope("community");
+                      selectTab("listening");
+                    }}
+                    className="p-3 rounded-xl border text-left transition hover:scale-[1.01] flex items-center gap-3"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <span
+                      className="w-7 h-7 rounded-lg text-[12px] font-bold flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: "var(--brand-primary-action)",
+                        color: "#FFFFFF",
+                      }}
+                    >
+                      1
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-bold truncate">
+                        {t("Listen & Shadow (5m)", "Nghe & Nhại lại (5p)")}
+                      </div>
+                      <div className="text-[11.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {t("Open a video in Library", "Mở 1 bài trong Thư viện")}
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => selectTab("toeic")}
+                    className="p-3 rounded-xl border text-left transition hover:scale-[1.01] flex items-center gap-3"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <span
+                      className="w-7 h-7 rounded-lg text-[12px] font-bold flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      2
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-bold truncate">
+                        {t("Quick TOEIC Drill (5m)", "Làm nhanh TOEIC (5p)")}
+                      </div>
+                      <div className="text-[11.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {t("5–10 questions with AI tips", "5–10 câu kèm giải thích")}
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => selectTab("review")}
+                    className="p-3 rounded-xl border text-left transition hover:scale-[1.01] flex items-center gap-3"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <span
+                      className="w-7 h-7 rounded-lg text-[12px] font-bold flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      3
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-bold truncate">
+                        {t("Review Flashcards (5m)", "Ôn Flashcard (5p)")}
+                      </div>
+                      <div className="text-[11.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {dueCount > 0
+                          ? t(`${dueCount} words due today`, `${dueCount} từ cần ôn hôm nay`)
+                          : t("Review saved words", "Củng cố từ vựng đã lưu")}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </section>
+
               {/* 2-Column Study Focus */}
               <section className="grid grid-cols-1 md:grid-cols-12 gap-5">
                 {/* Continue Latest Lesson */}
@@ -1252,23 +1421,110 @@ export function DashboardShell() {
                       </div>
                     </div>
                   ) : (
-                    <div className="py-6 text-center space-y-3">
-                      <p className="text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+                    <div className="space-y-3">
+                      <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
                         {t(
-                          "You have no ready lessons yet. Import a YouTube video or audio file to begin.",
-                          "Bạn chưa có bài học nào sẵn sàng. Hãy dán link YouTube hoặc tải audio để bắt đầu.",
+                          "Pick a ready-to-study track below or import your own YouTube/audio lesson:",
+                          "Chọn một lộ trình có sẵn để học ngay, hoặc tự tạo bài luyện nghe từ YouTube/audio:",
                         )}
                       </p>
-                      <button
-                        onClick={() => selectTab("create")}
-                        className="px-4 py-2 rounded-xl text-[13px] font-semibold"
-                        style={{
-                          backgroundColor: "var(--brand-primary-soft)",
-                          color: "var(--brand-primary-text)",
-                        }}
-                      >
-                        {t("Create First Lesson", "Tạo bài học đầu tiên")}
-                      </button>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button
+                          onClick={() => selectTab("toeic")}
+                          className="p-3.5 rounded-xl border text-left transition hover:scale-[1.01] flex flex-col justify-between gap-2.5"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className="w-8 h-8 rounded-lg flex items-center justify-center"
+                              style={{
+                                backgroundColor: "var(--brand-primary-action)",
+                                color: "#FFFFFF",
+                              }}
+                            >
+                              <Award className="w-4 h-4" />
+                            </span>
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              {t("Ready now", "Sẵn sàng")}
+                            </span>
+                          </div>
+                          <div>
+                            <div className="font-bold text-[14px]">
+                              {t("TOEIC Practice", "Luyện đề TOEIC")}
+                            </div>
+                            <div className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                              {t("Part 1–7, Mini Test & AI explanations", "Part 1–7, Mini Test & giải thích chi tiết")}
+                            </div>
+                          </div>
+                        </button>
+
+                        <button
+                          onClick={() => selectTab("create")}
+                          className="p-3.5 rounded-xl border text-left transition hover:scale-[1.01] flex flex-col justify-between gap-2.5"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className="w-8 h-8 rounded-lg flex items-center justify-center"
+                              style={{
+                                backgroundColor: "var(--accent-lavender-soft)",
+                                color: "var(--accent-lavender-text)",
+                              }}
+                            >
+                              <Headphones className="w-4 h-4" />
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5" style={{ color: "var(--text-muted)" }} />
+                          </div>
+                          <div>
+                            <div className="font-bold text-[14px]">
+                              {t("Create Listening Lesson", "Tạo bài Luyện nghe")}
+                            </div>
+                            <div className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                              {t("Paste YouTube link or upload MP3/MP4", "Dán link YouTube hoặc tải file MP3/MP4")}
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <span className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                          {t("Or try:", "Hoặc học ngay:")}
+                        </span>
+                        <button
+                          onClick={() => selectTab("reading")}
+                          className="px-2.5 py-1 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 transition hover:opacity-80"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>{t("Reading", "Đọc hiểu")}</span>
+                        </button>
+                        <button
+                          onClick={() => selectTab("translation")}
+                          className="px-2.5 py-1 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 transition hover:opacity-80"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <Languages className="w-3 h-3" />
+                          <span>{t("Translation", "Luyện dịch")}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1312,7 +1568,7 @@ export function DashboardShell() {
                       onClick={() => selectTab("review")}
                       className="flex-1 px-4 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                       style={{
-                        backgroundColor: "var(--accent-lavender-action)",
+                        backgroundColor: "var(--brand-primary-action)",
                         color: "#FFFFFF",
                       }}
                     >
@@ -1398,7 +1654,7 @@ export function DashboardShell() {
               )}
             </div>
             ) : activeTab === "create" ? (
-              <section className="luma-card p-6 max-w-2xl space-y-5">
+              <section className="luma-card p-6 max-w-2xl mx-auto space-y-5">
                 <h2 className="text-xl font-bold">{t("Create New Lesson", "Tạo bài học mới")}</h2>
 
                 <div
@@ -1442,7 +1698,7 @@ export function DashboardShell() {
 
                 <form onSubmit={handleCreateLessonSubmit} className="space-y-4">
                   {importMode === "upload" ? (
-                    <div className="space-y-3">
+                    <div key="upload" className="space-y-3">
                       <div className="space-y-1">
                         <label className="text-[13px] font-medium">
                           {t("Audio / Video File (MP3 or MP4, max 100MB)", "File Âm thanh / Video (MP3 hoặc MP4, tối đa 100MB)")}
@@ -1474,7 +1730,7 @@ export function DashboardShell() {
                       </label>
                     </div>
                   ) : importMode === "youtube" ? (
-                    <div className="space-y-3">
+                    <div key="youtube" className="space-y-3">
                       <div className="space-y-1">
                         <label className="text-[13px] font-medium">
                           {t("YouTube Video URL", "Dán link YouTube")}
@@ -1510,7 +1766,7 @@ export function DashboardShell() {
                       </details>
                     </div>
                   ) : (
-                    <div className="space-y-1">
+                    <div key="url" className="space-y-1">
                       <label className="text-[13px] font-medium">
                         {t("Direct HTTP/HTTPS Media URL", "Dán link MP3 / MP4 trực tiếp")}
                       </label>
@@ -1575,6 +1831,36 @@ export function DashboardShell() {
 
                 return (
                   <section className="space-y-4">
+                    {/* Scope Tabs: My Lessons vs Community Library */}
+                    <div className="flex items-center gap-2">
+                      {(
+                        [
+                          { id: "mine", label: t("My Lessons", "Bài của tôi") },
+                          { id: "community", label: t("Community Library", "Thư viện chung") },
+                        ] as const
+                      ).map((scopeTab) => {
+                        const active = lessonScope === scopeTab.id;
+                        return (
+                          <button
+                            key={scopeTab.id}
+                            onClick={() => setLessonScope(scopeTab.id)}
+                            className="px-4 py-2 rounded-xl text-[13px] font-semibold border transition-colors"
+                            style={{
+                              backgroundColor: active
+                                ? "var(--brand-primary-action)"
+                                : "var(--bg-surface)",
+                              borderColor: active
+                                ? "var(--brand-primary-action)"
+                                : "var(--border-subtle)",
+                              color: active ? "#FFFFFF" : "var(--text-secondary)",
+                            }}
+                          >
+                            {scopeTab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2 flex-1">
                         <div className="relative flex-1 min-w-[200px] max-w-md">
@@ -1707,14 +1993,61 @@ export function DashboardShell() {
                                   <h3 className="font-bold text-[15px] leading-snug line-clamp-2">
                                     {lesson.title}
                                   </h3>
-                                  <button
-                                    onClick={() => deleteLessonMutation.mutate(lesson.id)}
-                                    className="p-1.5 rounded-lg shrink-0"
-                                    style={{ color: "var(--text-muted)" }}
-                                    title={t("Delete lesson", "Xóa bài học")}
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
+                                  {lesson.userId === user?.id && (
+                                    <button
+                                      onClick={() => deleteLessonMutation.mutate(lesson.id)}
+                                      className="p-1.5 rounded-lg shrink-0"
+                                      style={{ color: "var(--text-muted)" }}
+                                      title={t("Delete lesson", "Xóa bài học")}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                                  {lessonScope === "community" && lesson.authorName ? (
+                                    <span style={{ color: "var(--text-muted)" }}>
+                                      {t("Shared by", "Chia sẻ bởi")}{" "}
+                                      <strong style={{ color: "var(--text-secondary)" }}>
+                                        {lesson.authorName}
+                                      </strong>
+                                    </span>
+                                  ) : (
+                                    <span />
+                                  )}
+                                  {lesson.userId === user?.id && (
+                                    <button
+                                      onClick={async () => {
+                                        await apiClient.updateLesson(lesson.id, {
+                                          isPublic: !lesson.isPublic,
+                                        });
+                                        void queryClient.invalidateQueries({ queryKey: ["lessons"] });
+                                        setToast(
+                                          !lesson.isPublic
+                                            ? t("Shared to Community Library", "Đã chia sẻ lên Thư viện chung")
+                                            : t("Set to Private", "Đã chuyển về Riêng tư"),
+                                        );
+                                      }}
+                                      className="px-2 py-0.5 rounded-full font-semibold border transition hover:opacity-80"
+                                      style={{
+                                        backgroundColor: lesson.isPublic
+                                          ? "var(--brand-primary-soft)"
+                                          : "var(--bg-elevated)",
+                                        borderColor: "var(--border-subtle)",
+                                        color: lesson.isPublic
+                                          ? "var(--brand-primary-text)"
+                                          : "var(--text-muted)",
+                                      }}
+                                      title={t(
+                                        "Toggle Community Library visibility",
+                                        "Bật/tắt chia sẻ lên Thư viện chung",
+                                      )}
+                                    >
+                                      {lesson.isPublic
+                                        ? t("Public", "Công khai")
+                                        : t("Private", "Riêng tư")}
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -1801,7 +2134,20 @@ export function DashboardShell() {
                 onToast={showToast}
               />
             ) : activeTab === "review" ? (
-              <ReviewScreen t={t} onToast={showToast} />
+              <div className="space-y-4">
+                <button
+                  onClick={() => selectTab("vocabulary")}
+                  className="px-3.5 py-1.5 rounded-xl text-[13px] font-semibold border inline-flex items-center gap-1.5 transition hover:opacity-80"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  <span>← {t("Back to Vocabulary", "Quay lại Từ vựng")}</span>
+                </button>
+                <ReviewScreen t={t} onToast={showToast} />
+              </div>
             ) : activeTab === "translation" ? (
               <TranslationScreen
                 t={t}
@@ -1817,7 +2163,7 @@ export function DashboardShell() {
                 onToast={showToast}
               />
             ) : activeTab === "settings" ? (
-              <section className="luma-card p-6 max-w-xl space-y-6">
+              <section className="luma-card p-6 max-w-xl mx-auto space-y-6">
                 <h2 className="text-xl font-bold">{t("Account & Preferences", "Tài khoản & Cài đặt")}</h2>
 
                 {/* Appearance: Light/Dark + Primary Color Theme */}
@@ -1849,7 +2195,7 @@ export function DashboardShell() {
                         borderColor: "var(--border-subtle)",
                       }}
                     >
-                      {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                      {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
                       <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
                     </button>
                   </div>

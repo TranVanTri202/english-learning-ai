@@ -48,19 +48,21 @@ export class LessonsController {
   constructor(private readonly lessonsService: LessonsService) {}
 
   @Get()
-  @ApiOperation({ summary: "List lessons owned by current user" })
+  @ApiOperation({ summary: "List lessons owned by current user or shared in community library" })
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("search") search?: string,
     @Query("status") status?: LessonStatus,
+    @Query("scope") scope?: "mine" | "community",
   ): Promise<PaginatedLessonsDto> {
     return this.lessonsService.listForUser(user.id, {
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
       search,
       status,
+      scope,
     });
   }
 

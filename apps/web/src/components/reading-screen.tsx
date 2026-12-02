@@ -566,7 +566,7 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-nowrap overflow-x-auto gap-1.5 shrink-0">
             {LEVELS.map((lvl) => {
               const active = levelFilter === lvl;
               return (
@@ -574,7 +574,7 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
                   key={lvl}
                   type="button"
                   onClick={() => setLevelFilter(lvl)}
-                  className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold border transition-colors"
+                  className="px-2.5 py-1.5 rounded-xl text-[12.5px] font-semibold border transition-colors shrink-0"
                   style={{
                     backgroundColor: active ? "var(--brand-primary-action)" : "var(--bg-canvas)",
                     borderColor: active ? "var(--brand-primary-action)" : "var(--border-subtle)",

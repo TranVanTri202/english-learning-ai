@@ -114,6 +114,8 @@ export const lessonSchema = z.object({
   sourceUrl: z.string().nullable(),
   youtubeVideoId: z.string().nullable(),
   retainVideo: z.boolean(),
+  isPublic: z.boolean().default(false),
+  authorName: z.string().nullable().optional(),
   category: z.string().nullable(),
   cefrLevel: cefrLevelSchema.nullable(),
   durationSeconds: z.number().nullable(),
@@ -134,6 +136,7 @@ export const createLessonSchema = z.object({
   sourceUrl: z.string().url().optional(),
   category: z.string().trim().max(60).optional(),
   cefrLevel: cefrLevelSchema.optional(),
+  isPublic: z.boolean().optional(),
 });
 
 export type CreateLessonDto = z.infer<typeof createLessonSchema>;
@@ -143,6 +146,7 @@ export const updateLessonSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   category: z.string().trim().max(60).nullable().optional(),
   cefrLevel: cefrLevelSchema.nullable().optional(),
+  isPublic: z.boolean().optional(),
 });
 
 export type UpdateLessonDto = z.infer<typeof updateLessonSchema>;

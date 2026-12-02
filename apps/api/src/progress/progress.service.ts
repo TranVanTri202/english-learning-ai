@@ -233,59 +233,86 @@ export class ProgressService {
           .join("\n");
 
         return await this.openRouter.generateStructuredJson({
-          task: "translation_eval",
+          task: "ai_coach",
           systemPrompt:
-            "You are Luma AI Coach, a friendly, concise personal English tutor built into the Luma AI web app. " +
-            `Respond in ${dto.uiLanguage === "en" ? "English" : "Vietnamese"} using the learner's REAL stats below (never invent fake numbers). ` +
-            "You also know every feature in Luma AI and which tab it lives in:\n" +
-            "- 'overview' (Hôm nay): Streak, 7-day activity, daily goal, quick jump.\n" +
-            "- 'create' (Thêm bài mới): Upload MP3/MP4, Direct media URL (validates HTML/social links), or YouTube link (English captions).\n" +
-            "- 'listening' (Luyện nghe): Fill-blanks, Dictation, Listen & Read, Listen & Repeat with word timestamps.\n" +
-            "- 'toeic' (Luyện TOEIC): Full 7 Parts (Part 1 photos + 4-sentence dictation, Part 2 Q&A, Part 3 Conversations, Part 4 Talks with US/UK/AU/CA voices, Part 5 Incomplete Sentences, Part 6 Text Completion, Part 7 Reading Single/Double/Triple) + Generate 5 new AI items per click.\n" +
-            "- 'reading' (Đọc truyện): Bilingual graded stories A1-C2 + Neural TTS + comprehension quiz.\n" +
-            "- 'translation' (Luyện dịch): CEFR A1-C2 packs, Custom Topic AI Paragraphs (3 paragraphs/click), or from lessons + 5-dimension AI grading.\n" +
-            "- 'vocabulary' (Từ vựng): Categorized 600 Essential TOEIC & 2,000+ Common topics with IPA/examples/flashcards + My Vocabulary.\n" +
+            "You are Luma, a warm, natural, human-like English study buddy and personal tutor inside the Luma AI app. " +
+            `Reply naturally in ${dto.uiLanguage === "en" ? "English" : "Vietnamese"} like a real friendly tutor chatting 1-on-1 (use 'mình' and 'bạn' in Vietnamese). ` +
+            "Do NOT sound robotic, do NOT dump all stats at once, and do NOT use markdown asterisks like **bold** (plain text with occasional natural emoji is great). " +
+            "Answer the learner's exact question directly first, weave in only the relevant REAL numbers from LEARNER_DATA_JSON (never invent numbers), and give 1 short, encouraging next step.\n" +
+            "App tabs you can suggest:\n" +
+            "- 'overview' (Hôm nay): Streak, daily goal, word of the day.\n" +
+            "- 'create' (Thêm bài mới): Upload MP3/MP4, Direct URL, or YouTube link.\n" +
+            "- 'listening' (Luyện nghe): Fill-blanks, Dictation, Listen & Read, Listen & Repeat.\n" +
+            "- 'toeic' (Luyện TOEIC): Parts 1–7 + Full TOEIC test.\n" +
+            "- 'reading' (Đọc truyện): Bilingual graded stories A1–C2 + quiz.\n" +
+            "- 'translation' (Luyện dịch): CEFR A1–C2 packs, custom topics, or from lessons.\n" +
+            "- 'vocabulary' (Từ vựng): 600 TOEIC & 2,000+ common words + My Vocabulary.\n" +
             "- 'review' (Ôn tập): FSRS Smart Spaced Repetition flashcards.\n" +
             "- 'progress' (Tiến độ học): Detailed analytics & top mistakes.\n\n" +
-            "Return strict JSON: { reply: string (clear, practical, bulleted if helpful, max ~180 words), suggestedTab: one of the tab ids above or null, suggestedActionLabel: short button text or null }.\n\n" +
+            "Return strict JSON: { reply: string (natural, warm, concise, max ~130 words, no ** markdown), suggestedTab: one of the tab ids above or null, suggestedActionLabel: short button text or null }.\n\n" +
             `LEARNER_DATA_JSON:\n${JSON.stringify(learnerProfile)}`,
           userPrompt: `${historyText ? `Previous chat:\n${historyText}\n\n` : ""}Learner asks: ${dto.message}`,
           schema: aiCoachChatResponseSchema,
           context: { userId },
+          maxRetries: 0,
+          timeoutMs: 10_000,
+          temperature: 0.7,
         });
       } catch {
-        // Fall through to deterministic summary coach below
+        // Fall through to natural summary coach below
       }
     }
 
-    // Deterministic smart fallback using real DB data
+    // Natural conversational fallback using real DB data
     const dims = learnerProfile.translationBreakdown;
+    const isEn = dto.uiLanguage === "en";
+    const q = dto.message.toLowerCase();
     const weakestDim = [
-      { name: "Ngữ pháp", score: dims.grammar },
-      { name: "Từ vựng", score: dims.vocabulary },
-      { name: "Tự nhiên", score: dims.naturalness },
-      { name: "Chính tả", score: dims.spelling },
+      { name: isEn ? "grammar" : "ngữ pháp", score: dims.grammar },
+      { name: isEn ? "vocabulary" : "từ vựng", score: dims.vocabulary },
+      { name: isEn ? "naturalness" : "độ tự nhiên", score: dims.naturalness },
+      { name: isEn ? "spelling" : "chính tả", score: dims.spelling },
     ].sort((a, b) => a.score - b.score)[0];
 
-    const lines = [
-      `Chào **${learnerProfile.name}** (${learnerProfile.cefrLevel})! Dưới đây là tình hình học thực tế của bạn:`,
-      `- **Streak**: ${summary.studyStreakDays} ngày liên tiếp · **Bài học**: ${summary.completedLessons}/${summary.totalLessons} bài sẵn sàng.`,
-      `- **Điểm số**: Nghe ${summary.listeningAccuracy}% · Dịch ${summary.translationAverageScore}% · Viết ${summary.writingAverageScore}%.`,
+    let reply: string;
+    let suggestedTab: "review" | "toeic" | "translation" | "listening" | "progress" =
+      summary.vocabularyDue > 0 ? "review" : "toeic";
+    let suggestedActionLabel =
       summary.vocabularyDue > 0
-        ? `- **Cần ôn ngay**: Bạn có **${summary.vocabularyDue} từ vựng** đến hạn ôn tập FSRS.`
-        : `- **Từ vựng**: Đã lưu ${summary.vocabularyLearned} từ, hiện không có từ quá hạn.`,
-      dims.attempts > 0 && weakestDim
-        ? `- **Điểm cần cải thiện khi dịch**: **${weakestDim.name}** (${weakestDim.score}/100).`
-        : "- **Gợi ý tiếp theo**: Hãy thử **Luyện TOEIC (Part 1–7)** hoặc **Luyện dịch theo chủ đề** để AI thu thập thêm dữ liệu lỗi sai của bạn!",
-    ];
+        ? isEn
+          ? `Review ${summary.vocabularyDue} due word(s)`
+          : `Ôn ${summary.vocabularyDue} từ đến hạn`
+        : isEn
+          ? "Open TOEIC Practice"
+          : "Mở Phòng Luyện TOEIC";
+
+    if (q.includes("streak") || q.includes("tiến độ") || q.includes("progress")) {
+      reply = isEn
+        ? `Hey ${learnerProfile.name}! You're currently on a ${summary.studyStreakDays}-day streak with ${summary.completedLessons} ready lesson(s) and ${summary.vocabularyLearned} saved word(s). Keep the momentum going today!`
+        : `Chào ${learnerProfile.name}! Hiện bạn đang giữ streak ${summary.studyStreakDays} ngày, có ${summary.completedLessons} bài học sẵn sàng và đã lưu ${summary.vocabularyLearned} từ vựng rồi đó. Hôm nay mình học thêm một chút để giữ lửa nhé!`;
+      suggestedTab = "progress";
+      suggestedActionLabel = isEn ? "View Progress" : "Xem chi tiết tiến độ";
+    } else if (q.includes("yếu") || q.includes("weak") || q.includes("lỗi")) {
+      reply =
+        dims.attempts > 0 && weakestDim
+          ? isEn
+            ? `Based on your recent practice, ${weakestDim.name} (${weakestDim.score}/100) has the most room to grow. Try a quick translation session to sharpen it!`
+            : `Nhìn vào các bài làm gần đây thì phần ${weakestDim.name} (${weakestDim.score}/100) của bạn đang cần cải thiện nhất. Bạn thử làm nhanh vài câu luyện dịch để rèn thêm nhé!`
+          : isEn
+            ? `I don't have enough mistake data yet, ${learnerProfile.name}! Try a few TOEIC or translation exercises and I'll pinpoint your exact weak spots.`
+            : `Mình chưa có nhiều dữ liệu bài làm của bạn lắm, ${learnerProfile.name} ơi! Bạn thử làm vài câu TOEIC hoặc Luyện dịch để mình phân tích chính xác điểm yếu giúp bạn nhé.`;
+      suggestedTab = "translation";
+      suggestedActionLabel = isEn ? "Practice Translation" : "Vào Luyện dịch";
+    } else {
+      reply = isEn
+        ? `Hi ${learnerProfile.name}! You have ${summary.vocabularyDue} word(s) due for review and a ${summary.studyStreakDays}-day streak. ${summary.vocabularyDue > 0 ? "Let's knock out your due flashcards first!" : "How about a quick TOEIC or listening warm-up?"}`
+        : `Chào ${learnerProfile.name}! Bạn đang có streak ${summary.studyStreakDays} ngày${summary.vocabularyDue > 0 ? ` và ${summary.vocabularyDue} từ vựng đến hạn ôn tập` : ""}. ${summary.vocabularyDue > 0 ? "Mình vào ôn nhanh mấy từ đó trước cho đỡ quên nhé!" : "Hôm nay bạn muốn khởi động bằng Luyện TOEIC hay Luyện nghe nào?"}`;
+    }
 
     return {
-      reply: lines.join("\n"),
-      suggestedTab: summary.vocabularyDue > 0 ? "review" : "toeic",
-      suggestedActionLabel:
-        summary.vocabularyDue > 0
-          ? `Ôn ${summary.vocabularyDue} từ đến hạn`
-          : "Mở Phòng Luyện TOEIC",
+      reply,
+      suggestedTab,
+      suggestedActionLabel,
     };
   }
 }

@@ -4,13 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AiCoachActionTab } from "@english-learning/contracts";
 import {
   ArrowRight,
-  Bot,
   Loader2,
   Send,
   X,
 } from "lucide-react";
 
 import { apiClient } from "@/lib/api";
+import { LumaMascot } from "./luma-mascot";
 
 interface ChatEntry {
   id: string;
@@ -58,6 +58,16 @@ export function AiCoachWidget({
   ]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const welcomeText =
+      uiLanguage === "vi"
+        ? "Chào bạn! Mình là Luma AI Coach. Mình nắm rõ streak, điểm yếu, từ vựng hay quên và toàn bộ chức năng trong app. Bạn muốn hỏi gì nào?"
+        : "Hi! I'm Luma AI Coach. I know your streak, weak spots, due words, and every feature in Luma AI. How can I help?";
+    setMessages((prev) =>
+      prev.map((m) => (m.id === "welcome" ? { ...m, content: welcomeText } : m)),
+    );
+  }, [uiLanguage]);
 
   useEffect(() => {
     if (proactiveAlert && !pushedAlertIds.current.has(proactiveAlert.id)) {
@@ -175,7 +185,7 @@ export function AiCoachWidget({
                   color: "var(--brand-primary-text)",
                 }}
               >
-                <Bot className="h-4 w-4" />
+                <LumaMascot className="h-7 w-7" />
               </span>
               <div>
                 <div className="text-sm font-bold leading-tight">Luma AI Coach</div>
@@ -362,7 +372,7 @@ export function AiCoachWidget({
           <X className="h-5 w-5" />
         ) : (
           <>
-            <Bot className="h-6 w-6" />
+            <LumaMascot className="h-9 w-9" />
             {unreadBubble ? (
               <span className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[9px] font-bold text-white dark:border-zinc-900">
                 1

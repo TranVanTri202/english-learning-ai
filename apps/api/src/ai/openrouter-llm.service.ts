@@ -24,6 +24,8 @@ export class OpenRouterLlmService {
     schema: z.ZodType<T, z.ZodTypeDef, unknown>;
     context: { userId?: string; lessonId?: string };
     maxRetries?: number;
+    timeoutMs?: number;
+    temperature?: number;
   }): Promise<T> {
     const apiKey = this.configService.get<string>("OPENROUTER_API_KEY");
     if (!apiKey) {
@@ -33,7 +35,8 @@ export class OpenRouterLlmService {
     }
 
     const maxRetries = params.maxRetries ?? 1;
-    const model = this.freeModels[0];
+    const configuredModel = this.configService.get<string>("OPENROUTER_MODEL")?.trim();
+    const model = configuredModel || this.freeModels[0];
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -44,7 +47,7 @@ export class OpenRouterLlmService {
 
       const started = Date.now();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 18_000);
+      const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 18_000);
       try {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -57,7 +60,7 @@ export class OpenRouterLlmService {
           },
           body: JSON.stringify({
             model,
-            temperature: 0.2,
+            temperature: params.temperature ?? 0.2,
             response_format: { type: "json_object" },
             messages: [
               { role: "system", content: params.systemPrompt },

@@ -1,19 +1,25 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Loader2, Lock, Mail, Sparkles, User } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { LumaMascot } from "./luma-mascot";
 import { UiLanguage } from "@english-learning/shared";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
-export function AuthCard({ onSuccess }: { onSuccess?: () => void }) {
+export function AuthCard({
+  onSuccess,
+}: {
+  onSuccess?: (mode: "login" | "register") => void;
+}) {
   const { lang, setLang, setDarkMode } = useUiStore();
   const setSession = useAuthStore((s) => s.setSession);
 
+  const isDev = process.env.NODE_ENV === "development";
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(isDev ? "test@luma.ai" : "");
+  const [password, setPassword] = useState(isDev ? "Password123!" : "");
   const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +69,7 @@ export function AuthCard({ onSuccess }: { onSuccess?: () => void }) {
         setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
         setDarkMode(auth.user.preference.theme === "dark");
       }
-      onSuccess?.();
+      onSuccess?.(mode);
     } catch (err) {
       setError(
         err instanceof Error
@@ -87,7 +93,7 @@ export function AuthCard({ onSuccess }: { onSuccess?: () => void }) {
             className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-md"
             style={{ backgroundColor: "var(--brand-primary-action)" }}
           >
-            <Sparkles className="h-5 w-5" />
+            <LumaMascot className="h-9 w-9" />
           </div>
           <span className="text-xl font-extrabold tracking-tight">
             LUMA<span style={{ color: "var(--brand-primary)" }}>AI</span>
