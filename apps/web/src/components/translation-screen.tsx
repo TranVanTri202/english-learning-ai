@@ -120,8 +120,10 @@ export function TranslationScreen({
             }),
     onSuccess: (res) => {
       setEvaluation(res);
-      if (res.overallScore >= 50) {
-        playSuccessSound();
+      if (res.overallScore === 100) {
+        playSuccessSound("big");
+      } else if (res.overallScore >= 50) {
+        playSuccessSound("normal");
       } else {
         playErrorSound();
       }

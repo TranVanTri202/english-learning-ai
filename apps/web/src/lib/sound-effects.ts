@@ -1,3 +1,5 @@
+import { fireConfetti } from "./confetti";
+
 const SOUND_PATHS = {
   correct: "/sounds/correct.mp3",
   wrong: "/sounds/wrong.mp3",
@@ -20,8 +22,11 @@ export function playWordOkSound(): void {
   playAudioFile(SOUND_PATHS.correct, 0.45);
 }
 
-export function playSuccessSound(): void {
+export function playSuccessSound(confetti: "normal" | "big" | false = "normal"): void {
   playAudioFile(SOUND_PATHS.correct, 0.75);
+  if (confetti) {
+    fireConfetti(confetti);
+  }
 }
 
 export function playErrorSound(): void {
