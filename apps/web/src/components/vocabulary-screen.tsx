@@ -234,6 +234,38 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         </div>
       </div>
 
+      {/* Contextual description banner */}
+      <div
+        className="rounded-2xl border px-4 py-3 text-[13px] leading-relaxed flex flex-wrap items-center justify-between gap-2"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-subtle)",
+          color: "var(--text-secondary)",
+        }}
+      >
+        {subTab === "mine" ? (
+          <p>
+            <strong style={{ color: "var(--text-primary)" }}>
+              {t("Your Personal Review Notebook: ", "Sổ tay ôn tập của bạn: ")}
+            </strong>
+            {t(
+              "Every word saved from Listening, Reading, Speaking Library, or Quick Add appears here and is automatically scheduled for FSRS flashcard review. Click “Review” above to practice due words and lock them into long-term memory.",
+              "Mọi từ bạn lưu từ Luyện nghe, Đọc truyện, Kho giao tiếp hoặc tự thêm đều nằm ở đây và tự động được lên lịch ôn tập Flashcard thông minh (FSRS). Bấm nút “Ôn tập” ở góc phải để ôn các từ đến hạn và nhớ lâu hơn.",
+            )}
+          </p>
+        ) : (
+          <p>
+            <strong style={{ color: "var(--text-primary)" }}>
+              {t("Curated Speaking Library: ", "Kho từ vựng giao tiếp chọn lọc: ")}
+            </strong>
+            {t(
+              "Browse 1,400+ essential everyday & workplace words by CEFR level and topic. Click “Save” on any word you want to learn to add it to “My Vocabulary” for daily flashcard review.",
+              "Khám phá hơn 1.400 từ vựng giao tiếp & công sở theo trình độ A1–C2 và chủ đề. Bấm “Lưu” vào từ bạn muốn học để đưa vào “Từ vựng của tôi” và ôn tập mỗi ngày.",
+            )}
+          </p>
+        )}
+      </div>
+
       {/* Simplified: 2 focused tabs only (My Vocabulary + Speaking Library) */}
       {subTab === "mine" ? (
         <div className="space-y-4">
