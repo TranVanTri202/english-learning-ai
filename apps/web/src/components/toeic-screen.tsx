@@ -152,6 +152,23 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     }
   };
 
+  const computeResumeIndices = (data: ToeicBankResponseDto): Record<ToeicPartNum, number> => {
+    const doneSet = new Set(data.completedIds ?? []);
+    const firstUnfinished = (items: Array<{ id: string }>) => {
+      const idx = items.findIndex((item) => !doneSet.has(item.id));
+      return idx === -1 ? 0 : idx;
+    };
+    return {
+      1: firstUnfinished(data.part1),
+      2: firstUnfinished(data.part2),
+      3: firstUnfinished(data.part3),
+      4: firstUnfinished(data.part4),
+      5: firstUnfinished(data.part5),
+      6: firstUnfinished(data.part6),
+      7: firstUnfinished(data.part7),
+    };
+  };
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -161,6 +178,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
         if (active) {
           setBank(data);
           hydrateCompleted(data.completedIds ?? []);
+          setIndices(computeResumeIndices(data));
         }
       })
       .catch((error: unknown) => {
