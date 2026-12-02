@@ -225,48 +225,87 @@ export class ProgressService {
       this.configService.get<string>("OPENROUTER_API_KEY"),
     );
 
+    const q = dto.message.toLowerCase();
+    const isStudyStatsQuery =
+      /(streak|tiến độ|progress|yếu|weak|lỗi|mistake|ôn|review|học gì|study|toeic|nghe|dịch|từ vựng|vocab|bài học|lesson|chức năng|feature)/i.test(
+        q,
+      );
+
     if (hasOpenRouter) {
       try {
-        const historyText = dto.history
-          .slice(-8)
-          .map((m) => `${m.role === "user" ? "Learner" : "Coach"}: ${m.content}`)
-          .join("\n");
+        const nowStr = new Date().toLocaleString(
+          dto.uiLanguage === "en" ? "en-US" : "vi-VN",
+          {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Asia/Ho_Chi_Minh",
+          },
+        );
 
-        return await this.openRouter.generateStructuredJson({
+        const chatMessages: Array<{ role: "user" | "assistant"; content: string }> = [
+          ...dto.history.slice(-10).map((m) => ({
+            role: m.role,
+            content: m.content,
+          })),
+          { role: "user", content: dto.message },
+        ];
+
+        const reply = await this.openRouter.generateChatText({
           task: "ai_coach",
           systemPrompt:
-            "You are Luma, a warm, natural, human-like English study buddy and personal tutor inside the Luma AI app. " +
-            `Reply naturally in ${dto.uiLanguage === "en" ? "English" : "Vietnamese"} like a real friendly tutor chatting 1-on-1 (use 'mình' and 'bạn' in Vietnamese). ` +
-            "Do NOT sound robotic, do NOT dump all stats at once, and do NOT use markdown asterisks like **bold** (plain text with occasional natural emoji is great). " +
-            "Answer the learner's exact question directly first, weave in only the relevant REAL numbers from LEARNER_DATA_JSON (never invent numbers), and give 1 short, encouraging next step.\n" +
-            "App tabs you can suggest:\n" +
-            "- 'overview' (Hôm nay): Streak, daily goal, word of the day.\n" +
-            "- 'create' (Thêm bài mới): Upload MP3/MP4, Direct URL, or YouTube link.\n" +
-            "- 'listening' (Luyện nghe): Fill-blanks, Dictation, Listen & Read, Listen & Repeat.\n" +
-            "- 'toeic' (Luyện TOEIC): Parts 1–7 + Full TOEIC test.\n" +
-            "- 'reading' (Đọc truyện): Bilingual graded stories A1–C2 + quiz.\n" +
-            "- 'translation' (Luyện dịch): CEFR A1–C2 packs, custom topics, or from lessons.\n" +
-            "- 'vocabulary' (Từ vựng): 600 TOEIC & 2,000+ common words + My Vocabulary.\n" +
-            "- 'review' (Ôn tập): FSRS Smart Spaced Repetition flashcards.\n" +
-            "- 'progress' (Tiến độ học): Detailed analytics & top mistakes.\n\n" +
-            "Return strict JSON: { reply: string (natural, warm, concise, max ~130 words, no ** markdown), suggestedTab: one of the tab ids above or null, suggestedActionLabel: short button text or null }.\n\n" +
-            `LEARNER_DATA_JSON:\n${JSON.stringify(learnerProfile)}`,
-          userPrompt: `${historyText ? `Previous chat:\n${historyText}\n\n` : ""}Learner asks: ${dto.message}`,
-          schema: aiCoachChatResponseSchema,
+            "You are Luma, a warm, witty, natural AI companion and English tutor inside the Luma AI app. " +
+            `Current local date/time in Vietnam: ${nowStr}.\n` +
+            `Reply naturally in ${dto.uiLanguage === "en" ? "English" : "Vietnamese"} (use 'mình' and 'bạn' in Vietnamese) like a real friendly AI chat assistant. ` +
+            "You can chat freely about ANYTHING — casual small talk, greetings, date/time, daily life, jokes, English questions, etc. " +
+            "IMPORTANT: Do NOT bring up the learner's study stats (streak, scores, lessons, vocabulary) unless they actually ask about their progress, weak spots, or what to study! " +
+            "Keep replies concise, natural, and conversational (avoid robotic bullet lists and avoid raw **markdown** asterisks).\n" +
+            (isStudyStatsQuery
+              ? `\nThe learner's REAL stats (use only what is relevant, never invent numbers):\n${JSON.stringify(learnerProfile)}`
+              : `\nLearner's name: ${learnerProfile.name}.`),
+          messages: chatMessages,
           context: { userId },
-          maxRetries: 0,
-          timeoutMs: 10_000,
-          temperature: 0.7,
+          timeoutMs: 12_000,
+          temperature: 0.75,
         });
+
+        let suggestedTab: AiCoachChatResponseDto["suggestedTab"] = null;
+        let suggestedActionLabel: string | null = null;
+        if (isStudyStatsQuery) {
+          if (q.includes("ôn") || q.includes("review")) {
+            suggestedTab = "review";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "Open Review" : "Vào Ôn tập";
+          } else if (q.includes("toeic")) {
+            suggestedTab = "toeic";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "Open TOEIC" : "Vào Luyện TOEIC";
+          } else if (q.includes("dịch") || q.includes("translat")) {
+            suggestedTab = "translation";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "Open Translation" : "Vào Luyện dịch";
+          } else if (q.includes("nghe") || q.includes("listen")) {
+            suggestedTab = "listening";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "Open Listening" : "Vào Luyện nghe";
+          } else if (q.includes("streak") || q.includes("tiến độ") || q.includes("progress")) {
+            suggestedTab = "progress";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "View Progress" : "Xem tiến độ";
+          }
+        }
+
+        return {
+          reply,
+          suggestedTab,
+          suggestedActionLabel,
+        };
       } catch {
-        // Fall through to natural summary coach below
+        // Fall through to natural fallback below
       }
     }
 
     // Natural conversational fallback using real DB data
     const dims = learnerProfile.translationBreakdown;
     const isEn = dto.uiLanguage === "en";
-    const q = dto.message.toLowerCase();
     const weakestDim = [
       { name: isEn ? "grammar" : "ngữ pháp", score: dims.grammar },
       { name: isEn ? "vocabulary" : "từ vựng", score: dims.vocabulary },
