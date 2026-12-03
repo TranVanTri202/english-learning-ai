@@ -1,0 +1,48 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd /var/www/english-learning-ai
+
+            echo "==> Pulling latest code..."
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "==> Ensuring .env symlinks..."
+            ln -sf /var/www/english-learning-ai/.env apps/api/.env
+            ln -sf /var/www/english-learning-ai/.env apps/web/.env
+
+            echo "==> Installing dependencies..."
+            pnpm install --frozen-lockfile
+
+            echo "==> Running Prisma generate & migrate..."
+            pnpm --filter @english-learning/api prisma:generate
+            pnpm --filter @english-learning/api exec prisma migrate deploy
+
+            echo "==> Building monorepo..."
+            pnpm build
+
+            echo "==> Restarting PM2 processes..."
+            pm2 restart luma-api luma-worker luma-web --update-env
+            pm2 status
