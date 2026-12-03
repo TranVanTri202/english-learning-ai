@@ -416,9 +416,9 @@ export function DashboardShell() {
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
 
+  const isListeningFocus = activeTab === "listening" && Boolean(selectedLessonId);
   const isMobileFocusLesson =
-    (activeTab === "listening" && Boolean(selectedLessonId)) ||
-    (activeTab === "toeic" && toeicFocused);
+    isListeningFocus || (activeTab === "toeic" && toeicFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
@@ -536,7 +536,7 @@ export function DashboardShell() {
       >
         <ThemeAmbientBg accent={accent} darkMode={darkMode} />
         {/* Top App Bar (only shown when logged in) */}
-        {user && (
+        {user && !isListeningFocus && (
         <header
           className={`h-[64px] sticky top-0 z-30 border-b backdrop-blur-md ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
           style={{

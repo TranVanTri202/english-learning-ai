@@ -1264,11 +1264,11 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       key={letter}
                       className={`rounded-2xl border p-3.5 transition ${borderClass}`}
                     >
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => !p2Checked && setP2Choice(idx)}
-                          className={`inline-flex h-9 min-w-[48px] items-center justify-center rounded-xl text-sm font-bold transition ${
+                          className={`inline-flex h-8 shrink-0 px-2.5 items-center justify-center rounded-xl text-xs font-bold transition ${
                             selected
                               ? "bg-[var(--brand-primary-action)] text-white"
                               : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
@@ -1281,7 +1281,8 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           onClick={() =>
                             handlePlaySingle(resp, currentItem.responseVoice)
                           }
-                          className="inline-flex h-9 items-center gap-1 rounded-xl border border-stone-200 px-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:text-zinc-300"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:text-zinc-300"
+                          title={t(`Replay (${letter})`, `Nghe lại (${letter})`)}
                         >
                           <Volume2 className="h-3.5 w-3.5" />
                         </button>
@@ -1297,10 +1298,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             setP2DictationR(next);
                           }}
                           placeholder={t(
-                            `Optional dictation for (${letter})...`,
-                            `Gõ lại câu (${letter}) nếu muốn...`,
+                            `Type (${letter})...`,
+                            `Gõ câu (${letter})...`,
                           )}
-                          className="h-9 min-w-[160px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)] dark:text-zinc-100"
+                          className="h-8 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-2.5 text-xs sm:text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)] dark:text-zinc-100"
                         />
                         {!p2Checked && (
                           <button
@@ -1320,16 +1321,16 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                                 ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
                                 : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
                             }
-                            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition ${
                               p2RevealedR[idx]
                                 ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
                                 : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
                             }`}
                           >
                             {p2RevealedR[idx] ? (
-                              <EyeOff className="h-4 w-4" />
+                              <EyeOff className="h-3.5 w-3.5" />
                             ) : (
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-3.5 w-3.5" />
                             )}
                           </button>
                         )}

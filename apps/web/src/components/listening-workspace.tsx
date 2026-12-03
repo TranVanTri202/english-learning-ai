@@ -659,8 +659,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
       <div
         className={
           mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-            ? "max-w-3xl mx-auto w-full space-y-4"
-            : "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+            ? "max-w-3xl mx-auto w-full flex flex-col gap-3"
+            : "flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-5 lg:items-start"
         }
       >
         {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles (if bottom) / Exercise */}
@@ -668,12 +668,13 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           className={
             mode === "LISTEN_AND_READ"
               ? subtitleLayout === "bottom"
-                ? "space-y-4"
-                : "lg:col-span-7 space-y-4"
-              : "lg:col-span-8 space-y-4"
+                ? "space-y-3"
+                : "sticky top-0 z-20 lg:sticky lg:top-4 lg:col-span-7 space-y-2.5 lg:space-y-4"
+              : "sticky top-0 z-20 lg:sticky lg:top-4 lg:col-span-8 space-y-2.5 lg:space-y-4"
           }
+          style={{ backgroundColor: "var(--bg-canvas)" }}
         >
-          <div className="luma-card p-0 lg:p-4 space-y-2.5 sticky top-0 lg:top-[68px] z-20 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
+          <div className="luma-card p-0 lg:p-4 space-y-2 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
               <div className="w-full">
                 <YouTubePlayer
