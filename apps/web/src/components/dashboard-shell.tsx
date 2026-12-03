@@ -100,11 +100,10 @@ export function DashboardShell() {
   const [toast, setToast] = useState<string | null>(null);
 
   // Create Lesson form state
-  const [importMode, setImportMode] = useState<"upload" | "url" | "youtube">("youtube");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [importMode, setImportMode] = useState<"youtube" | "url">("youtube");
   const [newSourceUrl, setNewSourceUrl] = useState("");
   const [newSubtitleText, setNewSubtitleText] = useState("");
-  const [retainVideo, setRetainVideo] = useState(false);
+  const [createUrlError, setCreateUrlError] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
 
   // Settings form state
@@ -253,16 +252,6 @@ export function DashboardShell() {
 
   const createLessonMutation = useMutation({
     mutationFn: async () => {
-      if (importMode === "upload") {
-        if (!selectedFile) {
-          throw new Error(t("Please select an MP3 or MP4 file", "Vui lòng chọn file MP3 hoặc MP4"));
-        }
-        return apiClient.uploadLessonFile({
-          file: selectedFile,
-          title: selectedFile.name.replace(/\.(mp3|mp4)$/i, ""),
-          retainVideo,
-        });
-      }
       if (importMode === "youtube") {
         return apiClient.importYouTubeLesson({
           youtubeUrl: newSourceUrl.trim(),
@@ -271,13 +260,13 @@ export function DashboardShell() {
       }
       return apiClient.importLessonFromUrl({
         sourceUrl: newSourceUrl.trim(),
-        retainVideo,
+        retainVideo: false,
       });
     },
     onSuccess: () => {
       setNewSourceUrl("");
       setNewSubtitleText("");
-      setSelectedFile(null);
+      setCreateUrlError(null);
       void queryClient.invalidateQueries({ queryKey: ["lessons"] });
       showToast(t("Lesson queued for AI processing!", "Đã đưa bài học vào hàng đợi xử lý AI!"));
       setSelectedLessonId(null);
@@ -429,7 +418,59 @@ export function DashboardShell() {
 
   const handleCreateLessonSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (importMode !== "upload" && !newSourceUrl.trim()) return;
+    setCreateUrlError(null);
+    const trimmed = newSourceUrl.trim();
+    if (!trimmed) {
+      setCreateUrlError(t("Please enter a valid URL.", "Vui lòng dán đường dẫn bài học."));
+      return;
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      setCreateUrlError(
+        t(
+          "Invalid URL format. Please paste a full https:// link.",
+          "Đường dẫn không hợp lệ. Vui lòng dán đầy đủ link bắt đầu bằng https://.",
+        ),
+      );
+      return;
+    }
+
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      setCreateUrlError(
+        t("Only http:// or https:// links are supported.", "Chỉ hỗ trợ đường dẫn http:// hoặc https://."),
+      );
+      return;
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    const isYouTubeHost =
+      host === "youtu.be" ||
+      host === "youtube.com" ||
+      host.endsWith(".youtube.com");
+
+    if (importMode === "youtube" && !isYouTubeHost) {
+      setCreateUrlError(
+        t(
+          "Please paste a valid YouTube link (youtube.com/watch?v=..., youtu.be/..., or youtube.com/shorts/...).",
+          "Vui lòng dán đúng link YouTube (youtube.com/watch?v=..., youtu.be/... hoặc youtube.com/shorts/...).",
+        ),
+      );
+      return;
+    }
+
+    if (importMode === "url" && isYouTubeHost) {
+      setCreateUrlError(
+        t(
+          "This is a YouTube link — please switch to the YouTube tab above.",
+          "Đây là link YouTube — bạn hãy chuyển sang tab YouTube ở trên nhé.",
+        ),
+      );
+      return;
+    }
+
     createLessonMutation.mutate();
   };
 
@@ -1657,23 +1698,15 @@ export function DashboardShell() {
                 <h2 className="text-xl font-bold">{t("Create New Lesson", "Tạo bài học mới")}</h2>
 
                 <div
-                  className="grid grid-cols-3 p-1 rounded-xl gap-1"
+                  className="grid grid-cols-2 p-1 rounded-xl gap-1"
                   style={{ backgroundColor: "var(--bg-elevated)" }}
                 >
                   <button
                     type="button"
-                    onClick={() => setImportMode("upload")}
-                    className="py-2 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
-                    style={{
-                      backgroundColor: importMode === "upload" ? "var(--bg-surface)" : "transparent",
+                    onClick={() => {
+                      setImportMode("youtube");
+                      setCreateUrlError(null);
                     }}
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>{t("MP3 / MP4", "MP3 / MP4")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setImportMode("youtube")}
                     className="py-2 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
                     style={{
                       backgroundColor: importMode === "youtube" ? "var(--bg-surface)" : "transparent",
@@ -1684,51 +1717,56 @@ export function DashboardShell() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setImportMode("url")}
+                    onClick={() => {
+                      setImportMode("url");
+                      setCreateUrlError(null);
+                    }}
                     className="py-2 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
                     style={{
                       backgroundColor: importMode === "url" ? "var(--bg-surface)" : "transparent",
                     }}
                   >
                     <Link2 className="w-4 h-4" />
-                    <span>{t("Direct URL", "URL trực tiếp")}</span>
+                    <span>{t("TikTok / Direct URL", "TikTok / URL trực tiếp")}</span>
                   </button>
                 </div>
 
+                {/* Helpful guide note */}
+                <div
+                  className="rounded-xl border px-4 py-3 text-[12.5px] leading-relaxed space-y-1"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  <div className="font-semibold" style={{ color: "var(--text-primary)" }}>
+                    {t("Recommended links & duration", "Gợi ý chọn link & thời lượng tốt nhất")}
+                  </div>
+                  <ul className="list-disc pl-4 space-y-0.5">
+                    <li>
+                      {t(
+                        "YouTube: English videos with CC/subtitles (TED-Ed, BBC, podcasts, YouTube Shorts).",
+                        "YouTube: Ưu tiên video tiếng Anh có phụ đề (CC) như TED-Ed, BBC Learning English, Podcast hoặc Shorts.",
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        "TikTok / Direct URL: Direct .mp3 / .mp4 / .m4a media links or public short video URLs.",
+                        "TikTok / URL trực tiếp: Link file .mp3 / .mp4 / .m4a trực tiếp hoặc link video ngắn công khai.",
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        "Best length: 1–10 minutes (max ~20 min) for fast AI processing and focused practice.",
+                        "Thời lượng khuyên dùng: 1 – 10 phút (tối đa ~20 phút) để AI tách câu nhanh và học trọn vẹn trong 1 buổi.",
+                      )}
+                    </li>
+                  </ul>
+                </div>
+
                 <form onSubmit={handleCreateLessonSubmit} className="space-y-4">
-                  {importMode === "upload" ? (
-                    <div key="upload" className="space-y-3">
-                      <div className="space-y-1">
-                        <label className="text-[13px] font-medium">
-                          {t("Audio / Video File (MP3 or MP4, max 100MB)", "File Âm thanh / Video (MP3 hoặc MP4, tối đa 100MB)")}
-                        </label>
-                        <input
-                          type="file"
-                          accept=".mp3,.mp4,audio/mpeg,video/mp4"
-                          required
-                          onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px]"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        />
-                      </div>
-                      <label className="flex items-center gap-2 text-[13px] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={retainVideo}
-                          onChange={(e) => setRetainVideo(e.target.checked)}
-                        />
-                        <span>
-                          {t(
-                            "Retain original video (default extracts audio only)",
-                            "Giữ lại video gốc (mặc định chỉ giữ audio)",
-                          )}
-                        </span>
-                      </label>
-                    </div>
-                  ) : importMode === "youtube" ? (
+                  {importMode === "youtube" ? (
                     <div key="youtube" className="space-y-3">
                       <div className="space-y-1">
                         <label className="text-[13px] font-medium">
@@ -1738,12 +1776,15 @@ export function DashboardShell() {
                           type="url"
                           required
                           value={newSourceUrl}
-                          onChange={(e) => setNewSourceUrl(e.target.value)}
-                          placeholder="https://www.youtube.com/watch?v=..."
+                          onChange={(e) => {
+                            setNewSourceUrl(e.target.value);
+                            if (createUrlError) setCreateUrlError(null);
+                          }}
+                          placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/..."
                           className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
                           style={{
                             backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
+                            borderColor: createUrlError ? "var(--status-error)" : "var(--border-subtle)",
                           }}
                         />
                       </div>
@@ -1767,21 +1808,36 @@ export function DashboardShell() {
                   ) : (
                     <div key="url" className="space-y-1">
                       <label className="text-[13px] font-medium">
-                        {t("Direct HTTP/HTTPS Media URL", "Dán link MP3 / MP4 trực tiếp")}
+                        {t("TikTok or Direct MP3 / MP4 URL", "Dán link TikTok hoặc URL MP3 / MP4 trực tiếp")}
                       </label>
                       <input
                         type="url"
                         required
                         value={newSourceUrl}
-                        onChange={(e) => setNewSourceUrl(e.target.value)}
-                        placeholder="https://example.com/audio.mp3"
+                        onChange={(e) => {
+                          setNewSourceUrl(e.target.value);
+                          if (createUrlError) setCreateUrlError(null);
+                        }}
+                        placeholder="https://www.tiktok.com/@.../video/... hoặc https://example.com/audio.mp3"
                         className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
                         style={{
                           backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
+                          borderColor: createUrlError ? "var(--status-error)" : "var(--border-subtle)",
                         }}
                       />
                     </div>
+                  )}
+
+                  {createUrlError && (
+                    <p
+                      className="text-[12.5px] font-medium px-3 py-2 rounded-xl"
+                      style={{
+                        backgroundColor: "var(--status-error-soft)",
+                        color: "var(--status-error-text)",
+                      }}
+                    >
+                      {createUrlError}
+                    </p>
                   )}
 
                   <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
