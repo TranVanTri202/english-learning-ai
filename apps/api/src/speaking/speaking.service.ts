@@ -1,14 +1,24 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { z } from "zod";
 import {
-  roleplayTurnResponseSchema,
   type RoleplayTurnRequestDto,
   type RoleplayTurnResponseDto,
 } from "@english-learning/contracts";
 import { OpenRouterLlmService } from "../ai/openrouter-llm.service";
 
+const aiRoleplayLenientSchema = z.object({
+  reply: z.string().min(1),
+  replyVi: z.string().optional().default(""),
+  naturalAlternative: z.string().nullable().optional(),
+  feedbackVi: z.string().optional().default(""),
+  suggestedReplies: z.array(z.string()).optional().default([]),
+});
+
 @Injectable()
 export class SpeakingService {
+  private readonly logger = new Logger(SpeakingService.name);
+
   constructor(
     private readonly openRouter: OpenRouterLlmService,
     private readonly configService: ConfigService,
@@ -55,10 +65,10 @@ export class SpeakingService {
         userPrompt:
           (recentHistory ? `Conversation so far:\n${recentHistory}\n\n` : "") +
           `Learner just said: <speech>${dto.userMessage}</speech>`,
-        schema: roleplayTurnResponseSchema,
+        schema: aiRoleplayLenientSchema,
         context: { userId },
-        maxRetries: 0,
-        timeoutMs: 12_000,
+        maxRetries: 1,
+        timeoutMs: 30_000,
       });
 
       return {
@@ -68,17 +78,11 @@ export class SpeakingService {
         feedbackVi: result.feedbackVi.trim(),
         suggestedReplies: result.suggestedReplies.slice(0, 3),
       };
-    } catch {
-      return {
-        reply: "I see! Could you say that again or tell me a bit more?",
-        replyVi: "Mình hiểu rồi! Bạn có thể nói lại hoặc chia sẻ thêm một chút được không?",
-        naturalAlternative: null,
-        feedbackVi: "AI đang phản hồi chậm một chút, bạn thử nói tiếp lượt nữa nhé!",
-        suggestedReplies: [
-          "Yes, of course!",
-          "Let me explain that differently.",
-        ],
-      };
+    } catch (error) {
+      this.logger.warn(
+        `Roleplay AI turn failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
     }
   }
 }
