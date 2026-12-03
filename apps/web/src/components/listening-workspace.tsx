@@ -666,9 +666,9 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               : "lg:col-span-8 space-y-4"
           }
         >
-          <div className="luma-card p-3 md:p-4 space-y-3 sticky top-[68px] z-20 shadow-md">
+          <div className="luma-card p-2.5 sm:p-4 space-y-2.5 sticky top-[60px] sm:top-[68px] z-20 shadow-md">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
-              <div className="mx-auto w-full max-w-[560px] lg:max-w-none">
+              <div className="mx-auto w-full max-w-[300px] sm:max-w-[480px] lg:max-w-none">
                 <YouTubePlayer
                   videoId={lessonQuery.data.youtubeVideoId}
                   onTimeUpdateMs={setCurrentTimeMs}
@@ -799,7 +799,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
           {/* Mode Pill Bar right below Video (matching synced subtitle layout) */}
           <div className="space-y-2.5">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {(
                 [
                   { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },
@@ -817,7 +817,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                       setMode(tab.id);
                       resetInteraction();
                     }}
-                    className="px-3.5 py-2 rounded-full border text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all"
+                    className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full border text-[12px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all"
                     style={{
                       backgroundColor: active ? "var(--brand-primary-soft)" : "var(--bg-surface)",
                       borderColor: active ? "var(--brand-primary)" : "var(--border-subtle)",
@@ -867,7 +867,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   </div>
                 </div>
 
-                <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
+                <div className="space-y-1">
                   {sentences.map((s, idx) => {
                     const isCurrent = idx === currentIdx;
                     const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
@@ -880,11 +880,11 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           subtitleRowRefs.current[idx] = el;
                         }}
                         onClick={() => jumpToSentence(idx, true)}
-                        className="flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all"
+                        className="flex gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer transition-all"
                         style={{
-                          backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
-                          borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
-                          borderLeftWidth: isCurrent ? "4px" : "1px",
+                          backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "transparent",
+                          borderColor: isCurrent ? "var(--brand-primary)" : "transparent",
+                          borderLeftWidth: isCurrent ? "3px" : "1px",
                         }}
                       >
                         <span
