@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { ThemeAccent } from "@/stores/ui-store";
 
 interface ThemeAmbientBgProps {
-  noelDecor: boolean;
+  accent: ThemeAccent;
   darkMode: boolean;
 }
 
@@ -28,16 +29,13 @@ interface Firefly {
   phaseSpeed: number;
 }
 
-const GARLAND_ITEMS = ["🎄", "❄️", "🔔", "⭐", "🎁", "❄️", "🎅", "🔔", "❄️", "🎄"];
-
-export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
+export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const mode = noelDecor ? "snow" : darkMode ? "fireflies" : "none";
+  const mode = accent === "noel" ? "snow" : darkMode ? "fireflies" : "none";
 
   useEffect(() => {
     if (mode === "none") return;
     if (typeof window === "undefined") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -61,15 +59,15 @@ export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
     let frameId = 0;
 
     if (mode === "snow") {
-      const flakes: Flake[] = Array.from({ length: 55 }, () => ({
+      const flakes: Flake[] = Array.from({ length: 50 }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 2 + Math.random() * 3,
-        vy: 0.55 + Math.random() * 0.9,
-        vx: (Math.random() - 0.5) * 0.35,
+        r: 1.8 + Math.random() * 2.8,
+        vy: 0.5 + Math.random() * 0.85,
+        vx: (Math.random() - 0.5) * 0.3,
         wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.012 + Math.random() * 0.018,
-        alpha: darkMode ? 0.5 + Math.random() * 0.4 : 0.55 + Math.random() * 0.35,
+        wobbleSpeed: 0.012 + Math.random() * 0.015,
+        alpha: darkMode ? 0.45 + Math.random() * 0.4 : 0.5 + Math.random() * 0.35,
       }));
 
       const tickSnow = () => {
@@ -77,7 +75,7 @@ export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
           ctx.clearRect(0, 0, width, height);
           for (const f of flakes) {
             f.wobble += f.wobbleSpeed;
-            f.x += f.vx + Math.sin(f.wobble) * 0.45;
+            f.x += f.vx + Math.sin(f.wobble) * 0.4;
             f.y += f.vy;
 
             if (f.y > height + 8) {
@@ -105,15 +103,15 @@ export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
       };
     }
 
-    // Warm golden fireflies for Dark Mode
-    const fireflies: Firefly[] = Array.from({ length: 28 }, () => ({
+    // Crisp, tiny golden fireflies for Dark Mode (Default Luma Green)
+    const fireflies: Firefly[] = Array.from({ length: 30 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 2 + Math.random() * 2.5,
+      r: 1.6 + Math.random() * 1.8,
       vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.28,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.02 + Math.random() * 0.025,
+      phaseSpeed: 0.025 + Math.random() * 0.025,
     }));
 
     const tickFireflies = () => {
@@ -129,15 +127,21 @@ export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
           if (ff.y < -12) ff.y = height + 12;
           if (ff.y > height + 12) ff.y = -12;
 
-          const glow = 0.35 + (Math.sin(ff.phase) + 1) * 0.28;
-          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 4.5);
-          grad.addColorStop(0, `rgba(253, 224, 130, ${glow})`);
-          grad.addColorStop(0.45, `rgba(107, 157, 137, ${glow * 0.45})`);
-          grad.addColorStop(1, "rgba(253, 224, 130, 0)");
-
+          const pulse = 0.4 + (Math.sin(ff.phase) + 1) * 0.3;
+          // Soft outer glow
+          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 5);
+          grad.addColorStop(0, `rgba(255, 232, 150, ${pulse})`);
+          grad.addColorStop(0.4, `rgba(245, 217, 155, ${pulse * 0.35})`);
+          grad.addColorStop(1, "rgba(245, 217, 155, 0)");
           ctx.beginPath();
-          ctx.arc(ff.x, ff.y, ff.r * 4.5, 0, Math.PI * 2);
+          ctx.arc(ff.x, ff.y, ff.r * 5, 0, Math.PI * 2);
           ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Crisp bright core dot
+          ctx.beginPath();
+          ctx.arc(ff.x, ff.y, ff.r * 0.85, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 246, 204, ${Math.min(1, pulse + 0.25)})`;
           ctx.fill();
         }
       }
@@ -154,44 +158,10 @@ export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
   if (mode === "none") return null;
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-30 h-full w-full"
-      />
-
-      {noelDecor && (
-        <>
-          {/* Hanging Christmas garland right under the top navbar */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed left-0 right-0 top-[62px] z-30 flex justify-around px-6 select-none opacity-85"
-          >
-            {GARLAND_ITEMS.map((emoji, idx) => (
-              <span
-                key={idx}
-                className="inline-block text-sm sm:text-base drop-shadow-sm"
-                style={{
-                  transform: `translateY(${idx % 2 === 0 ? "0px" : "4px"})`,
-                }}
-              >
-                {emoji}
-              </span>
-            ))}
-          </div>
-
-          {/* Cozy bottom-left Christmas tree & Santa charm */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed bottom-20 left-4 lg:bottom-5 z-30 hidden sm:flex items-end gap-1.5 select-none opacity-85 text-2xl drop-shadow"
-          >
-            <span>🎄</span>
-            <span className="text-xl">🎅</span>
-            <span className="text-base">🎁</span>
-          </div>
-        </>
-      )}
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+    />
   );
 }
