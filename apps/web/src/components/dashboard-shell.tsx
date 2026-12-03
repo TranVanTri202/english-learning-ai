@@ -80,9 +80,11 @@ export function DashboardShell() {
     lang,
     darkMode,
     accent,
+    noelDecor,
     setLang,
     setDarkMode,
     setAccent,
+    setNoelDecor,
     toggleLang,
     toggleDarkMode,
   } = useUiStore();
@@ -467,7 +469,19 @@ export function DashboardShell() {
     } else {
       document.documentElement.dataset.accent = accent;
     }
-  }, [accent, setAccent]);
+    const savedNoel = window.localStorage.getItem("luma_noel_decor");
+    if (savedNoel === "1") {
+      setNoelDecor(true);
+    }
+  }, [accent, setAccent, setNoelDecor]);
+
+  const handleToggleNoelDecor = () => {
+    const next = !noelDecor;
+    setNoelDecor(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("luma_noel_decor", next ? "1" : "0");
+    }
+  };
 
   const latestReadyLesson =
     (selectedLessonId ? readyLessons.find((l) => l.id === selectedLessonId) : undefined) ??
@@ -476,7 +490,7 @@ export function DashboardShell() {
 
   return (
     <div className={darkMode ? "dark" : ""} data-accent={accent}>
-      <ThemeAmbientBg accent={accent} darkMode={darkMode} />
+      <ThemeAmbientBg noelDecor={noelDecor} darkMode={darkMode} />
       <div
         className="luma-aurora-bg min-h-screen flex flex-col transition-colors duration-200"
         style={{ color: "var(--text-primary)" }}
@@ -2185,18 +2199,33 @@ export function DashboardShell() {
                         )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={toggleDarkMode}
-                      className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-                      <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleToggleNoelDecor}
+                        className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition"
+                        style={{
+                          backgroundColor: noelDecor ? "var(--brand-primary-soft)" : "var(--bg-surface)",
+                          borderColor: noelDecor ? "var(--brand-primary)" : "var(--border-subtle)",
+                          color: noelDecor ? "var(--brand-primary-text)" : "var(--text-primary)",
+                        }}
+                      >
+                        <span>🎄</span>
+                        <span>{noelDecor ? t("Noel: ON", "Noel: Bật") : t("Noel: OFF", "Noel: Tắt")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleDarkMode}
+                        className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      >
+                        {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                        <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

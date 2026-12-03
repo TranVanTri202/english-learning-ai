@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { ThemeAccent } from "@/stores/ui-store";
 
 interface ThemeAmbientBgProps {
-  accent: ThemeAccent;
+  noelDecor: boolean;
   darkMode: boolean;
 }
 
@@ -29,9 +28,11 @@ interface Firefly {
   phaseSpeed: number;
 }
 
-export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
+const GARLAND_ITEMS = ["🎄", "❄️", "🔔", "⭐", "🎁", "❄️", "🎅", "🔔", "❄️", "🎄"];
+
+export function ThemeAmbientBg({ noelDecor, darkMode }: ThemeAmbientBgProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const mode = accent === "noel" ? "snow" : darkMode ? "fireflies" : "none";
+  const mode = noelDecor ? "snow" : darkMode ? "fireflies" : "none";
 
   useEffect(() => {
     if (mode === "none") return;
@@ -60,15 +61,15 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
     let frameId = 0;
 
     if (mode === "snow") {
-      const flakes: Flake[] = Array.from({ length: 42 }, () => ({
+      const flakes: Flake[] = Array.from({ length: 55 }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.8 + Math.random() * 2.8,
-        vy: 0.45 + Math.random() * 0.75,
-        vx: (Math.random() - 0.5) * 0.3,
+        r: 2 + Math.random() * 3,
+        vy: 0.55 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.35,
         wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.01 + Math.random() * 0.015,
-        alpha: darkMode ? 0.35 + Math.random() * 0.4 : 0.45 + Math.random() * 0.35,
+        wobbleSpeed: 0.012 + Math.random() * 0.018,
+        alpha: darkMode ? 0.5 + Math.random() * 0.4 : 0.55 + Math.random() * 0.35,
       }));
 
       const tickSnow = () => {
@@ -76,7 +77,7 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
           ctx.clearRect(0, 0, width, height);
           for (const f of flakes) {
             f.wobble += f.wobbleSpeed;
-            f.x += f.vx + Math.sin(f.wobble) * 0.35;
+            f.x += f.vx + Math.sin(f.wobble) * 0.45;
             f.y += f.vy;
 
             if (f.y > height + 8) {
@@ -90,7 +91,7 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
             ctx.fillStyle = darkMode
               ? `rgba(255, 255, 255, ${f.alpha})`
-              : `rgba(186, 214, 232, ${f.alpha})`;
+              : `rgba(147, 197, 233, ${f.alpha})`;
             ctx.fill();
           }
         }
@@ -104,15 +105,15 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
       };
     }
 
-    // Warm golden fireflies for Dark Mode (Default Luma Green)
-    const fireflies: Firefly[] = Array.from({ length: 22 }, () => ({
+    // Warm golden fireflies for Dark Mode
+    const fireflies: Firefly[] = Array.from({ length: 28 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 1.5 + Math.random() * 2.2,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: (Math.random() - 0.5) * 0.24,
+      r: 2 + Math.random() * 2.5,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.3,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.015 + Math.random() * 0.02,
+      phaseSpeed: 0.02 + Math.random() * 0.025,
     }));
 
     const tickFireflies = () => {
@@ -120,22 +121,22 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         ctx.clearRect(0, 0, width, height);
         for (const ff of fireflies) {
           ff.phase += ff.phaseSpeed;
-          ff.x += ff.vx + Math.sin(ff.phase * 0.7) * 0.15;
-          ff.y += ff.vy + Math.cos(ff.phase * 0.5) * 0.15;
+          ff.x += ff.vx + Math.sin(ff.phase * 0.7) * 0.2;
+          ff.y += ff.vy + Math.cos(ff.phase * 0.5) * 0.2;
 
-          if (ff.x < -10) ff.x = width + 10;
-          if (ff.x > width + 10) ff.x = -10;
-          if (ff.y < -10) ff.y = height + 10;
-          if (ff.y > height + 10) ff.y = -10;
+          if (ff.x < -12) ff.x = width + 12;
+          if (ff.x > width + 12) ff.x = -12;
+          if (ff.y < -12) ff.y = height + 12;
+          if (ff.y > height + 12) ff.y = -12;
 
-          const glow = 0.18 + (Math.sin(ff.phase) + 1) * 0.22;
-          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 3.5);
-          grad.addColorStop(0, `rgba(245, 217, 155, ${glow})`);
-          grad.addColorStop(0.5, `rgba(107, 157, 137, ${glow * 0.45})`);
-          grad.addColorStop(1, "rgba(245, 217, 155, 0)");
+          const glow = 0.35 + (Math.sin(ff.phase) + 1) * 0.28;
+          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 4.5);
+          grad.addColorStop(0, `rgba(253, 224, 130, ${glow})`);
+          grad.addColorStop(0.45, `rgba(107, 157, 137, ${glow * 0.45})`);
+          grad.addColorStop(1, "rgba(253, 224, 130, 0)");
 
           ctx.beginPath();
-          ctx.arc(ff.x, ff.y, ff.r * 3.5, 0, Math.PI * 2);
+          ctx.arc(ff.x, ff.y, ff.r * 4.5, 0, Math.PI * 2);
           ctx.fillStyle = grad;
           ctx.fill();
         }
@@ -153,10 +154,44 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
   if (mode === "none") return null;
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+      />
+
+      {noelDecor && (
+        <>
+          {/* Hanging Christmas garland right under the top navbar */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed left-0 right-0 top-[62px] z-30 flex justify-around px-6 select-none opacity-85"
+          >
+            {GARLAND_ITEMS.map((emoji, idx) => (
+              <span
+                key={idx}
+                className="inline-block text-sm sm:text-base drop-shadow-sm"
+                style={{
+                  transform: `translateY(${idx % 2 === 0 ? "0px" : "4px"})`,
+                }}
+              >
+                {emoji}
+              </span>
+            ))}
+          </div>
+
+          {/* Cozy bottom-left Christmas tree & Santa charm */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed bottom-20 left-4 lg:bottom-5 z-30 hidden sm:flex items-end gap-1.5 select-none opacity-85 text-2xl drop-shadow"
+          >
+            <span>🎄</span>
+            <span className="text-xl">🎅</span>
+            <span className="text-base">🎁</span>
+          </div>
+        </>
+      )}
+    </>
   );
 }
