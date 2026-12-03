@@ -191,8 +191,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
-          <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-1.5 flex-1 max-w-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 lg:justify-end">
+          <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-1.5 flex-1 sm:max-w-xs">
             <input
               type="text"
               value={quickTerm}
