@@ -666,14 +666,16 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               : "lg:col-span-8 space-y-4"
           }
         >
-          <div className="luma-card p-4 md:p-5 space-y-4">
+          <div className="luma-card p-3 md:p-4 space-y-3 sticky top-[68px] z-20 shadow-md">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
-              <YouTubePlayer
-                videoId={lessonQuery.data.youtubeVideoId}
-                onTimeUpdateMs={setCurrentTimeMs}
-                onPlayingChange={setIsPlaying}
-                controlsRef={ytControlsRef}
-              />
+              <div className="mx-auto w-full max-w-[560px] lg:max-w-none">
+                <YouTubePlayer
+                  videoId={lessonQuery.data.youtubeVideoId}
+                  onTimeUpdateMs={setCurrentTimeMs}
+                  onPlayingChange={setIsPlaying}
+                  controlsRef={ytControlsRef}
+                />
+              </div>
             ) : isRetainedVideo ? (
               <video
                 ref={videoRef}
