@@ -137,7 +137,7 @@ model UserPreference {
   id               String    @id @default(cuid())
   userId           String    @unique
   uiLanguage       String    @default("vi")
-  theme            String    @default("light")
+  theme            String    @default("dark")
   cefrLevel        CefrLevel @default(B1)
   dailyGoalMinutes Int       @default(30)
   createdAt        DateTime  @default(now())

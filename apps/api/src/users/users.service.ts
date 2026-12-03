@@ -87,7 +87,7 @@ export class UsersService {
       create: {
         userId,
         uiLanguage: dto.uiLanguage ?? "vi",
-        theme: dto.theme ?? "light",
+        theme: dto.theme ?? "dark",
         cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? "B1",
         dailyGoalMinutes: dto.dailyGoalMinutes ?? 30,
       },

@@ -18,7 +18,7 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set) => ({
   lang: UiLanguage.VI,
-  darkMode: false,
+  darkMode: true,
   accent: "sage",
   sidebarCollapsed: false,
   setLang: (lang) => set({ lang }),

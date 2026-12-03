@@ -56,7 +56,7 @@ export class AuthService {
         preference: {
           create: {
             uiLanguage: "vi",
-            theme: "light",
+            theme: "dark",
             cefrLevel: "B1",
             dailyGoalMinutes: 30,
           },
@@ -136,7 +136,7 @@ export class AuthService {
         preference: {
           create: {
             uiLanguage: "vi",
-            theme: "light",
+            theme: "dark",
             cefrLevel: "B1",
             dailyGoalMinutes: 30,
           },
