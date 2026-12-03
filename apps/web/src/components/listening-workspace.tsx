@@ -689,10 +689,17 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                 ref={videoRef}
                 src={videoBlobUrl ?? undefined}
                 controls
+                playsInline
+                preload="auto"
+                onLoadedMetadata={(e) => {
+                  if (e.currentTarget.currentTime === 0) {
+                    e.currentTarget.currentTime = 0.05;
+                  }
+                }}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => setCurrentTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
-                className="w-full aspect-video rounded-xl bg-black"
+                className="w-full aspect-video rounded-none lg:rounded-xl bg-black"
               />
             ) : (
               <>

@@ -180,8 +180,12 @@ export class LessonsService {
   async importFromUrl(userId: string, dto: ImportUrlLessonDto): Promise<LessonDto> {
     const maxBytes = Number(process.env.MAX_UPLOAD_MB ?? "100") * 1024 * 1024;
     const parsed = await this.urlSecurity.assertDirectMediaUrl(dto.sourceUrl, maxBytes);
+    let resolvedTitle = dto.title?.trim();
+    if (!resolvedTitle && this.urlSecurity.isSocialVideoUrl(dto.sourceUrl)) {
+      resolvedTitle = (await this.urlSecurity.getSocialVideoTitle(dto.sourceUrl)) ?? undefined;
+    }
     const derivedName = parsed.pathname.split("/").filter(Boolean).pop()?.replace(/\.[^.]+$/, "");
-    const title = dto.title?.trim() || derivedName || "Audio Lesson";
+    const title = resolvedTitle || derivedName || "Audio Lesson";
 
     const lesson = await this.prisma.lesson.create({
       data: {

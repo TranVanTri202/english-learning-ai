@@ -357,4 +357,22 @@ export class UrlSecurityService {
     });
     return streamUrl;
   }
+
+  async getSocialVideoTitle(rawUrl: string): Promise<string | null> {
+    if (!this.isSocialVideoUrl(rawUrl)) return null;
+    try {
+      const parsed = await this.assertSafePublicUrl(rawUrl);
+      const bin = this.resolveYtDlpBinary();
+      const { stdout } = await execFileAsync(
+        bin,
+        ["--no-playlist", "--no-warnings", "--print", "%(title)s", parsed.toString()],
+        { timeout: 15_000, maxBuffer: 512 * 1024 },
+      );
+      const title = stdout.split(/\r?\n/)[0]?.trim();
+      if (!title || title === "NA") return null;
+      return title.slice(0, 120);
+    } catch {
+      return null;
+    }
+  }
 }
