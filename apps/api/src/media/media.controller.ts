@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { MediaKind } from "@prisma/client";
 import type { Response } from "express";
 import { createReadStream, statSync } from "fs";
+import { Readable } from "stream";
+import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import {
   CurrentUser,
@@ -18,6 +20,7 @@ import {
 } from "../common/decorators/current-user.decorator";
 import { PrismaService } from "../prisma/prisma.service";
 import { StorageService } from "../storage/storage.service";
+import { UrlSecurityService } from "./url-security.service";
 
 @ApiTags("media")
 @ApiBearerAuth()
@@ -27,6 +30,7 @@ export class MediaController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storageService: StorageService,
+    private readonly urlSecurityService: UrlSecurityService,
   ) {}
 
   private async streamMediaAsset(
@@ -102,20 +106,67 @@ export class MediaController {
   }
 
   @Get(":lessonId/video")
-  @ApiOperation({ summary: "Stream retained lesson video with HTTP Range support" })
+  @ApiOperation({ summary: "Stream retained or live social lesson video with HTTP Range support" })
   async streamVideo(
     @CurrentUser() user: AuthenticatedUser,
     @Param("lessonId") lessonId: string,
     @Headers("range") range: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    return this.streamMediaAsset(
-      user.id,
-      lessonId,
-      "ORIGINAL_VIDEO",
-      "video/mp4",
-      range,
-      res,
-    );
+    const retained = await this.prisma.mediaAsset.findFirst({
+      where: {
+        lessonId,
+        kind: "ORIGINAL_VIDEO",
+        lesson: { OR: [{ userId: user.id }, { isPublic: true }] },
+      },
+    });
+    if (retained) {
+      return this.streamMediaAsset(
+        user.id,
+        lessonId,
+        "ORIGINAL_VIDEO",
+        "video/mp4",
+        range,
+        res,
+      );
+    }
+
+    const lesson = await this.prisma.lesson.findFirst({
+      where: {
+        id: lessonId,
+        OR: [{ userId: user.id }, { isPublic: true }],
+      },
+      select: { sourceType: true, sourceUrl: true },
+    });
+
+    if (
+      !lesson ||
+      lesson.sourceType !== "DIRECT_URL" ||
+      !lesson.sourceUrl ||
+      !this.urlSecurityService.isSocialVideoUrl(lesson.sourceUrl)
+    ) {
+      throw new NotFoundException("Video stream not available for this lesson");
+    }
+
+    const streamUrl = await this.urlSecurityService.resolveSocialStreamUrl(lesson.sourceUrl);
+    const upstreamHeaders: Record<string, string> = {};
+    if (range) {
+      upstreamHeaders["Range"] = range;
+    }
+
+    const upstream = await fetch(streamUrl, { headers: upstreamHeaders });
+    if (!upstream.ok || !upstream.body) {
+      throw new NotFoundException("Upstream social video stream unavailable");
+    }
+
+    res.status(upstream.status);
+    res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
+    res.setHeader("Accept-Ranges", upstream.headers.get("accept-ranges") || "bytes");
+    const contentLength = upstream.headers.get("content-length");
+    if (contentLength) res.setHeader("Content-Length", contentLength);
+    const contentRange = upstream.headers.get("content-range");
+    if (contentRange) res.setHeader("Content-Range", contentRange);
+
+    Readable.fromWeb(upstream.body as unknown as NodeReadableStream).pipe(res);
   }
 }

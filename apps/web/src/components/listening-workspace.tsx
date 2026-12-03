@@ -113,9 +113,16 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   const isYouTube =
     lessonQuery.data?.sourceType === "YOUTUBE_EMBED" &&
     Boolean(lessonQuery.data?.youtubeVideoId);
+  const isSocialVideo =
+    lessonQuery.data?.sourceType === "DIRECT_URL" &&
+    Boolean(
+      lessonQuery.data?.sourceUrl &&
+        /(tiktok\.com|facebook\.com|fb\.watch)/i.test(lessonQuery.data.sourceUrl),
+    );
   const isRetainedVideo =
-    lessonQuery.data?.sourceType === "UPLOAD_MP4" &&
-    Boolean(lessonQuery.data?.retainVideo);
+    (lessonQuery.data?.sourceType === "UPLOAD_MP4" &&
+      Boolean(lessonQuery.data?.retainVideo)) ||
+    isSocialVideo;
 
   useEffect(() => {
     if (!lessonQuery.data || isYouTube) return;

@@ -312,4 +312,49 @@ export class UrlSecurityService {
       sizeBytes: fileStat.size,
     };
   }
+
+  private readonly socialStreamCache = new Map<string, { url: string; expiresAt: number }>();
+
+  async resolveSocialStreamUrl(rawUrl: string): Promise<string> {
+    if (!this.isSocialVideoUrl(rawUrl)) {
+      throw new BadRequestException("URL is not a supported TikTok/Facebook video link");
+    }
+
+    const now = Date.now();
+    const cached = this.socialStreamCache.get(rawUrl);
+    if (cached && cached.expiresAt > now) {
+      return cached.url;
+    }
+
+    const parsed = await this.assertSafePublicUrl(rawUrl);
+    const bin = this.resolveYtDlpBinary();
+
+    const { stdout } = await execFileAsync(
+      bin,
+      [
+        "--no-playlist",
+        "--no-warnings",
+        "-f",
+        "best[ext=mp4]/best",
+        "-g",
+        parsed.toString(),
+      ],
+      { timeout: 30_000, maxBuffer: 1024 * 1024 },
+    );
+
+    const streamUrl = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("http://") || line.startsWith("https://"));
+
+    if (!streamUrl) {
+      throw new BadRequestException("Could not resolve playable video stream URL");
+    }
+
+    this.socialStreamCache.set(rawUrl, {
+      url: streamUrl,
+      expiresAt: now + 20 * 60 * 1000,
+    });
+    return streamUrl;
+  }
 }
