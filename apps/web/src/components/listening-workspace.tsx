@@ -572,21 +572,6 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={mode}
-            onChange={(e) => {
-              setMode(e.target.value as ListeningModeApi);
-              resetInteraction();
-            }}
-            className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold"
-            style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-          >
-            <option value="FILL_BLANKS">{t("Fill in missing words", "Điền từ còn thiếu")}</option>
-            <option value="DICTATION">{t("Dictation", "Chép chính tả")}</option>
-            <option value="LISTEN_AND_READ">{t("Listen & Read", "Nghe & Đọc")}</option>
-            <option value="LISTEN_AND_REPEAT">{t("Listen & Repeat", "Nghe & Nhắc lại")}</option>
-          </select>
-
           {mode === "FILL_BLANKS" && (
             <div
               className="flex items-center p-0.5 rounded-xl border text-[12px]"
@@ -613,10 +598,16 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         </div>
       </div>
 
-      {/* Main 2-Column Workspace: LEFT = Video/Audio + Exercise, RIGHT = Transcript */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN (8/12): Media Player + Interactive Exercise */}
-        <div className="lg:col-span-8 space-y-4">
+      {/* Main Workspace: Centered single column in Subtitles mode; 2-column in Exercise modes */}
+      <div
+        className={
+          mode === "LISTEN_AND_READ"
+            ? "max-w-3xl mx-auto w-full space-y-4"
+            : "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+        }
+      >
+        {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles / Exercise */}
+        <div className={mode === "LISTEN_AND_READ" ? "space-y-4" : "lg:col-span-8 space-y-4"}>
           <div className="luma-card p-4 md:p-5 space-y-4">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
               <YouTubePlayer
@@ -1137,7 +1128,8 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
           )}
         </div>
 
-        {/* RIGHT COLUMN (4/12): Transcript Panel */}
+        {/* RIGHT COLUMN (4/12): Transcript Panel (hidden in Subtitles mode to avoid duplication) */}
+        {mode !== "LISTEN_AND_READ" && (
         <aside className="lg:col-span-4 luma-card p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-100px)]">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -1267,6 +1259,7 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
             })}
           </div>
         </aside>
+        )}
       </div>
 
       {/* Vocabulary Lookup Popup Modal */}
