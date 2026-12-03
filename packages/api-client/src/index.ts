@@ -212,6 +212,14 @@ export class ApiClient {
     });
   }
 
+  loginWithGoogleCredential(credential: string): Promise<AuthResponseDto> {
+    return this.request("/auth/google/credential", {
+      method: "POST",
+      body: JSON.stringify({ credential }),
+      schema: authResponseSchema,
+    });
+  }
+
   refresh(): Promise<AuthResponseDto> {
     return this.request("/auth/refresh", {
       method: "POST",

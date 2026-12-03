@@ -43,12 +43,20 @@ export class AuthController {
     private readonly configService: ConfigService,
   ) {}
 
-  private setAuthCookies(res: Response, refreshToken: string, csrfToken: string): void {
-    const isProd = process.env.NODE_ENV === "production";
+  private setAuthCookies(
+    req: Request,
+    res: Response,
+    refreshToken: string,
+    csrfToken: string,
+  ): void {
+    const isHttps =
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      (this.configService.get<string>("CORS_ORIGIN") ?? "").startsWith("https://");
 
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
       httpOnly: true,
-      secure: isProd,
+      secure: isHttps,
       sameSite: "lax",
       path: "/api/v1/auth",
       maxAge: THIRTY_DAYS_MS,
@@ -56,7 +64,7 @@ export class AuthController {
 
     res.cookie(CSRF_COOKIE_NAME, csrfToken, {
       httpOnly: false,
-      secure: isProd,
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: THIRTY_DAYS_MS,
@@ -77,25 +85,73 @@ export class AuthController {
   }
 
   @Post("register")
-  @ApiOperation({ summary: "Register a new learner account" })
+  @ApiOperation({ summary: "Disabled — Google Sign-In only" })
   async register(
-    @Body(new ZodValidationPipe(registerSchema)) dto: RegisterDto,
-    @Res({ passthrough: true }) res: Response,
+    @Body(new ZodValidationPipe(registerSchema)) _dto: RegisterDto,
   ): Promise<AuthResponseDto> {
-    const result = await this.authService.register(dto);
-    this.setAuthCookies(res, result.refreshToken, result.response.csrfToken);
-    return result.response;
+    throw new ForbiddenException(
+      "Đăng ký bằng email đã tắt. Vui lòng đăng nhập bằng Google.",
+    );
   }
 
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Login with email and password" })
+  @ApiOperation({ summary: "Disabled — Google Sign-In only" })
   async login(
-    @Body(new ZodValidationPipe(loginSchema)) dto: LoginDto,
+    @Body(new ZodValidationPipe(loginSchema)) _dto: LoginDto,
+  ): Promise<AuthResponseDto> {
+    throw new ForbiddenException(
+      "Đăng nhập bằng mật khẩu đã tắt. Vui lòng đăng nhập bằng Google.",
+    );
+  }
+
+  @Post("google/credential")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Sign in with Google Identity Services ID token" })
+  async googleCredential(
+    @Body() body: { credential?: unknown },
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
-    const result = await this.authService.login(dto);
-    this.setAuthCookies(res, result.refreshToken, result.response.csrfToken);
+    const credential = typeof body?.credential === "string" ? body.credential.trim() : "";
+    if (!credential) {
+      throw new ForbiddenException("Missing Google credential");
+    }
+
+    const clientId = this.configService.get<string>("GOOGLE_CLIENT_ID");
+    if (!clientId) {
+      throw new ForbiddenException("GOOGLE_CLIENT_ID is not configured on the server");
+    }
+
+    const tokenInfoRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+    );
+    if (!tokenInfoRes.ok) {
+      throw new ForbiddenException("Invalid Google ID token");
+    }
+
+    const payload = (await tokenInfoRes.json()) as {
+      aud?: string;
+      sub?: string;
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+    };
+
+    const emailVerified =
+      payload.email_verified === true || payload.email_verified === "true";
+
+    if (payload.aud !== clientId || !payload.sub || !payload.email || !emailVerified) {
+      throw new ForbiddenException("Google token verification failed");
+    }
+
+    const result = await this.authService.loginWithGoogle({
+      googleId: payload.sub,
+      email: payload.email,
+      fullName: payload.name ?? payload.email.split("@")[0] ?? "Learner",
+    });
+
+    this.setAuthCookies(req, res, result.refreshToken, result.response.csrfToken);
     return result.response;
   }
 
@@ -109,7 +165,7 @@ export class AuthController {
     this.assertCsrf(req);
     const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
     const result = await this.authService.refresh(rawRefreshToken ?? "");
-    this.setAuthCookies(res, result.refreshToken, result.response.csrfToken);
+    this.setAuthCookies(req, res, result.refreshToken, result.response.csrfToken);
     return result.response;
   }
 
@@ -264,7 +320,7 @@ export class AuthController {
         fullName: profile.name ?? profile.email.split("@")[0] ?? "Learner",
       });
 
-      this.setAuthCookies(res, result.refreshToken, result.response.csrfToken);
+      this.setAuthCookies(req, res, result.refreshToken, result.response.csrfToken);
       res.redirect(`${webUrl}/?google_auth=1`);
     } catch {
       res.redirect(`${webUrl}/?auth_error=google_failed`);
