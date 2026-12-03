@@ -375,4 +375,27 @@ export class UrlSecurityService {
       return null;
     }
   }
+
+  async downloadSocialThumbnail(rawUrl: string, destPath: string): Promise<boolean> {
+    if (!this.isSocialVideoUrl(rawUrl)) return false;
+    try {
+      const parsed = await this.assertSafePublicUrl(rawUrl);
+      const bin = this.resolveYtDlpBinary();
+      const { stdout } = await execFileAsync(
+        bin,
+        ["--no-playlist", "--no-warnings", "--print", "%(thumbnail)s", parsed.toString()],
+        { timeout: 15_000, maxBuffer: 512 * 1024 },
+      );
+      const thumbUrl = stdout
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find((line) => line.startsWith("http://") || line.startsWith("https://"));
+      if (!thumbUrl) return false;
+
+      await this.safeDownloadToFile(thumbUrl, destPath, 2 * 1024 * 1024, 15_000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }

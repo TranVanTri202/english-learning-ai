@@ -762,6 +762,10 @@ export class ApiClient {
     const blob = await response.blob();
     return URL.createObjectURL(blob);
   }
+
+  getLessonThumbnailUrl(lessonId: string): string {
+    return `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/thumbnail`;
+  }
 }
 
 export function createApiClient(

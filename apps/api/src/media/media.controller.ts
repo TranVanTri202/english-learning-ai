@@ -10,7 +10,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { MediaKind } from "@prisma/client";
 import type { Response } from "express";
-import { createReadStream, existsSync, statSync } from "fs";
+import { createReadStream, existsSync, mkdirSync, statSync } from "fs";
+import { dirname } from "path";
 import { Readable } from "stream";
 import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -23,10 +24,10 @@ import { StorageService } from "../storage/storage.service";
 import { UrlSecurityService } from "./url-security.service";
 
 @ApiTags("media")
-@ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller("media")
 export class MediaController {
+  private readonly pendingThumbnails = new Map<string, Promise<boolean>>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storageService: StorageService,
@@ -88,6 +89,8 @@ export class MediaController {
   }
 
   @Get(":lessonId/audio")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Stream normalized lesson audio with HTTP Range support" })
   async streamAudio(
     @CurrentUser() user: AuthenticatedUser,
@@ -106,6 +109,8 @@ export class MediaController {
   }
 
   @Get(":lessonId/video")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Stream retained or live social lesson video with HTTP Range support" })
   async streamVideo(
     @CurrentUser() user: AuthenticatedUser,
@@ -168,5 +173,56 @@ export class MediaController {
     if (contentRange) res.setHeader("Content-Range", contentRange);
 
     Readable.fromWeb(upstream.body as unknown as NodeReadableStream).pipe(res);
+  }
+
+  @Get(":lessonId/thumbnail")
+  @ApiOperation({ summary: "Serve cached social video thumbnail (~30KB JPEG)" })
+  async streamThumbnail(
+    @Param("lessonId") lessonId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!/^[a-zA-Z0-9_-]{4,64}$/.test(lessonId)) {
+      throw new NotFoundException("Invalid lesson ID");
+    }
+
+    const relativePath = `thumbnails/${lessonId}.jpg`;
+    const thumbPath = this.storageService.resolveSafePath(relativePath);
+
+    if (!existsSync(thumbPath)) {
+      const lesson = await this.prisma.lesson.findUnique({
+        where: { id: lessonId },
+        select: { sourceType: true, sourceUrl: true },
+      });
+      if (
+        !lesson ||
+        lesson.sourceType !== "DIRECT_URL" ||
+        !lesson.sourceUrl ||
+        !this.urlSecurityService.isSocialVideoUrl(lesson.sourceUrl)
+      ) {
+        throw new NotFoundException("Thumbnail not available");
+      }
+
+      mkdirSync(dirname(thumbPath), { recursive: true });
+      let pending = this.pendingThumbnails.get(lessonId);
+      if (!pending) {
+        pending = this.urlSecurityService
+          .downloadSocialThumbnail(lesson.sourceUrl, thumbPath)
+          .finally(() => {
+            this.pendingThumbnails.delete(lessonId);
+          });
+        this.pendingThumbnails.set(lessonId, pending);
+      }
+      const ok = await pending;
+      if (!ok || !existsSync(thumbPath)) {
+        throw new NotFoundException("Thumbnail could not be fetched");
+      }
+    }
+
+    const fileSize = statSync(thumbPath).size;
+    res.status(200);
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Length", String(fileSize));
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    createReadStream(thumbPath).pipe(res);
   }
 }

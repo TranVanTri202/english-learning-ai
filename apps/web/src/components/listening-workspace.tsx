@@ -688,6 +688,11 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               <video
                 ref={videoRef}
                 src={videoBlobUrl ?? undefined}
+                poster={
+                  lessonQuery.data?.sourceType === "DIRECT_URL"
+                    ? apiClient.getLessonThumbnailUrl(lessonId)
+                    : undefined
+                }
                 controls
                 playsInline
                 preload="auto"

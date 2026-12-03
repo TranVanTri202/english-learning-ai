@@ -1413,6 +1413,21 @@ export function DashboardShell() {
                           alt={latestReadyLesson.title}
                           className="w-full sm:w-44 aspect-video object-cover rounded-xl shrink-0"
                         />
+                      ) : latestReadyLesson.sourceType === "DIRECT_URL" ? (
+                        <div
+                          className="relative w-full sm:w-44 aspect-video rounded-xl overflow-hidden flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: "var(--bg-elevated)" }}
+                        >
+                          <Headphones className="w-8 h-8" style={{ color: "var(--brand-primary-text)" }} />
+                          <img
+                            src={apiClient.getLessonThumbnailUrl(latestReadyLesson.id)}
+                            alt={latestReadyLesson.title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                            }}
+                            className="absolute inset-0 w-full h-full object-cover"
+                          />
+                        </div>
                       ) : (
                         <div
                           className="w-full sm:w-44 aspect-video rounded-xl flex items-center justify-center shrink-0"
@@ -1672,6 +1687,21 @@ export function DashboardShell() {
                               src={`https://i.ytimg.com/vi/${lesson.youtubeVideoId}/hqdefault.jpg`}
                               alt={lesson.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          </div>
+                        ) : lesson.sourceType === "DIRECT_URL" ? (
+                          <div
+                            className="relative aspect-video overflow-hidden flex items-center justify-center"
+                            style={{ backgroundColor: "var(--bg-elevated)" }}
+                          >
+                            <Headphones className="w-8 h-8" style={{ color: "var(--text-muted)" }} />
+                            <img
+                              src={apiClient.getLessonThumbnailUrl(lesson.id)}
+                              alt={lesson.title}
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
                           </div>
                         ) : (
@@ -2022,6 +2052,30 @@ export function DashboardShell() {
                                     style={{ backgroundColor: "rgba(0,0,0,0.72)", color: "#FFFFFF" }}
                                   >
                                     YouTube · {lesson.cefrLevel ?? "B1"}
+                                  </span>
+                                </div>
+                              ) : lesson.sourceType === "DIRECT_URL" ? (
+                                <div
+                                  className="relative aspect-video overflow-hidden flex items-center justify-center"
+                                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                                >
+                                  <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: "var(--brand-primary-text)" }}>
+                                    <Link2 className="w-5 h-5" />
+                                    <span>DIRECT URL · {lesson.cefrLevel ?? "B1"}</span>
+                                  </div>
+                                  <img
+                                    src={apiClient.getLessonThumbnailUrl(lesson.id)}
+                                    alt={lesson.title}
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                    className="absolute inset-0 w-full h-full object-cover"
+                                  />
+                                  <span
+                                    className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                                    style={{ backgroundColor: "rgba(0,0,0,0.72)", color: "#FFFFFF" }}
+                                  >
+                                    Video URL · {lesson.cefrLevel ?? "B1"}
                                   </span>
                                 </div>
                               ) : (
