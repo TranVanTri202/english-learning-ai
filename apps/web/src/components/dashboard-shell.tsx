@@ -546,7 +546,7 @@ export function DashboardShell() {
                         <span
                           className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10.5px] font-bold leading-none"
                           style={{
-                            backgroundColor: "var(--accent-warm)",
+                            backgroundColor: "var(--accent-warm-soft)",
                             color: "var(--accent-warm-text)",
                           }}
                         >
