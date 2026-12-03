@@ -383,6 +383,9 @@ export function DashboardShell() {
     }
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   };
 
   useEffect(() => {
@@ -2416,7 +2419,7 @@ export function DashboardShell() {
         )}
       </div>
 
-      {user && (
+      {user && activeTab !== "speaking" && (
         <AiCoachWidget
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
