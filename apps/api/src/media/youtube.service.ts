@@ -111,7 +111,14 @@ export class YouTubeService {
       .map((s) => ({
         startMs: s.startMs,
         endMs: Math.max(s.endMs, s.startMs + 400),
-        text: s.text.replace(/\s+/g, " ").trim(),
+        text: s.text
+          .replace(/&gt;/gi, ">")
+          .replace(/&lt;/gi, "<")
+          .replace(/>>+\s*/g, "")
+          .replace(/\[(?:music|applause|laughter|cheering|sighs?|inaudible|silence)\]/gi, "")
+          .replace(/♪+/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
       }))
       .filter((s) => s.text.length > 0)
       .sort((a, b) => a.startMs - b.startMs);

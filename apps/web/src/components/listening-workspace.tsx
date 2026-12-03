@@ -42,8 +42,9 @@ interface ListeningWorkspaceProps {
 export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceProps) {
   const queryClient = useQueryClient();
 
-  const [mode, setMode] = useState<ListeningModeApi>("FILL_BLANKS");
+  const [mode, setMode] = useState<ListeningModeApi>("LISTEN_AND_READ");
   const [difficulty, setDifficulty] = useState<ListeningDifficultyApi>("NORMAL");
+  const subtitleRowRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [currentIdx, setCurrentIdx] = useState(() => {
     if (typeof window === "undefined") return 0;
     const saved = window.localStorage.getItem(`luma_listen_idx_${lessonId}`);
@@ -266,8 +267,29 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
     }
   }, [playbackRate, isYouTube, isRetainedVideo]);
 
+  // Continuous subtitle sync in LISTEN_AND_READ (Phụ đề) mode
+  useEffect(() => {
+    if (!isPlaying || mode !== "LISTEN_AND_READ" || loopSentence) return;
+    const matchIdx = sentences.findIndex(
+      (s) => s.startMs !== null && s.endMs !== null && currentTimeMs >= s.startMs && currentTimeMs <= s.endMs,
+    );
+    if (matchIdx !== -1 && matchIdx !== currentIdx) {
+      setCurrentIdx(matchIdx);
+    }
+  }, [currentTimeMs, isPlaying, mode, loopSentence, sentences, currentIdx]);
+
+  // Smooth auto-scroll active subtitle into view
+  useEffect(() => {
+    const el = subtitleRowRefs.current[currentIdx];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [currentIdx, mode]);
+
   useEffect(() => {
     if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
+    // In Phụ đề (LISTEN_AND_READ) mode without loop, let video play continuously while subtitles follow
+    if (mode === "LISTEN_AND_READ" && !loopSentence) return;
     // Gentle 40ms lead so words at the end of a sentence aren't clipped
     const leadMs = isYouTube ? 40 : 30;
     const stopAtMs = Math.max(
@@ -723,8 +745,144 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
             </div>
           </div>
 
-          {/* Exercise Interaction Card */}
-          {activeSentence && (
+          {/* Mode Pill Bar right below Video (matching synced subtitle layout) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {(
+                [
+                  { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },
+                  { id: "LISTEN_AND_REPEAT", icon: "🎤", label: "Shadowing" },
+                  { id: "DICTATION", icon: "⌨️", label: t("Dictation", "Chính tả") },
+                  { id: "FILL_BLANKS", icon: "✏️", label: t("Fill Blanks", "Điền từ") },
+                ] as const
+              ).map((tab) => {
+                const active = mode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setMode(tab.id);
+                      resetInteraction();
+                    }}
+                    className="px-3.5 py-2 rounded-full border text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all"
+                    style={{
+                      backgroundColor: active ? "var(--brand-primary-soft)" : "var(--bg-surface)",
+                      borderColor: active ? "var(--brand-primary)" : "var(--border-subtle)",
+                      color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <span className="text-[11px] font-extrabold opacity-85">{tab.icon}</span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {mode === "LISTEN_AND_READ" && (
+              <div className="luma-card p-3 sm:p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                    {currentIdx + 1}/{sentences.length}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setLoopSentence((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-xl border text-[12px] font-semibold inline-flex items-center gap-1 transition"
+                      style={{
+                        backgroundColor: loopSentence ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                        borderColor: loopSentence ? "var(--brand-primary)" : "var(--border-subtle)",
+                        color: loopSentence ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                      }}
+                      title={t("Loop current sentence", "Lặp lại câu hiện tại")}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowViTranslation((v) => !v)}
+                      className="px-2.5 py-1.5 rounded-xl border text-[12px] font-semibold transition"
+                      style={{
+                        backgroundColor: showViTranslation ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                        borderColor: showViTranslation ? "var(--brand-primary)" : "var(--border-subtle)",
+                        color: showViTranslation ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                      }}
+                      title={t("Toggle Vietnamese translation", "Bật/tắt dịch tiếng Việt")}
+                    >
+                      文A
+                    </button>
+                  </div>
+                </div>
+
+                <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
+                  {sentences.map((s, idx) => {
+                    const isCurrent = idx === currentIdx;
+                    const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
+                    const ss = s.startMs !== null ? Math.floor((s.startMs % 60000) / 1000) : 0;
+                    const ts = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+                    return (
+                      <div
+                        key={s.sentenceId}
+                        ref={(el) => {
+                          subtitleRowRefs.current[idx] = el;
+                        }}
+                        onClick={() => jumpToSentence(idx, true)}
+                        className="flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all"
+                        style={{
+                          backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                          borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
+                          borderLeftWidth: isCurrent ? "4px" : "1px",
+                        }}
+                      >
+                        <span
+                          className="text-[12px] font-mono font-semibold shrink-0 pt-0.5"
+                          style={{
+                            color: isCurrent ? "var(--brand-primary-text)" : "var(--text-muted)",
+                          }}
+                        >
+                          {ts}
+                        </span>
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div
+                            className="text-[15px] leading-relaxed flex flex-wrap gap-x-1.5 gap-y-0.5"
+                            style={{
+                              fontWeight: isCurrent ? 700 : 500,
+                              color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
+                            }}
+                          >
+                            {s.tokens.map((tok) => (
+                              <span
+                                key={tok.wordIndex}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (tok.display) handleLookupWord(tok.display, s);
+                                }}
+                                className="hover:underline rounded px-0.5"
+                              >
+                                {tok.display}
+                              </span>
+                            ))}
+                          </div>
+                          {showViTranslation && s.viText && (
+                            <div
+                              className="text-[13px] leading-snug"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {s.viText}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Exercise Interaction Card (for Shadowing, Dictation, Fill Blanks) */}
+          {activeSentence && mode !== "LISTEN_AND_READ" && (
             <div className="luma-card p-5 md:p-6 space-y-4">
               {mode === "FILL_BLANKS" && (
                 <div className="space-y-3">
@@ -876,7 +1034,7 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
                 />
               )}
 
-              {(mode === "LISTEN_AND_READ" || mode === "LISTEN_AND_REPEAT") && (
+              {mode === "LISTEN_AND_REPEAT" && (
                 <div
                   className="p-4 rounded-xl text-[15.5px] leading-relaxed flex flex-wrap gap-x-1.5"
                   style={{ backgroundColor: "var(--bg-elevated)" }}
