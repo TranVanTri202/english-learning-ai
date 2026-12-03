@@ -900,7 +900,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
               {/* 4-Sentence Dictation Panel */}
               <div className="space-y-4 lg:col-span-6">
                 <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">
                         {t(
@@ -915,6 +915,24 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         )}
                       </p>
                     </div>
+                    {!p1Checked && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTranscript((v) => !v)}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
+                      >
+                        {showTranscript ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {showTranscript
+                            ? t("Hide script", "Ẩn lời thoại")
+                            : t("Show script", "Hiện lời thoại")}
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="mt-4 space-y-3">
@@ -962,6 +980,15 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] disabled:opacity-80 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-100"
                             />
                           </div>
+
+                          {!p1Checked && showTranscript && (
+                            <div className="mt-2 pl-1 text-xs font-medium text-stone-600 dark:text-zinc-300">
+                              <span className="text-stone-400 dark:text-zinc-500">
+                                {t("Transcript", "Lời thoại")}:{" "}
+                              </span>
+                              {stmt}
+                            </div>
+                          )}
 
                           {p1Checked && (
                             <div className="mt-2.5 space-y-1 pl-1 text-xs">
