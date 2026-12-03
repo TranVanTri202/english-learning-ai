@@ -378,8 +378,20 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                               : t("Mastered", "Đã thuộc")}
                         </span>
                         <button
-                          onClick={() => deleteMutation.mutate(item.id)}
-                          className="p-1 rounded-lg"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const ok = window.confirm(
+                              t(
+                                `Delete "${item.term}" from your vocabulary list?`,
+                                `Bạn có chắc muốn xóa từ "${item.term}" khỏi sổ tay không?`,
+                              ),
+                            );
+                            if (ok) {
+                              deleteMutation.mutate(item.id);
+                            }
+                          }}
+                          className="p-1 rounded-lg hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                           style={{ color: "var(--text-muted)" }}
                           title={t("Delete", "Xóa")}
                         >

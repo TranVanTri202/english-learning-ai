@@ -2041,8 +2041,20 @@ export function DashboardShell() {
                                   </h3>
                                   {lesson.userId === user?.id && (
                                     <button
-                                      onClick={() => deleteLessonMutation.mutate(lesson.id)}
-                                      className="p-1.5 rounded-lg shrink-0"
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        const ok = window.confirm(
+                                          t(
+                                            `Delete lesson "${lesson.title}"? This cannot be undone.`,
+                                            `Bạn có chắc muốn xóa bài học "${lesson.title}" không? Hành động này không thể hoàn tác.`,
+                                          ),
+                                        );
+                                        if (ok) {
+                                          deleteLessonMutation.mutate(lesson.id);
+                                        }
+                                      }}
+                                      className="p-1.5 rounded-lg shrink-0 hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                                       style={{ color: "var(--text-muted)" }}
                                       title={t("Delete lesson", "Xóa bài học")}
                                     >
