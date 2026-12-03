@@ -1532,7 +1532,7 @@ export function DashboardShell() {
                               {t("Create Listening Lesson", "Tạo bài Luyện nghe")}
                             </div>
                             <div className="text-[12px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                              {t("Paste YouTube link or upload MP3/MP4", "Dán link YouTube hoặc tải file MP3/MP4")}
+                              {t("Paste YouTube, TikTok, or direct URL", "Dán link YouTube, TikTok hoặc URL trực tiếp")}
                             </div>
                           </div>
                         </button>
@@ -1744,18 +1744,21 @@ export function DashboardShell() {
                     {t("Recommended links & duration", "Gợi ý chọn link & thời lượng tốt nhất")}
                   </div>
                   <ul className="list-disc pl-4 space-y-0.5">
-                    <li>
-                      {t(
-                        "YouTube: English videos with CC/subtitles (TED-Ed, BBC, podcasts, YouTube Shorts).",
-                        "YouTube: Ưu tiên video tiếng Anh có phụ đề (CC) như TED-Ed, BBC Learning English, Podcast hoặc Shorts.",
-                      )}
-                    </li>
-                    <li>
-                      {t(
-                        "TikTok / Direct URL: Direct .mp3 / .mp4 / .m4a media links or public short video URLs.",
-                        "TikTok / URL trực tiếp: Link file .mp3 / .mp4 / .m4a trực tiếp hoặc link video ngắn công khai.",
-                      )}
-                    </li>
+                    {importMode === "youtube" ? (
+                      <li>
+                        {t(
+                          "YouTube: English videos with CC/subtitles (TED-Ed, BBC, podcasts, YouTube Shorts).",
+                          "YouTube: Ưu tiên video tiếng Anh có phụ đề (CC) như TED-Ed, BBC Learning English, Podcast hoặc Shorts.",
+                        )}
+                      </li>
+                    ) : (
+                      <li>
+                        {t(
+                          "TikTok / Direct URL: Direct .mp3 / .mp4 / .m4a media links or public short video URLs.",
+                          "TikTok / URL trực tiếp: Link file .mp3 / .mp4 / .m4a trực tiếp hoặc link video ngắn công khai.",
+                        )}
+                      </li>
+                    )}
                     <li>
                       {t(
                         "Best length: 1–10 minutes (max ~20 min) for fast AI processing and focused practice.",
@@ -1941,9 +1944,7 @@ export function DashboardShell() {
                             [
                               { id: "ALL", label: t("All", "Tất cả") },
                               { id: "YOUTUBE_EMBED", label: "YouTube" },
-                              { id: "UPLOAD_MP3", label: "MP3" },
-                              { id: "UPLOAD_MP4", label: "MP4" },
-                              { id: "DIRECT_URL", label: "URL" },
+                              { id: "DIRECT_URL", label: "TikTok / URL" },
                             ] as const
                           ).map((tab) => {
                             const active = lessonTypeFilter === tab.id;
