@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
-  aiCoachChatResponseSchema,
   type AiCoachChatRequestDto,
   type AiCoachChatResponseDto,
   type ProgressSummaryDto,

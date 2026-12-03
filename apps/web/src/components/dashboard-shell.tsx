@@ -26,7 +26,6 @@ import {
   Sparkles,
   Sun,
   Trash2,
-  Upload,
   Link2,
   Film,
   Music,

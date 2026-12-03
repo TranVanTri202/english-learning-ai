@@ -124,6 +124,12 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   const [p2Choice, setP2Choice] = useState<number | null>(null);
   const [p2DictationQ, setP2DictationQ] = useState("");
   const [p2DictationR, setP2DictationR] = useState<[string, string, string]>(["", "", ""]);
+  const [p2RevealedQ, setP2RevealedQ] = useState(false);
+  const [p2RevealedR, setP2RevealedR] = useState<[boolean, boolean, boolean]>([
+    false,
+    false,
+    false,
+  ]);
   const [p2Checked, setP2Checked] = useState(false);
 
   // Part 3, 4, 6 & 7 state
@@ -218,6 +224,8 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     setP2Choice(null);
     setP2DictationQ("");
     setP2DictationR(["", "", ""]);
+    setP2RevealedQ(false);
+    setP2RevealedR([false, false, false]);
     setP2Checked(false);
     setMultiChoices({});
     setMultiChecked(false);
@@ -1141,17 +1149,47 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                     {t("Replay Q", "Nghe câu hỏi")}
                   </button>
                 </div>
-                <input
-                  type="text"
-                  value={p2DictationQ}
-                  disabled={p2Checked}
-                  onChange={(e) => setP2DictationQ(e.target.value)}
-                  placeholder={t(
-                    "Type the question you heard...",
-                    "Gõ lại câu hỏi bạn nghe được...",
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={p2DictationQ}
+                    disabled={p2Checked}
+                    onChange={(e) => setP2DictationQ(e.target.value)}
+                    placeholder={t(
+                      "Type the question you heard...",
+                      "Gõ lại câu hỏi bạn nghe được...",
+                    )}
+                    className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-100"
+                  />
+                  {!p2Checked && (
+                    <button
+                      type="button"
+                      onClick={() => setP2RevealedQ((v) => !v)}
+                      title={
+                        p2RevealedQ
+                          ? t("Hide question script", "Ẩn lời thoại câu hỏi")
+                          : t("Show question script", "Hiện lời thoại câu hỏi")
+                      }
+                      aria-label={
+                        p2RevealedQ
+                          ? t("Hide question script", "Ẩn lời thoại câu hỏi")
+                          : t("Show question script", "Hiện lời thoại câu hỏi")
+                      }
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                        p2RevealedQ
+                          ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
+                          : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
+                      }`}
+                    >
+                      {p2RevealedQ ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
                   )}
-                  className="mt-2 h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-100"
-                />
+                </div>
+                {!p2Checked && p2RevealedQ && (
+                  <p className="mt-2 text-xs font-medium text-stone-600 dark:text-zinc-300">
+                    Q: {currentItem.questionText}
+                  </p>
+                )}
                 {p2Checked && (
                   <p className="mt-2 text-xs font-semibold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
                     Q: {currentItem.questionText}
@@ -1221,9 +1259,46 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                             `Optional dictation for (${letter})...`,
                             `Gõ lại câu (${letter}) nếu muốn...`,
                           )}
-                          className="h-9 min-w-[200px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)] dark:text-zinc-100"
+                          className="h-9 min-w-[160px] flex-1 rounded-xl border border-stone-200 bg-stone-50/80 px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)] dark:text-zinc-100"
                         />
+                        {!p2Checked && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next: [boolean, boolean, boolean] = [...p2RevealedR];
+                              next[idx] = !next[idx];
+                              setP2RevealedR(next);
+                            }}
+                            title={
+                              p2RevealedR[idx]
+                                ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
+                                : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
+                            }
+                            aria-label={
+                              p2RevealedR[idx]
+                                ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
+                                : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
+                            }
+                            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                              p2RevealedR[idx]
+                                ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
+                                : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
+                            }`}
+                          >
+                            {p2RevealedR[idx] ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        )}
                       </div>
+
+                      {!p2Checked && p2RevealedR[idx] && (
+                        <div className="mt-2 pl-1 text-xs font-medium text-stone-600 dark:text-zinc-300">
+                          ({letter}) {resp}
+                        </div>
+                      )}
 
                       {p2Checked && (
                         <div className="mt-2 pl-1 text-xs font-medium text-stone-700 dark:text-zinc-300">
