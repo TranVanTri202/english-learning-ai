@@ -71,6 +71,7 @@ export function TranslationScreen({
     initialLessonId ?? readyLessons[0]?.id ?? "",
   );
   const [sentenceIdx, setSentenceIdx] = useState(0);
+  const [itemFilter, setItemFilter] = useState<"todo" | "done" | "all">("todo");
   const [userInput, setUserInput] = useState("");
   const [evaluation, setEvaluation] = useState<TranslationEvaluationResultDto | null>(null);
 
@@ -100,15 +101,7 @@ export function TranslationScreen({
   const activePack =
     packsQuery.data?.find((p) => p.cefrLevel === selectedLevel) ?? packsQuery.data?.[0];
 
-  const hasAutoResumedRef = useRef(false);
-  useEffect(() => {
-    if (hasAutoResumedRef.current || sourceMode !== "packs" || !activePack) return;
-    hasAutoResumedRef.current = true;
-    const firstTodo = activePack.items.findIndex((i) => i.lastScore === null);
-    if (firstTodo > 0) {
-      setSentenceIdx(firstTodo);
-    }
-  }, [activePack, sourceMode]);
+  const lastResumedContextRef = useRef<string | null>(null);
 
   const evaluateMutation = useMutation({
     mutationFn: (itemId: string) =>
@@ -178,13 +171,49 @@ export function TranslationScreen({
 
   const activeItem = items[sentenceIdx];
   const completedCount = items.filter((i) => i.lastScore !== null).length;
-  const progressPct = items.length > 0 ? Math.round(((sentenceIdx + 1) / items.length) * 100) : 0;
+  const todoCount = items.length - completedCount;
+  const progressPct = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
+
+  const filteredIndices = items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => {
+      if (itemFilter === "todo") return item.lastScore === null;
+      if (itemFilter === "done") return item.lastScore !== null;
+      return true;
+    })
+    .map(({ idx }) => idx);
+
+  const contextKey = `${sourceMode}:${
+    sourceMode === "packs"
+      ? selectedLevel
+      : sourceMode === "lesson"
+        ? lessonId
+        : "topics"
+  }`;
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    if (lastResumedContextRef.current === contextKey) return;
+    lastResumedContextRef.current = contextKey;
+    const firstTodo = items.findIndex((i) => i.lastScore === null);
+    setSentenceIdx(firstTodo >= 0 ? firstTodo : 0);
+    setUserInput("");
+    setEvaluation(null);
+  }, [contextKey, items]);
 
   const resetSentenceState = (nextIdx: number) => {
     setSentenceIdx(nextIdx);
     setUserInput("");
     setEvaluation(null);
   };
+
+  const prevTargetIdx =
+    filteredIndices.filter((idx) => idx < sentenceIdx).slice(-1)[0] ?? null;
+  const nextTargetIdx =
+    filteredIndices.find((idx) => idx > sentenceIdx) ??
+    (filteredIndices.length > 0 && !filteredIndices.includes(sentenceIdx)
+      ? filteredIndices[0]
+      : null);
 
   const generatePackMutation = useMutation({
     mutationFn: () => {
@@ -492,9 +521,9 @@ export function TranslationScreen({
         </div>
       ) : activeItem ? (
         <div className="luma-card p-5 md:p-7 space-y-5">
-          {/* Clean Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-[12.5px]">
+          {/* Clean Progress Bar + Filter & Compact Question Grid */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
               <span className="font-semibold" style={{ color: "var(--brand-primary-text)" }}>
                 {sourceMode === "packs" && activePack
                   ? `${activePack.cefrLevel} · ${activePack.titleVi}`
@@ -502,23 +531,127 @@ export function TranslationScreen({
                     ? `${activeItem.cefrLevel ?? selectedLevel} · ${activeItem.topicLabel ?? topicInput}`
                     : t("From lesson", "Từ bài học")}
               </span>
-              <span style={{ color: "var(--text-muted)" }}>
-                {sourceMode === "topics" ? t("Paragraph", "Đoạn") : t("Sentence", "Câu")} {sentenceIdx + 1} / {items.length} · {completedCount}{" "}
-                {t("done", "đã làm")}
+
+              <div className="flex items-center gap-1 rounded-xl p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                {(
+                  [
+                    { key: "todo", label: t(`To do (${todoCount})`, `Chưa dịch (${todoCount})`) },
+                    { key: "done", label: t(`Done (${completedCount})`, `Đã dịch (${completedCount})`) },
+                    { key: "all", label: t(`All (${items.length})`, `Tất cả (${items.length})`) },
+                  ] as const
+                ).map((tab) => {
+                  const active = itemFilter === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => {
+                        setItemFilter(tab.key);
+                        const targetList = items
+                          .map((item, idx) => ({ item, idx }))
+                          .filter(({ item }) =>
+                            tab.key === "todo"
+                              ? item.lastScore === null
+                              : tab.key === "done"
+                                ? item.lastScore !== null
+                                : true,
+                          )
+                          .map(({ idx }) => idx);
+                        if (targetList.length > 0 && !targetList.includes(sentenceIdx)) {
+                          resetSentenceState(targetList[0]);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors"
+                      style={{
+                        backgroundColor: active ? "var(--bg-surface)" : "transparent",
+                        color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div
+                className="h-1.5 flex-1 rounded-full overflow-hidden"
+                style={{ backgroundColor: "var(--bg-elevated)" }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: "var(--brand-primary-action)",
+                  }}
+                />
+              </div>
+              <span className="text-[11.5px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
+                {completedCount}/{items.length} ({progressPct}%)
               </span>
             </div>
-            <div
-              className="h-1.5 w-full rounded-full overflow-hidden"
-              style={{ backgroundColor: "var(--bg-elevated)" }}
-            >
+
+            {filteredIndices.length === 0 ? (
               <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${progressPct}%`,
-                  backgroundColor: "var(--brand-primary-action)",
-                }}
-              />
-            </div>
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12px]"
+                style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-secondary)" }}
+              >
+                <span>
+                  {itemFilter === "todo"
+                    ? t("🎉 You have translated all items here!", "🎉 Bạn đã dịch hết tất cả câu ở mục này!")
+                    : t("No completed items yet.", "Chưa có câu nào đã dịch.")}
+                </span>
+                {itemFilter === "todo" && completedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setItemFilter("done");
+                      const firstDone = items.findIndex((i) => i.lastScore !== null);
+                      if (firstDone >= 0) resetSentenceState(firstDone);
+                    }}
+                    className="font-semibold underline"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    {t("Review done items", "Xem lại câu đã dịch")}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pt-0.5">
+                {filteredIndices.map((idx) => {
+                  const isCurrent = idx === sentenceIdx;
+                  const isDone = items[idx]?.lastScore !== null;
+                  return (
+                    <button
+                      key={items[idx]?.id ?? idx}
+                      type="button"
+                      onClick={() => resetSentenceState(idx)}
+                      className="h-7 min-w-[28px] px-2 rounded-lg text-[11.5px] font-semibold border transition-colors"
+                      style={{
+                        backgroundColor: isCurrent
+                          ? "var(--brand-primary-action)"
+                          : isDone
+                            ? "var(--status-success-soft)"
+                            : "var(--bg-canvas)",
+                        borderColor: isCurrent
+                          ? "var(--brand-primary-action)"
+                          : isDone
+                            ? "transparent"
+                            : "var(--border-subtle)",
+                        color: isCurrent
+                          ? "#FFFFFF"
+                          : isDone
+                            ? "var(--status-success-text)"
+                            : "var(--text-secondary)",
+                      }}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Vietnamese Prompt */}
@@ -604,8 +737,8 @@ export function TranslationScreen({
 
             <div className="flex items-center gap-2">
               <button
-                disabled={sentenceIdx === 0}
-                onClick={() => resetSentenceState(sentenceIdx - 1)}
+                disabled={prevTargetIdx === null}
+                onClick={() => prevTargetIdx !== null && resetSentenceState(prevTargetIdx)}
                 className="p-2.5 rounded-xl border disabled:opacity-40"
                 style={{ borderColor: "var(--border-subtle)" }}
                 title={t("Previous", "Câu trước")}
@@ -613,8 +746,8 @@ export function TranslationScreen({
                 <ArrowLeft className="w-4 h-4" />
               </button>
               <button
-                disabled={sentenceIdx >= items.length - 1}
-                onClick={() => resetSentenceState(sentenceIdx + 1)}
+                disabled={nextTargetIdx === null}
+                onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
                 className="px-4 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-40"
                 style={{
                   backgroundColor: "var(--brand-primary-soft)",
