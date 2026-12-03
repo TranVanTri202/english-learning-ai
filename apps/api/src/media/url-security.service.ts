@@ -1,15 +1,20 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
+import { execFile } from "child_process";
 import { lookup } from "dns/promises";
-import { createWriteStream } from "fs";
+import { existsSync, createWriteStream } from "fs";
+import { stat } from "fs/promises";
 import { isIP } from "net";
+import { homedir } from "os";
+import { join } from "path";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
+import { promisify } from "util";
+
+const execFileAsync = promisify(execFile);
 
 const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
+const SOCIAL_VIDEO_HOSTS = ["tiktok.com", "facebook.com", "fb.watch"];
 const UNSUPPORTED_SOCIAL_HOSTS = [
-  "tiktok.com",
-  "facebook.com",
-  "fb.watch",
   "instagram.com",
   "threads.net",
   "twitter.com",
@@ -171,9 +176,13 @@ export class UrlSecurityService {
       );
     }
 
+    if (SOCIAL_VIDEO_HOSTS.some((domain) => matchesDomain(hostname, domain))) {
+      return parsed;
+    }
+
     if (UNSUPPORTED_SOCIAL_HOSTS.some((domain) => matchesDomain(hostname, domain))) {
       throw new BadRequestException(
-        "Chưa hỗ trợ link trang mạng xã hội (TikTok, Facebook, Instagram...). Vui lòng dùng link YouTube hoặc link file audio/video trực tiếp (.mp4, .mp3, .m4a, .wav).",
+        "Chưa hỗ trợ link trang này (Instagram, X/Twitter...). Vui lòng dùng link YouTube, TikTok, Facebook hoặc link file audio/video trực tiếp (.mp4, .mp3, .m4a, .wav).",
       );
     }
 
@@ -245,5 +254,62 @@ export class UrlSecurityService {
     }
 
     return parsed;
+  }
+
+  isSocialVideoUrl(rawUrl: string): boolean {
+    try {
+      const hostname = new URL(rawUrl).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+      return SOCIAL_VIDEO_HOSTS.some((domain) => matchesDomain(hostname, domain));
+    } catch {
+      return false;
+    }
+  }
+
+  private resolveYtDlpBinary(): string {
+    if (process.env.YTDLP_PATH && existsSync(process.env.YTDLP_PATH)) {
+      return process.env.YTDLP_PATH;
+    }
+    const localBin = join(homedir(), ".local", "bin", "yt-dlp");
+    if (existsSync(localBin)) {
+      return localBin;
+    }
+    return "yt-dlp";
+  }
+
+  async downloadSocialVideoWithYtDlp(
+    rawUrl: string,
+    destPath: string,
+    maxBytes: number,
+  ): Promise<{ contentType: string; sizeBytes: number }> {
+    const parsed = await this.assertSafePublicUrl(rawUrl);
+    const maxMb = Math.max(10, Math.round(maxBytes / (1024 * 1024)));
+    const bin = this.resolveYtDlpBinary();
+
+    await execFileAsync(
+      bin,
+      [
+        "--no-playlist",
+        "--no-warnings",
+        "--force-overwrites",
+        "-f",
+        "bestaudio/best",
+        "--max-filesize",
+        `${maxMb}M`,
+        "-o",
+        destPath,
+        parsed.toString(),
+      ],
+      { timeout: 120_000, maxBuffer: 5 * 1024 * 1024 },
+    );
+
+    const fileStat = await stat(destPath);
+    if (fileStat.size > maxBytes) {
+      throw new BadRequestException(`Downloaded media exceeds maximum size (${maxMb} MB)`);
+    }
+
+    return {
+      contentType: "audio/mpeg",
+      sizeBytes: fileStat.size,
+    };
   }
 }

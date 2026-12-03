@@ -94,11 +94,17 @@ export class LessonPipelineService {
             throw new Error("Lesson missing sourceUrl");
           }
           await this.setStage(lesson.id, jobId, "DOWNLOADING", 15);
-          const downloaded = await this.urlSecurity.safeDownloadToFile(
-            lesson.sourceUrl,
-            sourcePath,
-            maxBytes,
-          );
+          const downloaded = this.urlSecurity.isSocialVideoUrl(lesson.sourceUrl)
+            ? await this.urlSecurity.downloadSocialVideoWithYtDlp(
+                lesson.sourceUrl,
+                sourcePath,
+                maxBytes,
+              )
+            : await this.urlSecurity.safeDownloadToFile(
+                lesson.sourceUrl,
+                sourcePath,
+                maxBytes,
+              );
           const relPath = `lessons/${lesson.id}/tmp/source.bin`;
           sourceAsset = await this.prisma.mediaAsset.create({
             data: {

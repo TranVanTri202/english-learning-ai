@@ -1727,7 +1727,7 @@ export function DashboardShell() {
                     }}
                   >
                     <Link2 className="w-4 h-4" />
-                    <span>{t("TikTok / Direct URL", "TikTok / URL trực tiếp")}</span>
+                    <span>{t("TikTok / Facebook / URL", "TikTok / Facebook / URL")}</span>
                   </button>
                 </div>
 
