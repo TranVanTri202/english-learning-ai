@@ -112,6 +112,12 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     "",
     "",
   ]);
+  const [p1Revealed, setP1Revealed] = useState<[boolean, boolean, boolean, boolean]>([
+    false,
+    false,
+    false,
+    false,
+  ]);
   const [p1Checked, setP1Checked] = useState(false);
 
   // Part 2 state
@@ -207,6 +213,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     setActiveStep(null);
     setP1Choice(null);
     setP1Dictation(["", "", "", ""]);
+    setP1Revealed([false, false, false, false]);
     setP1Checked(false);
     setP2Choice(null);
     setP2DictationQ("");
@@ -900,39 +907,19 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
               {/* 4-Sentence Dictation Panel */}
               <div className="space-y-4 lg:col-span-6">
                 <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">
-                        {t(
-                          "2. Dictation: Type all 4 spoken statements",
-                          "2. Nghe & viết lại cả 4 câu (Chép chính tả)",
-                        )}
-                      </h3>
-                      <p className="text-xs text-stone-500 dark:text-zinc-400">
-                        {t(
-                          "Click each speaker button to replay one statement.",
-                          "Bấm từng nút loa nhỏ để nghe lại riêng từng câu A, B, C, D.",
-                        )}
-                      </p>
-                    </div>
-                    {!p1Checked && (
-                      <button
-                        type="button"
-                        onClick={() => setShowTranscript((v) => !v)}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
-                      >
-                        {showTranscript ? (
-                          <EyeOff className="h-3.5 w-3.5" />
-                        ) : (
-                          <Eye className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {showTranscript
-                            ? t("Hide script", "Ẩn lời thoại")
-                            : t("Show script", "Hiện lời thoại")}
-                        </span>
-                      </button>
-                    )}
+                  <div>
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">
+                      {t(
+                        "2. Dictation: Type all 4 spoken statements",
+                        "2. Nghe & viết lại cả 4 câu (Chép chính tả)",
+                      )}
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-zinc-400">
+                      {t(
+                        "Click the speaker to replay one statement, or the eye icon to peek at that line.",
+                        "Bấm loa để nghe lại từng câu, hoặc bấm biểu tượng mắt để xem riêng lời thoại câu đó.",
+                      )}
+                    </p>
                   </div>
 
                   <div className="mt-4 space-y-3">
@@ -942,6 +929,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         ? computeWordAccuracy(stmt, p1Dictation[idx])
                         : null;
                       const isActiveAudio = activeStep === idx;
+                      const isRevealed = p1Revealed[idx];
 
                       return (
                         <div
@@ -979,9 +967,42 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                               )}
                               className="h-9 w-full rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[var(--brand-primary)] disabled:opacity-80 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] dark:text-zinc-100"
                             />
+                            {!p1Checked && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next: [boolean, boolean, boolean, boolean] = [
+                                    ...p1Revealed,
+                                  ];
+                                  next[idx] = !next[idx];
+                                  setP1Revealed(next);
+                                }}
+                                title={
+                                  isRevealed
+                                    ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
+                                    : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
+                                }
+                                aria-label={
+                                  isRevealed
+                                    ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
+                                    : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
+                                }
+                                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                                  isRevealed
+                                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
+                                    : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
+                                }`}
+                              >
+                                {isRevealed ? (
+                                  <EyeOff className="h-4 w-4" />
+                                ) : (
+                                  <Eye className="h-4 w-4" />
+                                )}
+                              </button>
+                            )}
                           </div>
 
-                          {!p1Checked && showTranscript && (
+                          {!p1Checked && isRevealed && (
                             <div className="mt-2 pl-1 text-xs font-medium text-stone-600 dark:text-zinc-300">
                               <span className="text-stone-400 dark:text-zinc-500">
                                 {t("Transcript", "Lời thoại")}:{" "}
