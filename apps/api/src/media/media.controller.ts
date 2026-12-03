@@ -10,7 +10,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { MediaKind } from "@prisma/client";
 import type { Response } from "express";
-import { createReadStream, statSync } from "fs";
+import { createReadStream, existsSync, statSync } from "fs";
 import { Readable } from "stream";
 import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -120,7 +120,7 @@ export class MediaController {
         lesson: { OR: [{ userId: user.id }, { isPublic: true }] },
       },
     });
-    if (retained) {
+    if (retained && existsSync(this.storageService.resolveSafePath(retained.storagePath))) {
       return this.streamMediaAsset(
         user.id,
         lessonId,
