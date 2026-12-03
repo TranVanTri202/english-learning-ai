@@ -491,10 +491,10 @@ export class TranslationService {
       const generated = await this.openRouter.generateStructuredJson({
         task: "translation_eval",
         systemPrompt:
-          `Generate ${dto.count} cohesive Vietnamese-to-English translation paragraphs on the requested topic at CEFR ${dto.cefrLevel} level. ` +
-          "Each paragraph must be 3 to 4 connected, natural sentences (not single isolated sentences), suitable for practical Vietnamese learners. " +
+          `Generate ${dto.count} concise, practical Vietnamese-to-English translation prompts on the requested topic at CEFR ${dto.cefrLevel} level. ` +
+          "Keep each item SHORT: 1 to 2 natural, connected sentences (around 12 to 28 Vietnamese words max — never a long paragraph). " +
           "Return strict JSON: { items: [{ viPrompt: string, referenceEn: string }] }.",
-        userPrompt: `Topic: ${cleanTopic}\nCEFR level: ${dto.cefrLevel}\nCount: ${dto.count} paragraphs`,
+        userPrompt: `Topic: ${cleanTopic}\nCEFR level: ${dto.cefrLevel}\nCount: ${dto.count} short prompts`,
         schema: aiGeneratedPackSchema,
         context: { userId },
       });
