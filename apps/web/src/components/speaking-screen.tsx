@@ -27,6 +27,7 @@ interface SpeakingScreenProps {
   t: (en: string, vi: string) => string;
   defaultLevel?: CefrLevel;
   onToast?: (msg: string) => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 interface RoleplayScenario {
@@ -178,6 +179,7 @@ export function SpeakingScreen({
   t,
   defaultLevel = "B1",
   onToast,
+  onFocusModeChange,
 }: SpeakingScreenProps) {
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(
     LEVELS.includes(defaultLevel) ? defaultLevel : "B1",
@@ -201,6 +203,11 @@ export function SpeakingScreen({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    onFocusModeChange?.(Boolean(activeScenario));
+    return () => onFocusModeChange?.(false);
+  }, [activeScenario, onFocusModeChange]);
 
   useEffect(() => {
     return () => {
@@ -515,11 +522,11 @@ export function SpeakingScreen({
     );
   }
 
-  // Active Conversation View
+  // Active Conversation View (full-height chat on mobile, centered card on desktop)
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-10">
+    <div className="mx-auto max-w-3xl flex flex-col h-[100dvh] lg:h-auto p-2.5 lg:p-0 lg:pb-10 gap-2.5 lg:gap-4">
       {/* Top Session Bar */}
-      <div className="luma-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="luma-card px-3 py-2.5 lg:px-4 lg:py-3 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -565,7 +572,7 @@ export function SpeakingScreen({
       </div>
 
       {/* Chat Thread */}
-      <div className="luma-card p-4 md:p-5 space-y-4 min-h-[380px] max-h-[58vh] overflow-y-auto">
+      <div className="luma-card p-3.5 md:p-5 space-y-3.5 flex-1 min-h-0 lg:min-h-[380px] lg:max-h-[58vh] overflow-y-auto">
         {messages.map((msg) => {
           const isUser = msg.role === "user";
           const showVi = Boolean(revealedViIds[msg.id]);

@@ -107,6 +107,7 @@ export function DashboardShell() {
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [toeicFocused, setToeicFocused] = useState(false);
+  const [speakingFocused, setSpeakingFocused] = useState(false);
   const [pendingDeleteLesson, setPendingDeleteLesson] = useState<{
     id: string;
     title: string;
@@ -418,7 +419,9 @@ export function DashboardShell() {
 
   const isListeningFocus = activeTab === "listening" && Boolean(selectedLessonId);
   const isMobileFocusLesson =
-    isListeningFocus || (activeTab === "toeic" && toeicFocused);
+    isListeningFocus ||
+    (activeTab === "toeic" && toeicFocused) ||
+    (activeTab === "speaking" && speakingFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
@@ -2185,6 +2188,7 @@ export function DashboardShell() {
                 t={t}
                 defaultLevel={user.preference?.cefrLevel ?? "B1"}
                 onToast={showToast}
+                onFocusModeChange={setSpeakingFocused}
               />
             ) : activeTab === "toeic" ? (
               <ToeicScreen
@@ -2404,8 +2408,8 @@ export function DashboardShell() {
             )}
           </main>
 
-        {/* Mobile Bottom Tab Bar (hidden during focused lesson / flashcard review) */}
-        {user && !isMobileFocusLesson && activeTab !== "review" && (
+        {/* Mobile Bottom Tab Bar (hidden during focused lesson / chat / translation / flashcard review) */}
+        {user && !isMobileFocusLesson && activeTab !== "review" && activeTab !== "translation" && (
           <nav
             className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around backdrop-blur-md"
             style={{
