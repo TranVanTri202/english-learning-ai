@@ -181,6 +181,9 @@ export class YouTubeService {
     };
 
     for (const piece of pieces) {
+      if (bufferStartMs !== null && piece.startMs - bufferEndMs >= 1200) {
+        flush();
+      }
       if (bufferStartMs === null) {
         bufferStartMs = piece.startMs;
       }
@@ -188,7 +191,8 @@ export class YouTubeService {
       bufferEndMs = Math.max(bufferEndMs, piece.endMs);
 
       const wordCount = bufferText.join(" ").split(/\s+/).length;
-      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 28) {
+      const durationMs = bufferEndMs - bufferStartMs;
+      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 14 || durationMs >= 6500) {
         flush();
       }
     }

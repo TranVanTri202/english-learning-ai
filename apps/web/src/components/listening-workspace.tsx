@@ -895,7 +895,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                         </span>
                         <div className="space-y-1 min-w-0 flex-1">
                           <div
-                            className="text-[13.5px] leading-relaxed flex flex-wrap gap-x-1 gap-y-0.5"
+                            className="text-[13px] leading-snug flex flex-wrap gap-x-1 gap-y-0.5"
                             style={{
                               fontWeight: isCurrent ? 600 : 500,
                               color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
@@ -1253,7 +1253,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                     </span>
                     <div className="space-y-1 min-w-0 flex-1">
                       <div
-                        className="text-[13.5px] leading-relaxed flex flex-wrap gap-x-1 gap-y-0.5"
+                        className="text-[13px] leading-snug flex flex-wrap gap-x-1 gap-y-0.5"
                         style={{
                           fontWeight: isCurrent ? 600 : 500,
                           color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
