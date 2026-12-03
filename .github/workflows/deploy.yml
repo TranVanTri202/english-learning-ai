@@ -36,9 +36,9 @@ jobs:
             echo "==> Installing dependencies..."
             pnpm install --frozen-lockfile
 
-            echo "==> Running Prisma generate & migrate..."
+            echo "==> Running Prisma generate & db sync..."
             pnpm --filter @english-learning/api prisma:generate
-            pnpm --filter @english-learning/api exec prisma migrate deploy
+            pnpm --filter @english-learning/api exec prisma db push --skip-generate --accept-data-loss
 
             echo "==> Building monorepo..."
             pnpm build

@@ -136,6 +136,7 @@ export class AuthController {
       email?: string;
       email_verified?: string | boolean;
       name?: string;
+      picture?: string;
     };
 
     const emailVerified =
@@ -149,6 +150,7 @@ export class AuthController {
       googleId: payload.sub,
       email: payload.email,
       fullName: payload.name ?? payload.email.split("@")[0] ?? "Learner",
+      avatarUrl: payload.picture ?? null,
     });
 
     this.setAuthCookies(req, res, result.refreshToken, result.response.csrfToken);

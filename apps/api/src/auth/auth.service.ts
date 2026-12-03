@@ -95,6 +95,7 @@ export class AuthService {
     googleId: string;
     email: string;
     fullName: string;
+    avatarUrl?: string | null;
   }): Promise<IssuedTokensResult> {
     const normalizedEmail = params.email.toLowerCase();
 
@@ -109,10 +110,16 @@ export class AuthService {
       if (!user.isActive) {
         throw new UnauthorizedException("Account is disabled");
       }
-      if (!user.googleId) {
+      const needsUpdate =
+        !user.googleId ||
+        (params.avatarUrl && user.avatarUrl !== params.avatarUrl);
+      if (needsUpdate) {
         user = await this.prisma.user.update({
           where: { id: user.id },
-          data: { googleId: params.googleId },
+          data: {
+            ...(user.googleId ? {} : { googleId: params.googleId }),
+            ...(params.avatarUrl ? { avatarUrl: params.avatarUrl } : {}),
+          },
           include: { preference: true },
         });
       }
@@ -125,6 +132,7 @@ export class AuthService {
         googleId: params.googleId,
         passwordHash: null,
         fullName: params.fullName || normalizedEmail.split("@")[0] || "Learner",
+        avatarUrl: params.avatarUrl ?? null,
         preference: {
           create: {
             uiLanguage: "vi",

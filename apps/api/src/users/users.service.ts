@@ -15,6 +15,7 @@ export function toUserProfileDto(
     id: user.id,
     email: user.email,
     fullName: user.fullName,
+    avatarUrl: user.avatarUrl ?? null,
     role: user.role,
     isActive: user.isActive,
     createdAt: user.createdAt.toISOString(),

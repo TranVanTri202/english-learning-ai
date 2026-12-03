@@ -109,6 +109,7 @@ model User {
   passwordHash String?
   googleId     String?  @unique
   fullName     String
+  avatarUrl    String?
   role         Role     @default(USER)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())

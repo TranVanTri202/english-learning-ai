@@ -669,15 +669,24 @@ export function DashboardShell() {
                       borderColor: "var(--border-subtle)",
                     }}
                   >
-                    <div
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[11.5px] font-bold shrink-0"
-                      style={{
-                        backgroundColor: "var(--accent-lavender-soft)",
-                        color: "var(--accent-lavender-text)",
-                      }}
-                    >
-                      {userInitials}
-                    </div>
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.fullName}
+                        referrerPolicy="no-referrer"
+                        className="w-7 h-7 rounded-lg object-cover shrink-0"
+                      />
+                    ) : (
+                      <div
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[11.5px] font-bold shrink-0"
+                        style={{
+                          backgroundColor: "var(--accent-lavender-soft)",
+                          color: "var(--accent-lavender-text)",
+                        }}
+                      >
+                        {userInitials}
+                      </div>
+                    )}
                     <span className="hidden md:inline text-[12.5px] font-semibold max-w-[100px] truncate">
                       {user.fullName}
                     </span>
@@ -2123,13 +2132,31 @@ export function DashboardShell() {
                                   )}
                                 </div>
                                 <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                                  {lessonScope === "community" && lesson.authorName ? (
-                                    <span style={{ color: "var(--text-muted)" }}>
-                                      {t("Shared by", "Chia sẻ bởi")}{" "}
-                                      <strong style={{ color: "var(--text-secondary)" }}>
+                                  {lesson.authorName ? (
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      {lesson.authorAvatarUrl ? (
+                                        <img
+                                          src={lesson.authorAvatarUrl}
+                                          alt={lesson.authorName}
+                                          referrerPolicy="no-referrer"
+                                          className="w-5 h-5 rounded-full object-cover shrink-0 border"
+                                          style={{ borderColor: "var(--border-subtle)" }}
+                                        />
+                                      ) : (
+                                        <div
+                                          className="w-5 h-5 rounded-full flex items-center justify-center text-[9.5px] font-bold shrink-0"
+                                          style={{
+                                            backgroundColor: "var(--accent-lavender-soft)",
+                                            color: "var(--accent-lavender-text)",
+                                          }}
+                                        >
+                                          {lesson.authorName.slice(0, 1).toUpperCase()}
+                                        </div>
+                                      )}
+                                      <span className="truncate" style={{ color: "var(--text-secondary)" }}>
                                         {lesson.authorName}
-                                      </strong>
-                                    </span>
+                                      </span>
+                                    </div>
                                   ) : (
                                     <span />
                                   )}

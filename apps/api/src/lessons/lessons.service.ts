@@ -16,7 +16,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { StorageService } from "../storage/storage.service";
 
 export function toLessonDto(
-  lesson: Lesson & { user?: { fullName: string } | null },
+  lesson: Lesson & { user?: { fullName: string; avatarUrl?: string | null } | null },
 ): LessonDto {
   return {
     id: lesson.id,
@@ -29,6 +29,7 @@ export function toLessonDto(
     retainVideo: lesson.retainVideo,
     isPublic: lesson.isPublic,
     authorName: lesson.user?.fullName ?? null,
+    authorAvatarUrl: lesson.user?.avatarUrl ?? null,
     category: lesson.category,
     cefrLevel: lesson.cefrLevel,
     durationSeconds: lesson.durationSeconds,
@@ -82,7 +83,7 @@ export class LessonsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.lesson.findMany({
         where,
-        include: { user: { select: { fullName: true } } },
+        include: { user: { select: { fullName: true, avatarUrl: true } } },
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
