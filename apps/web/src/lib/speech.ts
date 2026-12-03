@@ -49,7 +49,7 @@ function startKeepAlive(): void {
     const osc = sharedAudioCtx.createOscillator();
     const gain = sharedAudioCtx.createGain();
     osc.frequency.value = 20;
-    gain.gain.value = 0.00001;
+    gain.gain.value = 0.0005;
     osc.connect(gain);
     gain.connect(sharedAudioCtx.destination);
     osc.start();
