@@ -595,7 +595,7 @@ export type EvaluatePackTranslationDto = z.infer<typeof evaluatePackTranslationS
 export const generateTranslationPackSchema = z.object({
   packId: z.string(),
   cefrLevel: cefrLevelSchema,
-  count: z.number().int().min(1).max(10).default(5),
+  count: z.number().int().min(1).max(15).default(10),
 });
 
 export type GenerateTranslationPackDto = z.infer<typeof generateTranslationPackSchema>;
@@ -612,7 +612,7 @@ export type GenerateTranslationPackResultDto = z.infer<
 export const generateTopicTranslationSchema = z.object({
   topic: z.string().trim().min(2).max(120),
   cefrLevel: cefrLevelSchema.default("B1"),
-  count: z.number().int().min(1).max(5).default(3),
+  count: z.number().int().min(1).max(15).default(10),
 });
 
 export type GenerateTopicTranslationDto = z.infer<
@@ -807,7 +807,7 @@ export type ToeicBankResponseDto = z.infer<typeof toeicBankResponseSchema>;
 export const generateToeicItemSchema = z.object({
   part: toeicPartSchema,
   topic: z.string().trim().max(120).optional(),
-  count: z.number().int().min(1).max(5).optional(),
+  count: z.number().int().min(1).max(15).optional(),
 });
 
 export type GenerateToeicItemDto = z.infer<typeof generateToeicItemSchema>;

@@ -370,7 +370,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
       await apiClient.generateToeicItem({
         part,
         topic: topicInput.trim() || undefined,
-        count: 5,
+        count: 10,
       });
       await loadBank();
       setTopicInput("");
@@ -749,8 +749,8 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                           <Sparkles className="h-3.5 w-3.5" />
                         )}
                         {generating
-                          ? t("Generating 5...", "Đang tạo 5 bài...")
-                          : t("Generate 5 New (AI)", "Tạo 5 bài mới (AI)")}
+                          ? t("Generating 10...", "Đang tạo 10 bài...")
+                          : t("Generate 10 New (AI)", "Tạo 10 bài mới (AI)")}
                       </button>
                     </div>
                   </div>

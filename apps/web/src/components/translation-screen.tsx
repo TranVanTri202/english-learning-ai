@@ -221,7 +221,7 @@ export function TranslationScreen({
       return apiClient.generateTranslationPack({
         packId: activePack.id,
         cefrLevel: selectedLevel,
-        count: 5,
+        count: 10,
       });
     },
     onSuccess: async (res) => {
@@ -245,7 +245,7 @@ export function TranslationScreen({
       apiClient.generateTopicTranslation({
         topic: topicInput.trim() || "Công việc & Văn phòng",
         cefrLevel: selectedLevel,
-        count: 3,
+        count: 10,
       }),
     onSuccess: async (res) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
@@ -487,8 +487,8 @@ export function TranslationScreen({
                 )}
                 <span>
                   {generateTopicMutation.isPending
-                    ? t("Generating...", "Đang tạo đoạn văn...")
-                    : t("Generate 3 Paragraphs (AI)", "Tạo 3 đoạn văn (AI)")}
+                    ? t("Generating 10...", "Đang tạo 10 câu...")
+                    : t("Generate 10 Prompts (AI)", "Tạo 10 câu mới (AI)")}
                 </span>
               </button>
             </div>
@@ -768,14 +768,14 @@ export function TranslationScreen({
                     backgroundColor: "var(--accent-lavender-soft)",
                     color: "var(--accent-lavender-text)",
                   }}
-                  title={t("Generate 5 more AI sentences at this level", "Tạo thêm 5 câu mới bằng AI")}
+                  title={t("Generate 10 more AI sentences at this level", "Tạo thêm 10 câu mới bằng AI")}
                 >
                   {generatePackMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <Sparkles className="w-4 h-4" />
                   )}
-                  <span>{t("+5 AI sentences", "+5 câu AI")}</span>
+                  <span>{t("+10 AI sentences", "+10 câu AI")}</span>
                 </button>
               )}
             </div>
