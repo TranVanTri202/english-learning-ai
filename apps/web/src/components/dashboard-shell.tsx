@@ -48,6 +48,7 @@ import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
+import { ThemeAmbientBg } from "@/components/theme-ambient-bg";
 import { useAuthStore } from "@/stores/auth-store";
 import { type ThemeAccent, useUiStore } from "@/stores/ui-store";
 
@@ -57,11 +58,8 @@ const ACCENT_OPTIONS: Array<{
   labelEn: string;
   swatch: string;
 }> = [
-  { id: "sage", labelVi: "Xanh Luma", labelEn: "Luma Sage", swatch: "#4E7E6A" },
-  { id: "ocean", labelVi: "Xanh Biển", labelEn: "Ocean Blue", swatch: "#2563EB" },
-  { id: "indigo", labelVi: "Tím Lavender", labelEn: "Indigo", swatch: "#6358C7" },
-  { id: "amber", labelVi: "Hổ Phách", labelEn: "Warm Amber", swatch: "#D97706" },
-  { id: "rose", labelVi: "Hồng San Hô", labelEn: "Rose Coral", swatch: "#BE3A5A" },
+  { id: "sage", labelVi: "Mặc định (Xanh Luma)", labelEn: "Default (Luma Green)", swatch: "#4E7E6A" },
+  { id: "noel", labelVi: "Giáng Sinh (Noel 🎄)", labelEn: "Christmas (Noel 🎄)", swatch: "#C83E3B" },
 ];
 
 type NavTabId =
@@ -478,6 +476,7 @@ export function DashboardShell() {
 
   return (
     <div className={darkMode ? "dark" : ""} data-accent={accent}>
+      <ThemeAmbientBg accent={accent} darkMode={darkMode} />
       <div
         className="luma-aurora-bg min-h-screen flex flex-col transition-colors duration-200"
         style={{ color: "var(--text-primary)" }}
@@ -2200,7 +2199,7 @@ export function DashboardShell() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 gap-3">
                     {ACCENT_OPTIONS.map((opt) => {
                       const active = accent === opt.id;
                       return (
