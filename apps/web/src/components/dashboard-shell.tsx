@@ -415,6 +415,8 @@ export function DashboardShell() {
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
 
+  const isMobileFocusLesson = activeTab === "listening" && Boolean(selectedLessonId);
+
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
     { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
@@ -533,7 +535,7 @@ export function DashboardShell() {
         {/* Top App Bar (only shown when logged in) */}
         {user && (
         <header
-          className="h-[64px] sticky top-0 z-30 border-b backdrop-blur-md"
+          className={`h-[64px] sticky top-0 z-30 border-b backdrop-blur-md ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
@@ -795,7 +797,13 @@ export function DashboardShell() {
         )}
 
         {/* Main Learning Canvas */}
-        <main className="relative z-10 flex-1 px-4 md:px-6 py-5 md:py-7 pb-24 lg:pb-8 max-w-[1380px] w-full mx-auto space-y-6">
+        <main
+          className={`relative z-10 flex-1 max-w-[1380px] w-full mx-auto ${
+            isMobileFocusLesson
+              ? "px-0 py-0 pb-6 lg:px-6 lg:py-7 lg:pb-8 space-y-2 lg:space-y-6"
+              : "px-4 md:px-6 py-5 md:py-7 pb-24 lg:pb-8 space-y-6"
+          }`}
+        >
           {!initialized ? (
             <div className="luma-card p-8 flex items-center justify-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -2389,8 +2397,8 @@ export function DashboardShell() {
             )}
           </main>
 
-        {/* Mobile Bottom Tab Bar */}
-        {user && (
+        {/* Mobile Bottom Tab Bar (hidden during focused lesson / flashcard review) */}
+        {user && !isMobileFocusLesson && activeTab !== "review" && (
           <nav
             className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around backdrop-blur-md"
             style={{
@@ -2419,7 +2427,7 @@ export function DashboardShell() {
         )}
       </div>
 
-      {user && activeTab !== "speaking" && (
+      {user && activeTab !== "speaking" && !isMobileFocusLesson && (
         <AiCoachWidget
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}

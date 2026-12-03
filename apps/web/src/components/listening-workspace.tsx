@@ -673,9 +673,9 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               : "lg:col-span-8 space-y-4"
           }
         >
-          <div className="luma-card p-2.5 sm:p-4 space-y-2.5 sticky top-[60px] sm:top-[68px] z-20 shadow-md">
+          <div className="luma-card p-0 lg:p-4 space-y-2.5 sticky top-0 lg:top-[68px] z-20 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
-              <div className="mx-auto w-full max-w-[300px] sm:max-w-[480px] lg:max-w-none">
+              <div className="w-full">
                 <YouTubePlayer
                   videoId={lessonQuery.data.youtubeVideoId}
                   onTimeUpdateMs={setCurrentTimeMs}
@@ -720,7 +720,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
             )}
 
             {/* Transport Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 pb-2.5 pt-0.5 lg:px-0 lg:pb-0 lg:pt-1">
               <div className="flex items-center gap-2">
                 <button
                   onClick={togglePlayPause}
@@ -805,7 +805,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           </div>
 
           {/* Mode Pill Bar right below Video (matching synced subtitle layout) */}
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 px-2.5 lg:px-0">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {(
                 [
