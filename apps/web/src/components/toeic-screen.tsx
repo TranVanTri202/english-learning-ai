@@ -41,6 +41,7 @@ import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/sp
 interface ToeicScreenProps {
   t: (en: string, vi: string) => string;
   onToast: (message: string) => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 type ToeicPartNum = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -81,8 +82,10 @@ function formatVoiceLabel(voice: string): string {
   return "EN";
 }
 
-export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
+export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps) {
   const [part, setPart] = useState<ToeicPartNum>(1);
+  const [inPractice, setInPractice] = useState(false);
+  const [showQuestionList, setShowQuestionList] = useState(false);
   const [bank, setBank] = useState<ToeicBankResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -141,6 +144,11 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   const [p5Choice, setP5Choice] = useState<number | null>(null);
   const [p5Checked, setP5Checked] = useState(false);
   const [miniTestMode, setMiniTestMode] = useState(false);
+
+  useEffect(() => {
+    onFocusModeChange?.(inPractice || miniTestMode);
+    return () => onFocusModeChange?.(false);
+  }, [inPractice, miniTestMode, onFocusModeChange]);
 
   const hydrateCompleted = (ids: string[]) => {
     const map: Record<string, boolean> = {};
@@ -237,6 +245,8 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   const handleSelectPart = (nextPart: ToeicPartNum) => {
     resetCurrentAttempt();
     setPart(nextPart);
+    setInPractice(true);
+    setShowQuestionList(false);
   };
 
   const currentList = useMemo(() => {
@@ -577,9 +587,10 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      {/* Header & Part Tabs */}
-      <div className="rounded-3xl border border-stone-200/80 bg-white/90 p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6 pb-8">
+      {/* Header & Part Tabs (only shown on Part Picker screen) */}
+      {!inPractice && (
+      <div className="rounded-3xl border border-stone-200/80 bg-white/90 p-4 sm:p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
@@ -671,9 +682,10 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
           })}
         </div>
       </div>
+      )}
 
-      {/* Main Exercise Area */}
-      {loading ? (
+      {/* Main Exercise Area (only shown after picking a Part) */}
+      {inPractice && (loading ? (
         <div className="flex min-h-[300px] items-center justify-center rounded-3xl border border-stone-200/80 bg-white/90 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
           <div className="flex items-center gap-3 text-sm font-medium text-stone-500">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--brand-primary-action)]" />
@@ -685,8 +697,8 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
           {t("No exercises found for this part.", "Chưa có bài tập cho phần này.")}
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* Compact Navigation + Progress + Filter Bar */}
+        <div className="space-y-4 px-3 pt-2.5 lg:px-0 lg:pt-0">
+          {/* Compact Focus Top Bar + Collapsible Question List */}
           {(() => {
             const doneCount = currentList.filter((item) => Boolean(completedIds[item.id])).length;
             const todoCount = currentList.length - doneCount;
@@ -698,10 +710,30 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
               );
 
             return (
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-stone-200/80 bg-white/90 px-4 py-3 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
+              <div className="space-y-2.5">
+                <div className="rounded-2xl border border-stone-200/80 bg-white/90 px-3 py-2.5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopSpeech();
+                          setInPractice(false);
+                        }}
+                        className="inline-flex h-8 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200 shrink-0"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <span>Part {part}</span>
+                      </button>
+                      <span className="text-xs sm:text-sm font-bold text-stone-800 dark:text-zinc-100 truncate">
+                        {t("Q", "Bài")} {currentIndex + 1}/{currentList.length}
+                      </span>
+                      <span className="hidden sm:inline-block text-xs font-semibold text-stone-500 dark:text-zinc-400">
+                        · {doneCount}/{currentList.length} ({partPct}%)
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex - 1)}
@@ -710,9 +742,6 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
-                      <span className="px-1.5 text-sm font-bold text-stone-800 dark:text-zinc-100">
-                        {t("Question", "Bài")} {currentIndex + 1} / {currentList.length}
-                      </span>
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex + 1)}
@@ -721,11 +750,22 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
-                      <span className="hidden sm:inline-block text-xs font-semibold text-stone-500 dark:text-zinc-400 ml-1">
-                        · {doneCount}/{currentList.length} {t("done", "đã làm")} ({partPct}%)
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuestionList((v) => !v)}
+                        className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
+                          showQuestionList
+                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
+                            : "border-stone-200 bg-stone-50 text-stone-700 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
+                        }`}
+                      >
+                        <span>{showQuestionList ? t("Hide list", "Thu gọn") : t("List / AI", "Danh sách")}</span>
+                      </button>
                     </div>
+                  </div>
 
+                  {showQuestionList && (
+                  <div className="space-y-3 pt-1 border-t border-stone-200/70 dark:border-[var(--border-subtle)]">
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="text"
@@ -753,7 +793,6 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                           : t("Generate 10 New (AI)", "Tạo 10 bài mới (AI)")}
                       </button>
                     </div>
-                  </div>
 
                   {/* Thin Progress Bar */}
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-[var(--bg-elevated)]">
@@ -820,6 +859,8 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
                         );
                       })}
                     </div>
+                  )}
+                  </div>
                   )}
                 </div>
               </div>
@@ -1844,7 +1885,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
             </div>
           )}
         </div>
-      )}
+      ))}
     </div>
   );
 }

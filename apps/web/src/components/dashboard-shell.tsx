@@ -106,6 +106,7 @@ export function DashboardShell() {
   const [newSubtitleText, setNewSubtitleText] = useState("");
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [toeicFocused, setToeicFocused] = useState(false);
   const [pendingDeleteLesson, setPendingDeleteLesson] = useState<{
     id: string;
     title: string;
@@ -415,7 +416,9 @@ export function DashboardShell() {
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
 
-  const isMobileFocusLesson = activeTab === "listening" && Boolean(selectedLessonId);
+  const isMobileFocusLesson =
+    (activeTab === "listening" && Boolean(selectedLessonId)) ||
+    (activeTab === "toeic" && toeicFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
@@ -2184,7 +2187,11 @@ export function DashboardShell() {
                 onToast={showToast}
               />
             ) : activeTab === "toeic" ? (
-              <ToeicScreen t={t} onToast={showToast} />
+              <ToeicScreen
+                t={t}
+                onToast={showToast}
+                onFocusModeChange={setToeicFocused}
+              />
             ) : activeTab === "vocabulary" ? (
               <VocabularyScreen
                 t={t}
