@@ -15,6 +15,7 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { ProgressModule } from "./progress/progress.module";
 import { ReadingModule } from "./reading/reading.module";
 import { ReviewModule } from "./review/review.module";
+import { SpeakingModule } from "./speaking/speaking.module";
 import { StorageModule } from "./storage/storage.module";
 import { ToeicModule } from "./toeic/toeic.module";
 import { TranslationModule } from "./translation/translation.module";
@@ -49,6 +50,7 @@ import { WritingModule } from "./writing/writing.module";
     VocabularyModule,
     ReviewModule,
     TranslationModule,
+    SpeakingModule,
     WritingModule,
     ProgressModule,
     AdminAiModule,

@@ -17,6 +17,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  Mic,
   Moon,
   Play,
   Plus,
@@ -41,6 +42,7 @@ import { GoalCelebration } from "@/components/goal-celebration";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
 import { ReviewScreen } from "@/components/review-screen";
+import { SpeakingScreen } from "@/components/speaking-screen";
 import { ToeicScreen } from "@/components/toeic-screen";
 import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
@@ -65,6 +67,7 @@ type NavTabId =
   | "overview"
   | "create"
   | "listening"
+  | "speaking"
   | "toeic"
   | "translation"
   | "vocabulary"
@@ -129,6 +132,7 @@ export function DashboardShell() {
 
     const activeStudyTabs: NavTabId[] = [
       "listening",
+      "speaking",
       "toeic",
       "translation",
       "vocabulary",
@@ -332,6 +336,7 @@ export function DashboardShell() {
       items: [
         { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
         { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
+        { id: "speaking" as const, label: t("Speaking", "Giao tiếp AI"), icon: Mic },
         { id: "toeic" as const, label: t("TOEIC", "Luyện TOEIC"), icon: Award },
         { id: "translation" as const, label: t("Translation", "Luyện dịch"), icon: Languages },
       ],
@@ -351,6 +356,7 @@ export function DashboardShell() {
     overview: t("Overview", "Tổng quan"),
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
+    speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
     toeic: t("TOEIC Listening", "Luyện nghe TOEIC"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
     review: t("Smart Review", "Ôn tập thông minh"),
@@ -385,6 +391,7 @@ export function DashboardShell() {
       "overview",
       "create",
       "listening",
+      "speaking",
       "toeic",
       "vocabulary",
       "review",
@@ -408,6 +415,7 @@ export function DashboardShell() {
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
     { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
+    { id: "speaking" as const, label: t("Speaking", "Giao tiếp"), icon: Mic },
     { id: "toeic" as const, label: "TOEIC", icon: Award },
     { id: "translation" as const, label: t("Translate", "Luyện dịch"), icon: Languages },
     { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), icon: Bookmark },
@@ -2158,6 +2166,12 @@ export function DashboardShell() {
                 );
               })()
               )
+            ) : activeTab === "speaking" ? (
+              <SpeakingScreen
+                t={t}
+                defaultLevel={user.preference?.cefrLevel ?? "B1"}
+                onToast={showToast}
+              />
             ) : activeTab === "toeic" ? (
               <ToeicScreen t={t} onToast={showToast} />
             ) : activeTab === "vocabulary" ? (

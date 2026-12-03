@@ -997,6 +997,37 @@ export const aiCoachChatResponseSchema = z.object({
 
 export type AiCoachChatResponseDto = z.infer<typeof aiCoachChatResponseSchema>;
 
+// ============================================================================
+// AI Speaking Roleplay Contracts
+// ============================================================================
+
+export const roleplayMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(1500),
+});
+
+export type RoleplayMessageDto = z.infer<typeof roleplayMessageSchema>;
+
+export const roleplayTurnRequestSchema = z.object({
+  scenarioTitle: z.string().trim().min(2).max(150),
+  aiRole: z.string().trim().min(2).max(150),
+  cefrLevel: cefrLevelSchema.default("B1"),
+  history: z.array(roleplayMessageSchema).max(20).default([]),
+  userMessage: z.string().trim().min(1).max(1500),
+});
+
+export type RoleplayTurnRequestDto = z.infer<typeof roleplayTurnRequestSchema>;
+
+export const roleplayTurnResponseSchema = z.object({
+  reply: z.string(),
+  replyVi: z.string(),
+  naturalAlternative: z.string().nullable().optional(),
+  feedbackVi: z.string(),
+  suggestedReplies: z.array(z.string()).max(3).default([]),
+});
+
+export type RoleplayTurnResponseDto = z.infer<typeof roleplayTurnResponseSchema>;
+
 
 
 

@@ -14,6 +14,7 @@ import {
   processingJobSchema,
   quickAddVocabularyResultSchema,
   readingStorySchema,
+  roleplayTurnResponseSchema,
   toeicBankResponseSchema,
   revealListeningWordResultSchema,
   submitReviewResultSchema,
@@ -92,6 +93,8 @@ import {
   type UpdateProfileDto,
   type UpdateUserVocabularyDto,
   type UserPreferenceDto,
+  type RoleplayTurnRequestDto,
+  type RoleplayTurnResponseDto,
   type UserProfileDto,
   type UserVocabularyItemDto,
   type VocabularyLookupRequestDto,
@@ -732,6 +735,14 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: lessonSchema,
+    });
+  }
+
+  roleplayTurn(dto: RoleplayTurnRequestDto): Promise<RoleplayTurnResponseDto> {
+    return this.request("/speaking/roleplay/turn", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: roleplayTurnResponseSchema,
     });
   }
 
