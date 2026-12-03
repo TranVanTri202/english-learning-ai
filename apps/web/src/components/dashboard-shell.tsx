@@ -1863,22 +1863,12 @@ export function DashboardShell() {
               </section>
             ) : activeTab === "listening" ? (
               selectedLessonId ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <button
-                      onClick={() => setSelectedLessonId(null)}
-                      className="px-3.5 py-1.5 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-80"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      <span>← {t("Back to Lesson List", "Danh sách bài học")}</span>
-                    </button>
-                  </div>
-                  <ListeningWorkspace lessonId={selectedLessonId} t={t} onToast={showToast} />
-                </div>
+                <ListeningWorkspace
+                  lessonId={selectedLessonId}
+                  onBack={() => setSelectedLessonId(null)}
+                  t={t}
+                  onToast={showToast}
+                />
               ) : (
                 (() => {
                 const allLessons = lessonsQuery.data?.items ?? [];

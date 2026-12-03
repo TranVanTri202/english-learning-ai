@@ -35,14 +35,28 @@ import { speakText } from "@/lib/speech";
 
 interface ListeningWorkspaceProps {
   lessonId: string;
+  onBack?: () => void;
   t: (en: string, vi: string) => string;
   onToast: (msg: string) => void;
 }
 
-export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceProps) {
+export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWorkspaceProps) {
   const queryClient = useQueryClient();
 
   const [mode, setMode] = useState<ListeningModeApi>("LISTEN_AND_READ");
+  const [subtitleLayout, setSubtitleLayout] = useState<"side" | "bottom">(() => {
+    if (typeof window === "undefined") return "side";
+    return window.localStorage.getItem("luma_sub_layout") === "bottom" ? "bottom" : "side";
+  });
+  const toggleSubtitleLayout = () => {
+    setSubtitleLayout((prev) => {
+      const next = prev === "side" ? "bottom" : "side";
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("luma_sub_layout", next);
+      }
+      return next;
+    });
+  };
   const [difficulty, setDifficulty] = useState<ListeningDifficultyApi>("NORMAL");
   const subtitleRowRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [currentIdx, setCurrentIdx] = useState(() => {
@@ -556,9 +570,25 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
 
   return (
     <div className="space-y-4">
-      {/* Top Lesson Bar */}
-      <div className="luma-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Top Lesson Bar (compact: Back + Sentence count + Title + Layout/Difficulty) */}
+      <div className="luma-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="px-2.5 py-1 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1 shrink-0 transition hover:opacity-80"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-secondary)",
+              }}
+              title={t("Back to Lesson List", "Danh sách bài học")}
+            >
+              <span>←</span>
+              <span className="hidden sm:inline">{t("Lessons", "Danh sách")}</span>
+            </button>
+          )}
           <span
             className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold shrink-0"
             style={{
@@ -572,6 +602,26 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {mode === "LISTEN_AND_READ" && (
+            <button
+              type="button"
+              onClick={toggleSubtitleLayout}
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold transition hover:opacity-85"
+              style={{
+                backgroundColor: "var(--bg-canvas)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-secondary)",
+              }}
+              title={t("Switch subtitle layout", "Đổi vị trí hiển thị phụ đề")}
+            >
+              <span>{subtitleLayout === "side" ? "◫" : "⬓"}</span>
+              <span>
+                {subtitleLayout === "side"
+                  ? t("Subtitles: Right", "Phụ đề: Bên phải")
+                  : t("Subtitles: Bottom", "Phụ đề: Bên dưới")}
+              </span>
+            </button>
+          )}
           {mode === "FILL_BLANKS" && (
             <div
               className="flex items-center p-0.5 rounded-xl border text-[12px]"
@@ -598,16 +648,24 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         </div>
       </div>
 
-      {/* Main Workspace: Centered single column in Subtitles mode; 2-column in Exercise modes */}
+      {/* Main Workspace */}
       <div
         className={
-          mode === "LISTEN_AND_READ"
+          mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
             ? "max-w-3xl mx-auto w-full space-y-4"
             : "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
         }
       >
-        {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles / Exercise */}
-        <div className={mode === "LISTEN_AND_READ" ? "space-y-4" : "lg:col-span-8 space-y-4"}>
+        {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles (if bottom) / Exercise */}
+        <div
+          className={
+            mode === "LISTEN_AND_READ"
+              ? subtitleLayout === "bottom"
+                ? "space-y-4"
+                : "lg:col-span-7 space-y-4"
+              : "lg:col-span-8 space-y-4"
+          }
+        >
           <div className="luma-card p-4 md:p-5 space-y-4">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
               <YouTubePlayer
@@ -771,7 +829,7 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
               })}
             </div>
 
-            {mode === "LISTEN_AND_READ" && (
+            {mode === "LISTEN_AND_READ" && subtitleLayout === "bottom" && (
               <div className="luma-card p-3 sm:p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 px-1">
                   <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
@@ -1127,6 +1185,108 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
             </div>
           )}
         </div>
+
+        {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
+        {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
+          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-110px)]">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLoopSentence((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-xl border text-[12px] font-semibold inline-flex items-center gap-1 transition"
+                  style={{
+                    backgroundColor: loopSentence ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                    borderColor: loopSentence ? "var(--brand-primary)" : "var(--border-subtle)",
+                    color: loopSentence ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                  }}
+                  title={t("Loop current sentence", "Lặp lại câu hiện tại")}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowViTranslation((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-xl border text-[12px] font-semibold transition"
+                  style={{
+                    backgroundColor: showViTranslation ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                    borderColor: showViTranslation ? "var(--brand-primary)" : "var(--border-subtle)",
+                    color: showViTranslation ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                  }}
+                  title={t("Toggle Vietnamese translation", "Bật/tắt dịch tiếng Việt")}
+                >
+                  文A
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {sentences.map((s, idx) => {
+                const isCurrent = idx === currentIdx;
+                const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
+                const ss = s.startMs !== null ? Math.floor((s.startMs % 60000) / 1000) : 0;
+                const ts = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+                return (
+                  <div
+                    key={s.sentenceId}
+                    ref={(el) => {
+                      subtitleRowRefs.current[idx] = el;
+                    }}
+                    onClick={() => jumpToSentence(idx, true)}
+                    className="flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all"
+                    style={{
+                      backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                      borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
+                      borderLeftWidth: isCurrent ? "4px" : "1px",
+                    }}
+                  >
+                    <span
+                      className="text-[12px] font-mono font-semibold shrink-0 pt-0.5"
+                      style={{
+                        color: isCurrent ? "var(--brand-primary-text)" : "var(--text-muted)",
+                      }}
+                    >
+                      {ts}
+                    </span>
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div
+                        className="text-[14.5px] leading-relaxed flex flex-wrap gap-x-1.5 gap-y-0.5"
+                        style={{
+                          fontWeight: isCurrent ? 700 : 500,
+                          color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
+                        }}
+                      >
+                        {s.tokens.map((tok) => (
+                          <span
+                            key={tok.wordIndex}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (tok.display) handleLookupWord(tok.display, s);
+                            }}
+                            className="hover:underline rounded px-0.5"
+                          >
+                            {tok.display}
+                          </span>
+                        ))}
+                      </div>
+                      {showViTranslation && s.viText && (
+                        <div
+                          className="text-[12.5px] leading-snug"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {s.viText}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        )}
 
         {/* RIGHT COLUMN (4/12): Transcript Panel (hidden in Subtitles mode to avoid duplication) */}
         {mode !== "LISTEN_AND_READ" && (
