@@ -40,7 +40,6 @@ import { AuthCard } from "@/components/auth-card";
 import { GoalCelebration } from "@/components/goal-celebration";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
-import { ReadingScreen } from "@/components/reading-screen";
 import { ReviewScreen } from "@/components/review-screen";
 import { ToeicScreen } from "@/components/toeic-screen";
 import { TranslationScreen } from "@/components/translation-screen";
@@ -67,7 +66,6 @@ type NavTabId =
   | "create"
   | "listening"
   | "toeic"
-  | "reading"
   | "translation"
   | "vocabulary"
   | "review"
@@ -128,7 +126,6 @@ export function DashboardShell() {
     const activeStudyTabs: NavTabId[] = [
       "listening",
       "toeic",
-      "reading",
       "translation",
       "vocabulary",
       "review",
@@ -332,7 +329,6 @@ export function DashboardShell() {
         { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
         { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
         { id: "toeic" as const, label: t("TOEIC", "Luyện TOEIC"), icon: Award },
-        { id: "reading" as const, label: t("Reading", "Đọc truyện"), icon: BookOpen },
         { id: "translation" as const, label: t("Translation", "Luyện dịch"), icon: Languages },
       ],
     },
@@ -352,7 +348,6 @@ export function DashboardShell() {
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     toeic: t("TOEIC Listening", "Luyện nghe TOEIC"),
-    reading: t("Reading Stories", "Đọc truyện"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
     review: t("Smart Review", "Ôn tập thông minh"),
     translation: t("Translation Practice", "Luyện dịch Việt - Anh"),
@@ -387,7 +382,6 @@ export function DashboardShell() {
       "create",
       "listening",
       "toeic",
-      "reading",
       "vocabulary",
       "review",
       "translation",
@@ -411,7 +405,6 @@ export function DashboardShell() {
     { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
     { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
     { id: "toeic" as const, label: "TOEIC", icon: Award },
-    { id: "reading" as const, label: t("Reading", "Đọc truyện"), icon: BookOpen },
     { id: "translation" as const, label: t("Translate", "Luyện dịch"), icon: Languages },
     { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), icon: Bookmark },
   ];
@@ -1543,17 +1536,6 @@ export function DashboardShell() {
                           {t("Or try:", "Hoặc học ngay:")}
                         </span>
                         <button
-                          onClick={() => selectTab("reading")}
-                          className="px-2.5 py-1 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 transition hover:opacity-80"
-                          style={{
-                            backgroundColor: "var(--bg-elevated)",
-                            color: "var(--text-primary)",
-                          }}
-                        >
-                          <BookOpen className="w-3 h-3" />
-                          <span>{t("Reading", "Đọc hiểu")}</span>
-                        </button>
-                        <button
                           onClick={() => selectTab("translation")}
                           className="px-2.5 py-1 rounded-lg text-[12px] font-medium inline-flex items-center gap-1 transition hover:opacity-80"
                           style={{
@@ -2179,12 +2161,6 @@ export function DashboardShell() {
               )
             ) : activeTab === "toeic" ? (
               <ToeicScreen t={t} onToast={showToast} />
-            ) : activeTab === "reading" ? (
-              <ReadingScreen
-                t={t}
-                defaultLevel={user.preference?.cefrLevel ?? "A2"}
-                onToast={showToast}
-              />
             ) : activeTab === "vocabulary" ? (
               <VocabularyScreen
                 t={t}
@@ -2431,7 +2407,7 @@ export function DashboardShell() {
         <AiCoachWidget
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
-          onNavigate={(tab) => selectTab(tab)}
+          onNavigate={(tab) => selectTab(tab === "reading" ? "overview" : tab)}
           proactiveAlert={proactiveAlert}
         />
       )}
