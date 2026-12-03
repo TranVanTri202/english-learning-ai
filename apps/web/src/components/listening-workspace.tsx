@@ -190,7 +190,8 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
         return;
       }
       setCurrentTimeMs(target.startMs);
-      const startSec = target.startMs / 1000;
+      const preRollMs = isYouTube ? 180 : 0;
+      const startSec = Math.max(0, (target.startMs - preRollMs) / 1000);
 
       if (isYouTube && ytControlsRef.current) {
         ytControlsRef.current.seekToSeconds(startSec, autoPlay);
@@ -290,8 +291,8 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
     if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
     // In Phụ đề (LISTEN_AND_READ) mode without loop, let video play continuously while subtitles follow
     if (mode === "LISTEN_AND_READ" && !loopSentence) return;
-    // Gentle 40ms lead so words at the end of a sentence aren't clipped
-    const leadMs = isYouTube ? 40 : 30;
+    // Stop slightly earlier on YouTube to compensate for iframe polling delay so it doesn't bleed into the next sentence
+    const leadMs = isYouTube ? 180 : 40;
     const stopAtMs = Math.max(
       (activeSentence.startMs ?? 0) + 300,
       activeSentence.endMs - leadMs,
@@ -300,7 +301,7 @@ export function ListeningWorkspace({ lessonId, t, onToast }: ListeningWorkspaceP
       if (loopSentence) {
         const startMs = activeSentence.startMs ?? 0;
         if (isYouTube && ytControlsRef.current) {
-          ytControlsRef.current.seekToSeconds(startMs / 1000, true);
+          ytControlsRef.current.seekToSeconds(Math.max(0, (startMs - 180) / 1000), true);
         } else {
           const media = isRetainedVideo ? videoRef.current : audioRef.current;
           if (media) {
