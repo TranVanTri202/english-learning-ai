@@ -15,9 +15,22 @@ const audioBlobCache = new Map<string, string>();
 const LEAD_IN_DELAY_MS = 350;
 let activeAudio: HTMLAudioElement | null = null;
 let sharedAudioCtx: AudioContext | null = null;
+let keepAliveOsc: OscillatorNode | null = null;
 let playRequestId = 0;
 
-function warmUpAudioOutput(): void {
+function stopKeepAlive(): void {
+  if (keepAliveOsc) {
+    try {
+      keepAliveOsc.stop();
+      keepAliveOsc.disconnect();
+    } catch {
+      // Ignore already stopped oscillator
+    }
+    keepAliveOsc = null;
+  }
+}
+
+function startKeepAlive(): void {
   try {
     if (typeof window === "undefined") return;
     const Ctx =
@@ -31,19 +44,23 @@ function warmUpAudioOutput(): void {
     if (sharedAudioCtx.state === "suspended") {
       void sharedAudioCtx.resume();
     }
-    // Play a short silent buffer to wake up Bluetooth / PulseAudio / PipeWire sinks
-    const buffer = sharedAudioCtx.createBuffer(
-      1,
-      Math.floor(sharedAudioCtx.sampleRate * 0.08),
-      sharedAudioCtx.sampleRate,
-    );
-    const source = sharedAudioCtx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(sharedAudioCtx.destination);
-    source.start();
+    stopKeepAlive();
+    // Inaudible 20Hz hum keeps Bluetooth / PipeWire / PulseAudio sinks awake across sentence pauses
+    const osc = sharedAudioCtx.createOscillator();
+    const gain = sharedAudioCtx.createGain();
+    osc.frequency.value = 20;
+    gain.gain.value = 0.00001;
+    osc.connect(gain);
+    gain.connect(sharedAudioCtx.destination);
+    osc.start();
+    keepAliveOsc = osc;
   } catch {
-    // Ignore audio context warm-up errors
+    // Ignore audio context errors
   }
+}
+
+function warmUpAudioOutput(): void {
+  startKeepAlive();
 }
 
 function waitLeadIn(ms: number): Promise<void> {
@@ -52,6 +69,7 @@ function waitLeadIn(ms: number): Promise<void> {
 
 export function stopSpeech(): void {
   playRequestId += 1;
+  stopKeepAlive();
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.currentTime = 0;
@@ -100,9 +118,13 @@ export function speakText(
     const audio = new Audio(blobUrl);
     audio.playbackRate = rate;
     activeAudio = audio;
-    if (onEnd) {
-      audio.onended = () => onEnd();
-    }
+    audio.onended = () => {
+      stopKeepAlive();
+      onEnd?.();
+    };
+    audio.onerror = () => {
+      stopKeepAlive();
+    };
     void waitLeadIn(LEAD_IN_DELAY_MS).then(() => {
       if (reqId !== playRequestId) return;
       void audio.play().catch(() => {
