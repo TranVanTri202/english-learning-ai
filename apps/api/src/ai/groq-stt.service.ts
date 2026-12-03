@@ -69,27 +69,42 @@ export class GroqSttService {
           const segWords = chunkWords.filter(
             (w) =>
               w.startMs !== null &&
-              w.startMs >= segStartMs - 50 &&
-              (w.endMs ?? w.startMs) <= segEndMs + 50,
+              w.startMs >= segStartMs - 100 &&
+              (w.endMs ?? w.startMs) <= segEndMs + 250,
           );
+
+          const textTokens = seg.text.trim().split(/\s+/).filter(Boolean);
+          let alignedWords: MergedWordTimestamp[];
+          if (segWords.length === textTokens.length && segWords.length > 0) {
+            alignedWords = segWords;
+          } else {
+            // Preserve every word from seg.text so words are never dropped when
+            // Whisper word timestamps slightly exceed segment boundaries.
+            let cursor = 0;
+            alignedWords = textTokens.map((token) => {
+              const norm = normalizeToken(token);
+              let matched: MergedWordTimestamp | undefined;
+              for (let j = cursor; j < Math.min(segWords.length, cursor + 3); j++) {
+                if (segWords[j] && segWords[j]!.normalizedWord === norm) {
+                  matched = segWords[j];
+                  cursor = j + 1;
+                  break;
+                }
+              }
+              return {
+                word: token,
+                normalizedWord: norm,
+                startMs: matched?.startMs ?? null,
+                endMs: matched?.endMs ?? null,
+              };
+            });
+          }
 
           segments.push({
             startMs: segStartMs,
             endMs: segEndMs,
             text: seg.text.trim(),
-            words:
-              segWords.length > 0
-                ? segWords
-                : seg.text
-                    .trim()
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .map((token) => ({
-                      word: token,
-                      normalizedWord: normalizeToken(token),
-                      startMs: null,
-                      endMs: null,
-                    })),
+            words: alignedWords,
           });
         }
       } else if (data.text.trim()) {
