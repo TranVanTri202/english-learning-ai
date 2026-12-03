@@ -477,7 +477,7 @@ export function ToeicMiniTest({
   return (
     <div className="space-y-5">
       {/* Sticky Exam Control Bar */}
-      <div className="sticky top-[70px] z-20 space-y-2.5 rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]/95">
+      <div className="sticky top-[70px] z-20 space-y-2.5 rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
