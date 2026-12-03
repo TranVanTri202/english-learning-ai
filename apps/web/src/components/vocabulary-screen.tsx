@@ -16,6 +16,7 @@ import {
 import type { VocabStatusDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 interface VocabularyScreenProps {
   t: (en: string, vi: string) => string;
@@ -33,6 +34,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [quickTerm, setQuickTerm] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; term: string } | null>(null);
 
   // Core 500+ Vocabulary state
   const [coreTopic, setCoreTopic] = useState<string>("ALL");
@@ -381,15 +383,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            const ok = window.confirm(
-                              t(
-                                `Delete "${item.term}" from your vocabulary list?`,
-                                `Bạn có chắc muốn xóa từ "${item.term}" khỏi sổ tay không?`,
-                              ),
-                            );
-                            if (ok) {
-                              deleteMutation.mutate(item.id);
-                            }
+                            setPendingDelete({ id: item.id, term: item.term });
                           }}
                           className="p-1 rounded-lg hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                           style={{ color: "var(--text-muted)" }}
@@ -688,6 +682,29 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t("Delete vocabulary word?", "Xóa từ vựng này?")}
+        description={
+          pendingDelete
+            ? t(
+                `Remove "${pendingDelete.term}" from your vocabulary notebook? Your review progress for this word will also be cleared.`,
+                `Bạn có chắc muốn xóa từ "${pendingDelete.term}" khỏi sổ tay không? Tiến độ ôn tập của từ này cũng sẽ bị xóa.`,
+              )
+            : ""
+        }
+        confirmLabel={t("Delete", "Xóa từ")}
+        cancelLabel={t("Cancel", "Hủy")}
+        loading={deleteMutation.isPending}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deleteMutation.mutate(pendingDelete.id, {
+            onSettled: () => setPendingDelete(null),
+          });
+        }}
+      />
     </div>
   );
 }

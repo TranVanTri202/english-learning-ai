@@ -37,6 +37,7 @@ import type { CefrLevel } from "@english-learning/contracts";
 import { UiLanguage } from "@english-learning/shared";
 import { AiCoachWidget, type ProactiveCoachAlert } from "@/components/ai-coach-widget";
 import { AuthCard } from "@/components/auth-card";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { GoalCelebration } from "@/components/goal-celebration";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
@@ -103,6 +104,10 @@ export function DashboardShell() {
   const [newSubtitleText, setNewSubtitleText] = useState("");
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [pendingDeleteLesson, setPendingDeleteLesson] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
 
   // Settings form state
   const [settingsName, setSettingsName] = useState("");
@@ -2026,15 +2031,10 @@ export function DashboardShell() {
                                       type="button"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        const ok = window.confirm(
-                                          t(
-                                            `Delete lesson "${lesson.title}"? This cannot be undone.`,
-                                            `Bạn có chắc muốn xóa bài học "${lesson.title}" không? Hành động này không thể hoàn tác.`,
-                                          ),
-                                        );
-                                        if (ok) {
-                                          deleteLessonMutation.mutate(lesson.id);
-                                        }
+                                        setPendingDeleteLesson({
+                                          id: lesson.id,
+                                          title: lesson.title,
+                                        });
                                       }}
                                       className="p-1.5 rounded-lg shrink-0 hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
                                       style={{ color: "var(--text-muted)" }}
@@ -2415,6 +2415,29 @@ export function DashboardShell() {
       <GoalCelebration
         active={showCelebration}
         onDone={() => setShowCelebration(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteLesson)}
+        title={t("Delete this lesson?", "Xóa bài học này?")}
+        description={
+          pendingDeleteLesson
+            ? t(
+                `Delete "${pendingDeleteLesson.title}" permanently? This action cannot be undone.`,
+                `Bạn có chắc muốn xóa vĩnh viễn bài học "${pendingDeleteLesson.title}" không? Hành động này không thể hoàn tác.`,
+              )
+            : ""
+        }
+        confirmLabel={t("Delete lesson", "Xóa bài học")}
+        cancelLabel={t("Cancel", "Hủy")}
+        loading={deleteLessonMutation.isPending}
+        onCancel={() => setPendingDeleteLesson(null)}
+        onConfirm={() => {
+          if (!pendingDeleteLesson) return;
+          deleteLessonMutation.mutate(pendingDeleteLesson.id, {
+            onSettled: () => setPendingDeleteLesson(null),
+          });
+        }}
       />
 
       {toast && (
