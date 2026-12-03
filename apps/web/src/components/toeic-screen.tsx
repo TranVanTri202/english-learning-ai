@@ -102,6 +102,7 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
     7: 0,
   });
   const [completedIds, setCompletedIds] = useState<Record<string, boolean>>({});
+  const [itemFilter, setItemFilter] = useState<"todo" | "all" | "done">("todo");
 
   // Part 1 state
   const [p1Choice, setP1Choice] = useState<number | null>(null);
@@ -670,85 +671,145 @@ export function ToeicScreen({ t, onToast }: ToeicScreenProps) {
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Exercise Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white/90 px-4 py-3 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => goToIndex(currentIndex - 1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
-                title={t("Previous", "Câu trước")}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="px-2 text-sm font-bold text-stone-800 dark:text-zinc-100">
-                {t("Question", "Bài")} {currentIndex + 1} / {currentList.length}
-              </span>
-              <button
-                type="button"
-                onClick={() => goToIndex(currentIndex + 1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
-                title={t("Next", "Câu tiếp")}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={topicInput}
-                onChange={(e) => setTopicInput(e.target.value)}
-                placeholder={t(
-                  "Optional topic (e.g. Airport, Office)",
-                  "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
-                )}
-                className="h-9 w-52 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-100"
-              />
-              <button
-                type="button"
-                disabled={generating}
-                onClick={() => void handleGenerateNew()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3.5 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
-              >
-                {generating ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                {generating
-                  ? t("Generating 5...", "Đang tạo 5 bài...")
-                  : t("Generate 5 New (AI)", "Tạo 5 bài mới (AI)")}
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Jump Question Grid */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/80 bg-white/80 px-4 py-2.5 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
-            <span className="mr-1 text-[11px] font-semibold text-stone-400 dark:text-zinc-500">
-              {t("Select", "Chọn bài")}:
-            </span>
-            {currentList.map((item, idx) => {
-              const isActive = idx === currentIndex;
-              const isDone = Boolean(completedIds[item.id]);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => goToIndex(idx)}
-                  className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-bold transition ${
-                    isActive
-                      ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
-                      : isDone
-                        ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
-                        : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
-                  }`}
-                >
-                  {idx + 1}
-                </button>
+          {/* Compact Navigation + Progress + Filter Bar */}
+          {(() => {
+            const doneCount = currentList.filter((item) => Boolean(completedIds[item.id])).length;
+            const todoCount = currentList.length - doneCount;
+            const partPct = currentList.length > 0 ? Math.round((doneCount / currentList.length) * 100) : 0;
+            const visibleEntries = currentList
+              .map((item, idx) => ({ item, idx, isDone: Boolean(completedIds[item.id]) }))
+              .filter((e) =>
+                itemFilter === "todo" ? !e.isDone : itemFilter === "done" ? e.isDone : true,
               );
-            })}
-          </div>
+
+            return (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-stone-200/80 bg-white/90 px-4 py-3 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => goToIndex(currentIndex - 1)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
+                        title={t("Previous", "Câu trước")}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <span className="px-1.5 text-sm font-bold text-stone-800 dark:text-zinc-100">
+                        {t("Question", "Bài")} {currentIndex + 1} / {currentList.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => goToIndex(currentIndex + 1)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
+                        title={t("Next", "Câu tiếp")}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                      <span className="hidden sm:inline-block text-xs font-semibold text-stone-500 dark:text-zinc-400 ml-1">
+                        · {doneCount}/{currentList.length} {t("done", "đã làm")} ({partPct}%)
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={topicInput}
+                        onChange={(e) => setTopicInput(e.target.value)}
+                        placeholder={t(
+                          "Optional topic (e.g. Airport, Office)",
+                          "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
+                        )}
+                        className="h-8 w-48 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={generating}
+                        onClick={() => void handleGenerateNew()}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
+                      >
+                        {generating ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5" />
+                        )}
+                        {generating
+                          ? t("Generating 5...", "Đang tạo 5 bài...")
+                          : t("Generate 5 New (AI)", "Tạo 5 bài mới (AI)")}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Thin Progress Bar */}
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-[var(--bg-elevated)]">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${partPct}%`,
+                        backgroundColor: "var(--brand-primary-action)",
+                      }}
+                    />
+                  </div>
+
+                  {/* Filter Tabs + Scrollable Compact Question Grid */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-1">
+                      {(
+                        [
+                          { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
+                          { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
+                          { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setItemFilter(tab.id)}
+                          className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
+                            itemFilter === tab.id
+                              ? "bg-[var(--brand-primary-soft)] text-[var(--brand-primary-text)]"
+                              : "text-stone-500 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-[var(--bg-elevated)]"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {todoCount === 0 && currentList.length > 0 && (
+                      <span className="text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        🎉 {t("All completed! Generate 5 more or review done items.", "Đã làm hết Part này! Bấm Tạo 5 bài mới hoặc chọn Đã làm để ôn lại.")}
+                      </span>
+                    )}
+                  </div>
+
+                  {visibleEntries.length > 0 && (
+                    <div className="flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
+                      {visibleEntries.map(({ item, idx, isDone }) => {
+                        const isActive = idx === currentIndex;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => goToIndex(idx)}
+                            className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-bold transition ${
+                              isActive
+                                ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
+                                : isDone
+                                  ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                  : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
+                            }`}
+                          >
+                            {idx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* PART 1: PHOTOGRAPHS + 4-SENTENCE DICTATION */}
           {currentItem.part === 1 && (
