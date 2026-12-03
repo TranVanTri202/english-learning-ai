@@ -59,15 +59,15 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
     let frameId = 0;
 
     if (mode === "snow") {
-      const flakes: Flake[] = Array.from({ length: 50 }, () => ({
+      const flakes: Flake[] = Array.from({ length: 22 }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 1.8 + Math.random() * 2.8,
-        vy: 0.5 + Math.random() * 0.85,
-        vx: (Math.random() - 0.5) * 0.3,
+        r: 1.0 + Math.random() * 1.1,
+        vy: 0.3 + Math.random() * 0.45,
+        vx: (Math.random() - 0.5) * 0.2,
         wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.012 + Math.random() * 0.015,
-        alpha: darkMode ? 0.45 + Math.random() * 0.4 : 0.5 + Math.random() * 0.35,
+        wobbleSpeed: 0.01 + Math.random() * 0.012,
+        alpha: darkMode ? 0.25 + Math.random() * 0.25 : 0.3 + Math.random() * 0.25,
       }));
 
       const tickSnow = () => {
@@ -103,15 +103,15 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
       };
     }
 
-    // Crisp, tiny golden fireflies for Dark Mode (Default Luma Green)
-    const fireflies: Firefly[] = Array.from({ length: 30 }, () => ({
+    // Subtle tiny golden fireflies behind cards in Dark Mode
+    const fireflies: Firefly[] = Array.from({ length: 14 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 1.6 + Math.random() * 1.8,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.28,
+      r: 0.9 + Math.random() * 0.8,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: (Math.random() - 0.5) * 0.18,
       phase: Math.random() * Math.PI * 2,
-      phaseSpeed: 0.025 + Math.random() * 0.025,
+      phaseSpeed: 0.018 + Math.random() * 0.018,
     }));
 
     const tickFireflies = () => {
@@ -119,29 +119,27 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         ctx.clearRect(0, 0, width, height);
         for (const ff of fireflies) {
           ff.phase += ff.phaseSpeed;
-          ff.x += ff.vx + Math.sin(ff.phase * 0.7) * 0.2;
-          ff.y += ff.vy + Math.cos(ff.phase * 0.5) * 0.2;
+          ff.x += ff.vx + Math.sin(ff.phase * 0.7) * 0.12;
+          ff.y += ff.vy + Math.cos(ff.phase * 0.5) * 0.12;
 
           if (ff.x < -12) ff.x = width + 12;
           if (ff.x > width + 12) ff.x = -12;
           if (ff.y < -12) ff.y = height + 12;
           if (ff.y > height + 12) ff.y = -12;
 
-          const pulse = 0.4 + (Math.sin(ff.phase) + 1) * 0.3;
-          // Soft outer glow
-          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 5);
+          const pulse = 0.22 + (Math.sin(ff.phase) + 1) * 0.18;
+          const grad = ctx.createRadialGradient(ff.x, ff.y, 0, ff.x, ff.y, ff.r * 3);
           grad.addColorStop(0, `rgba(255, 232, 150, ${pulse})`);
-          grad.addColorStop(0.4, `rgba(245, 217, 155, ${pulse * 0.35})`);
+          grad.addColorStop(0.5, `rgba(245, 217, 155, ${pulse * 0.3})`);
           grad.addColorStop(1, "rgba(245, 217, 155, 0)");
           ctx.beginPath();
-          ctx.arc(ff.x, ff.y, ff.r * 5, 0, Math.PI * 2);
+          ctx.arc(ff.x, ff.y, ff.r * 3, 0, Math.PI * 2);
           ctx.fillStyle = grad;
           ctx.fill();
 
-          // Crisp bright core dot
           ctx.beginPath();
-          ctx.arc(ff.x, ff.y, ff.r * 0.85, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 246, 204, ${Math.min(1, pulse + 0.25)})`;
+          ctx.arc(ff.x, ff.y, ff.r * 0.7, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 246, 204, ${Math.min(0.75, pulse + 0.15)})`;
           ctx.fill();
         }
       }
@@ -161,7 +159,7 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
     />
   );
 }

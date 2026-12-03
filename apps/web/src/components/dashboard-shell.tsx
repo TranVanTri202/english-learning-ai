@@ -476,11 +476,11 @@ export function DashboardShell() {
 
   return (
     <div className={darkMode ? "dark" : ""} data-accent={accent}>
-      <ThemeAmbientBg accent={accent} darkMode={darkMode} />
       <div
-        className="luma-aurora-bg min-h-screen flex flex-col transition-colors duration-200"
+        className="luma-aurora-bg relative min-h-screen flex flex-col transition-colors duration-200"
         style={{ color: "var(--text-primary)" }}
       >
+        <ThemeAmbientBg accent={accent} darkMode={darkMode} />
         {/* Top App Bar (only shown when logged in) */}
         {user && (
         <header
@@ -746,7 +746,7 @@ export function DashboardShell() {
         )}
 
         {/* Main Learning Canvas */}
-        <main className="flex-1 px-4 md:px-6 py-5 md:py-7 pb-24 lg:pb-8 max-w-[1380px] w-full mx-auto space-y-6">
+        <main className="relative z-10 flex-1 px-4 md:px-6 py-5 md:py-7 pb-24 lg:pb-8 max-w-[1380px] w-full mx-auto space-y-6">
           {!initialized ? (
             <div className="luma-card p-8 flex items-center justify-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin" />
