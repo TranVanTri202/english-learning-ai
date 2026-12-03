@@ -727,8 +727,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               </>
             )}
 
-            {/* Transport Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 pb-2.5 pt-0.5 lg:px-0 lg:pb-0 lg:pt-1">
+            {/* Transport Controls (hidden on mobile to maximize video + subtitle space) */}
+            <div className="hidden lg:flex flex-wrap items-center justify-between gap-2.5 pt-1">
               <div className="flex items-center gap-2">
                 <button
                   onClick={togglePlayPause}
