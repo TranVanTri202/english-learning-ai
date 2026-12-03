@@ -339,7 +339,7 @@ export class UrlSecurityService {
         "-g",
         parsed.toString(),
       ],
-      { timeout: 30_000, maxBuffer: 1024 * 1024 },
+      { timeout: 45_000, maxBuffer: 1024 * 1024 },
     );
 
     const streamUrl = stdout

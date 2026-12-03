@@ -94,6 +94,9 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
   const [audioBlobUrl, setAudioBlobUrl] = useState<string | null>(null);
   const [videoBlobUrl, setVideoBlobUrl] = useState<string | null>(null);
+  const [isVideoLoading, setIsVideoLoading] = useState(false);
+  const [videoLoadError, setVideoLoadError] = useState(false);
+  const [videoRetryKey, setVideoRetryKey] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const ytControlsRef = useRef<YouTubePlayerControls | null>(null);
@@ -129,6 +132,11 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
     let active = true;
     let createdUrl: string | null = null;
 
+    if (isRetainedVideo) {
+      setIsVideoLoading(true);
+      setVideoLoadError(false);
+    }
+
     const loader = isRetainedVideo
       ? apiClient.fetchLessonVideoBlobUrl(lessonId)
       : apiClient.fetchLessonAudioBlobUrl(lessonId);
@@ -139,6 +147,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           createdUrl = url;
           if (isRetainedVideo) {
             setVideoBlobUrl(url);
+            setIsVideoLoading(false);
           } else {
             setAudioBlobUrl(url);
           }
@@ -147,13 +156,16 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         }
       })
       .catch(() => {
-        // Media may not exist for draft lessons
+        if (active && isRetainedVideo) {
+          setIsVideoLoading(false);
+          setVideoLoadError(true);
+        }
       });
     return () => {
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [lessonId, lessonQuery.data, isYouTube, isRetainedVideo]);
+  }, [lessonId, lessonQuery.data, isYouTube, isRetainedVideo, videoRetryKey]);
 
   useEffect(() => {
     if (!waveformContainerRef.current || !audioRef.current || !audioBlobUrl) return;
@@ -685,27 +697,54 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                 />
               </div>
             ) : isRetainedVideo ? (
-              <video
-                ref={videoRef}
-                src={videoBlobUrl ?? undefined}
-                poster={
-                  lessonQuery.data?.sourceType === "DIRECT_URL"
-                    ? apiClient.getLessonThumbnailUrl(lessonId)
-                    : undefined
-                }
-                controls
-                playsInline
-                preload="auto"
-                onLoadedMetadata={(e) => {
-                  if (e.currentTarget.currentTime === 0) {
-                    e.currentTarget.currentTime = 0.05;
+              <div className="relative w-full aspect-video rounded-none lg:rounded-xl bg-black overflow-hidden">
+                <video
+                  ref={videoRef}
+                  src={videoBlobUrl ?? undefined}
+                  poster={
+                    lessonQuery.data?.sourceType === "DIRECT_URL"
+                      ? apiClient.getLessonThumbnailUrl(lessonId)
+                      : undefined
                   }
-                }}
-                onPlay={() => setIsPlaying(true)}
-                onPause={() => setIsPlaying(false)}
-                onTimeUpdate={(e) => setCurrentTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
-                className="w-full aspect-video rounded-none lg:rounded-xl bg-black"
-              />
+                  controls={Boolean(videoBlobUrl)}
+                  playsInline
+                  preload="auto"
+                  onLoadedMetadata={(e) => {
+                    if (e.currentTarget.currentTime === 0) {
+                      e.currentTarget.currentTime = 0.05;
+                    }
+                  }}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onTimeUpdate={(e) => setCurrentTimeMs(Math.round(e.currentTarget.currentTime * 1000))}
+                  className="w-full h-full object-contain bg-black"
+                />
+                {!videoBlobUrl && isVideoLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 backdrop-blur-[2px] text-white px-4 text-center">
+                    <Loader2 className="w-8 h-8 animate-spin text-white" />
+                    <p className="text-[13px] font-semibold">
+                      {t("Loading video stream...", "Đang tải video...")}
+                    </p>
+                    <p className="text-[11px] text-white/75">
+                      {t("Please wait a few seconds", "Vui lòng đợi vài giây")}
+                    </p>
+                  </div>
+                )}
+                {!videoBlobUrl && videoLoadError && !isVideoLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-black/65 text-white px-4 text-center">
+                    <p className="text-[13px] font-semibold">
+                      {t("Could not load video", "Không tải được video")}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setVideoRetryKey((k) => k + 1)}
+                      className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white text-black hover:bg-white/90 transition-colors"
+                    >
+                      {t("Retry", "Thử tải lại")}
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <audio
