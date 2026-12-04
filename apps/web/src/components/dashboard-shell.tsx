@@ -321,6 +321,18 @@ export function DashboardShell() {
     },
   });
 
+  const handleToggleDarkMode = () => {
+    const nextDark = !darkMode;
+    toggleDarkMode();
+    if (user) {
+      void apiClient
+        .updateMyPreferences({ theme: nextDark ? "dark" : "light" })
+        .catch(() => {
+          // Ignore transient network errors
+        });
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await apiClient.logout();
@@ -647,7 +659,7 @@ export function DashboardShell() {
               </button>
 
               <button
-                onClick={toggleDarkMode}
+                onClick={handleToggleDarkMode}
                 className="p-2 rounded-xl border transition-colors"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
@@ -2338,7 +2350,7 @@ export function DashboardShell() {
                     </div>
                     <button
                       type="button"
-                      onClick={toggleDarkMode}
+                      onClick={handleToggleDarkMode}
                       className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
                       style={{
                         backgroundColor: "var(--bg-surface)",

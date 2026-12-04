@@ -22,12 +22,32 @@ export const useUiStore = create<UiState>((set) => ({
   accent: "sage",
   sidebarCollapsed: false,
   setLang: (lang) => set({ lang }),
-  setDarkMode: (darkMode) => set({ darkMode }),
+  setDarkMode: (darkMode) => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("luma_theme", darkMode ? "dark" : "light");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    set({ darkMode });
+  },
   setAccent: (accent) => set({ accent }),
   toggleLang: () =>
     set((state) => ({
       lang: state.lang === UiLanguage.VI ? UiLanguage.EN : UiLanguage.VI,
     })),
-  toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
+  toggleDarkMode: () =>
+    set((state) => {
+      const next = !state.darkMode;
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("luma_theme", next ? "dark" : "light");
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return { darkMode: next };
+    }),
   toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
 }));
