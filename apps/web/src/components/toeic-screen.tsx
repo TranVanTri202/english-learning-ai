@@ -587,58 +587,76 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6 pb-8">
+    <div className="w-full space-y-5 pb-8 page-enter">
       {/* Header & Part Tabs (only shown on Part Picker screen) */}
       {!inPractice && (
-      <div className="rounded-3xl border border-stone-200/80 bg-white/90 p-4 sm:p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
+      <div className="luma-card p-5 sm:p-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}>
               <Headphones className="h-3.5 w-3.5" />
-              {t("TOEIC Listening & Reading · Full 7 Parts", "Luyện thi TOEIC 7 Part · Nghe (US/UK/AU/CA) & Đọc hiểu")}
+              {t("TOEIC Practice Studio · Parts 1–7", "TOEIC Practice Studio · Đủ 7 Part")}
             </div>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900 dark:text-zinc-100">
-              {t("TOEIC Practice Lab (Parts 1–7)", "Phòng Luyện Thi TOEIC Toàn Diện (Part 1–7)")}
+            <h2 className="text-2xl font-extrabold tracking-tight">
+              {t("Master TOEIC with AI", "Luyện thi TOEIC hiệu quả cùng AI")}
             </h2>
-            <p className="mt-0.5 text-sm text-stone-500 dark:text-zinc-400">
+            <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               {t(
-                "Authentic exam accents, picture dictation, traps analysis, and AI-generated drills.",
-                "Nghe giọng đọc chuẩn phòng thi, chép chính tả 4 câu Part 1, phân tích bẫy và tạo đề mới bằng AI.",
+                "Complete Listening & Reading roadmap (Parts 1–7) following authentic exam format with detailed explanations.",
+                "Lộ trình luyện tập đầy đủ Listening & Reading (Part 1–7), bám sát cấu trúc đề thi thật, có giải thích chi tiết và gợi ý cải thiện.",
               )}
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
+                {t("Audio Speed", "Tốc độ nghe")}:
+              </span>
+              {[0.85, 1.0].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setRate(val)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    rate === val ? "btn-accent" : "glass-pill"
+                  }`}
+                >
+                  {val === 1.0 ? "1.0x (Chuẩn)" : "0.85x (Chậm)"}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {bank && (
-              <button
-                type="button"
-                onClick={() => {
-                  stopSpeech();
-                  setMiniTestMode(true);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3.5 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-500/25 dark:text-amber-300"
-              >
-                <Clock className="h-3.5 w-3.5" />
-                {t("Mock Exam (200 Qs)", "Thi thử Full TOEIC (200 câu)")}
-              </button>
-            )}
-            <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
-              {t("Speed", "Tốc độ")}:
-            </span>
-            {[0.85, 1.0].map((val) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setRate(val)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  rate === val
-                    ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
-                    : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
-                }`}
-              >
-                {val === 1.0 ? "1.0x (Chuẩn)" : "0.85x (Chậm)"}
-              </button>
-            ))}
+          {/* Teal Gradient Full TOEIC Banner (Matches Reference Screenshot) */}
+          <div className="lg:col-span-5">
+            <div
+              className="rounded-2xl p-5 text-white shadow-md flex flex-col justify-between gap-4"
+              style={{
+                background: "linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)",
+              }}
+            >
+              <div className="space-y-1">
+                <div className="text-lg font-extrabold tracking-tight">
+                  {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{t("200 questions · 2 hours", "200 câu · 2 giờ")}</span>
+                </div>
+              </div>
+              {bank && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopSpeech();
+                      setMiniTestMode(true);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-teal-900 shadow-sm transition hover:bg-teal-50"
+                  >
+                    <span>{t("Start Mock Exam →", "Bắt đầu thi thử →")}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

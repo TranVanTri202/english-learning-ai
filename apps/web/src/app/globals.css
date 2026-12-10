@@ -2,115 +2,230 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Luma AI — Nordic Frosted Glass Design System */
 :root {
-  --bg-canvas: #f6f9f8;
-  --bg-surface: #ffffff;
-  --bg-elevated: #eef4f2;
-  --brand-primary: #14b8a6;
-  --brand-primary-action: #0d9488;
-  --brand-primary-hover: #0f766e;
-  --brand-primary-soft: #e6f7f5;
+  --bg-canvas: #f8fafc;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-strong: rgba(255, 255, 255, 0.9);
+  --bg-elevated: rgba(241, 245, 249, 0.75);
+  --brand-primary: #0f766e;
+  --brand-primary-action: #0f766e;
+  --brand-primary-hover: #115e59;
+  --brand-primary-soft: rgba(204, 251, 241, 0.75);
   --brand-primary-text: #0f766e;
-  --accent-lavender: #8b7ee8;
-  --accent-lavender-action: #6d5dd3;
-  --accent-lavender-soft: #f0eefc;
-  --accent-lavender-text: #5647b8;
-  --accent-warm: #f5b942;
-  --accent-warm-soft: #fef6e4;
-  --accent-warm-text: #9a6507;
+  --accent-lavender: #6366f1;
+  --accent-lavender-action: #4f46e5;
+  --accent-lavender-soft: rgba(224, 231, 255, 0.7);
+  --accent-lavender-text: #4338ca;
+  --accent-warm: #d97706;
+  --accent-warm-soft: rgba(254, 243, 199, 0.85);
+  --accent-warm-text: #b45309;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --status-success: #10b981;
-  --status-success-soft: #e6f9f1;
+  --border-subtle: rgba(226, 232, 240, 0.85);
+  --border-glass: rgba(255, 255, 255, 0.94);
+  --border-strong: rgba(148, 163, 184, 0.4);
+  --status-success: #059669;
+  --status-success-soft: rgba(209, 250, 229, 0.8);
   --status-success-text: #047857;
-  --status-error: #f43f5e;
-  --status-error-soft: #fff1f2;
+  --status-error: #e11d48;
+  --status-error-soft: rgba(255, 228, 230, 0.85);
   --status-error-text: #be123c;
-  --shadow-soft: 0 4px 24px -4px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --aurora-a: rgba(20, 184, 166, 0.12);
-  --aurora-b: rgba(139, 126, 232, 0.1);
+  --shadow-soft: 0 8px 30px rgba(15, 23, 42, 0.042);
+  --shadow-lift: 0 14px 36px rgba(15, 23, 42, 0.08);
 }
 
 .dark {
-  --bg-canvas: #0b1220;
-  --bg-surface: #111b2e;
-  --bg-elevated: #17233a;
-  --brand-primary: #2dd4bf;
+  --bg-canvas: #090d12;
+  --bg-surface: rgba(19, 26, 34, 0.78);
+  --bg-surface-strong: rgba(19, 26, 34, 0.92);
+  --bg-elevated: rgba(30, 41, 59, 0.55);
+  --brand-primary: #14b8a6;
   --brand-primary-action: #14b8a6;
   --brand-primary-hover: #2dd4bf;
-  --brand-primary-soft: rgba(20, 184, 166, 0.14);
-  --brand-primary-text: #5eead4;
-  --accent-lavender: #a79af2;
-  --accent-lavender-action: #8172e6;
-  --accent-lavender-soft: rgba(129, 114, 230, 0.16);
-  --accent-lavender-text: #c4bbf7;
+  --brand-primary-soft: rgba(20, 184, 166, 0.15);
+  --brand-primary-text: #2dd4bf;
+  --accent-lavender: #818cf8;
+  --accent-lavender-action: #6366f1;
+  --accent-lavender-soft: rgba(129, 140, 248, 0.16);
+  --accent-lavender-text: #a5b4fc;
   --accent-warm: #fbbf24;
   --accent-warm-soft: rgba(251, 191, 36, 0.14);
   --accent-warm-text: #fde68a;
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-glass: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --status-success: #34d399;
-  --status-success-soft: rgba(16, 185, 129, 0.14);
+  --status-success-soft: rgba(16, 185, 129, 0.15);
   --status-success-text: #6ee7b7;
   --status-error: #fb7185;
-  --status-error-soft: rgba(244, 63, 94, 0.14);
+  --status-error-soft: rgba(244, 63, 94, 0.15);
   --status-error-text: #fda4af;
-  --shadow-soft: 0 12px 36px -8px rgba(0, 0, 0, 0.55);
-  --aurora-a: rgba(20, 184, 166, 0.16);
-  --aurora-b: rgba(56, 189, 248, 0.1);
+  --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.38);
+  --shadow-lift: 0 18px 42px rgba(0, 0, 0, 0.52);
 }
 
 /* Seasonal Theme: Christmas (Noel) */
 [data-accent="noel"] {
-  --bg-canvas: #fbf8f6;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f5efec;
   --brand-primary: #c83e3b;
   --brand-primary-action: #b42d2a;
   --brand-primary-hover: #962220;
-  --brand-primary-soft: #fdecea;
+  --brand-primary-soft: rgba(253, 236, 234, 0.85);
   --brand-primary-text: #962220;
-  --aurora-a: rgba(200, 62, 59, 0.12);
-  --aurora-b: rgba(47, 111, 78, 0.12);
 }
 
 .dark[data-accent="noel"] {
-  --bg-canvas: #0d1513;
-  --bg-surface: #14201d;
-  --bg-elevated: #1c2c28;
   --brand-primary: #ef6b68;
   --brand-primary-action: #d14340;
   --brand-primary-hover: #e25653;
-  --brand-primary-soft: rgba(209, 67, 64, 0.2);
+  --brand-primary-soft: rgba(209, 67, 64, 0.18);
   --brand-primary-text: #fca5a3;
-  --aurora-a: rgba(209, 67, 64, 0.18);
-  --aurora-b: rgba(47, 111, 78, 0.2);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-jakarta), var(--font-vietnam), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
+/* Nordic Frosted Glass 4-Corner Ambient Aurora */
 .luma-aurora-bg {
-  background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 65% 50% at 92% 90%, var(--aurora-a), transparent 65%),
-    radial-gradient(ellipse 55% 45% at 8% 12%, var(--aurora-b), transparent 60%);
+  background:
+    radial-gradient(58% 54% at 10% 14%, rgba(204, 251, 241, 0.55) 0%, transparent 70%),
+    radial-gradient(55% 50% at 90% 12%, rgba(224, 242, 254, 0.62) 0%, transparent 70%),
+    radial-gradient(55% 55% at 14% 88%, rgba(204, 251, 241, 0.48) 0%, transparent 70%),
+    radial-gradient(52% 50% at 88% 86%, rgba(224, 242, 254, 0.52) 0%, transparent 70%),
+    #f8fafc;
 }
 
+.dark .luma-aurora-bg {
+  background:
+    radial-gradient(55% 50% at 12% 15%, rgba(13, 148, 136, 0.17) 0%, transparent 70%),
+    radial-gradient(52% 48% at 88% 14%, rgba(3, 105, 161, 0.15) 0%, transparent 70%),
+    radial-gradient(55% 55% at 15% 86%, rgba(13, 148, 136, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 50% at 85% 85%, rgba(3, 105, 161, 0.14) 0%, transparent 70%),
+    #090d12;
+}
+
+/* Frosted Glass Cards & Nav */
 .luma-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 20px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-glass);
   box-shadow: var(--shadow-soft);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  border-radius: 20px;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.3s ease;
+}
+
+.luma-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  border-color: var(--border-strong);
+}
+
+.glass-nav {
+  background: var(--bg-surface-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  backdrop-filter: blur(10px);
+}
+
+.dark .glass-pill {
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* High-contrast Primary CTA (Charcoal in Light / White in Dark) */
+.luma-btn-tactile,
+.btn-primary {
+  background: #111827;
+  color: #ffffff;
+  transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.luma-btn-tactile:hover,
+.btn-primary:hover {
+  background: #1f2937;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.16);
+}
+.luma-btn-tactile:active,
+.btn-primary:active {
+  transform: scale(0.96);
+}
+.dark .luma-btn-tactile,
+.dark .btn-primary {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.dark .luma-btn-tactile:hover,
+.dark .btn-primary:hover {
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(248, 250, 252, 0.16);
+}
+
+/* Pine Teal Accent CTA */
+.btn-accent {
+  background: #0f766e;
+  color: #ffffff;
+  transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-accent:hover {
+  background: #115e59;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.25);
+}
+.dark .btn-accent {
+  background: #14b8a6;
+  color: #042f2e;
+  font-weight: 700;
+}
+.dark .btn-accent:hover {
+  background: #2dd4bf;
+  box-shadow: 0 0 22px rgba(20, 184, 166, 0.35);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.luma-animate-up,
+.page-enter {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.font-display {
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
 }

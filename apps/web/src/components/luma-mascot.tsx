@@ -121,3 +121,25 @@ export function LumaMascot({ className = "w-7 h-7", animated = false }: LumaMasc
     </svg>
   );
 }
+
+export function LumaPrismLogo({ className = "w-8 h-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="lumaPrismG1" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#38BDF8" />
+          <stop offset="0.5" stopColor="#818CF8" />
+          <stop offset="1" stopColor="#2DD4BF" />
+        </linearGradient>
+        <linearGradient id="lumaPrismG2" x1="18" y1="2" x2="32" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#CCFBF1" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#0F766E" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      <polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" fill="url(#lumaPrismG1)" opacity="0.94" />
+      <polygon points="18,3 31,10.5 18,18 5,10.5" fill="#FFFFFF" opacity="0.48" />
+      <polygon points="18,18 31,10.5 31,25.5 18,33" fill="url(#lumaPrismG2)" opacity="0.74" />
+      <polygon points="18,18 5,10.5 5,25.5 18,33" fill="#0F172A" opacity="0.14" />
+    </svg>
+  );
+}

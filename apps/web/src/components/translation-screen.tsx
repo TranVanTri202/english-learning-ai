@@ -310,7 +310,8 @@ export function TranslationScreen({
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start page-enter">
+      <div className="lg:col-span-8 space-y-5">
       {/* Simple Mode & Topic/Level Selector */}
       <div className="luma-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1014,6 +1015,39 @@ export function TranslationScreen({
           </div>
         </div>
       )}
+      </div>
+
+      {/* Right Column: Luyện dịch cùng AI (Matches Reference Screenshot) */}
+      <aside className="luma-card overflow-hidden lg:col-span-4 sticky top-20">
+        <div className="relative h-48 w-full overflow-hidden">
+          <img
+            src="/illustrations/hero-listening.jpg"
+            alt="Luyện dịch cùng AI"
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div className="p-6 space-y-4">
+          <h3 className="text-[17px] font-extrabold tracking-tight">
+            {t("Translate with AI", "Luyện dịch cùng AI")}
+          </h3>
+          <ul className="space-y-3 text-[13px]" style={{ color: "var(--text-secondary)" }}>
+            {[
+              t("Practice by CEFR level (A1–C2)", "Luyện dịch theo trình độ CEFR"),
+              t("Diverse real-world topics", "Đa dạng chủ đề thực tế"),
+              t("Instant AI scoring & suggestions", "AI chấm điểm và gợi ý cải thiện"),
+              t("Build natural English thinking", "Rèn tư duy và vốn từ vựng tiếng Anh"),
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  style={{ color: "var(--brand-primary)" }}
+                />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
     </div>
   );
 }
