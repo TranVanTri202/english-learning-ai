@@ -319,9 +319,9 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* ================================================================= */}
       {space === "library" && (
         <>
-          {/* LEVEL 1: 4 Illustrated Track Cards */}
+          {/* LEVEL 1: 4 Illustrated Track Cards (Exact Match: Left Art Box + Progress Bar + Tiếp tục Button) */}
           {!selectedTrack && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 page-enter">
               {VOCAB_TRACKS.map((track) => {
                 const totalWords = track.topics.reduce((acc, tp) => acc + tp.words.length, 0);
                 const savedInTrack = track.topics.reduce(
@@ -329,182 +329,267 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     acc + tp.words.filter((w) => savedTermsSet.has(w.term.toLowerCase())).length,
                   0,
                 );
+                const pct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
 
                 return (
-                  <button
+                  <div
                     key={track.id}
-                    type="button"
                     onClick={() => {
                       setSelectedTrackId(track.id);
                       setSelectedTopicId(null);
                     }}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                    }}
+                    className="luma-card luma-card-interactive group cursor-pointer p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-2.5">
-                        <span
-                          className="inline-block rounded-full px-3 py-1 text-[11px] font-bold tracking-wide"
-                          style={{
-                            backgroundColor: track.softBg,
-                            color: track.accentColor,
-                          }}
-                        >
-                          {track.badge}
-                        </span>
-                        <h2 className="text-xl font-extrabold tracking-tight">
+                    {/* Left Large Soft-Tinted Illustration Box */}
+                    <div
+                      className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                      style={{ backgroundColor: track.softBg }}
+                    >
+                      <TrackIllustration id={track.id} className="h-24 w-24" />
+                    </div>
+
+                    {/* Right Info + Progress + CTA */}
+                    <div className="min-w-0 flex-1 space-y-2.5 w-full">
+                      <span
+                        className="inline-block rounded-full px-3 py-0.5 text-[11px] font-bold tracking-wide"
+                        style={{
+                          backgroundColor: track.softBg,
+                          color: track.accentColor,
+                        }}
+                      >
+                        {track.badge}
+                      </span>
+
+                      <div>
+                        <h2 className="text-[18px] font-extrabold tracking-tight">
                           {t(track.titleEn, track.titleVi)}
                         </h2>
                         <p
-                          className="text-[13px] leading-relaxed"
+                          className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {t(track.descriptionEn, track.descriptionVi)}
                         </p>
                       </div>
 
-                      <div className="shrink-0 transition-transform duration-300 group-hover:scale-105">
-                        <TrackIllustration id={track.id} className="h-24 w-24 sm:h-28 sm:w-28" />
-                      </div>
-                    </div>
-
-                    <div
-                      className="mt-5 flex items-center justify-between border-t pt-4 text-[12.5px]"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      <div className="flex items-center gap-3" style={{ color: "var(--text-muted)" }}>
-                        <span className="font-semibold">
-                          {track.topics.length} {t("topics", "chủ đề")}
+                      <div className="flex flex-wrap items-center gap-3 text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                        <span className="inline-flex items-center gap-1">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          {totalWords} {t("words", "từ")}
                         </span>
-                        <span>·</span>
-                        <span>
-                          {totalWords} {t("words", "từ vựng")}
+                        <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-primary-text)" }}>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {t("Saved", "Đã lưu")} {savedInTrack} {t("words", "từ")} ({pct}%)
                         </span>
-                        {savedInTrack > 0 && (
-                          <>
-                            <span>·</span>
-                            <span style={{ color: track.accentColor }} className="font-semibold">
-                              {savedInTrack} {t("in notebook", "đã lưu")}
-                            </span>
-                          </>
-                        )}
                       </div>
 
-                      <span
-                        className="inline-flex items-center gap-1 font-bold transition-transform group-hover:translate-x-0.5"
-                        style={{ color: track.accentColor }}
-                      >
-                        {t("Explore", "Vào học")}
-                        <ChevronRight className="h-4 w-4" />
-                      </span>
+                      <div className="flex items-center gap-3 pt-1">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.max(pct, savedInTrack > 0 ? 12 : 0)}%`,
+                              backgroundColor: "var(--brand-primary)",
+                            }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedTrackId(track.id);
+                            setSelectedTopicId(null);
+                          }}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
+                            savedInTrack > 0 ? "btn-accent" : "glass-pill hover:opacity-85"
+                          }`}
+                        >
+                          <span>{savedInTrack > 0 ? t("Continue", "Tiếp tục") : t("Start", "Bắt đầu")}</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
           )}
 
-          {/* LEVEL 2: Topics inside Selected Track */}
-          {selectedTrack && !selectedTopic && (
-            <div className="space-y-5">
-              <button
-                type="button"
-                onClick={() => setSelectedTrackId(null)}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors hover:opacity-80"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>{t("All Tracks", "Quay lại chọn kho")}</span>
-              </button>
+          {/* LEVEL 2: Track Detail + Left Sidebar + Horizontal Topic Rows (Exact Match) */}
+          {selectedTrack && !selectedTopic && (() => {
+            const totalWords = selectedTrack.topics.reduce((acc, tp) => acc + tp.words.length, 0);
+            const savedInTrack = selectedTrack.topics.reduce(
+              (acc, tp) =>
+                acc + tp.words.filter((w) => savedTermsSet.has(w.term.toLowerCase())).length,
+              0,
+            );
+            const trackPct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
 
-              {/* Track Hero Banner */}
-              <div
-                className="flex flex-col items-start justify-between gap-4 rounded-3xl border p-6 sm:flex-row sm:items-center"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                <div className="space-y-1.5">
-                  <span
-                    className="inline-block rounded-full px-3 py-1 text-[11px] font-bold"
-                    style={{
-                      backgroundColor: selectedTrack.softBg,
-                      color: selectedTrack.accentColor,
-                    }}
+            return (
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start page-enter">
+                {/* Left Mini Sidebar */}
+                <aside className="luma-card p-4 lg:col-span-2 space-y-2 hidden lg:block">
+                  <div className="px-2 pb-2 text-[14px] font-extrabold flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                    <span>{t("Vocabulary", "Từ vựng")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrackId(null)}
+                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
+                    style={{ color: "var(--text-secondary)" }}
                   >
-                    {selectedTrack.badge}
-                  </span>
-                  <h2 className="text-2xl font-extrabold tracking-tight">
-                    {t(selectedTrack.titleEn, selectedTrack.titleVi)}
-                  </h2>
-                  <p className="max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
-                    {t(selectedTrack.descriptionEn, selectedTrack.descriptionVi)}
-                  </p>
-                </div>
-                <TrackIllustration id={selectedTrack.id} className="h-24 w-24 shrink-0" />
-              </div>
+                    {t("All Tracks", "Kho từ vựng")}
+                  </button>
+                  <button
+                    type="button"
+                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-bold"
+                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                  >
+                    {t("Topics", "Lộ trình học")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpace("notebook");
+                      setNotebookMode("list");
+                    }}
+                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {t("Notebook", "Sổ tay từ vựng")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onStartReview}
+                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {t("Spaced Review", "Ôn tập FSRS")}
+                  </button>
+                </aside>
 
-              {/* Topics Grid */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {selectedTrack.topics.map((topic) => {
-                  const savedCount = topic.words.filter((w) =>
-                    savedTermsSet.has(w.term.toLowerCase()),
-                  ).length;
+                {/* Main Content (10 cols) */}
+                <div className="lg:col-span-10 space-y-5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrackId(null)}
+                    className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>{t("Back to Library", "Quay lại Kho từ vựng")}</span>
+                  </button>
 
-                  return (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => openTopic(topic.id)}
-                      className="group flex items-center gap-4 rounded-2xl border p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <div className="shrink-0 transition-transform duration-200 group-hover:scale-105">
-                        <TopicIllustration id={topic.illustration} className="h-16 w-16" />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="truncate text-[16px] font-bold">
-                            {t(topic.titleEn, topic.titleVi)}
-                          </h3>
-                          <ChevronRight
-                            className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-                            style={{ color: "var(--text-muted)" }}
-                          />
-                        </div>
-                        <p
-                          className="line-clamp-2 text-[12.5px]"
-                          style={{ color: "var(--text-secondary)" }}
+                  {/* Track Header + Progress Bar */}
+                  <div className="luma-card p-6 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div
+                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl"
+                          style={{ backgroundColor: selectedTrack.softBg }}
                         >
-                          {t(topic.subtitleEn, topic.subtitleVi)}
-                        </p>
-                        <div className="flex items-center gap-2 pt-1 text-[11.5px] font-semibold">
-                          <span style={{ color: "var(--text-muted)" }}>
-                            {topic.words.length} {t("words", "từ")}
-                          </span>
-                          {savedCount > 0 && (
-                            <span style={{ color: selectedTrack.accentColor }}>
-                              · {savedCount}/{topic.words.length} {t("saved", "đã lưu sổ tay")}
-                            </span>
-                          )}
+                          <TrackIllustration id={selectedTrack.id} className="h-12 w-12" />
+                        </div>
+                        <div className="space-y-1">
+                          <h2 className="text-xl font-extrabold tracking-tight">
+                            {t(selectedTrack.titleEn, selectedTrack.titleVi)}
+                          </h2>
+                          <p className="max-w-xl text-[13px]" style={{ color: "var(--text-secondary)" }}>
+                            {t(selectedTrack.descriptionEn, selectedTrack.descriptionVi)}
+                          </p>
                         </div>
                       </div>
-                    </button>
-                  );
-                })}
+                    </div>
+
+                    <div
+                      className="flex items-center gap-4 rounded-2xl px-4 py-3"
+                      style={{ backgroundColor: "var(--bg-elevated)" }}
+                    >
+                      <span className="text-[12.5px] font-bold shrink-0">
+                        {t("Overall Progress", "Tiến độ tổng quan")}
+                      </span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{ width: `${Math.max(trackPct, savedInTrack > 0 ? 8 : 0)}%`, backgroundColor: "var(--brand-primary)" }}
+                        />
+                      </div>
+                      <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                        {savedInTrack} / {totalWords} {t("words", "từ")} ({trackPct}%)
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Horizontal Topic Rows */}
+                  <div className="space-y-3">
+                    <h3 className="text-[15.5px] font-extrabold">
+                      {t("Topic List", "Danh sách chủ đề")} ({selectedTrack.topics.length})
+                    </h3>
+
+                    <div className="space-y-3">
+                      {selectedTrack.topics.map((topic) => {
+                        const savedCount = topic.words.filter((w) =>
+                          savedTermsSet.has(w.term.toLowerCase()),
+                        ).length;
+                        const topicPct = Math.round((savedCount / Math.max(1, topic.words.length)) * 100);
+
+                        return (
+                          <div
+                            key={topic.id}
+                            onClick={() => openTopic(topic.id)}
+                            className="luma-card luma-card-interactive group cursor-pointer p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          >
+                            <div className="flex items-center gap-4 min-w-0 flex-1">
+                              <div className="shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                <TopicIllustration id={topic.illustration} className="h-14 w-14" />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <h4 className="truncate text-[15.5px] font-extrabold">
+                                  {t(topic.titleEn, topic.titleVi)}
+                                </h4>
+                                <p className="line-clamp-1 text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                                  {t(topic.subtitleEn, topic.subtitleVi)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-5 shrink-0">
+                              <div className="w-36 space-y-1">
+                                <div className="flex justify-between text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                                  <span>{savedCount} / {topic.words.length} {t("words", "từ")}</span>
+                                  <span>{topicPct}%</span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{ width: `${topicPct}%`, backgroundColor: "var(--brand-primary)" }}
+                                  />
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openTopic(topic.id);
+                                }}
+                                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
+                                  savedCount > 0 ? "btn-accent" : "glass-pill hover:opacity-85"
+                                }`}
+                              >
+                                <span>{savedCount > 0 ? t("Continue", "Tiếp tục") : t("Start", "Bắt đầu")}</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* LEVEL 3: Studying Words Inside Selected Topic */}
           {selectedTrack && selectedTopic && (
