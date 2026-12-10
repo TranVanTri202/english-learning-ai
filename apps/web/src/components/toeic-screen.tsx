@@ -660,44 +660,126 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
-          {partTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = part === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleSelectPart(tab.id)}
-                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
-                  active
-                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 shadow-sm dark:border-[var(--brand-primary)]/60 dark:bg-[var(--brand-primary)]/15"
-                    : "border-stone-200 bg-stone-50/70 hover:border-stone-300 hover:bg-white dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)] dark:hover:border-[var(--border-strong)]"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
-                      active
-                        ? "bg-[var(--brand-primary-action)] text-white"
-                        : "bg-white text-stone-600 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
-                    }`}
+        {/* Section 1: Listening (Part 1 – Part 4) */}
+        <div className="mt-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Headphones className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <h3 className="text-[15.5px] font-extrabold">
+                Listening (Part 1 – Part 4)
+              </h3>
+            </div>
+            <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+              {t("Build listening comprehension and key detail recognition.", "Luyện kỹ năng nghe hiểu và nắm bắt thông tin chính.")}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {partTabs.filter((tab) => tab.id <= 4).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <div
+                  key={tab.id}
+                  onClick={() => handleSelectPart(tab.id)}
+                  className="luma-card luma-card-interactive cursor-pointer p-4 flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <span
+                        className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                      >
+                        {tab.title}
+                      </span>
+                      <div className="text-[15px] font-extrabold">{tab.subtitle}</div>
+                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                        {tab.count} {t("exercises", "bài luyện")}
+                      </div>
+                    </div>
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectPart(tab.id);
+                    }}
+                    className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
                   >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-stone-600 dark:bg-[var(--bg-elevated)] dark:text-zinc-300">
-                    {tab.count} {t("items", "bài")}
-                  </span>
+                    <Play className="h-3.5 w-3.5" />
+                    <span>{t("Practice", "Luyện tập")}</span>
+                  </button>
                 </div>
-                <div className="mt-2.5 font-bold text-stone-900 dark:text-zinc-100">
-                  {tab.title}
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Section 2: Reading (Part 5 – Part 7) */}
+        <div className="mt-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <h3 className="text-[15.5px] font-extrabold">
+                Reading (Part 5 – Part 7)
+              </h3>
+            </div>
+            <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+              {t("Master grammar, vocabulary in context, and reading passages.", "Rèn luyện kỹ năng đọc hiểu, ngữ pháp và từ vựng trong ngữ cảnh.")}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {partTabs.filter((tab) => tab.id >= 5).map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <div
+                  key={tab.id}
+                  onClick={() => handleSelectPart(tab.id)}
+                  className="luma-card luma-card-interactive cursor-pointer p-4 flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <span
+                        className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                      >
+                        {tab.title}
+                      </span>
+                      <div className="text-[15px] font-extrabold">{tab.subtitle}</div>
+                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                        {tab.count} {t("exercises", "bài luyện")}
+                      </div>
+                    </div>
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectPart(tab.id);
+                    }}
+                    className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>{t("Practice", "Luyện tập")}</span>
+                  </button>
                 </div>
-                <div className="text-xs text-stone-500 dark:text-zinc-400">
-                  {tab.subtitle}
-                </div>
-              </button>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
       )}

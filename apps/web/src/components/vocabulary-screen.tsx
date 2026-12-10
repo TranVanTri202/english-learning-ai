@@ -955,11 +955,16 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         </button>
                       </div>
 
-                      {/* 3 Self-Rating Pills: Chưa nhớ / Đang nhớ / Đã nhớ */}
-                      <div className="flex flex-wrap items-center justify-center gap-3">
-                        <span className="glass-pill rounded-xl px-3 py-2 text-[12px] font-bold">
-                          {topicCardIdx + 1}/{total}
-                        </span>
+                      {/* Bottom Rating Bar: ← Trước | Chưa nhớ | Đang nhớ | Đã nhớ | Sau → */}
+                      <div className="flex flex-wrap items-center justify-center gap-2.5">
+                        <button
+                          type="button"
+                          disabled={topicCardIdx === 0}
+                          onClick={() => setTopicCardIdx((i) => Math.max(0, i - 1))}
+                          className="glass-pill rounded-xl px-3.5 py-2 text-[12.5px] font-bold disabled:opacity-40"
+                        >
+                          ← {t("Prev", "Trước")}
+                        </button>
                         <button
                           type="button"
                           onClick={() => rateTopicWord(word.term, "forgot", total)}
@@ -983,6 +988,14 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
                         >
                           ✓ {t("Known", "Đã nhớ")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={topicCardIdx >= total - 1}
+                          onClick={() => setTopicCardIdx((i) => Math.min(total - 1, i + 1))}
+                          className="glass-pill rounded-xl px-3.5 py-2 text-[12.5px] font-bold disabled:opacity-40"
+                        >
+                          {t("Next", "Sau")} →
                         </button>
                       </div>
                     </div>

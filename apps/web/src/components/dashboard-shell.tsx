@@ -583,9 +583,9 @@ export function DashboardShell() {
               </button>
             </div>
 
-            {/* Center Learning Navigation (Desktop) */}
+            {/* Center Learning Navigation (Desktop) — Clean Floating Active Pill */}
             {user && (
-              <nav className="hidden lg:flex items-center gap-1 p-1 rounded-2xl" style={{ backgroundColor: "var(--bg-elevated)" }}>
+              <nav className="hidden lg:flex items-center gap-1.5">
                 {primaryTabs.map((item) => {
                   const Icon = item.icon;
                   const isActive =
@@ -596,11 +596,11 @@ export function DashboardShell() {
                     <button
                       key={item.id}
                       onClick={() => selectTab(item.id)}
-                      className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px] font-semibold transition-all"
+                      className="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition-all border"
                       style={{
-                        backgroundColor: isActive ? "var(--bg-surface)" : "transparent",
+                        backgroundColor: isActive ? "var(--brand-primary-soft)" : "transparent",
+                        borderColor: isActive ? "var(--border-subtle)" : "transparent",
                         color: isActive ? "var(--brand-primary-text)" : "var(--text-secondary)",
-                        boxShadow: isActive ? "var(--shadow-soft)" : "none",
                       }}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
