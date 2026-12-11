@@ -800,20 +800,21 @@ export function DashboardShell() {
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
-            <div className="fixed inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
+            <div
+              className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+              onClick={() => setMobileMenuOpen(false)}
+            />
             <aside
-              className="relative w-[272px] max-w-[85vw] h-full p-4 flex flex-col z-10"
-              style={{ backgroundColor: "var(--bg-surface)" }}
+              className="relative w-[272px] max-w-[85vw] h-full p-4 flex flex-col z-10 border-r shadow-2xl backdrop-blur-2xl"
+              style={{
+                backgroundColor: darkMode ? "rgba(13, 20, 29, 0.96)" : "rgba(255, 255, 255, 0.97)",
+                borderColor: "var(--border-subtle)",
+              }}
             >
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-8 h-8 rounded-xl flex items-center justify-center"
-                    style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
-                  >
-                    <LumaMascot className="w-7 h-7" />
-                  </div>
-                  <span className="font-bold text-[15px]">Luma AI</span>
+                <div className="flex items-center gap-2.5">
+                  <LumaRobotAvatar className="w-8 h-8 drop-shadow-sm" />
+                  <span className="font-extrabold text-[16px] tracking-tight">Luma AI</span>
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
