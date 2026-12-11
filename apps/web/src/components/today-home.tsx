@@ -85,8 +85,8 @@ export function TodayHome({
       {/* ================================================================ */}
       {/* ROW 1: SLIM GREETING + 3-METRIC GLASS BAR                        */}
       {/* ================================================================ */}
-      <section className="luma-card px-6 py-4">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+      <section className="luma-card px-5 py-4 sm:px-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
           {/* Greeting */}
           <div className="lg:col-span-4 space-y-0.5">
             <h1 className="text-[19px] sm:text-[21px] font-extrabold tracking-tight">
@@ -100,114 +100,117 @@ export function TodayHome({
             </p>
           </div>
 
-          {/* Metric 1: Streak + 7-day capsule pills */}
-          <div className="lg:col-span-3 space-y-1">
-            <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-              {t("Study streak", "Chuỗi ngày học")}
+          {/* 3 Metrics: Always 3-column on sm+ (Tablet/Laptop/Desktop) so zero empty void! */}
+          <div className="grid grid-cols-1 gap-4 border-t pt-3.5 sm:grid-cols-3 lg:col-span-8 lg:border-t-0 lg:pt-0 lg:items-center" style={{ borderColor: "var(--border-subtle)" }}>
+            {/* Metric 1: Streak + 7-day capsule pills */}
+            <div className="space-y-1">
+              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {t("Study streak", "Chuỗi ngày học")}
+              </div>
+              <div className="text-[15.5px] font-extrabold">
+                {streakDays} {t("days", "ngày")}
+              </div>
+              <div className="flex items-center gap-1 pt-0.5">
+                {days.map((d, idx) => {
+                  const active = idx < activeDaysCount;
+                  return (
+                    <div key={d} className="flex flex-col items-center gap-1">
+                      <span
+                        className="h-2 w-4 sm:w-4.5 rounded-full transition-colors"
+                        style={{
+                          background: active
+                            ? "var(--brand-primary)"
+                            : "rgba(148, 163, 184, 0.25)",
+                        }}
+                      />
+                      <span className="text-[9px] font-medium" style={{ color: "var(--text-muted)" }}>
+                        {d}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <div className="text-[15.5px] font-extrabold">
-              {streakDays} {t("days", "ngày")}
-            </div>
-            <div className="flex items-center gap-1 pt-0.5">
-              {days.map((d, idx) => {
-                const active = idx < activeDaysCount;
-                return (
-                  <div key={d} className="flex flex-col items-center gap-1">
-                    <span
-                      className="h-2 w-5 rounded-full transition-colors"
-                      style={{
-                        background: active
-                          ? "linear-gradient(90deg, #0F766E, #14B8A6)"
-                          : "rgba(148, 163, 184, 0.25)",
-                      }}
-                    />
-                    <span className="text-[9px] font-medium" style={{ color: "var(--text-muted)" }}>
-                      {d}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Metric 2: Donut Progress */}
-          <div className="lg:col-span-3 flex items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0">
-              <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90">
-                <circle
-                  cx="20"
-                  cy="20"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(148, 163, 184, 0.25)"
-                  strokeWidth="4.2"
+            {/* Metric 2: Donut Progress */}
+            <div className="flex items-center gap-3">
+              <div className="relative h-11 w-11 shrink-0">
+                <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90">
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r={radius}
+                    fill="none"
+                    stroke="rgba(148, 163, 184, 0.25)"
+                    strokeWidth="4.2"
+                  />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r={radius}
+                    fill="none"
+                    stroke="var(--brand-primary)"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={strokeDashoffset}
+                  />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                  {t("Today's progress", "Tiến độ hôm nay")}
+                </div>
+                <div className="text-[14.5px] font-extrabold truncate">
+                  {goalPercent}% {t("done", "hoàn thành")}
+                </div>
+                <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                  {remainingMinutes > 0
+                    ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
+                    : t("Daily goal reached!", "Đã đạt mục tiêu!")}
+                </div>
+              </div>
+            </div>
+
+            {/* Metric 3: Vocabulary + Area Sparkline */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                  {t("Vocabulary", "Từ vựng hôm nay")}
+                </div>
+                <div className="text-[14.5px] font-extrabold truncate">
+                  {savedVocabCount} {t("words", "từ vựng")}
+                </div>
+                <span
+                  className="mt-1 inline-block rounded-md px-2 py-0.5 text-[10px] font-bold"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  {t("Learned", "Đã học")}
+                </span>
+              </div>
+              <svg viewBox="0 0 64 32" className="h-9 w-16 shrink-0" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="var(--brand-primary)" stopOpacity="0.28" />
+                    <stop offset="1" stopColor="var(--brand-primary)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5 L62 32 L2 32 Z"
+                  fill="url(#sparkFill)"
                 />
-                <circle
-                  cx="20"
-                  cy="20"
-                  r={radius}
-                  fill="none"
+                <path
+                  d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5"
                   stroke="var(--brand-primary)"
-                  strokeWidth="4.2"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
+                  strokeLinejoin="round"
                 />
               </svg>
             </div>
-            <div>
-              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                {t("Today's progress", "Tiến độ hôm nay")}
-              </div>
-              <div className="text-[14.5px] font-extrabold">
-                {goalPercent}% {t("done", "hoàn thành")}
-              </div>
-              <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {remainingMinutes > 0
-                  ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
-                  : t("Daily goal reached!", "Đã đạt mục tiêu!")}
-              </div>
-            </div>
-          </div>
-
-          {/* Metric 3: Vocabulary + Area Sparkline */}
-          <div className="lg:col-span-2 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                {t("Vocabulary", "Từ vựng hôm nay")}
-              </div>
-              <div className="text-[14.5px] font-extrabold">
-                {savedVocabCount} {t("words", "từ vựng")}
-              </div>
-              <span
-                className="mt-1 inline-block rounded-md px-2 py-0.5 text-[10px] font-bold"
-                style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary-text)",
-                }}
-              >
-                {t("Learned", "Đã học")}
-              </span>
-            </div>
-            <svg viewBox="0 0 64 32" className="h-9 w-16 shrink-0" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#14B8A6" stopOpacity="0.28" />
-                  <stop offset="1" stopColor="#14B8A6" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5 L62 32 L2 32 Z"
-                fill="url(#sparkFill)"
-              />
-              <path
-                d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5"
-                stroke="var(--brand-primary)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </div>
         </div>
       </section>
