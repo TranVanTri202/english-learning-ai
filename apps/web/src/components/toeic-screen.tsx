@@ -1357,39 +1357,23 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       return (
                         <div
                           key={letter}
-                          className={`rounded-xl sm:rounded-2xl border p-2 sm:p-3 transition ${
+                          className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-3 space-y-2 transition ${
                             isActiveAudio
                               ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10"
                               : "border-[var(--border-subtle)] bg-white/55 dark:bg-slate-900/40"
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 sm:gap-2">
+                          <div className="flex items-center justify-between gap-2">
                             <button
                               type="button"
                               onClick={() =>
                                 handlePlaySingle(stmt, currentItem.voice)
                               }
-                              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-white px-2 sm:px-2.5 text-xs font-bold text-[var(--brand-primary-action)] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
+                              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-white px-2.5 text-xs font-bold text-[var(--brand-primary-action)] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
                             >
-                              <Volume2 className="h-3.5 w-3.5" />({letter})
+                              <Volume2 className="h-3.5 w-3.5" />
+                              <span>{t(`Listen (${letter})`, `Nghe (${letter})`)}</span>
                             </button>
-                            <input
-                              type="text"
-                              value={p1Dictation[idx]}
-                              disabled={p1Checked}
-                              onChange={(e) => {
-                                const next: [string, string, string, string] = [
-                                  ...p1Dictation,
-                                ];
-                                next[idx] = e.target.value;
-                                setP1Dictation(next);
-                              }}
-                              placeholder={t(
-                                `Type (${letter})...`,
-                                `Gõ câu (${letter})...`,
-                              )}
-                              className="h-9 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-2.5 sm:px-3 text-[13px] sm:text-sm outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
-                            />
                             {!p1Checked && (
                               <button
                                 type="button"
@@ -1410,20 +1394,38 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                                     ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
                                     : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
                                 }
-                                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                                className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
                                   isRevealed
                                     ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
                                     : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
                                 }`}
                               >
                                 {isRevealed ? (
-                                  <EyeOff className="h-4 w-4" />
+                                  <EyeOff className="h-3.5 w-3.5" />
                                 ) : (
-                                  <Eye className="h-4 w-4" />
+                                  <Eye className="h-3.5 w-3.5" />
                                 )}
+                                <span>{isRevealed ? t("Hide", "Ẩn") : t("Script", "Lời thoại")}</span>
                               </button>
                             )}
                           </div>
+                          <textarea
+                            rows={2}
+                            value={p1Dictation[idx]}
+                            disabled={p1Checked}
+                            onChange={(e) => {
+                              const next: [string, string, string, string] = [
+                                ...p1Dictation,
+                              ];
+                              next[idx] = e.target.value;
+                              setP1Dictation(next);
+                            }}
+                            placeholder={t(
+                              `Type statement (${letter}) you heard...`,
+                              `Gõ lại câu (${letter}) bạn nghe được...`,
+                            )}
+                            className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
+                          />
 
                           {!p1Checked && isRevealed && (
                             <div className="mt-2 pl-1 text-xs font-medium text-stone-600 dark:text-zinc-300">
@@ -1564,9 +1566,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <span>{t("Replay Q", "Nghe câu hỏi")}</span>
                   </button>
                 </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <input
-                    type="text"
+                <div className="mt-2 flex items-start gap-2">
+                  <textarea
+                    rows={2}
                     value={p2DictationQ}
                     disabled={p2Checked}
                     onChange={(e) => setP2DictationQ(e.target.value)}
@@ -1574,7 +1576,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       "Type the question you heard...",
                       "Gõ lại câu hỏi bạn nghe được...",
                     )}
-                    className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 text-sm outline-none focus:border-[var(--brand-primary)]"
+                    className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
                   />
                   {!p2Checked && (
                     <button
@@ -1701,8 +1703,8 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           )}
                         </div>
 
-                        <input
-                          type="text"
+                        <textarea
+                          rows={2}
                           value={p2DictationR[idx]}
                           disabled={p2Checked}
                           onChange={(e) => {
@@ -1716,7 +1718,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             `Type statement (${letter}) you heard...`,
                             `Gõ lại câu (${letter}) bạn nghe được...`,
                           )}
-                          className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 text-sm outline-none focus:border-[var(--brand-primary)]"
+                          className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
                         />
                       </div>
 
