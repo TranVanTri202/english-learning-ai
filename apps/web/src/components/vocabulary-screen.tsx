@@ -279,65 +279,48 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Top Editorial Header + Aa Books 3D Hero + Clean 2-Space Switcher (hidden during Focus Study) */}
+      {/* Top Editorial Header + Clean Floating 2-Space Switcher (hidden during Focus Study) */}
       {!isFocusStudying && (
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
-              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
-            >
-              <BookOpen className="h-4.5 w-4.5" />
-            </span>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">
-              {space === "library"
-                ? t("Vocabulary Library", "Kho từ vựng")
-                : t("My Vocabulary Notebook", "Sổ tay từ vựng của tôi")}
-            </h1>
-          </div>
-          <p className="max-w-xl text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>{space === "library" ? t("Vocabulary Studio", "Từ vựng & Lộ trình") : t("Personal Notebook", "Sổ tay cá nhân")}</span>
+          </span>
+          <h1 className="font-display text-[24px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
+            {space === "library"
+              ? t("Vocabulary Library", "Kho từ vựng")
+              : t("My Vocabulary Notebook", "Sổ tay từ vựng")}
+          </h1>
+          <p className="max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
             {space === "library"
               ? t(
-                  "Learn vocabulary with structured roadmaps, flashcards, audio, and AI smart review.",
-                  "Học từ vựng theo lộ trình bài bản, phù hợp với mục tiêu của bạn. Luyện tập đa dạng với flashcard, nghe – viết và ôn tập thông minh cùng AI.",
+                  "Pick a goal track, practice 2-way Flashcards, and save key words to your notebook.",
+                  "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều Anh–Việt và lưu từ cần nhớ.",
                 )
               : t(
-                  "Review words you saved. Mastered a word? Remove it cleanly from your notebook.",
-                  "Ôn riêng những từ bạn đã lưu. Thuộc rồi thì xóa gọn khỏi sổ tay, chưa thuộc thì giữ lại ôn tiếp.",
+                  "Review words you saved — remove mastered words cleanly from your notebook.",
+                  "Ôn riêng các từ đã lưu — thuộc rồi xóa gọn khỏi sổ tay.",
                 )}
           </p>
         </div>
 
         <div className="flex items-center gap-4">
-          {space === "library" && !selectedTrack && (
-            <img
-              src="/illustrations/vocab-hero-books.jpg"
-              alt="Kho từ vựng Luma AI"
-              className="hidden xl:block h-28 w-52 object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_58%,transparent_100%)] shrink-0"
-            />
-          )}
-
-          {/* Distinct Segmented Switcher: Kho từ vựng vs Sổ tay */}
+          {/* Sleek Floating Pill Switcher: Kho từ vựng vs Sổ tay */}
           <div
-            className="inline-flex shrink-0 self-start rounded-2xl border p-1.5 lg:self-auto"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-            }}
+            className="inline-flex shrink-0 self-start rounded-full border bg-white/70 dark:bg-white/5 p-1 shadow-[0_2px_10px_rgba(15,23,42,0.03)] lg:self-auto"
+            style={{ borderColor: "var(--border-glass)" }}
           >
           <button
             type="button"
             onClick={() => setSpace("library")}
-            className="flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition-all"
-            style={
-              space === "library"
-                ? {
-                    backgroundColor: "var(--brand-primary-action)",
-                    color: "#ffffff",
-                  }
-                : { color: "var(--text-secondary)" }
-            }
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold transition-all ${
+              space === "library" ? "btn-accent shadow-sm" : "hover:bg-white/60 dark:hover:bg-white/5"
+            }`}
+            style={space === "library" ? undefined : { color: "var(--text-secondary)" }}
           >
             <BookOpen className="h-4 w-4" />
             <span>{t("Library", "Kho từ vựng")}</span>
@@ -349,15 +332,10 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               setSpace("notebook");
               setNotebookMode("list");
             }}
-            className="flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition-all"
-            style={
-              space === "notebook"
-                ? {
-                    backgroundColor: "var(--brand-primary-action)",
-                    color: "#ffffff",
-                  }
-                : { color: "var(--text-secondary)" }
-            }
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold transition-all ${
+              space === "notebook" ? "btn-accent shadow-sm" : "hover:bg-white/60 dark:hover:bg-white/5"
+            }`}
+            style={space === "notebook" ? undefined : { color: "var(--text-secondary)" }}
           >
             <BookMarked className="h-4 w-4" />
             <span>{t("My Notebook", "Sổ tay")}</span>
@@ -367,8 +345,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 space === "notebook"
                   ? { backgroundColor: "rgba(255,255,255,0.22)", color: "#ffffff" }
                   : {
-                      backgroundColor: "var(--bg-canvas)",
-                      color: "var(--text-secondary)",
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
                     }
               }
             >

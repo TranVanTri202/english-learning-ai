@@ -667,43 +667,37 @@ export function SpeakingScreen({
         {/* Hero + Custom AI Scenario Bar stacked cleanly on Nordic Aurora */}
         <div className="space-y-0">
           {/* Open Hero Header (no bulky card wrapper) */}
-          <section className="relative flex flex-col justify-between gap-4 px-1 pt-2 lg:flex-row lg:items-end">
-            <div className="max-w-xl space-y-3 pb-5">
+          <section className="relative flex flex-col justify-between gap-4 px-1 pt-1 lg:flex-row lg:items-end">
+            <div className="max-w-xl space-y-2.5 pb-4">
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                 style={{
-                  backgroundColor: "rgba(217, 242, 236, 0.85)",
-                  color: "#0F766E",
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
                 }}
               >
                 <Mic className="h-3.5 w-3.5" />
-                {t("AI Speaking Practice", "Luyện nói giao tiếp cùng AI")}
+                <span>{t("AI Speaking Studio", "Luyện nói AI")}</span>
               </span>
 
-              <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px] leading-[1.15]">
+              <h1 className="text-[24px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
                 {t(
-                  "Choose a scenario and start speaking English",
-                  "Chọn tình huống giao tiếp",
-                )}
-                {t("en", "vi") === "vi" && (
-                  <>
-                    <br />
-                    và bắt đầu luyện nói tiếng Anh
-                  </>
+                  "Practice Speaking by Scenario",
+                  "Luyện giao tiếp theo tình huống",
                 )}
               </h1>
 
-              <p className="max-w-lg text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p className="max-w-lg text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
                 {t(
-                  "Practice real-life conversations with AI to build natural reflexes, clear pronunciation, and confidence.",
-                  "Thực hành trong các tình huống thực tế với AI, giúp bạn phản xạ tự nhiên, phát âm chuẩn và tự tin hơn trong giao tiếp.",
+                  "Build natural speaking reflexes with your AI partner at your exact CEFR level.",
+                  "Phản xạ tự nhiên với đối tác AI theo đúng trình độ CEFR của bạn.",
                 )}
               </p>
 
               {/* CEFR Selector */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[12.5px] font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
-                  {t("Level (CEFR):", "Chọn trình độ (CEFR)")}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[12px] font-semibold mr-1" style={{ color: "var(--text-muted)" }}>
+                  {t("Level:", "Trình độ:")}
                 </span>
                 {levels.map((lv) => {
                   const active = selectedLevel === lv;
@@ -712,7 +706,7 @@ export function SpeakingScreen({
                       key={lv}
                       type="button"
                       onClick={() => setSelectedLevel(lv)}
-                      className={`rounded-lg px-3.5 py-1 text-[12px] font-bold transition ${
+                      className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
                         active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
                       }`}
                     >
@@ -725,7 +719,7 @@ export function SpeakingScreen({
 
             {/* Cute AI Robot Mascot sitting flush above AI bar */}
             <div className="hidden lg:flex shrink-0 items-end justify-end pr-2 -mb-3 pointer-events-none select-none">
-              <LumaRobotMascot variant="speaking" className="h-[210px] w-[350px]" />
+              <LumaRobotMascot variant="speaking" className="h-40 w-68" />
             </div>
           </section>
 

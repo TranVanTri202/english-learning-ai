@@ -726,13 +726,23 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
               <div className="lg:col-span-7 flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
-                  <h2 className="text-2xl sm:text-[28px] font-extrabold tracking-tight">
-                    {t("Master TOEIC with AI", "Luyện thi TOEIC hiệu quả cùng AI")}
-                  </h2>
-                  <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <Target className="h-3.5 w-3.5" />
+                    <span>{t("TOEIC Studio", "Luyện thi TOEIC")}</span>
+                  </span>
+                  <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                    {t("TOEIC Listening & Reading", "TOEIC Listening & Reading")}
+                  </h1>
+                  <p className="text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
                     {t(
-                      "Complete Listening & Reading roadmap (Parts 1–7) following authentic exam format with detailed explanations.",
-                      "Lộ trình luyện tập đầy đủ Listening & Reading (Part 1–7), bám sát cấu trúc đề thi thật, có giải thích chi tiết và gợi ý cải thiện.",
+                      "All 7 authentic exam parts with explanations & 200-question full mock tests.",
+                      "Đủ 7 Part bám sát đề thật kèm giải thích chi tiết và thi thử 200 câu.",
                     )}
                   </p>
                 </div>

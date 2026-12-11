@@ -1088,21 +1088,28 @@ export function DashboardShell() {
                     <div>
                       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                         <div className="space-y-1.5 pb-4">
-                          <div className="flex items-center gap-2.5">
-                            <Headphones className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
-                            <h1 className="text-2xl sm:text-[30px] font-extrabold tracking-tight">
-                              {t("English Listening", "Luyện nghe tiếng Anh")}
-                            </h1>
-                          </div>
-                          <p className="text-[13.5px] max-w-xl leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            <Headphones className="w-3.5 h-3.5" />
+                            <span>{t("AI Listening Studio", "Luyện nghe AI")}</span>
+                          </span>
+                          <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                            {t("Learn English through Videos", "Luyện nghe qua video")}
+                          </h1>
+                          <p className="text-[13.5px] max-w-xl" style={{ color: "var(--text-secondary)" }}>
                             {t(
-                              "Practice listening with videos, movies, news, and real-world topics — powered by AI transcripts & exercises.",
-                              "Luyện nghe qua video, phim, tin tức và nhiều chủ đề thực tế khác, được AI hỗ trợ tạo bài học và cá nhân hoá theo trình độ của bạn.",
+                              "Paste any YouTube, TikTok, or video link — AI generates transcripts & dictation exercises.",
+                              "Dán link YouTube, TikTok hoặc URL bất kỳ — AI tự tạo phụ đề song ngữ và bài nghe chép.",
                             )}
                           </p>
                         </div>
                         <div className="hidden lg:flex shrink-0 items-end -mb-3 pointer-events-none select-none">
-                          <LumaRobotMascot variant="listening" className="h-44 w-80" />
+                          <LumaRobotMascot variant="listening" className="h-36 w-68" />
                         </div>
                       </div>
 
