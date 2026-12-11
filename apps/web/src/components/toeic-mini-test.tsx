@@ -486,7 +486,7 @@ export function ToeicMiniTest({
                 stopSpeech();
                 setPhase("lobby");
               }}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
+              className="inline-flex h-8 items-center gap-1 rounded-xl glass-pill px-2.5 text-xs font-bold hover:opacity-85"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t("Exit", "Thoát")}
@@ -612,7 +612,7 @@ export function ToeicMiniTest({
 
       {/* PART 1 */}
       {activePart === 1 && (
-        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+        <div className="space-y-4 luma-card p-5">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 1 · Photographs ({testSet.part1.length} {t("questions", "câu")})
           </h3>
@@ -692,7 +692,7 @@ export function ToeicMiniTest({
 
       {/* PART 2 */}
       {activePart === 2 && (
-        <div className="space-y-3 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+        <div className="space-y-3 luma-card p-5">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 2 · Question–Response ({testSet.part2.length} {t("questions", "câu")})
           </h3>
@@ -778,7 +778,7 @@ export function ToeicMiniTest({
             return (
               <div
                 key={item.instanceKey}
-                className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]"
+                className="space-y-4 luma-card p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
@@ -863,7 +863,7 @@ export function ToeicMiniTest({
 
       {/* PART 5 */}
       {activePart === 5 && (
-        <div className="space-y-4 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+        <div className="space-y-4 luma-card p-5">
           <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
             Part 5 · Incomplete Sentences ({testSet.part5.length} {t("questions", "câu")})
           </h3>
@@ -930,7 +930,7 @@ export function ToeicMiniTest({
           {testSet.part6.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] lg:grid-cols-12"
+              className="grid gap-5 luma-card p-5 lg:grid-cols-12"
             >
               <div className="space-y-2 lg:col-span-6">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
@@ -992,7 +992,7 @@ export function ToeicMiniTest({
           {testSet.part7.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] lg:grid-cols-12"
+              className="grid gap-5 luma-card p-5 lg:grid-cols-12"
             >
               <div className="space-y-3 lg:col-span-6">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">

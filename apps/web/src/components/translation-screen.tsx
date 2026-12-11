@@ -314,8 +314,36 @@ export function TranslationScreen({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start page-enter">
-      <div className="mx-auto w-full max-w-4xl xl:col-span-8 xl:max-w-none space-y-4">
+    <div className="mx-auto max-w-4xl space-y-5 pb-10 page-enter">
+      {/* Unified Compact Editorial Header + Cute Translation Robot Mascot */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="space-y-1.5 pb-1">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+            style={{
+              backgroundColor: "var(--brand-primary-soft)",
+              color: "var(--brand-primary-text)",
+            }}
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
+          </span>
+          <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+            {t("Vietnamese → English Practice", "Luyện dịch Việt → Anh")}
+          </h1>
+          <p className="max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+            {t(
+              "Build natural English thinking by CEFR level or AI topics with instant feedback.",
+              "Rèn tư duy tiếng Anh tự nhiên theo trình độ CEFR hoặc chủ đề tự chọn, AI chấm điểm tức thì.",
+            )}
+          </p>
+        </div>
+        <div className="hidden lg:flex shrink-0 items-end -mb-4 pointer-events-none select-none">
+          <LumaRobotMascot variant="translation" className="h-32 w-56" />
+        </div>
+      </div>
+
+      <div className="space-y-4">
       {/* Simple Mode & Topic/Level Selector */}
       <div className="luma-card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -368,7 +396,7 @@ export function TranslationScreen({
           <button
             type="button"
             onClick={() => setShowAiTipsModal(true)}
-            className="glass-pill xl:hidden inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold"
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
             style={{ color: "var(--brand-primary-text)" }}
           >
             <Lightbulb className="h-3.5 w-3.5" />
@@ -1066,41 +1094,10 @@ export function TranslationScreen({
       )}
       </div>
 
-      {/* Right Column: Luyện dịch cùng AI (XL Desktop only — Popup on Laptop/Mobile) */}
-      <aside className="luma-card hidden xl:block overflow-hidden xl:col-span-4 sticky top-20">
-        <div
-          className="relative flex h-52 w-full items-center justify-center overflow-hidden px-4 pt-3"
-          style={{ backgroundColor: "var(--brand-primary-soft)" }}
-        >
-          <LumaRobotMascot variant="translation" className="h-48 w-full max-w-[300px]" />
-        </div>
-        <div className="p-6 space-y-4">
-          <h3 className="text-[17px] font-extrabold tracking-tight">
-            {t("Translate with AI", "Luyện dịch cùng AI")}
-          </h3>
-          <ul className="space-y-3 text-[13px]" style={{ color: "var(--text-secondary)" }}>
-            {[
-              t("Practice by CEFR level (A1–C2)", "Luyện dịch theo trình độ CEFR"),
-              t("Diverse real-world topics", "Đa dạng chủ đề thực tế"),
-              t("Instant AI scoring & suggestions", "AI chấm điểm và gợi ý cải thiện"),
-              t("Build natural English thinking", "Rèn tư duy và vốn từ vựng tiếng Anh"),
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  style={{ color: "var(--brand-primary)" }}
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-
-      {/* Laptop & Mobile Popup Modal for AI Translation Guide */}
+      {/* On-Demand Popup Modal for AI Translation Guide */}
       {showAiTipsModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm xl:hidden"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
           onClick={() => setShowAiTipsModal(false)}
         >
           <div
