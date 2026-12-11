@@ -686,6 +686,15 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           }
           style={{ backgroundColor: "var(--bg-canvas)" }}
         >
+          {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
+          <div
+            className={
+              mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
+                ? "sticky top-0 z-20 lg:top-4 space-y-2 pb-1.5"
+                : "space-y-2.5 lg:space-y-4"
+            }
+            style={{ backgroundColor: "var(--bg-canvas)" }}
+          >
           <div className="luma-card p-0 lg:p-4 space-y-2 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
               <div className="w-full">
@@ -771,7 +780,84 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               </>
             )}
 
-            {/* Transport Controls (hidden on mobile to maximize video + subtitle space) */}
+            {/* Compact Mobile Transport Bar (< lg) */}
+            <div
+              className="flex lg:hidden items-center justify-between gap-1.5 px-2.5 py-1.5 border-t"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={togglePlayPause}
+                  className="px-2.5 py-1.5 rounded-xl font-bold text-[12px] inline-flex items-center gap-1"
+                  style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{isPlaying ? t("Pause", "Dừng") : t("Play", "Phát")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={repeatCurrentSentence}
+                  className="p-1.5 rounded-xl border"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  aria-label={t("Replay sentence", "Nghe lại câu")}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToSentence(Math.max(0, currentIdx - 1), true)}
+                  disabled={currentIdx === 0}
+                  className="p-1.5 rounded-xl border disabled:opacity-40"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  aria-label={t("Previous sentence", "Câu trước")}
+                >
+                  <SkipBack className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jumpToSentence(Math.min(sentences.length - 1, currentIdx + 1), true)}
+                  disabled={currentIdx >= sentences.length - 1}
+                  className="p-1.5 rounded-xl border disabled:opacity-40"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  aria-label={t("Next sentence", "Câu tiếp")}
+                >
+                  <SkipForward className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11.5px]">
+                <select
+                  value={playbackRate}
+                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                  className="px-2 py-1 rounded-lg border font-semibold"
+                  style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                >
+                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
+                    <option key={r} value={r}>
+                      {r}x
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !loopSentence;
+                    setLoopSentence(next);
+                    if (next) setAutoAdvance(false);
+                  }}
+                  className="px-2 py-1 rounded-lg border font-semibold"
+                  style={{
+                    backgroundColor: loopSentence ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                    borderColor: loopSentence ? "var(--brand-primary)" : "var(--border-subtle)",
+                    color: loopSentence ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                  }}
+                >
+                  {t("Loop", "Lặp")}
+                </button>
+              </div>
+            </div>
+
+            {/* Transport Controls (Desktop) */}
             <div className="hidden lg:flex flex-wrap items-center justify-between gap-2.5 pt-1">
               <div className="flex items-center gap-2">
                 <button
@@ -889,7 +975,10 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                 );
               })}
             </div>
+          </div>
+          </div>
 
+          <div className="space-y-2.5 px-2.5 lg:px-0">
             {mode === "LISTEN_AND_READ" && subtitleLayout === "bottom" && (
               <div className="luma-card p-3 sm:p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 px-1">

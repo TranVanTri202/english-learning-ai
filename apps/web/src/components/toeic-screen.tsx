@@ -1244,7 +1244,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           {/* PART 1: PHOTOGRAPHS + 4-SENTENCE DICTATION */}
           {currentItem.part === 1 && (
             <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-              <div className="space-y-4 lg:col-span-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-1">
+              <div className="space-y-4 lg:col-span-6 max-h-[38vh] overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:pr-1">
                 <div className="luma-card overflow-hidden">
                   <div className="relative aspect-video w-full bg-stone-100 dark:bg-[var(--bg-elevated)]">
                     <img
@@ -2045,7 +2045,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           {/* PART 6: TEXT COMPLETION */}
           {currentItem.part === 6 && (
             <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-              <div className="lg:col-span-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-1">
+              <div className="lg:col-span-6 max-h-[38vh] overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:pr-1">
                 <div className="luma-card p-5">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200">
                     <AlignLeft className="h-3.5 w-3.5" />
@@ -2150,7 +2150,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           {/* PART 7: READING COMPREHENSION */}
           {currentItem.part === 7 && (
             <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-              <div className="space-y-4 lg:col-span-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-1">
+              <div className="space-y-4 lg:col-span-6 max-h-[38vh] overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:pr-1">
                 <div className="luma-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200">
