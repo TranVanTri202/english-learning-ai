@@ -688,6 +688,18 @@ export function DashboardShell() {
                     aria-label="Lavender Purple theme"
                     title={t("Lavender Purple", "Tím Lavender")}
                   />
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAccent("noel")}
+                    className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] leading-none transition ${
+                      accent === "noel" ? "ring-2 ring-rose-500/85 ring-offset-1 scale-110" : "opacity-55 hover:opacity-100"
+                    }`}
+                    style={{ background: "linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)", color: "#FFFFFF" }}
+                    aria-label="Christmas Noel theme"
+                    title={t("Christmas Theme", "Giao diện Giáng Sinh 🎄")}
+                  >
+                    ❄
+                  </button>
                 </div>
 
                 <span className="h-3.5 w-px bg-slate-300/60 dark:bg-white/10" />

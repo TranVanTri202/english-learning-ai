@@ -162,11 +162,11 @@ export function LumaRobotMascot({
   const isLav = accent === "lavender";
   const isNoel = accent === "noel";
 
-  const primary = isLav ? "#988FD4" : isNoel ? "#DC2626" : "#14B8A6";
-  const primaryDark = isLav ? "#766CB8" : isNoel ? "#991B1B" : "#0F766E";
-  const primaryGlow = isLav ? "#D8D3F5" : isNoel ? "#FCA5A5" : "#5EEAD4";
-  const softBlob = isLav ? "#EAE6FA" : isNoel ? "#FEE2E2" : "#CCFBF1";
-  const eyeColor = isLav ? "#D8D3F5" : isNoel ? "#FDE047" : "#5EEAD4";
+  const primary = isLav ? "#988FD4" : "#14B8A6";
+  const primaryDark = isLav ? "#766CB8" : "#0F766E";
+  const primaryGlow = isLav ? "#D8D3F5" : "#5EEAD4";
+  const softBlob = isLav ? "#EAE6FA" : "#CCFBF1";
+  const eyeColor = isLav ? "#D8D3F5" : "#5EEAD4";
   const cheekColor = isLav ? "#F472B6" : "#FDA4AF";
 
   const uid = `lumaBot_${variant}`;
@@ -420,10 +420,10 @@ export function LumaRobotAvatar({
   const isLav = accent === "lavender";
   const isNoel = accent === "noel";
 
-  const primary = isLav ? "#988FD4" : isNoel ? "#DC2626" : "#14B8A6";
-  const primaryDark = isLav ? "#766CB8" : isNoel ? "#991B1B" : "#0F766E";
-  const primaryGlow = isLav ? "#D8D3F5" : isNoel ? "#FCA5A5" : "#5EEAD4";
-  const eyeColor = isLav ? "#D8D3F5" : isNoel ? "#FDE047" : "#5EEAD4";
+  const primary = isLav ? "#988FD4" : "#14B8A6";
+  const primaryDark = isLav ? "#766CB8" : "#0F766E";
+  const primaryGlow = isLav ? "#D8D3F5" : "#5EEAD4";
+  const eyeColor = isLav ? "#D8D3F5" : "#5EEAD4";
   const cheekColor = isLav ? "#F472B6" : "#FDA4AF";
 
   return (
@@ -451,10 +451,21 @@ export function LumaRobotAvatar({
         </linearGradient>
       </defs>
 
-      {/* Cute Antenna */}
-      <line x1="32" y1="16" x2="32" y2="9.5" stroke={primaryDark} strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="32" cy="7.5" r="4.2" fill="url(#lumaAvAccent)" />
-      <circle cx="30.8" cy="6.2" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
+      {/* Cute Antenna or Festive Santa Hat in Noel Mode */}
+      {isNoel ? (
+        <g>
+          <path d="M18 19C20 7 32 3 44 10C47 12 49 15 47 17C42 15 38 15 35 19H18Z" fill="#DC2626" />
+          <path d="M21 15C24 9 32 7 39 10" stroke="#F87171" strokeWidth="1.8" strokeLinecap="round" />
+          <rect x="15.5" y="16" width="32" height="5.5" rx="2.75" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.8" />
+          <circle cx="48.5" cy="14" r="3.8" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.8" />
+        </g>
+      ) : (
+        <>
+          <line x1="32" y1="16" x2="32" y2="9.5" stroke={primaryDark} strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="32" cy="7.5" r="4.2" fill="url(#lumaAvAccent)" />
+          <circle cx="30.8" cy="6.2" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
+        </>
+      )}
 
       {/* Headphone Band */}
       <path

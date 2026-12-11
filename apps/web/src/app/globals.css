@@ -98,21 +98,31 @@
   --brand-primary-text: #cfc8f7;
 }
 
-/* Seasonal Theme: Christmas (Noel) */
+/* Seasonal Theme: Nordic Winter Christmas (Giáng Sinh 🎄) */
 [data-accent="noel"] {
-  --brand-primary: #c83e3b;
-  --brand-primary-action: #b42d2a;
-  --brand-primary-hover: #962220;
-  --brand-primary-soft: rgba(253, 236, 234, 0.85);
-  --brand-primary-text: #962220;
+  --bg-canvas: #dff2f8;
+  --bg-surface: rgba(255, 255, 255, 0.84);
+  --bg-card: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(235, 248, 252, 0.72) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.9);
+  --bg-elevated: rgba(224, 244, 250, 0.7);
+  --brand-primary: #0f766e;
+  --brand-primary-action: #0f766e;
+  --brand-primary-hover: #115e59;
+  --brand-primary-soft: rgba(204, 251, 241, 0.82);
+  --brand-primary-text: #0f766e;
 }
 
 .dark[data-accent="noel"] {
-  --brand-primary: #ef6b68;
-  --brand-primary-action: #d14340;
-  --brand-primary-hover: #e25653;
-  --brand-primary-soft: rgba(209, 67, 64, 0.18);
-  --brand-primary-text: #fca5a3;
+  --bg-canvas: #08121e;
+  --bg-surface: rgba(16, 28, 42, 0.84);
+  --bg-card: rgba(16, 28, 42, 0.8);
+  --bg-surface-strong: rgba(16, 28, 42, 0.94);
+  --bg-elevated: rgba(28, 46, 68, 0.6);
+  --brand-primary: #2dd4bf;
+  --brand-primary-action: #14b8a6;
+  --brand-primary-hover: #2dd4bf;
+  --brand-primary-soft: rgba(20, 184, 166, 0.18);
+  --brand-primary-text: #5eead4;
 }
 
 body {
@@ -158,6 +168,29 @@ body {
     radial-gradient(55% 55% at 15% 86%, rgba(124, 114, 189, 0.16) 0%, transparent 70%),
     radial-gradient(50% 50% at 85% 85%, rgba(166, 161, 217, 0.12) 0%, transparent 70%),
     #0d0c16;
+}
+
+[data-accent="noel"] .luma-aurora-bg {
+  background:
+    radial-gradient(56% 52% at 10% 14%, rgba(165, 226, 245, 0.65) 0%, transparent 68%),
+    radial-gradient(54% 50% at 90% 14%, rgba(254, 240, 199, 0.55) 0%, transparent 64%),
+    radial-gradient(56% 54% at 14% 88%, rgba(186, 230, 253, 0.62) 0%, transparent 68%),
+    radial-gradient(52% 50% at 88% 86%, rgba(167, 243, 208, 0.45) 0%, transparent 68%),
+    #dff2f8;
+}
+
+.dark[data-accent="noel"] .luma-aurora-bg {
+  background:
+    radial-gradient(55% 50% at 12% 15%, rgba(14, 116, 144, 0.24) 0%, transparent 70%),
+    radial-gradient(52% 48% at 88% 14%, rgba(251, 191, 36, 0.14) 0%, transparent 65%),
+    radial-gradient(55% 55% at 15% 86%, rgba(15, 118, 110, 0.22) 0%, transparent 70%),
+    radial-gradient(50% 50% at 85% 85%, rgba(220, 38, 38, 0.12) 0%, transparent 70%),
+    #08121e;
+}
+
+[data-accent="noel"] .luma-card {
+  border-top: 2.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 30px rgba(14, 116, 144, 0.07), inset 0 2px 0 rgba(255, 255, 255, 0.95);
 }
 
 /* Frosted Glass Cards & Nav */

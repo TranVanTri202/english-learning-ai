@@ -14,6 +14,7 @@ import type { LessonDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { LessonCoverIllustration } from "@/components/vocab-illustrations";
 import { ClayIcon } from "@/components/luma-clay-icons";
+import { useUiStore } from "@/stores/ui-store";
 
 interface TodayHomeProps {
   t: (en: string, vi: string) => string;
@@ -78,6 +79,8 @@ export function TodayHome({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - goalPercent / 100);
 
+  const accent = useUiStore((s) => s.accent);
+  const isNoel = accent === "noel";
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const activeDaysCount = Math.min(7, Math.max(streakDays, studiedMinutes > 0 ? 1 : 0));
 
@@ -86,12 +89,19 @@ export function TodayHome({
       {/* ================================================================ */}
       {/* ROW 1: SLIM GREETING + 3-METRIC GLASS BAR                        */}
       {/* ================================================================ */}
-      <section className="luma-card px-5 py-4 sm:px-6">
+      <section className="luma-card relative overflow-hidden px-5 py-4 sm:px-6">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
           {/* Greeting */}
-          <div className="lg:col-span-4 space-y-0.5">
-            <h1 className="text-[19px] sm:text-[21px] font-extrabold tracking-tight">
-              {getGreeting(t)}, {userName}!
+          <div className="lg:col-span-4 space-y-0.5 relative">
+            <h1 className="text-[19px] sm:text-[21px] font-extrabold tracking-tight flex items-center gap-1.5">
+              {isNoel && (
+                <svg viewBox="0 0 36 28" className="h-6 w-7 shrink-0 -mt-1" fill="none" aria-hidden="true">
+                  <path d="M5 20C7 8 18 4 28 11C31 13 32 16 30 18C26 16 22 16 19 20H5Z" fill="#DC2626" />
+                  <rect x="3" y="18" width="24" height="5" rx="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+                  <circle cx="31" cy="16" r="3.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+                </svg>
+              )}
+              <span>{getGreeting(t)}, {userName}!</span>
             </h1>
             <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
               {t(
@@ -243,7 +253,15 @@ export function TodayHome({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Mission 1: Listening */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive relative flex flex-col justify-between p-5 space-y-4">
+            {isNoel && (
+              <svg viewBox="0 0 48 36" className="pointer-events-none absolute -right-1 -top-1 h-9 w-12" fill="none" aria-hidden="true">
+                <path d="M10 10C18 4 28 6 38 14C30 16 20 16 10 10Z" fill="#15803D" />
+                <path d="M18 16C26 12 36 16 42 26C32 26 24 22 18 16Z" fill="#16A34A" />
+                <circle cx="28" cy="14" r="3.5" fill="#DC2626" />
+                <circle cx="34" cy="17" r="3.2" fill="#EF4444" />
+              </svg>
+            )}
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Listen & Dictate", "Nghe & chép lại")}</span>
@@ -284,7 +302,14 @@ export function TodayHome({
           </div>
 
           {/* Mission 2: TOEIC */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive relative flex flex-col justify-between p-5 space-y-4">
+            {isNoel && (
+              <svg viewBox="0 0 36 44" className="pointer-events-none absolute right-2 top-1 h-10 w-8" fill="none" aria-hidden="true">
+                <path d="M14 14C14 8 24 8 24 14V36" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+                <path d="M14 14C14 8 24 8 24 14V36" stroke="#DC2626" strokeWidth="6" strokeDasharray="5 5" strokeLinecap="round" />
+                <circle cx="23" cy="22" r="3.5" fill="#EF4444" />
+              </svg>
+            )}
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
@@ -309,7 +334,15 @@ export function TodayHome({
           </div>
 
           {/* Mission 3: Flashcard */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive relative flex flex-col justify-between p-5 space-y-4">
+            {isNoel && (
+              <svg viewBox="0 0 44 48" className="pointer-events-none absolute right-1 top-0 h-11 w-10" fill="none" aria-hidden="true">
+                <path d="M4 6C16 4 28 8 40 12C30 14 18 12 4 6Z" fill="#15803D" />
+                <line x1="26" y1="10" x2="26" y2="22" stroke="#D97706" strokeWidth="1.5" />
+                <circle cx="26" cy="31" r="9.5" fill="#DC2626" />
+                <ellipse cx="22.5" cy="27.5" rx="2.8" ry="1.8" transform="rotate(-30 22.5 27.5)" fill="#FFFFFF" fillOpacity="0.55" />
+              </svg>
+            )}
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Review Flashcards", "Ôn Flashcard")}</span>
