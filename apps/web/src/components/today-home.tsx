@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Bookmark,
@@ -84,6 +85,17 @@ export function TodayHome({
   const isTet = accent === "tet";
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const activeDaysCount = Math.min(7, Math.max(streakDays, studiedMinutes > 0 ? 1 : 0));
+
+  const duePreviewQuery = useQuery({
+    queryKey: ["review-due"],
+    queryFn: () => apiClient.getDueReviews(),
+    staleTime: 60_000,
+  });
+
+  const realPreviewWords = (duePreviewQuery.data ?? []).slice(0, 3).map((item) => {
+    const bars = item.status === "MASTERED" ? 3 : item.status === "LEARNING" ? 2 : 1;
+    return { id: item.id, word: item.term, bars };
+  });
 
   return (
     <div className="mx-auto max-w-[1160px] space-y-5 pb-10 page-enter">
@@ -487,31 +499,36 @@ export function TodayHome({
               </div>
             </div>
 
-            <div className="space-y-1.5 min-w-[145px]">
-              {[
-                { word: "accommodate", bars: 2 },
-                { word: "scary", bars: 2 },
-                { word: "adventure", bars: 2 },
-              ].map((item) => (
+            <div className="space-y-1.5 min-w-[140px] max-w-[175px]">
+              {realPreviewWords.length > 0 ? (
+                realPreviewWords.map((item) => (
+                  <div
+                    key={item.id}
+                    className="glass-pill flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                  >
+                    <span className="truncate">{item.word}</span>
+                    <span className="inline-flex shrink-0 items-center gap-0.5">
+                      {[0, 1, 2].map((b) => (
+                        <span
+                          key={b}
+                          className="h-1.5 w-2.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              b < item.bars ? "var(--brand-primary)" : "rgba(148,163,184,0.3)",
+                          }}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                ))
+              ) : (
                 <div
-                  key={item.word}
-                  className="glass-pill flex items-center justify-between gap-3 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                  className="glass-pill rounded-xl px-3 py-2 text-[11.5px] font-semibold text-center"
+                  style={{ color: "var(--brand-primary-text)" }}
                 >
-                  <span>{item.word}</span>
-                  <span className="inline-flex items-center gap-0.5">
-                    {[0, 1, 2].map((b) => (
-                      <span
-                        key={b}
-                        className="h-1.5 w-2.5 rounded-full"
-                        style={{
-                          backgroundColor:
-                            b < item.bars ? "var(--brand-primary)" : "rgba(148,163,184,0.3)",
-                        }}
-                      />
-                    ))}
-                  </span>
+                  {t("All caught up!", "Đã ôn xong hết!")}
                 </div>
-              ))}
+              )}
             </div>
           </div>
 

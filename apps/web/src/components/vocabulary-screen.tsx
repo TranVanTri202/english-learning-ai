@@ -214,11 +214,38 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   };
 
   const handleReviewKeep = () => {
+    const current = reviewQueue[reviewIdx];
+    if (current) {
+      void apiClient
+        .submitReview({ userVocabularyId: current.id, rating: "AGAIN" })
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+          void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+        })
+        .catch(() => {
+          // Ignore network blip during quick keep
+        });
+    }
     setKeptCount((c) => c + 1);
     setReviewFlipped(false);
     setReviewGuess("");
     setReviewIdx((i) => i + 1);
   };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem("luma_vocab_topic_ratings");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, "1" | "2" | "3" | "4">;
+        if (parsed && typeof parsed === "object") {
+          setWordRatings(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const openTopic = (topicId: string) => {
     setSelectedTopicId(topicId);
@@ -235,7 +262,40 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   };
 
   const rateTopicWord = (term: string, rating: "1" | "2" | "3" | "4", total: number) => {
-    setWordRatings((prev) => ({ ...prev, [term]: rating }));
+    setWordRatings((prev) => {
+      const next = { ...prev, [term]: rating };
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("luma_vocab_topic_ratings", JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+
+    // Sync rating to real FSRS backend if this word exists in user's vocabulary
+    const existing = allNotebookItems.find(
+      (item) => item.term.toLowerCase() === term.toLowerCase(),
+    );
+    if (existing) {
+      const fsrsMap: Record<"1" | "2" | "3" | "4", "AGAIN" | "HARD" | "GOOD" | "EASY"> = {
+        "1": "AGAIN",
+        "2": "HARD",
+        "3": "GOOD",
+        "4": "EASY",
+      };
+      void apiClient
+        .submitReview({ userVocabularyId: existing.id, rating: fsrsMap[rating] })
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+          void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+        })
+        .catch(() => {
+          // ignore transient error
+        });
+    }
+
     setMeaningGuess("");
     setTopicCardFlipped(false);
     if (topicCardIdx < total - 1) {
@@ -370,7 +430,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 const totalWords = track.topics.reduce((acc, tp) => acc + tp.words.length, 0);
                 const savedInTrack = track.topics.reduce(
                   (acc, tp) =>
-                    acc + tp.words.filter((w) => savedTermsSet.has(w.term.toLowerCase())).length,
+                    acc +
+                    tp.words.filter(
+                      (w) =>
+                        savedTermsSet.has(w.term.toLowerCase()) ||
+                        wordRatings[w.term] === "3" ||
+                        wordRatings[w.term] === "4",
+                    ).length,
                   0,
                 );
                 const pct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
@@ -427,7 +493,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         </span>
                         <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-primary-text)" }}>
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          {t("Saved", "Đã lưu")} {savedInTrack} {t("words", "từ")} ({pct}%)
+                          {t("Learned", "Đã học")} {savedInTrack} {t("words", "từ")} ({pct}%)
                         </span>
                       </div>
 
@@ -468,7 +534,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             const totalWords = selectedTrack.topics.reduce((acc, tp) => acc + tp.words.length, 0);
             const savedInTrack = selectedTrack.topics.reduce(
               (acc, tp) =>
-                acc + tp.words.filter((w) => savedTermsSet.has(w.term.toLowerCase())).length,
+                acc +
+                tp.words.filter(
+                  (w) =>
+                    savedTermsSet.has(w.term.toLowerCase()) ||
+                    wordRatings[w.term] === "3" ||
+                    wordRatings[w.term] === "4",
+                ).length,
               0,
             );
             const trackPct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
@@ -537,8 +609,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
                     <div className="space-y-3">
                       {selectedTrack.topics.map((topic) => {
-                        const savedCount = topic.words.filter((w) =>
-                          savedTermsSet.has(w.term.toLowerCase()),
+                        const savedCount = topic.words.filter(
+                          (w) =>
+                            savedTermsSet.has(w.term.toLowerCase()) ||
+                            wordRatings[w.term] === "3" ||
+                            wordRatings[w.term] === "4",
                         ).length;
                         const topicPct = Math.round((savedCount / Math.max(1, topic.words.length)) * 100);
 
