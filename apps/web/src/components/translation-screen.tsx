@@ -67,10 +67,8 @@ export function TranslationScreen({
   const queryClient = useQueryClient();
   const readyLessons = lessons.filter((l) => l.status === "READY");
 
-  const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">(
-    initialLessonId ? "lesson" : "packs",
-  );
-  const [inPractice, setInPractice] = useState(Boolean(initialLessonId));
+  const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">("packs");
+  const [inPractice, setInPractice] = useState(false);
   const [showQuestionJump, setShowQuestionJump] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [topicInput, setTopicInput] = useState("Công việc & Văn phòng");
@@ -446,19 +444,6 @@ export function TranslationScreen({
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t("AI Topic", "Theo chủ đề AI")}</span>
               </button>
-              {readyLessons.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSourceMode("lesson")}
-                  className={`px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
-                    sourceMode === "lesson" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
-                  }`}
-                  style={sourceMode === "lesson" ? undefined : { color: "var(--text-secondary)" }}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>{t("My Lessons", "Từ bài học")}</span>
-                </button>
-              )}
             </div>
             <button
               type="button"
