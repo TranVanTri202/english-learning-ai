@@ -64,10 +64,10 @@ const ACCENT_OPTIONS: Array<{
   labelEn: string;
   swatch: string;
 }> = [
-  { id: "sage", labelVi: "Xanh Mint (Mặc định)", labelEn: "Mint Teal (Default)", swatch: "#0F766E" },
-  { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender Purple", swatch: "#988FD4" },
-  { id: "noel", labelVi: "Giáng Sinh (Noel 🎄)", labelEn: "Christmas (Noel 🎄)", swatch: "#C83E3B" },
-  { id: "tet", labelVi: "Tết Nguyên Đán 🧧", labelEn: "Lunar New Year 🧧", swatch: "#B91C1C" },
+  { id: "sage", labelVi: "Xanh Mint", labelEn: "Mint Teal", swatch: "#0F766E" },
+  { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender", swatch: "#988FD4" },
+  { id: "noel", labelVi: "Giáng Sinh 🎄", labelEn: "Christmas 🎄", swatch: "#C83E3B" },
+  { id: "tet", labelVi: "Tết 🧧", labelEn: "Lunar Tet 🧧", swatch: "#B91C1C" },
 ];
 
 type NavTabId =
@@ -831,7 +831,7 @@ export function DashboardShell() {
           className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
               ? "px-0 py-0 pb-6 lg:px-6 lg:py-6 lg:pb-10 space-y-2 lg:space-y-5"
-              : "px-4 md:px-6 lg:px-8 py-5 md:py-6 pb-24 lg:pb-10 space-y-6"
+              : "px-4 md:px-6 lg:px-8 py-5 md:py-6 pb-36 lg:pb-24 space-y-6"
           }`}
         >
           {!initialized ? (
@@ -1113,7 +1113,7 @@ export function DashboardShell() {
                             </div>
                           </div>
 
-                          <div className="flex flex-1 gap-2.5">
+                          <div className="flex flex-col sm:flex-row flex-1 gap-2.5">
                             <div className="relative flex-1">
                               <Link2
                                 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1238,8 +1238,8 @@ export function DashboardShell() {
                           </button>
                         </div>
                         <div className="luma-card luma-card-interactive p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <div className="flex items-center gap-4 min-w-0 flex-1">
-                            <div className="relative h-20 w-36 shrink-0 overflow-hidden rounded-xl bg-black/80">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                            <div className="relative aspect-video w-full sm:aspect-auto sm:h-20 sm:w-36 shrink-0 overflow-hidden rounded-xl bg-black/80">
                               {latestReadyLesson.sourceType === "YOUTUBE_EMBED" && latestReadyLesson.youtubeVideoId ? (
                                 <img
                                   src={`https://i.ytimg.com/vi/${latestReadyLesson.youtubeVideoId}/hqdefault.jpg`}
@@ -1268,7 +1268,7 @@ export function DashboardShell() {
                               <h3 className="truncate text-[15px] font-extrabold">
                                 {latestReadyLesson.title}
                               </h3>
-                              <div className="flex items-center gap-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]" style={{ color: "var(--text-muted)" }}>
                                 <span
                                   className="rounded px-1.5 py-0.5 text-[10.5px] font-bold"
                                   style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-primary)" }}
@@ -1621,7 +1621,7 @@ export function DashboardShell() {
                             className="h-6 w-6 rounded-full shadow-sm"
                             style={{ backgroundColor: opt.swatch }}
                           />
-                          <span className="text-[11px] font-semibold leading-tight">
+                          <span className="text-[11.5px] font-semibold leading-tight whitespace-nowrap">
                             {t(opt.labelEn, opt.labelVi)}
                           </span>
                         </button>

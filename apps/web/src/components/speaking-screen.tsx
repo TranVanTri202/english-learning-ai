@@ -739,7 +739,7 @@ export function SpeakingScreen({
                 </div>
               </div>
 
-              <div className="flex flex-1 gap-2.5">
+              <div className="flex flex-col sm:flex-row flex-1 gap-2.5">
                 <input
                   type="text"
                   value={customTopic}
@@ -748,7 +748,7 @@ export function SpeakingScreen({
                     if (e.key === "Enter") startCustomScenario();
                   }}
                   placeholder={t("Enter scenario description...", "Nhập mô tả tình huống...")}
-                  className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  className="w-full sm:flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
                   style={{
                     borderColor: "var(--border-subtle)",
                   }}
@@ -757,7 +757,7 @@ export function SpeakingScreen({
                   type="button"
                   disabled={!customTopic.trim()}
                   onClick={startCustomScenario}
-                  className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
+                  className="btn-accent inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>{t("Create", "Tạo tình huống")}</span>
@@ -869,11 +869,11 @@ export function SpeakingScreen({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{t("Back", "Đổi tình huống")}</span>
             </button>
-            <span className="hidden sm:inline-block truncate text-[13.5px] font-extrabold">
+            <span className="truncate text-[13px] sm:text-[13.5px] font-extrabold">
               {t(activeScenario.titleEn, activeScenario.titleVi)}
             </span>
             <span
-              className="hidden sm:inline-block shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+              className="shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold"
               style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
             >
               {selectedLevel}

@@ -858,7 +858,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
           {/* Mode Pill Bar right below Video (matching synced subtitle layout) */}
           <div className="space-y-2.5 px-2.5 lg:px-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2">
               {(
                 [
                   { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },
@@ -876,15 +876,15 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                       setMode(tab.id);
                       resetInteraction();
                     }}
-                    className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full border text-[12px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all"
+                    className="px-1.5 py-1.5 sm:px-3.5 sm:py-2 rounded-full border text-[11px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 min-w-0 transition-all"
                     style={{
                       backgroundColor: active ? "var(--brand-primary-soft)" : "var(--bg-surface)",
                       borderColor: active ? "var(--brand-primary)" : "var(--border-subtle)",
                       color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
                     }}
                   >
-                    <span className="text-[11px] font-extrabold opacity-85">{tab.icon}</span>
-                    <span>{tab.label}</span>
+                    <span className="text-[10.5px] sm:text-[11px] font-extrabold opacity-85 shrink-0">{tab.icon}</span>
+                    <span className="truncate">{tab.label}</span>
                   </button>
                 );
               })}

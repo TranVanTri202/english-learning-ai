@@ -749,28 +749,28 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                 </div>
 
                 {/* 3 Mini Stat Pills */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <ClayIcon name="target" className="h-10 w-10 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold truncate">{totalDone} / {allItems.length}</div>
-                      <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Đã hoàn thành")}</div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
+                    <ClayIcon name="target" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
+                    <div className="min-w-0 w-full">
+                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight whitespace-nowrap">{totalDone} / {allItems.length}</div>
+                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Hoàn thành")}</div>
                     </div>
                   </div>
 
-                  <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <ClayIcon name="chart" className="h-10 w-10 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold">{overallPct}%</div>
-                      <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ tổng quan")}</div>
+                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
+                    <ClayIcon name="chart" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
+                    <div className="min-w-0 w-full">
+                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight">{overallPct}%</div>
+                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ")}</div>
                     </div>
                   </div>
 
-                  <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <ClayIcon name="trophy" className="h-10 w-10 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-extrabold">{estimatedToeic}</div>
-                      <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
+                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
+                    <ClayIcon name="trophy" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
+                    <div className="min-w-0 w-full">
+                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight">{estimatedToeic}</div>
+                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
                     </div>
                   </div>
                 </div>

@@ -346,6 +346,17 @@ body {
   opacity: 0.78;
 }
 
+@media (max-width: 639px) {
+  [data-accent="noel"] .luma-card::after,
+  [data-accent="tet"] .luma-card::after {
+    width: 18px;
+    height: 18px;
+    top: 4px;
+    right: 5px;
+    opacity: 0.56;
+  }
+}
+
 /* Tết Lucky Crimson Primary Buttons */
 [data-accent="tet"] .luma-btn-tactile,
 [data-accent="tet"] .btn-primary {
