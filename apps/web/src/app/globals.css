@@ -4,10 +4,10 @@
 
 /* Luma AI — Nordic Frosted Glass Design System */
 :root {
-  --bg-canvas: #f5f9fb;
-  --bg-surface: rgba(255, 255, 255, 0.64);
-  --bg-surface-strong: rgba(255, 255, 255, 0.84);
-  --bg-elevated: rgba(241, 245, 249, 0.72);
+  --bg-canvas: #eef7f8;
+  --bg-surface: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 248, 246, 0.58) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.82);
+  --bg-elevated: rgba(226, 244, 242, 0.65);
   --brand-primary: #0f766e;
   --brand-primary-action: #0f766e;
   --brand-primary-hover: #115e59;
@@ -97,11 +97,11 @@ body {
 /* Nordic Frosted Glass 4-Corner Ambient Aurora */
 .luma-aurora-bg {
   background:
-    radial-gradient(58% 54% at 10% 14%, rgba(204, 251, 241, 0.55) 0%, transparent 70%),
-    radial-gradient(55% 50% at 90% 12%, rgba(224, 242, 254, 0.62) 0%, transparent 70%),
-    radial-gradient(55% 55% at 14% 88%, rgba(204, 251, 241, 0.48) 0%, transparent 70%),
-    radial-gradient(52% 50% at 88% 86%, rgba(224, 242, 254, 0.52) 0%, transparent 70%),
-    #f8fafc;
+    radial-gradient(56% 52% at 12% 16%, rgba(153, 246, 228, 0.52) 0%, transparent 68%),
+    radial-gradient(54% 50% at 88% 14%, rgba(186, 230, 253, 0.60) 0%, transparent 68%),
+    radial-gradient(56% 54% at 16% 86%, rgba(153, 246, 228, 0.48) 0%, transparent 68%),
+    radial-gradient(52% 50% at 86% 84%, rgba(186, 230, 253, 0.52) 0%, transparent 68%),
+    #eef7f8;
 }
 
 .dark .luma-aurora-bg {
