@@ -162,11 +162,11 @@ export function LumaRobotMascot({
   const isLav = accent === "lavender";
   const isNoel = accent === "noel";
 
-  const primary = isLav ? "#8B5CF6" : isNoel ? "#DC2626" : "#14B8A6";
-  const primaryDark = isLav ? "#6D28D9" : isNoel ? "#991B1B" : "#0F766E";
-  const primaryGlow = isLav ? "#C4B5FD" : isNoel ? "#FCA5A5" : "#5EEAD4";
-  const softBlob = isLav ? "#DDD6FE" : isNoel ? "#FEE2E2" : "#CCFBF1";
-  const eyeColor = isLav ? "#C4B5FD" : isNoel ? "#FDE047" : "#5EEAD4";
+  const primary = isLav ? "#988FD4" : isNoel ? "#DC2626" : "#14B8A6";
+  const primaryDark = isLav ? "#766CB8" : isNoel ? "#991B1B" : "#0F766E";
+  const primaryGlow = isLav ? "#D8D3F5" : isNoel ? "#FCA5A5" : "#5EEAD4";
+  const softBlob = isLav ? "#EAE6FA" : isNoel ? "#FEE2E2" : "#CCFBF1";
+  const eyeColor = isLav ? "#D8D3F5" : isNoel ? "#FDE047" : "#5EEAD4";
   const cheekColor = isLav ? "#F472B6" : "#FDA4AF";
 
   const uid = `lumaBot_${variant}`;
@@ -420,10 +420,10 @@ export function LumaRobotAvatar({
   const isLav = accent === "lavender";
   const isNoel = accent === "noel";
 
-  const primary = isLav ? "#8B5CF6" : isNoel ? "#DC2626" : "#14B8A6";
-  const primaryDark = isLav ? "#6D28D9" : isNoel ? "#991B1B" : "#0F766E";
-  const primaryGlow = isLav ? "#C4B5FD" : isNoel ? "#FCA5A5" : "#5EEAD4";
-  const eyeColor = isLav ? "#C4B5FD" : isNoel ? "#FDE047" : "#5EEAD4";
+  const primary = isLav ? "#988FD4" : isNoel ? "#DC2626" : "#14B8A6";
+  const primaryDark = isLav ? "#766CB8" : isNoel ? "#991B1B" : "#0F766E";
+  const primaryGlow = isLav ? "#D8D3F5" : isNoel ? "#FCA5A5" : "#5EEAD4";
+  const eyeColor = isLav ? "#D8D3F5" : isNoel ? "#FDE047" : "#5EEAD4";
   const cheekColor = isLav ? "#F472B6" : "#FDA4AF";
 
   return (

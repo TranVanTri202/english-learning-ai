@@ -71,31 +71,31 @@
   --shadow-lift: 0 18px 42px rgba(0, 0, 0, 0.52);
 }
 
-/* Theme Accent: Lavender Purple (Nữ / Tím Lavender) */
+/* Theme Accent: Soft Nordic Lavender (Dịu nhẹ, tinh tế) */
 [data-accent="lavender"] {
-  --bg-canvas: #f4f1ff;
-  --bg-surface: rgba(255, 255, 255, 0.82);
-  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(237, 233, 254, 0.64) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.88);
-  --bg-elevated: rgba(237, 233, 254, 0.68);
-  --brand-primary: #7c6fd6;
-  --brand-primary-action: #6d5ce7;
-  --brand-primary-hover: #5b4bc4;
-  --brand-primary-soft: rgba(237, 233, 254, 0.88);
-  --brand-primary-text: #5b4bc4;
+  --bg-canvas: #f7f5fc;
+  --bg-surface: rgba(255, 255, 255, 0.84);
+  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(242, 239, 253, 0.64) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.9);
+  --bg-elevated: rgba(238, 234, 251, 0.65);
+  --brand-primary: #8f86cc;
+  --brand-primary-action: #7c72bd;
+  --brand-primary-hover: #6c62ad;
+  --brand-primary-soft: rgba(235, 231, 250, 0.88);
+  --brand-primary-text: #5f559e;
 }
 
 .dark[data-accent="lavender"] {
-  --bg-canvas: #0c0a16;
-  --bg-surface: rgba(26, 22, 42, 0.84);
-  --bg-card: rgba(26, 22, 42, 0.8);
-  --bg-surface-strong: rgba(26, 22, 42, 0.94);
-  --bg-elevated: rgba(45, 38, 74, 0.6);
-  --brand-primary: #a78bfa;
-  --brand-primary-action: #8b5cf6;
-  --brand-primary-hover: #a78bfa;
-  --brand-primary-soft: rgba(139, 92, 246, 0.18);
-  --brand-primary-text: #c4b5fd;
+  --bg-canvas: #0d0c16;
+  --bg-surface: rgba(26, 24, 40, 0.84);
+  --bg-card: rgba(26, 24, 40, 0.8);
+  --bg-surface-strong: rgba(26, 24, 40, 0.94);
+  --bg-elevated: rgba(44, 40, 68, 0.58);
+  --brand-primary: #b1a8e8;
+  --brand-primary-action: #8f86cc;
+  --brand-primary-hover: #a69de0;
+  --brand-primary-soft: rgba(166, 161, 217, 0.18);
+  --brand-primary-text: #cfc8f7;
 }
 
 /* Seasonal Theme: Christmas (Noel) */
@@ -144,20 +144,20 @@ body {
 
 [data-accent="lavender"] .luma-aurora-bg {
   background:
-    radial-gradient(56% 52% at 12% 16%, rgba(196, 181, 253, 0.56) 0%, transparent 68%),
-    radial-gradient(54% 50% at 88% 14%, rgba(245, 208, 254, 0.54) 0%, transparent 68%),
-    radial-gradient(56% 54% at 16% 86%, rgba(196, 181, 253, 0.48) 0%, transparent 68%),
-    radial-gradient(52% 50% at 86% 84%, rgba(221, 214, 254, 0.55) 0%, transparent 68%),
-    #f4f1ff;
+    radial-gradient(56% 52% at 12% 16%, rgba(209, 202, 245, 0.44) 0%, transparent 68%),
+    radial-gradient(54% 50% at 88% 14%, rgba(236, 218, 248, 0.38) 0%, transparent 68%),
+    radial-gradient(56% 54% at 16% 86%, rgba(209, 202, 245, 0.36) 0%, transparent 68%),
+    radial-gradient(52% 50% at 86% 84%, rgba(220, 215, 248, 0.42) 0%, transparent 68%),
+    #f7f5fc;
 }
 
 .dark[data-accent="lavender"] .luma-aurora-bg {
   background:
-    radial-gradient(55% 50% at 12% 15%, rgba(139, 92, 246, 0.22) 0%, transparent 70%),
-    radial-gradient(52% 48% at 88% 14%, rgba(192, 132, 252, 0.16) 0%, transparent 70%),
-    radial-gradient(55% 55% at 15% 86%, rgba(124, 58, 237, 0.20) 0%, transparent 70%),
-    radial-gradient(50% 50% at 85% 85%, rgba(168, 85, 247, 0.14) 0%, transparent 70%),
-    #0c0a16;
+    radial-gradient(55% 50% at 12% 15%, rgba(143, 134, 204, 0.17) 0%, transparent 70%),
+    radial-gradient(52% 48% at 88% 14%, rgba(177, 168, 232, 0.13) 0%, transparent 70%),
+    radial-gradient(55% 55% at 15% 86%, rgba(124, 114, 189, 0.16) 0%, transparent 70%),
+    radial-gradient(50% 50% at 85% 85%, rgba(166, 161, 217, 0.12) 0%, transparent 70%),
+    #0d0c16;
 }
 
 /* Frosted Glass Cards & Nav */

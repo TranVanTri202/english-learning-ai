@@ -174,7 +174,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
       container: waveformContainerRef.current,
       media: audioRef.current,
       waveColor: "#CDD7D0",
-      progressColor: "#4E7E6A",
+      progressColor: "var(--brand-primary)",
       cursorColor: "#396654",
       height: 56,
       barWidth: 2,

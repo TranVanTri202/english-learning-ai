@@ -65,7 +65,7 @@ const ACCENT_OPTIONS: Array<{
   swatch: string;
 }> = [
   { id: "sage", labelVi: "Xanh Mint (Mặc định)", labelEn: "Mint Teal (Default)", swatch: "#0F766E" },
-  { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender Purple", swatch: "#8B5CF6" },
+  { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender Purple", swatch: "#988FD4" },
   { id: "noel", labelVi: "Giáng Sinh (Noel 🎄)", labelEn: "Christmas (Noel 🎄)", swatch: "#C83E3B" },
 ];
 
@@ -684,7 +684,7 @@ export function DashboardShell() {
                     className={`h-4 w-4 rounded-full transition ${
                       accent === "lavender" ? "ring-2 ring-violet-400/85 ring-offset-1 scale-110" : "opacity-45 hover:opacity-100"
                     }`}
-                    style={{ backgroundColor: "#8B5CF6" }}
+                    style={{ backgroundColor: "#988FD4" }}
                     aria-label="Lavender Purple theme"
                     title={t("Lavender Purple", "Tím Lavender")}
                   />

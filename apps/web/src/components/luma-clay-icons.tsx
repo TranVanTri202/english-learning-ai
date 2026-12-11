@@ -146,14 +146,8 @@ export function ClayIcon({ name, className = "h-7 w-7 shrink-0" }: ClayIconProps
     case "play":
       return (
         <svg viewBox="0 0 40 40" className={className} fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="clayPlay" x1="8" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#2DD4BF" />
-              <stop offset="100%" stopColor="#0F766E" />
-            </linearGradient>
-          </defs>
-          <rect width="40" height="40" rx="12" fill="#CCFBF1" fillOpacity="0.8" />
-          <circle cx="20" cy="20" r="12" fill="url(#clayPlay)" />
+          <rect width="40" height="40" rx="12" fill="var(--brand-primary-soft)" />
+          <circle cx="20" cy="20" r="12" fill="var(--brand-primary-action)" />
           <polygon points="17.5,14.5 26.5,20 17.5,25.5" fill="#FFFFFF" />
         </svg>
       );

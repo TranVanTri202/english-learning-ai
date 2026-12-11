@@ -829,8 +829,8 @@ export function SpeakingScreen({
                         <span
                           className="inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold"
                           style={{
-                            backgroundColor: "rgba(226, 240, 238, 0.85)",
-                            color: "#1F5D57",
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
                           }}
                         >
                           {sc.level}

@@ -644,17 +644,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             case 1:
               return (
                 <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
-                  <rect width="48" height="48" rx="14" fill="#CCFBF1" fillOpacity="0.7" />
-                  <rect x="10" y="12" width="28" height="24" rx="5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="1.8" />
+                  <rect width="48" height="48" rx="14" fill="var(--brand-primary-soft)" />
+                  <rect x="10" y="12" width="28" height="24" rx="5" fill="#FFFFFF" stroke="var(--brand-primary-action)" strokeWidth="1.8" />
                   <circle cx="18" cy="20" r="3" fill="#F59E0B" />
-                  <path d="M12 33L20 24L26 30L31 25L36 33H12Z" fill="#14B8A6" />
+                  <path d="M12 33L20 24L26 30L31 25L36 33H12Z" fill="var(--brand-primary)" />
                 </svg>
               );
             case 2:
               return (
                 <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
-                  <rect width="48" height="48" rx="14" fill="#E0F2FE" fillOpacity="0.8" />
-                  <path d="M12 18C12 14.7 14.7 12 18 12H30C33.3 12 36 14.7 36 18V26C36 29.3 33.3 32 30 32H22L15 37V32H18C14.7 32 12 29.3 12 26V18Z" fill="#14B8A6" />
+                  <rect width="48" height="48" rx="14" fill="var(--brand-primary-soft)" />
+                  <path d="M12 18C12 14.7 14.7 12 18 12H30C33.3 12 36 14.7 36 18V26C36 29.3 33.3 32 30 32H22L15 37V32H18C14.7 32 12 29.3 12 26V18Z" fill="var(--brand-primary)" />
                   <text x="20" y="27" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="sans-serif">?</text>
                 </svg>
               );
@@ -665,10 +665,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   <rect x="15" y="9" width="18" height="12" rx="6" fill="#F59E0B" />
                   <circle cx="21" cy="15" r="1.5" fill="#FFFFFF" />
                   <circle cx="27" cy="15" r="1.5" fill="#FFFFFF" />
-                  <circle cx="17" cy="27" r="4" fill="#0F766E" />
-                  <path d="M11 38C11 34.5 13.7 32 17 32C20.3 32 23 34.5 23 38" fill="#0F766E" />
-                  <circle cx="31" cy="27" r="4" fill="#14B8A6" />
-                  <path d="M25 38C25 34.5 27.7 32 31 32C34.3 32 37 34.5 37 38" fill="#14B8A6" />
+                  <circle cx="17" cy="27" r="4" fill="var(--brand-primary-action)" />
+                  <path d="M11 38C11 34.5 13.7 32 17 32C20.3 32 23 34.5 23 38" fill="var(--brand-primary-action)" />
+                  <circle cx="31" cy="27" r="4" fill="var(--brand-primary)" />
+                  <path d="M25 38C25 34.5 27.7 32 31 32C34.3 32 37 34.5 37 38" fill="var(--brand-primary)" />
                 </svg>
               );
             case 4:
@@ -678,14 +678,14 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   <path d="M13 22L29 14V32L13 26V22Z" fill="#F59E0B" />
                   <rect x="29" y="13" width="4" height="20" rx="2" fill="#D97706" />
                   <rect x="15" y="26" width="4" height="8" rx="2" fill="#92400E" />
-                  <path d="M36 18C38 20 38 26 36 28" stroke="#0F766E" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M36 18C38 20 38 26 36 28" stroke="var(--brand-primary-action)" strokeWidth="2.2" strokeLinecap="round" />
                 </svg>
               );
             case 5:
               return (
                 <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
-                  <rect width="48" height="48" rx="14" fill="#E0E7FF" fillOpacity="0.75" />
-                  <rect x="11" y="11" width="22" height="26" rx="4" fill="#FFFFFF" stroke="#6366F1" strokeWidth="1.6" />
+                  <rect width="48" height="48" rx="14" fill="var(--brand-primary-soft)" />
+                  <rect x="11" y="11" width="22" height="26" rx="4" fill="#FFFFFF" stroke="var(--brand-primary-action)" strokeWidth="1.6" />
                   <rect x="15" y="17" width="12" height="2.5" rx="1.2" fill="#94A3B8" />
                   <rect x="15" y="23" width="14" height="2.5" rx="1.2" fill="#94A3B8" />
                   <rect x="15" y="29" width="9" height="2.5" rx="1.2" fill="#94A3B8" />
@@ -695,14 +695,14 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             case 6:
               return (
                 <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
-                  <rect width="48" height="48" rx="14" fill="#CCFBF1" fillOpacity="0.75" />
-                  <rect x="13" y="10" width="22" height="28" rx="5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="1.8" />
-                  <rect x="18" y="8" width="12" height="5" rx="2.5" fill="#0F766E" />
-                  <circle cx="19" cy="20" r="2" fill="#14B8A6" />
+                  <rect width="48" height="48" rx="14" fill="var(--brand-primary-soft)" />
+                  <rect x="13" y="10" width="22" height="28" rx="5" fill="#FFFFFF" stroke="var(--brand-primary-action)" strokeWidth="1.8" />
+                  <rect x="18" y="8" width="12" height="5" rx="2.5" fill="var(--brand-primary-action)" />
+                  <circle cx="19" cy="20" r="2" fill="var(--brand-primary)" />
                   <rect x="23" y="18.8" width="8" height="2.4" rx="1.2" fill="#CBD5E1" />
-                  <circle cx="19" cy="26" r="2" fill="#14B8A6" />
+                  <circle cx="19" cy="26" r="2" fill="var(--brand-primary)" />
                   <rect x="23" y="24.8" width="8" height="2.4" rx="1.2" fill="#CBD5E1" />
-                  <circle cx="19" cy="32" r="2" fill="#14B8A6" />
+                  <circle cx="19" cy="32" r="2" fill="var(--brand-primary)" />
                   <rect x="23" y="30.8" width="6" height="2.4" rx="1.2" fill="#CBD5E1" />
                 </svg>
               );
