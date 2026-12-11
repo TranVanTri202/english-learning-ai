@@ -64,6 +64,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const [reviewQueue, setReviewQueue] = useState<UserVocabularyItemDto[]>([]);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviewFlipped, setReviewFlipped] = useState(false);
+  const [reviewGuess, setReviewGuess] = useState("");
   const [removedCount, setRemovedCount] = useState(0);
   const [keptCount, setKeptCount] = useState(0);
 
@@ -188,6 +189,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     setReviewQueue([...allNotebookItems]);
     setReviewIdx(0);
     setReviewFlipped(false);
+    setReviewGuess("");
     setRemovedCount(0);
     setKeptCount(0);
     setNotebookMode("review");
@@ -204,6 +206,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         ),
       );
       setReviewFlipped(false);
+      setReviewGuess("");
       setReviewIdx((i) => i + 1);
     } catch {
       onToast(t("Could not remove word", "Không xóa được từ, thử lại nhé"));
@@ -213,6 +216,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const handleReviewKeep = () => {
     setKeptCount((c) => c + 1);
     setReviewFlipped(false);
+    setReviewGuess("");
     setReviewIdx((i) => i + 1);
   };
 
@@ -1337,38 +1341,88 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       )}
 
       {/* ================================================================= */}
-      {/* SPACE 2B: DEDICATED NOTEBOOK REVIEW (Mastered -> Delete / Keep)   */}
+      {/* SPACE 2B: DEDICATED NOTEBOOK REVIEW (Type Meaning -> Keep / Delete) */}
       {/* ================================================================= */}
       {space === "notebook" && notebookMode === "review" && (
-        <div className="mx-auto max-w-xl space-y-5">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setNotebookMode("list")}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-semibold"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-secondary)",
-              }}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>{t("Back to Notebook", "Quay lại Sổ tay")}</span>
-            </button>
+        <div className="mx-auto max-w-2xl space-y-4 page-enter">
+          {/* Compact Top Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setNotebookMode("list")}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{t("Back to Notebook", "Quay lại Sổ tay")}</span>
+              </button>
+              <span className="text-[14px] font-extrabold hidden sm:inline">
+                {t("Notebook Review", "Ôn tập Sổ tay")}
+              </span>
+            </div>
 
-            <span className="text-[13px] font-bold" style={{ color: "var(--text-muted)" }}>
-              {Math.min(reviewIdx + 1, reviewQueue.length)} / {reviewQueue.length}
-            </span>
+            <div className="flex items-center gap-2">
+              <div
+                className="inline-flex rounded-xl border p-1"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudyDirection("en-vi");
+                    setReviewFlipped(false);
+                    setReviewGuess("");
+                  }}
+                  className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                  style={
+                    studyDirection === "en-vi"
+                      ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                      : { color: "var(--text-secondary)" }
+                  }
+                >
+                  Anh → Việt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudyDirection("vi-en");
+                    setReviewFlipped(false);
+                    setReviewGuess("");
+                  }}
+                  className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                  style={
+                    studyDirection === "vi-en"
+                      ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                      : { color: "var(--text-secondary)" }
+                  }
+                >
+                  Việt → Anh
+                </button>
+              </div>
+              <span className="text-[12.5px] font-bold" style={{ color: "var(--text-muted)" }}>
+                {Math.min(reviewIdx + 1, reviewQueue.length)} / {reviewQueue.length}
+              </span>
+            </div>
           </div>
 
           {reviewIdx < reviewQueue.length ? (
             (() => {
               const current = reviewQueue[reviewIdx];
+              const handleCheckReview = (e: FormEvent) => {
+                e.preventDefault();
+                setReviewFlipped(true);
+              };
+
               return (
                 <div className="space-y-4">
-                  {/* Progress Bar */}
+                  {/* Slim Progress Bar */}
                   <div
-                    className="h-2 w-full overflow-hidden rounded-full"
-                    style={{ backgroundColor: "var(--bg-surface)" }}
+                    className="h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: "var(--bg-elevated)" }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-300"
@@ -1379,128 +1433,202 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     />
                   </div>
 
-                  {/* Review Card */}
-                  <div
-                    onClick={() => setReviewFlipped(true)}
-                    className="cursor-pointer rounded-3xl border p-8 text-center transition-all hover:shadow-lg"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="text-3xl font-extrabold tracking-tight">{current.term}</div>
-                    {current.ipa && (
-                      <div className="mt-1 text-[14px]" style={{ color: "var(--text-muted)" }}>
-                        {current.ipa}
-                        {current.partOfSpeech ? ` · ${current.partOfSpeech}` : ""}
+                  {/* Focused Review Card */}
+                  <div className="luma-card p-6 sm:p-8 text-center space-y-5">
+                    {current.partOfSpeech && (
+                      <div className="flex justify-center">
+                        <span
+                          className="rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase"
+                          style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                        >
+                          {current.partOfSpeech}
+                        </span>
                       </div>
                     )}
 
-                    <div className="mt-4 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          speakText(current.term);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[12.5px] font-semibold"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        <Volume2 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                        <span>{t("Listen", "Nghe phát âm")}</span>
-                      </button>
-                    </div>
-
-                    {reviewFlipped ? (
-                      <div
-                        className="mt-6 space-y-2.5 border-t pt-5"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        <div className="text-xl font-extrabold" style={{ color: "var(--brand-primary)" }}>
+                    {/* Prompt: Anh -> Việt OR Việt -> Anh */}
+                    {studyDirection === "en-vi" ? (
+                      <div className="space-y-2 py-1">
+                        <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                          {current.term}
+                        </div>
+                        <div className="flex items-center justify-center gap-2.5">
+                          {current.ipa && (
+                            <span className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>
+                              {current.ipa}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => speakText(current.term)}
+                            className="flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-105"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                            title={t("Listen", "Nghe phát âm")}
+                          >
+                            <Volume2 className="h-4.5 w-4.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5 py-1">
+                        <div className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                           {current.viMeaning}
                         </div>
+                        <div className="flex justify-center">
+                          <button
+                            type="button"
+                            onClick={() => speakText(current.term)}
+                            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold transition hover:opacity-85"
+                            style={{ color: "var(--brand-primary-text)" }}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            <span>{t("Audio hint", "Nghe gợi ý")}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* STEP 1: Input Meaning */}
+                    {!reviewFlipped ? (
+                      <form onSubmit={handleCheckReview} className="mx-auto max-w-md space-y-3 pt-1">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={reviewGuess}
+                            onChange={(e) => setReviewGuess(e.target.value)}
+                            placeholder={
+                              studyDirection === "en-vi"
+                                ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
+                                : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
+                            }
+                            className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          />
+                          <button
+                            type="submit"
+                            className="btn-accent shrink-0 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm"
+                          >
+                            {t("Check", "Kiểm tra")}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReviewFlipped(true)}
+                          className="text-[12.5px] font-semibold transition hover:underline"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {t("Show answer", "Quên rồi, xem đáp án")}
+                        </button>
+                      </form>
+                    ) : (
+                      /* STEP 2: Revealed Answer + Keep vs Mastered & Delete */
+                      <div className="mx-auto max-w-lg space-y-4 pt-1">
+                        {reviewGuess.trim() && (() => {
+                          const exactEnMatch =
+                            studyDirection === "vi-en" &&
+                            reviewGuess.trim().toLowerCase() === current.term.trim().toLowerCase();
+                          return (
+                            <div
+                              className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
+                              style={
+                                exactEnMatch
+                                  ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
+                                  : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                              }
+                            >
+                              {exactEnMatch ? "✓ " : ""}
+                              {t("Your answer:", "Bạn nhập:")}{" "}
+                              <span className="font-bold" style={{ color: exactEnMatch ? "inherit" : "var(--text-primary)" }}>
+                                {reviewGuess.trim()}
+                              </span>
+                              {exactEnMatch ? ` — ${t("Exact match!", "Chính xác!")}` : ""}
+                            </div>
+                          );
+                        })()}
+
+                        {studyDirection === "en-vi" ? (
+                          <div
+                            className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                          >
+                            {current.viMeaning}
+                          </div>
+                        ) : (
+                          <div
+                            className="rounded-2xl px-4 py-3.5 space-y-1"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                          >
+                            <div className="flex items-center justify-center gap-2 text-2xl font-extrabold">
+                              <span>{current.term}</span>
+                              <button
+                                type="button"
+                                onClick={() => speakText(current.term)}
+                                className="rounded-full p-1 transition hover:opacity-80"
+                              >
+                                <Volume2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                            {current.ipa && <div className="text-[13px] opacity-80">{current.ipa}</div>}
+                          </div>
+                        )}
+
                         {current.enDefinition && (
-                          <p className="text-[13.5px] italic" style={{ color: "var(--text-secondary)" }}>
+                          <p
+                            className="rounded-2xl p-3 text-[13px] italic leading-relaxed"
+                            style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
+                          >
                             {current.enDefinition}
                           </p>
                         )}
+
                         {current.note && (
                           <div
                             className="inline-block rounded-xl px-3 py-1.5 text-[12.5px]"
-                            style={{
-                              backgroundColor: "var(--bg-canvas)",
-                              color: "var(--text-secondary)",
-                            }}
+                            style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
                           >
                             📝 {current.note}
                           </div>
                         )}
-                      </div>
-                    ) : (
-                      <div className="mt-7">
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-[13px] font-bold"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          {t("Tap to reveal meaning", "Chạm để lật xem nghĩa")}
-                        </span>
+
+                        {/* Two Clear Actions: Keep vs Mastered & Delete */}
+                        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+                          <button
+                            type="button"
+                            onClick={handleReviewKeep}
+                            className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold transition hover:scale-[1.01]"
+                            style={{
+                              backgroundColor: "var(--accent-warm-soft)",
+                              color: "var(--accent-warm-text)",
+                            }}
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                            <span>{t("Still learning — Keep", "Chưa thuộc — Giữ lại")}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => void handleReviewMasteredAndDelete(current)}
+                            className="btn-accent flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold shadow-sm transition hover:scale-[1.01] disabled:opacity-60"
+                          >
+                            {deleteMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="h-4 w-4" />
+                            )}
+                            <span>{t("Mastered — Remove", "Đã thuộc — Xóa khỏi sổ tay")}</span>
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
-
-                  {/* Two Clear Actions: Keep vs Mastered & Remove */}
-                  {reviewFlipped && (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={handleReviewKeep}
-                        className="flex items-center justify-center gap-2 rounded-2xl border px-4 py-3.5 text-[13.5px] font-bold transition hover:opacity-85"
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        <span>{t("Still learning — Keep", "Chưa thuộc — Giữ lại")}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={deleteMutation.isPending}
-                        onClick={() => void handleReviewMasteredAndDelete(current)}
-                        className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
-                        style={{ backgroundColor: "var(--brand-primary-action)" }}
-                      >
-                        {deleteMutation.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4" />
-                        )}
-                        <span>
-                          {t("Mastered — Remove", "Đã thuộc — Xóa khỏi sổ tay")}
-                        </span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               );
             })()
           ) : (
             /* Session Complete Summary */
-            <div
-              className="rounded-3xl border p-8 text-center space-y-4"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-              }}
-            >
+            <div className="luma-card p-8 text-center space-y-4">
               <div className="mx-auto flex justify-center">
                 <img
                   src="/illustrations/vocab-hero-books.jpg"
@@ -1520,8 +1648,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               <button
                 type="button"
                 onClick={() => setNotebookMode("list")}
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold text-white"
-                style={{ backgroundColor: "var(--brand-primary-action)" }}
+                className="btn-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold"
               >
                 <BookMarked className="h-4 w-4" />
                 <span>{t("Back to Notebook", "Về lại Sổ tay")}</span>
