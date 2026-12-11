@@ -477,7 +477,7 @@ export function ToeicMiniTest({
   return (
     <div className="space-y-5">
       {/* Sticky Exam Control Bar */}
-      <div className="sticky top-[70px] z-20 space-y-2.5 rounded-2xl border border-stone-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+      <div className="luma-card sticky top-[70px] z-20 space-y-2.5 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <button
@@ -930,9 +930,9 @@ export function ToeicMiniTest({
           {testSet.part6.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 luma-card p-5 lg:grid-cols-12"
+              className="grid gap-5 luma-card p-5 lg:grid-cols-12 lg:items-start"
             >
-              <div className="space-y-2 lg:col-span-6">
+              <div className="space-y-2 lg:col-span-6 lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-1">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
                   Part 6 · #{idx + 1} · {item.title}
                 </h3>
@@ -992,9 +992,9 @@ export function ToeicMiniTest({
           {testSet.part7.map((item, idx) => (
             <div
               key={item.instanceKey}
-              className="grid gap-5 luma-card p-5 lg:grid-cols-12"
+              className="grid gap-5 luma-card p-5 lg:grid-cols-12 lg:items-start"
             >
-              <div className="space-y-3 lg:col-span-6">
+              <div className="space-y-3 lg:col-span-6 lg:sticky lg:top-40 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-1">
                 <h3 className="text-sm font-bold text-[var(--brand-primary-text)]">
                   Part 7 · #{idx + 1} · {item.title} ({item.passageType})
                 </h3>
