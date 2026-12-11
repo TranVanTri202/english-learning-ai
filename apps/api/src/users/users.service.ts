@@ -8,6 +8,34 @@ import type {
 import type { CefrLevel, User, UserPreference } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
+function normalizeRatings(raw: unknown): Record<string, "1" | "2" | "3" | "4"> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, "1" | "2" | "3" | "4"> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v === "1" || v === "2" || v === "3" || v === "4") {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function normalizeAccent(raw: string | null | undefined): "sage" | "lavender" | "noel" | "tet" {
+  if (raw === "lavender" || raw === "noel" || raw === "tet") return raw;
+  return "sage";
+}
+
+function toPreferenceDto(pref: UserPreference): UserPreferenceDto {
+  return {
+    uiLanguage: pref.uiLanguage as "vi" | "en",
+    theme: pref.theme as "light" | "dark",
+    themeAccent: normalizeAccent(pref.themeAccent),
+    aiCoachHidden: Boolean(pref.aiCoachHidden),
+    vocabTopicRatings: normalizeRatings(pref.vocabTopicRatings),
+    cefrLevel: pref.cefrLevel,
+    dailyGoalMinutes: pref.dailyGoalMinutes,
+  };
+}
+
 export function toUserProfileDto(
   user: User & { preference: UserPreference | null },
 ): UserProfileDto {
@@ -19,14 +47,7 @@ export function toUserProfileDto(
     role: user.role,
     isActive: user.isActive,
     createdAt: user.createdAt.toISOString(),
-    preference: user.preference
-      ? {
-          uiLanguage: user.preference.uiLanguage as "vi" | "en",
-          theme: user.preference.theme as "light" | "dark",
-          cefrLevel: user.preference.cefrLevel,
-          dailyGoalMinutes: user.preference.dailyGoalMinutes,
-        }
-      : null,
+    preference: user.preference ? toPreferenceDto(user.preference) : null,
   };
 }
 
@@ -62,12 +83,7 @@ export class UsersService {
       update: {},
       create: { userId },
     });
-    return {
-      uiLanguage: pref.uiLanguage as "vi" | "en",
-      theme: pref.theme as "light" | "dark",
-      cefrLevel: pref.cefrLevel,
-      dailyGoalMinutes: pref.dailyGoalMinutes,
-    };
+    return toPreferenceDto(pref);
   }
 
   async updatePreferences(
@@ -79,6 +95,11 @@ export class UsersService {
       update: {
         ...(dto.uiLanguage !== undefined ? { uiLanguage: dto.uiLanguage } : {}),
         ...(dto.theme !== undefined ? { theme: dto.theme } : {}),
+        ...(dto.themeAccent !== undefined ? { themeAccent: dto.themeAccent } : {}),
+        ...(dto.aiCoachHidden !== undefined ? { aiCoachHidden: dto.aiCoachHidden } : {}),
+        ...(dto.vocabTopicRatings !== undefined
+          ? { vocabTopicRatings: dto.vocabTopicRatings }
+          : {}),
         ...(dto.cefrLevel !== undefined ? { cefrLevel: dto.cefrLevel as CefrLevel } : {}),
         ...(dto.dailyGoalMinutes !== undefined
           ? { dailyGoalMinutes: dto.dailyGoalMinutes }
@@ -88,16 +109,14 @@ export class UsersService {
         userId,
         uiLanguage: dto.uiLanguage ?? "vi",
         theme: dto.theme ?? "dark",
+        themeAccent: dto.themeAccent ?? "sage",
+        aiCoachHidden: dto.aiCoachHidden ?? false,
+        vocabTopicRatings: dto.vocabTopicRatings ?? {},
         cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? "B1",
         dailyGoalMinutes: dto.dailyGoalMinutes ?? 30,
       },
     });
 
-    return {
-      uiLanguage: pref.uiLanguage as "vi" | "en",
-      theme: pref.theme as "light" | "dark",
-      cefrLevel: pref.cefrLevel,
-      dailyGoalMinutes: pref.dailyGoalMinutes,
-    };
+    return toPreferenceDto(pref);
   }
 }

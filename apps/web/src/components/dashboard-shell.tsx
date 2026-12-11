@@ -118,15 +118,13 @@ export function DashboardShell() {
   const [aiCoachHidden, setAiCoachHidden] = useState(false);
   const [aiCoachOpenSignal, setAiCoachOpenSignal] = useState(0);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setAiCoachHidden(window.localStorage.getItem("luma_ai_coach_hidden") === "1");
-  }, []);
-
   const handleHideAiCoach = () => {
     setAiCoachHidden(true);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("luma_ai_coach_hidden", "1");
+    if (user) {
+      void apiClient
+        .updateMyPreferences({ aiCoachHidden: true })
+        .then((pref) => setPreference(pref))
+        .catch(() => {});
     }
     showToast(
       t(
@@ -139,8 +137,11 @@ export function DashboardShell() {
   const handleOpenAiCoachFromMenu = () => {
     setUserMenuOpen(false);
     setAiCoachHidden(false);
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("luma_ai_coach_hidden");
+    if (user) {
+      void apiClient
+        .updateMyPreferences({ aiCoachHidden: false })
+        .then((pref) => setPreference(pref))
+        .catch(() => {});
     }
     setAiCoachOpenSignal((n) => n + 1);
   };
@@ -241,6 +242,10 @@ export function DashboardShell() {
             if (auth.user.preference) {
               setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
               setDarkMode(auth.user.preference.theme === "dark");
+              const dbAccent = (auth.user.preference.themeAccent ?? "sage") as ThemeAccent;
+              setAccent(dbAccent);
+              document.documentElement.dataset.accent = dbAccent;
+              setAiCoachHidden(Boolean(auth.user.preference.aiCoachHidden));
             }
           }
           return;
@@ -558,21 +563,29 @@ export function DashboardShell() {
   const handleSelectAccent = (next: ThemeAccent) => {
     setAccent(next);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem("luma_theme_accent", next);
       document.documentElement.dataset.accent = next;
+    }
+    if (user) {
+      void apiClient
+        .updateMyPreferences({ themeAccent: next })
+        .then((pref) => setPreference(pref))
+        .catch(() => {});
     }
   };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const saved = window.localStorage.getItem("luma_theme_accent") as ThemeAccent | null;
-    if (saved && ACCENT_OPTIONS.some((o) => o.id === saved)) {
-      setAccent(saved);
-      document.documentElement.dataset.accent = saved;
+    if (user?.preference?.themeAccent) {
+      const dbAccent = user.preference.themeAccent as ThemeAccent;
+      setAccent(dbAccent);
+      document.documentElement.dataset.accent = dbAccent;
     } else {
       document.documentElement.dataset.accent = accent;
     }
-  }, [accent, setAccent]);
+    if (user?.preference) {
+      setAiCoachHidden(Boolean(user.preference.aiCoachHidden));
+    }
+  }, [user?.preference?.themeAccent, user?.preference?.aiCoachHidden, setAccent]);
 
   const latestReadyLesson =
     (selectedLessonId ? readyLessons.find((l) => l.id === selectedLessonId) : undefined) ??

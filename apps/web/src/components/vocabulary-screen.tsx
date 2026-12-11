@@ -21,6 +21,7 @@ import {
 import type { UserVocabularyItemDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
+import { useAuthStore } from "@/stores/auth-store";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TopicIllustration } from "@/components/vocab-illustrations";
 import {
@@ -38,6 +39,8 @@ interface VocabularyScreenProps {
 
 export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const setPreference = useAuthStore((s) => s.setPreference);
 
   // Two completely separated spaces: "library" (4 Tracks -> Topics -> Study) vs "notebook" (My Notebook + Notebook Review)
   const [space, setSpace] = useState<"library" | "notebook">("library");
@@ -233,19 +236,10 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   };
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = window.localStorage.getItem("luma_vocab_topic_ratings");
-      if (saved) {
-        const parsed = JSON.parse(saved) as Record<string, "1" | "2" | "3" | "4">;
-        if (parsed && typeof parsed === "object") {
-          setWordRatings(parsed);
-        }
-      }
-    } catch {
-      // ignore storage errors
+    if (user?.preference?.vocabTopicRatings) {
+      setWordRatings(user.preference.vocabTopicRatings);
     }
-  }, []);
+  }, [user?.preference?.vocabTopicRatings]);
 
   const openTopic = (topicId: string) => {
     setSelectedTopicId(topicId);
@@ -262,17 +256,19 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   };
 
   const rateTopicWord = (term: string, rating: "1" | "2" | "3" | "4", total: number) => {
-    setWordRatings((prev) => {
-      const next = { ...prev, [term]: rating };
-      if (typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem("luma_vocab_topic_ratings", JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-      }
-      return next;
-    });
+    const nextRatings: Record<string, "1" | "2" | "3" | "4"> = {
+      ...wordRatings,
+      [term]: rating,
+    };
+    setWordRatings(nextRatings);
+
+    // Persist topic flashcard ratings directly to PostgreSQL UserPreference
+    void apiClient
+      .updateMyPreferences({ vocabTopicRatings: nextRatings })
+      .then((pref) => setPreference(pref))
+      .catch(() => {
+        // ignore transient error
+      });
 
     // Sync rating to real FSRS backend if this word exists in user's vocabulary
     const existing = allNotebookItems.find(

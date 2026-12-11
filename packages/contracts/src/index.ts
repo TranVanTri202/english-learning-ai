@@ -27,10 +27,15 @@ export type CefrLevel = z.infer<typeof cefrLevelSchema>;
 export const userRoleSchema = z.enum(["USER", "ADMIN"]);
 export const uiLanguageSchema = z.enum(["vi", "en"]);
 export const themeSchema = z.enum(["light", "dark"]);
+export const themeAccentSchema = z.enum(["sage", "lavender", "noel", "tet"]);
+export const vocabTopicRatingsSchema = z.record(z.string(), z.enum(["1", "2", "3", "4"]));
 
 export const userPreferenceSchema = z.object({
   uiLanguage: uiLanguageSchema,
   theme: themeSchema,
+  themeAccent: themeAccentSchema.optional().default("sage"),
+  aiCoachHidden: z.boolean().optional().default(false),
+  vocabTopicRatings: vocabTopicRatingsSchema.optional().default({}),
   cefrLevel: cefrLevelSchema,
   dailyGoalMinutes: z.number().int().min(5).max(480),
 });
@@ -82,6 +87,9 @@ export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;
 export const updatePreferencesSchema = z.object({
   uiLanguage: uiLanguageSchema.optional(),
   theme: themeSchema.optional(),
+  themeAccent: themeAccentSchema.optional(),
+  aiCoachHidden: z.boolean().optional(),
+  vocabTopicRatings: vocabTopicRatingsSchema.optional(),
   cefrLevel: cefrLevelSchema.optional(),
   dailyGoalMinutes: z.number().int().min(5).max(480).optional(),
 });
