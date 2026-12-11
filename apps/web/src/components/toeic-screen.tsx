@@ -588,201 +588,377 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
   return (
     <div className="w-full space-y-5 pb-8 page-enter">
-      {/* Header & Part Tabs (only shown on Part Picker screen) */}
-      {!inPractice && (
-      <div className="luma-card p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}>
-              <Headphones className="h-3.5 w-3.5" />
-              {t("TOEIC Practice Studio · Parts 1–7", "TOEIC Practice Studio · Đủ 7 Part")}
-            </div>
-            <h2 className="text-2xl font-extrabold tracking-tight">
-              {t("Master TOEIC with AI", "Luyện thi TOEIC hiệu quả cùng AI")}
-            </h2>
-            <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              {t(
-                "Complete Listening & Reading roadmap (Parts 1–7) following authentic exam format with detailed explanations.",
-                "Lộ trình luyện tập đầy đủ Listening & Reading (Part 1–7), bám sát cấu trúc đề thi thật, có giải thích chi tiết và gợi ý cải thiện.",
-              )}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
-                {t("Audio Speed", "Tốc độ nghe")}:
-              </span>
-              {[0.85, 1.0].map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setRate(val)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    rate === val ? "btn-accent" : "glass-pill"
-                  }`}
-                >
-                  {val === 1.0 ? "1.0x (Chuẩn)" : "0.85x (Chậm)"}
-                </button>
-              ))}
-            </div>
-          </div>
+      {/* Header & Part Tabs (only shown on Part Picker screen) — Exact Match to Reference */}
+      {!inPractice && (() => {
+        const allItems = bank
+          ? [
+              ...bank.part1,
+              ...bank.part2,
+              ...bank.part3,
+              ...bank.part4,
+              ...bank.part5,
+              ...bank.part6,
+              ...bank.part7,
+            ]
+          : [];
+        const totalDone = allItems.filter((it) => Boolean(completedIds[it.id])).length;
+        const totalCount = allItems.length || 1;
+        const overallPct = Math.round((totalDone / totalCount) * 100);
+        const estimatedToeic = totalDone === 0 ? 450 : Math.min(990, 450 + Math.round((totalDone / totalCount) * 450));
 
-          {/* Teal Gradient Full TOEIC Banner (Matches Reference Screenshot) */}
-          <div className="lg:col-span-5">
-            <div
-              className="rounded-2xl p-5 text-white shadow-md flex flex-col justify-between gap-4"
-              style={{
-                background: "linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)",
-              }}
-            >
-              <div className="space-y-1">
-                <div className="text-lg font-extrabold tracking-tight">
-                  {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
+        const partItemsMap: Record<ToeicPartNum, Array<{ id: string }>> = {
+          1: bank?.part1 ?? [],
+          2: bank?.part2 ?? [],
+          3: bank?.part3 ?? [],
+          4: bank?.part4 ?? [],
+          5: bank?.part5 ?? [],
+          6: bank?.part6 ?? [],
+          7: bank?.part7 ?? [],
+        };
+
+        const partDescMap: Record<ToeicPartNum, { vi: string; en: string }> = {
+          1: { vi: "Nhận diện nội dung và tình huống trong hình ảnh.", en: "Identify actions and details in photographs." },
+          2: { vi: "Nghe câu hỏi và chọn đáp án phù hợp.", en: "Listen to questions and choose the best response." },
+          3: { vi: "Hiểu nội dung chính và chi tiết trong hội thoại.", en: "Understand main ideas & details in conversations." },
+          4: { vi: "Nghe bài nói và trả lời các câu hỏi liên quan.", en: "Listen to short talks and answer questions." },
+          5: { vi: "Chọn từ/cụm từ thích hợp để hoàn thành câu.", en: "Choose the right word or phrase to complete sentences." },
+          6: { vi: "Chọn câu/từ thích hợp để hoàn thiện đoạn văn.", en: "Complete texts with grammar & context clues." },
+          7: { vi: "Đọc đoạn văn, email, thông báo... và trả lời câu hỏi.", en: "Read passages, emails, and notices to answer questions." },
+        };
+
+        const listeningTotal = (bank?.part1.length ?? 0) + (bank?.part2.length ?? 0) + (bank?.part3.length ?? 0) + (bank?.part4.length ?? 0);
+        const readingTotal = (bank?.part5.length ?? 0) + (bank?.part6.length ?? 0) + (bank?.part7.length ?? 0);
+
+        return (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+            {/* Left Sidebar: TOEIC Practice Studio */}
+            <aside className="luma-card hidden lg:flex lg:col-span-2 flex-col justify-between p-4 min-h-[620px]">
+              <div className="space-y-5">
+                <div className="flex items-center gap-2.5 px-1">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                    style={{ backgroundColor: "var(--brand-primary)" }}
+                  >
+                    <Headphones className="h-5 w-5" />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-[15px] font-extrabold">TOEIC</div>
+                    <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                      Practice Studio
+                    </div>
+                  </div>
                 </div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{t("200 questions · 2 hours", "200 câu · 2 giờ")}</span>
+
+                <nav className="space-y-1 text-[13px]">
+                  <button
+                    type="button"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-bold text-left"
+                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0" />
+                    <span>{t("Overview", "Tổng quan")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPart(part)}
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <AlignLeft className="h-4 w-4 shrink-0" />
+                    <span>{t("By Part", "Luyện theo Part")}</span>
+                  </button>
+                  {bank && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopSpeech();
+                        setMiniTestMode(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      <FileText className="h-4 w-4 shrink-0" />
+                      <span>{t("Full Mock Exam", "Thi thử Full TOEIC")}</span>
+                    </button>
+                  )}
+                </nav>
+              </div>
+
+              {/* Bottom Decorative TOEIC Books SVG */}
+              <div className="pt-6 flex justify-center">
+                <svg viewBox="0 0 120 96" className="w-28 h-24" fill="none" aria-hidden="true">
+                  <ellipse cx="60" cy="84" rx="48" ry="8" fill="#14B8A6" fillOpacity="0.14" />
+                  <rect x="20" y="58" width="76" height="18" rx="5" fill="#0F766E" />
+                  <rect x="26" y="62" width="64" height="10" rx="3" fill="#CCFBF1" fillOpacity="0.85" />
+                  <rect x="26" y="40" width="68" height="18" rx="5" fill="#14B8A6" />
+                  <text x="42" y="53" fill="#FFFFFF" fontSize="10" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
+                  <path d="M84 40C84 26 94 18 106 18C106 30 98 40 84 40Z" fill="#34D399" />
+                  <path d="M84 40C84 30 76 22 68 22C68 32 75 40 84 40Z" fill="#0F766E" fillOpacity="0.7" />
+                </svg>
+              </div>
+            </aside>
+
+            {/* Right Main Area (10 cols) */}
+            <div className="lg:col-span-10 space-y-5">
+              {/* Row 1: Hero + 3 Mini Stats + Teal Full TOEIC Banner */}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+                <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-2xl sm:text-[26px] font-extrabold tracking-tight">
+                      {t("Master TOEIC with AI", "Luyện thi TOEIC hiệu quả cùng AI")}
+                    </h2>
+                    <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      {t(
+                        "Complete Listening & Reading roadmap (Parts 1–7) following authentic exam format with detailed explanations.",
+                        "Lộ trình luyện tập đầy đủ Listening & Reading (Part 1–7), bám sát cấu trúc đề thi thật, có giải thích chi tiết và gợi ý cải thiện.",
+                      )}
+                    </p>
+                  </div>
+
+                  {/* 3 Mini Stat Pills */}
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}>
+                        <CheckCircle2 className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-extrabold truncate">{totalDone} / {allItems.length}</div>
+                        <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Đã hoàn thành")}</div>
+                      </div>
+                    </div>
+
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}>
+                        <Sparkles className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-extrabold">{overallPct}%</div>
+                        <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ tổng quan")}</div>
+                      </div>
+                    </div>
+
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm)" }}>
+                        <Clock className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-extrabold">{estimatedToeic}</div>
+                        <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Teal Full TOEIC Gradient Card with Illustrated Exam Sheet + Headphones SVG */}
+                <div className="lg:col-span-5">
+                  <div
+                    className="relative h-full overflow-hidden rounded-3xl p-5 sm:p-6 text-white shadow-md flex items-center justify-between gap-4"
+                    style={{ background: "linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)" }}
+                  >
+                    <div className="relative z-10 space-y-3">
+                      <div className="space-y-1">
+                        <div className="text-xl font-extrabold tracking-tight">
+                          {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/90">
+                          <Clock className="h-3.5 w-3.5" />
+                          <span>{t("200 questions · 2 hours", "200 câu · 2 giờ")}</span>
+                        </div>
+                      </div>
+                      {bank && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopSpeech();
+                            setMiniTestMode(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-extrabold text-teal-900 shadow-sm transition hover:bg-teal-50"
+                        >
+                          <span>{t("Start Mock Exam →", "Bắt đầu thi thử →")}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Exam Sheet + Headphones SVG */}
+                    <svg viewBox="0 0 110 96" className="h-24 w-28 shrink-0" fill="none" aria-hidden="true">
+                      <rect x="34" y="10" width="62" height="76" rx="10" transform="rotate(6 34 10)" fill="#FFFFFF" fillOpacity="0.95" />
+                      <text x="45" y="30" transform="rotate(6 45 30)" fill="#0F766E" fontSize="11" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
+                      <rect x="44" y="40" width="38" height="4" rx="2" transform="rotate(6 44 40)" fill="#CBD5E1" />
+                      <rect x="42" y="52" width="34" height="4" rx="2" transform="rotate(6 42 52)" fill="#CBD5E1" />
+                      <rect x="40" y="64" width="30" height="4" rx="2" transform="rotate(6 40 64)" fill="#CBD5E1" />
+                      <path d="M12 68V56C12 44.954 20.954 36 32 36C43.046 36 52 44.954 52 56V68" stroke="#042F2E" strokeWidth="5" strokeLinecap="round" />
+                      <rect x="6" y="60" width="12" height="22" rx="6" fill="#2DD4BF" stroke="#042F2E" strokeWidth="2.5" />
+                      <rect x="46" y="60" width="12" height="22" rx="6" fill="#2DD4BF" stroke="#042F2E" strokeWidth="2.5" />
+                    </svg>
+                  </div>
                 </div>
               </div>
-              {bank && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopSpeech();
-                      setMiniTestMode(true);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-teal-900 shadow-sm transition hover:bg-teal-50"
-                  >
-                    <span>{t("Start Mock Exam →", "Bắt đầu thi thử →")}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
 
-        {/* Section 1: Listening (Part 1 – Part 4) */}
-        <div className="mt-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Headphones className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-              <h3 className="text-[15.5px] font-extrabold">
-                Listening (Part 1 – Part 4)
-              </h3>
-            </div>
-            <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {t("Build listening comprehension and key detail recognition.", "Luyện kỹ năng nghe hiểu và nắm bắt thông tin chính.")}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {partTabs.filter((tab) => tab.id <= 4).map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <div
-                  key={tab.id}
-                  onClick={() => handleSelectPart(tab.id)}
-                  className="luma-card luma-card-interactive cursor-pointer p-4 flex flex-col justify-between gap-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <span
-                        className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                      >
-                        {tab.title}
-                      </span>
-                      <div className="text-[15px] font-extrabold">{tab.subtitle}</div>
-                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                        {tab.count} {t("exercises", "bài luyện")}
-                      </div>
-                    </div>
+              {/* Row 2: Listening (Part 1 – Part 4) Own Glass Panel */}
+              <div className="luma-card p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <Headphones className="h-5 w-5" style={{ color: "var(--brand-primary)" }} />
+                    <h3 className="text-[16px] font-extrabold">Listening (Part 1 – Part 4)</h3>
                     <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                      className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                     >
-                      <Icon className="h-5 w-5" />
+                      {listeningTotal} {t("items", "bài")}
                     </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectPart(tab.id);
-                    }}
-                    className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                    <span>{t("Practice", "Luyện tập")}</span>
-                  </button>
+                  <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                    {t("Build listening comprehension and key detail recognition.", "Luyện kỹ năng nghe hiểu và nắm bắt thông tin chính.")}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
 
-        {/* Section 2: Reading (Part 5 – Part 7) */}
-        <div className="mt-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-              <h3 className="text-[15.5px] font-extrabold">
-                Reading (Part 5 – Part 7)
-              </h3>
-            </div>
-            <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {t("Master grammar, vocabulary in context, and reading passages.", "Rèn luyện kỹ năng đọc hiểu, ngữ pháp và từ vựng trong ngữ cảnh.")}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {partTabs.filter((tab) => tab.id >= 5).map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <div
-                  key={tab.id}
-                  onClick={() => handleSelectPart(tab.id)}
-                  className="luma-card luma-card-interactive cursor-pointer p-4 flex flex-col justify-between gap-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <span
-                        className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+                  {partTabs.filter((tab) => tab.id <= 4).map((tab) => {
+                    const Icon = tab.icon;
+                    const items = partItemsMap[tab.id];
+                    const done = items.filter((it) => Boolean(completedIds[it.id])).length;
+                    const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
+                    const desc = partDescMap[tab.id];
+                    return (
+                      <div
+                        key={tab.id}
+                        onClick={() => handleSelectPart(tab.id)}
+                        className="glass-pill luma-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between gap-3.5"
                       >
-                        {tab.title}
-                      </span>
-                      <div className="text-[15px] font-extrabold">{tab.subtitle}</div>
-                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                        {tab.count} {t("exercises", "bài luyện")}
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="space-y-1">
+                            <span
+                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                            >
+                              {tab.title}
+                            </span>
+                            <div className="text-[14.5px] font-extrabold">{tab.subtitle}</div>
+                            <p className="text-[11.5px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
+                              {t(desc.en, desc.vi)}
+                            </p>
+                          </div>
+                          <span
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11.5px] font-bold">
+                              <span>{done} / {tab.count} {t("items", "bài")}</span>
+                              <span style={{ color: "var(--text-muted)" }}>{pct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectPart(tab.id);
+                            }}
+                            className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>{t("Practice", "Luyện tập")}</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Row 3: Reading (Part 5 – Part 7) Own Glass Panel */}
+              <div className="luma-card p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="h-5 w-5" style={{ color: "var(--brand-primary)" }} />
+                    <h3 className="text-[16px] font-extrabold">Reading (Part 5 – Part 7)</h3>
                     <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                      className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                     >
-                      <Icon className="h-5 w-5" />
+                      {readingTotal} {t("items", "bài")}
                     </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectPart(tab.id);
-                    }}
-                    className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
-                  >
-                    <Play className="h-3.5 w-3.5" />
-                    <span>{t("Practice", "Luyện tập")}</span>
-                  </button>
+                  <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                    {t("Master grammar, vocabulary in context, and reading passages.", "Rèn luyện kỹ năng đọc hiểu, ngữ pháp và từ vựng trong ngữ cảnh.")}
+                  </span>
                 </div>
-              );
-            })}
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  {partTabs.filter((tab) => tab.id >= 5).map((tab) => {
+                    const Icon = tab.icon;
+                    const items = partItemsMap[tab.id];
+                    const done = items.filter((it) => Boolean(completedIds[it.id])).length;
+                    const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
+                    const desc = partDescMap[tab.id];
+                    return (
+                      <div
+                        key={tab.id}
+                        onClick={() => handleSelectPart(tab.id)}
+                        className="glass-pill luma-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between gap-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="space-y-1">
+                            <span
+                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                            >
+                              {tab.title}
+                            </span>
+                            <div className="text-[14.5px] font-extrabold">{tab.subtitle}</div>
+                            <p className="text-[11.5px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
+                              {t(desc.en, desc.vi)}
+                            </p>
+                          </div>
+                          <span
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11.5px] font-bold">
+                              <span>{done} / {tab.count} {t("items", "bài")}</span>
+                              <span style={{ color: "var(--text-muted)" }}>{pct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectPart(tab.id);
+                            }}
+                            className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>{t("Practice", "Luyện tập")}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      )}
+        );
+      })()}
 
       {/* Main Exercise Area (only shown after picking a Part) */}
       {inPractice && (loading ? (
