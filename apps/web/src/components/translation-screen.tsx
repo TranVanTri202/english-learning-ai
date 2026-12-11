@@ -664,7 +664,7 @@ export function TranslationScreen({
               {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
             </div>
           ) : activeItem ? (
-            <div className="luma-card p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5">
+            <div className="luma-card p-3.5 sm:p-6 md:p-7 space-y-4 sm:space-y-5">
               {/* Thin Progress Bar + Optional Collapsible Question Jump */}
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2.5">

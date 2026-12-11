@@ -90,7 +90,7 @@ export function TodayHome({
       {/* ================================================================ */}
       {/* ROW 1: SLIM GREETING + 3-METRIC GLASS BAR                        */}
       {/* ================================================================ */}
-      <section className="luma-card relative overflow-hidden px-5 py-4 sm:px-6">
+      <section className="luma-card relative overflow-hidden px-3.5 py-3.5 sm:px-6 sm:py-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
           {/* Greeting */}
           <div className="lg:col-span-4 space-y-0.5 relative">
@@ -265,7 +265,7 @@ export function TodayHome({
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Mission 1: Listening */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Listen & Dictate", "Nghe & chép lại")}</span>
@@ -306,7 +306,7 @@ export function TodayHome({
           </div>
 
           {/* Mission 2: TOEIC */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
@@ -331,7 +331,7 @@ export function TodayHome({
           </div>
 
           {/* Mission 3: Flashcard */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-5 space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-[14.5px] font-bold">
                 <span>{t("Review Flashcards", "Ôn Flashcard")}</span>
@@ -364,7 +364,7 @@ export function TodayHome({
       {/* ================================================================ */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left (8 cols): Bài học đang dở dang */}
-        <div className="luma-card p-5 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-4">
+        <div className="luma-card p-3.5 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-3.5 sm:space-y-4">
           <div className="text-[15px] font-extrabold">
             {t("In-Progress Lesson", "Bài học đang dở dang")}
           </div>
@@ -469,7 +469,7 @@ export function TodayHome({
         </div>
 
         {/* Right (4 cols): Ôn tập từ vựng */}
-        <div className="luma-card p-5 sm:p-6 lg:col-span-4 flex flex-col justify-between space-y-4">
+        <div className="luma-card p-3.5 sm:p-6 lg:col-span-4 flex flex-col justify-between space-y-3.5 sm:space-y-4">
           <div className="flex items-center justify-between">
             <div className="text-[15px] font-extrabold">
               {t("Vocabulary Review", "Ôn tập từ vựng")}

@@ -562,7 +562,7 @@ export function DashboardShell() {
         <header
           className={`glass-nav h-16 sticky top-0 z-40 transition-colors ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
         >
-          <div className="max-w-[1380px] h-full mx-auto px-4 md:px-6 flex items-center justify-between gap-4">
+          <div className="max-w-[1380px] h-full mx-auto px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
             {/* Brand */}
             <div className="flex items-center gap-2.5 shrink-0">
               <button
@@ -831,7 +831,7 @@ export function DashboardShell() {
           className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
               ? "px-0 py-0 pb-0 lg:px-6 lg:py-6 lg:pb-10 space-y-0 lg:space-y-5"
-              : "px-3.5 sm:px-6 lg:px-8 py-4 md:py-6 pb-36 lg:pb-24 space-y-5 sm:space-y-6"
+              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-32 lg:pb-24 space-y-4 sm:space-y-6"
           }`}
         >
           {!initialized ? (

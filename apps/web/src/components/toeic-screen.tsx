@@ -779,7 +779,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               {/* Theme-Adaptive Full TOEIC Gradient Banner */}
               <div className="lg:col-span-5">
                 <div
-                  className="relative h-full overflow-hidden rounded-3xl p-6 text-white shadow-lg flex items-center justify-between gap-4"
+                  className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-lg flex items-center justify-between gap-4"
                   style={{
                     background: "linear-gradient(135deg, var(--brand-primary-action) 0%, var(--brand-primary) 100%)",
                   }}
