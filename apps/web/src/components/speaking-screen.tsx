@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  ArrowRight,
   Briefcase,
   Check,
   CheckCircle2,
@@ -55,6 +56,7 @@ interface RoleplayScenario {
   accentBg: string;
   accentColor: string;
   emoji: string;
+  image?: string;
   openingEn: string;
   openingVi: string;
   goalsVi: string[];
@@ -108,6 +110,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(20, 184, 166, 0.14)",
     accentColor: "#0F766E",
     emoji: "☕",
+    image: "/illustrations/speaking-coffee.jpg",
     openingEn: "Hi there! Welcome to Luma Coffee. What can I get started for you today?",
     openingVi: "Xin chào! Chào mừng đến Luma Coffee. Hôm nay bạn muốn gọi đồ uống gì ạ?",
     goalsVi: ["Gọi đồ uống và tùy chỉnh theo sở thích", "Hỏi về menu, kích thước và giá", "Xác nhận và thanh toán"],
@@ -134,6 +137,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(245, 158, 11, 0.14)",
     accentColor: "#D97706",
     emoji: "🛍️",
+    image: "/illustrations/speaking-shopping.jpg",
     openingEn: "Hello! Let me know if you need help finding a size or anything else today.",
     openingVi: "Xin chào! Hãy báo mình nếu bạn cần tìm size hay hỗ trợ gì nhé.",
     goalsVi: ["Hỏi sản phẩm và kích cỡ phù hợp", "Hỏi giá hoặc chương trình giảm giá", "Quyết định mua và thanh toán"],
@@ -160,6 +164,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(56, 189, 248, 0.14)",
     accentColor: "#0284C7",
     emoji: "🩺",
+    image: "/illustrations/speaking-pharmacy.jpg",
     openingEn: "Hello, how are you feeling today? What symptoms have you been having?",
     openingVi: "Xin chào, hôm nay bạn thấy trong người thế nào? Bạn có triệu chứng gì?",
     goalsVi: ["Mô tả rõ triệu chứng đang gặp", "Hỏi liều lượng và cách dùng thuốc", "Hỏi lưu ý hoặc tác dụng phụ"],
@@ -186,6 +191,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(244, 63, 94, 0.12)",
     accentColor: "#E11D48",
     emoji: "🍽️",
+    image: "/illustrations/speaking-restaurant.jpg",
     openingEn: "Good evening! Welcome to Bistro Luma. Do you have a reservation with us?",
     openingVi: "Chào buổi tối! Chào mừng đến Bistro Luma. Bạn đã đặt bàn trước chưa ạ?",
     goalsVi: ["Yêu cầu bàn và chỗ ngồi", "Hỏi món đặc sản và gọi món", "Xin hóa đơn thanh toán"],
@@ -214,6 +220,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(99, 102, 241, 0.14)",
     accentColor: "#4F46E5",
     emoji: "💼",
+    image: "/illustrations/speaking-meeting.jpg",
     openingEn: "Morning everyone! Ready for our quick sync? How's your task coming along this week?",
     openingVi: "Chào buổi sáng! Sẵn sàng họp nhanh chưa? Công việc tuần này của bạn tiến triển sao rồi?",
     goalsVi: ["Tóm tắt việc đã làm xong", "Nêu vấn đề cần hỗ trợ (nếu có)", "Chốt kế hoạch tiếp theo"],
@@ -240,6 +247,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(20, 184, 166, 0.14)",
     accentColor: "#0F766E",
     emoji: "🎯",
+    image: "/illustrations/speaking-interview.jpg",
     openingEn: "Thanks for coming in today! To start off, could you tell me a little bit about yourself?",
     openingVi: "Cảm ơn bạn đã tham gia hôm nay! Để bắt đầu, bạn có thể giới thiệu ngắn về bản thân không?",
     goalsVi: ["Giới thiệu bản thân & kinh nghiệm", "Nêu điểm mạnh phù hợp vị trí", "Đặt 1 câu hỏi ngược lại cho HR"],
@@ -266,6 +274,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(139, 92, 246, 0.14)",
     accentColor: "#7C3AED",
     emoji: "💻",
+    image: "/illustrations/speaking-colleague.jpg",
     openingEn: "Hey! Got a quick minute? I wanted to get your thoughts on the new design draft.",
     openingVi: "Ê bạn! Có rảnh một phút không? Mình muốn hỏi ý kiến bạn về bản thiết kế mới.",
     goalsVi: ["Đưa nhận xét tích cực trước", "Đề xuất cải thiện lịch sự", "Thống nhất phương án cuối"],
@@ -292,6 +301,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(14, 165, 233, 0.14)",
     accentColor: "#0369A1",
     emoji: "📊",
+    image: "/illustrations/speaking-report.jpg",
     openingEn: "Hi! Before we close out the week, could you walk me through your main highlights?",
     openingVi: "Chào bạn! Trước khi kết thúc tuần, bạn điểm qua vài kết quả chính giúp mình nhé?",
     goalsVi: ["Nêu thành quả nổi bật trong tuần", "Chia sẻ rủi ro hoặc điểm cần lưu ý", "Đề xuất ưu tiên tuần tới"],
@@ -320,6 +330,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(14, 165, 233, 0.14)",
     accentColor: "#0284C7",
     emoji: "✈️",
+    image: "/illustrations/speaking-airport.jpg",
     openingEn: "Good morning! May I see your passport and booking confirmation, please?",
     openingVi: "Chào buổi sáng! Cho mình xem hộ chiếu và mã đặt vé của bạn nhé?",
     goalsVi: ["Xuất trình hộ chiếu & hành lý", "Yêu cầu chỗ ngồi mong muốn", "Hỏi cổng và giờ lên máy bay"],
@@ -346,6 +357,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(245, 158, 11, 0.14)",
     accentColor: "#B45309",
     emoji: "🏨",
+    image: "/illustrations/speaking-hotel.jpg",
     openingEn: "Welcome to Horizon Hotel! Are you checking in with us today?",
     openingVi: "Chào mừng đến Horizon Hotel! Hôm nay bạn làm thủ tục nhận phòng phải không ạ?",
     goalsVi: ["Xác nhận tên đặt phòng", "Hỏi giờ ăn sáng & mật khẩu Wi-Fi", "Hỏi giờ trả phòng (check-out)"],
@@ -372,6 +384,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(16, 185, 129, 0.14)",
     accentColor: "#059669",
     emoji: "🗺️",
+    image: "/illustrations/speaking-directions.jpg",
     openingEn: "Hey there! You look a little lost — can I help you find somewhere?",
     openingVi: "Chào bạn! Trông bạn có vẻ đang tìm đường — mình giúp gì được không?",
     goalsVi: ["Hỏi đường đến địa điểm cụ thể", "Xác nhận khoảng cách đi bộ / tàu", "Cảm ơn lịch sự"],
@@ -398,6 +411,7 @@ const SCENARIOS: RoleplayScenario[] = [
     accentBg: "rgba(168, 85, 247, 0.14)",
     accentColor: "#7E22CE",
     emoji: "🎟️",
+    image: "/illustrations/speaking-tickets.jpg",
     openingEn: "Hello! Welcome to the City Art Museum. How many tickets would you like today?",
     openingVi: "Xin chào! Chào mừng đến Bảo tàng Nghệ thuật. Hôm nay bạn muốn mua mấy vé ạ?",
     goalsVi: ["Hỏi giá vé & ưu đãi", "Hỏi về thiết bị thuyết minh", "Thanh toán và hỏi lối vào"],
@@ -647,29 +661,36 @@ export function SpeakingScreen({
 
     return (
       <div className="space-y-6 pb-10 page-enter">
-        {/* Hero Banner */}
-        <section className="luma-card overflow-hidden p-6 sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-xl space-y-4">
+        {/* Hero + Custom AI Scenario Bar stacked cleanly on Nordic Aurora */}
+        <div className="space-y-0">
+          {/* Open Hero Header (no bulky card wrapper) */}
+          <section className="relative flex flex-col justify-between gap-4 px-1 pt-2 lg:flex-row lg:items-end">
+            <div className="max-w-xl space-y-3 pb-5">
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-bold"
                 style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary-text)",
+                  backgroundColor: "rgba(217, 242, 236, 0.85)",
+                  color: "#0F766E",
                 }}
               >
                 <Mic className="h-3.5 w-3.5" />
                 {t("AI Speaking Practice", "Luyện nói giao tiếp cùng AI")}
               </span>
 
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl leading-tight">
+              <h1 className="text-[30px] font-extrabold tracking-tight sm:text-[36px] leading-[1.15]">
                 {t(
                   "Choose a scenario and start speaking English",
-                  "Chọn tình huống giao tiếp và bắt đầu luyện nói tiếng Anh",
+                  "Chọn tình huống giao tiếp",
+                )}
+                {t("en", "vi") === "vi" && (
+                  <>
+                    <br />
+                    và bắt đầu luyện nói tiếng Anh
+                  </>
                 )}
               </h1>
 
-              <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              <p className="max-w-lg text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 {t(
                   "Practice real-life conversations with AI to build natural reflexes, clear pronunciation, and confidence.",
                   "Thực hành trong các tình huống thực tế với AI, giúp bạn phản xạ tự nhiên, phát âm chuẩn và tự tin hơn trong giao tiếp.",
@@ -678,7 +699,7 @@ export function SpeakingScreen({
 
               {/* CEFR Selector */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span className="text-[12.5px] font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
                   {t("Level (CEFR):", "Chọn trình độ (CEFR)")}
                 </span>
                 {levels.map((lv) => {
@@ -688,8 +709,8 @@ export function SpeakingScreen({
                       key={lv}
                       type="button"
                       onClick={() => setSelectedLevel(lv)}
-                      className={`rounded-xl px-3 py-1 text-[12px] font-bold transition ${
-                        active ? "btn-accent" : "glass-pill"
+                      className={`rounded-lg px-3.5 py-1 text-[12px] font-bold transition ${
+                        active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
                       }`}
                     >
                       {lv}
@@ -699,67 +720,68 @@ export function SpeakingScreen({
               </div>
             </div>
 
-            {/* Friendly Illustrated Scene */}
-            <div className="hidden lg:block shrink-0">
-              <img
-                src="/illustrations/hero-speaking.jpg"
-                alt="Luyện nói giao tiếp cùng Luma AI"
-                className="h-44 w-72 rounded-2xl object-cover shadow-sm"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Custom AI Scenario Bar */}
-        <section className="luma-card p-4 sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3 shrink-0">
+            {/* Friendly Illustrated Character sitting flush above AI bar */}
+            <div className="hidden lg:flex shrink-0 items-end justify-end pr-2 -mb-2 pointer-events-none select-none">
               <div
-                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                className="relative h-[205px] w-[365px] overflow-hidden rounded-t-3xl"
                 style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary-text)",
+                  maskImage:
+                    "radial-gradient(ellipse 92% 94% at 54% 52%, black 66%, transparent 100%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 92% 94% at 54% 52%, black 66%, transparent 100%)",
                 }}
               >
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-[13.5px] font-extrabold">
-                  {t("Create Custom AI Scenario", "Tạo tình huống riêng với AI")}
-                </div>
-                <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                  {t("Describe any topic you want to practice...", "Mô tả tình huống bạn muốn luyện (VD: thuê nhà, đàm phán lương...)")}
-                </div>
+                <img
+                  src="/illustrations/hero-speaking.jpg"
+                  alt="Luyện nói giao tiếp cùng Luma AI"
+                  className="h-full w-full object-cover object-top"
+                />
               </div>
             </div>
+          </section>
 
-            <div className="flex flex-1 gap-2">
-              <input
-                type="text"
-                value={customTopic}
-                onChange={(e) => setCustomTopic(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") startCustomScenario();
-                }}
-                placeholder={t("Enter scenario description...", "Nhập mô tả tình huống...")}
-                className="flex-1 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              />
-              <button
-                type="button"
-                disabled={!customTopic.trim()}
-                onClick={startCustomScenario}
-                className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-50"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{t("Create", "Tạo tình huống")}</span>
-              </button>
+          {/* Custom AI Scenario Bar */}
+          <section className="luma-card relative z-10 p-3.5 sm:px-5 sm:py-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="flex items-center gap-3 shrink-0">
+                <Sparkles className="h-6 w-6 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                <div>
+                  <div className="text-[14px] font-extrabold leading-tight">
+                    {t("Create Custom AI Scenario", "Tạo tình huống riêng với AI")}
+                  </div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    {t("Describe any topic you want to practice...", "Mô tả tình huống bạn muốn luyện tập (ví dụ: thuê nhà, phỏng vấn, đặt món...)")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-1 gap-2.5">
+                <input
+                  type="text"
+                  value={customTopic}
+                  onChange={(e) => setCustomTopic(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") startCustomScenario();
+                  }}
+                  placeholder={t("Enter scenario description...", "Nhập mô tả tình huống...")}
+                  className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={!customTopic.trim()}
+                  onClick={startCustomScenario}
+                  className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span>{t("Create", "Tạo tình huống")}</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         {/* 3 Categorized Scenario Rows (4 cards per row on desktop) */}
         <div className="space-y-6">
@@ -768,24 +790,32 @@ export function SpeakingScreen({
             const list = SCENARIOS.filter((s) => s.category === cat.id);
             return (
               <section key={cat.id} className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor: "var(--brand-primary-soft)",
-                      color: "var(--brand-primary-text)",
+                <div className="flex items-end justify-between gap-3 px-0.5">
+                  <div className="flex items-start gap-2.5">
+                    <Icon
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                      style={{ color: "var(--brand-primary)" }}
+                    />
+                    <div>
+                      <h2 className="text-[16px] font-extrabold leading-tight">
+                        {t(cat.titleEn, cat.titleVi)}
+                      </h2>
+                      <p className="text-[11.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t(cat.subEn, cat.subVi)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (list[0]) startScenario(list[0]);
                     }}
+                    className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold transition hover:opacity-80"
+                    style={{ color: "var(--brand-primary-text)" }}
                   >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-[15.5px] font-extrabold leading-tight">
-                      {t(cat.titleEn, cat.titleVi)}
-                    </h2>
-                    <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                      {t(cat.subEn, cat.subVi)}
-                    </p>
-                  </div>
+                    <span>{t("View all", "Xem tất cả")}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -794,23 +824,33 @@ export function SpeakingScreen({
                       key={sc.id}
                       type="button"
                       onClick={() => startScenario(sc)}
-                      className="luma-card luma-card-interactive group flex items-center gap-3.5 p-3.5 text-left"
+                      className="luma-card luma-card-interactive group flex items-center gap-3.5 p-2.5 pr-4 text-left"
                     >
                       <div
-                        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-2xl transition-transform duration-200 group-hover:scale-105"
+                        className="h-[74px] w-[104px] shrink-0 overflow-hidden rounded-xl"
                         style={{ backgroundColor: sc.accentBg }}
                       >
-                        {sc.emoji}
+                        {sc.image ? (
+                          <img
+                            src={sc.image}
+                            alt={t(sc.titleEn, sc.titleVi)}
+                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-2xl">
+                            {sc.emoji}
+                          </div>
+                        )}
                       </div>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="line-clamp-2 text-[13.5px] font-bold leading-snug">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="line-clamp-2 text-[13.5px] font-extrabold leading-snug">
                           {t(sc.titleEn, sc.titleVi)}
                         </div>
                         <span
-                          className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                          className="inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold"
                           style={{
-                            backgroundColor: "var(--bg-elevated)",
-                            color: "var(--text-secondary)",
+                            backgroundColor: "rgba(226, 240, 238, 0.85)",
+                            color: "#1F5D57",
                           }}
                         >
                           {sc.level}
@@ -875,10 +915,18 @@ export function SpeakingScreen({
           </div>
           <div className="flex items-center gap-3">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
+              className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-xl"
               style={{ backgroundColor: activeScenario.accentBg }}
             >
-              {activeScenario.emoji}
+              {activeScenario.image ? (
+                <img
+                  src={activeScenario.image}
+                  alt={activeScenario.personaName}
+                  className="h-full w-full object-cover object-top"
+                />
+              ) : (
+                activeScenario.emoji
+              )}
             </div>
             <div className="min-w-0">
               <div className="text-[13.5px] font-bold">{activeScenario.personaName}</div>
