@@ -229,9 +229,9 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         className="pointer-events-none fixed inset-0 z-0 h-full w-full"
       />
 
-      {/* Nordic Winter Wonderland 3D Rendered Corner Decorations (Only in Noel Theme) */}
+      {/* Nordic Winter Wonderland 3D Rendered Corner Decorations (Tablet/Laptop/Desktop only — keeps mobile ultra-clean) */}
       {accent === "noel" && (
-        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
+        <div className="hidden sm:block pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
           {/* Top-Left: Real 3D Pine Garland, Warm Fairy Lights & Hanging Red/Gold Baubles */}
           <img
             src="/illustrations/noel-garland-left.png"
@@ -262,9 +262,9 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         </div>
       )}
 
-      {/* Tết Nguyên Đán 3D Rendered Corner Decorations (Only in Tết Theme) */}
+      {/* Tết Nguyên Đán 3D Rendered Corner Decorations (Tablet/Laptop/Desktop only — keeps mobile ultra-clean) */}
       {accent === "tet" && (
-        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
+        <div className="hidden sm:block pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
           {/* Top-Left: 3D Golden Hoa Mai Branch + Red Lantern */}
           <img
             src="/illustrations/tet-mai-left.png"

@@ -282,20 +282,20 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* Top Editorial Header + Clean Floating 2-Space Switcher (hidden during Focus Study) */}
       {!isFocusStudying && (
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
             style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>{space === "library" ? t("Vocabulary Studio", "Từ vựng & Lộ trình") : t("Personal Notebook", "Sổ tay cá nhân")}</span>
           </span>
-          <h1 className="font-display text-[24px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
+          <h1 className="font-display text-[21px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
             {space === "library"
               ? t("Vocabulary Library", "Kho từ vựng")
               : t("My Vocabulary Notebook", "Sổ tay từ vựng")}
           </h1>
-          <p className="max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+          <p className="hidden sm:block max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
             {space === "library"
               ? t(
                   "Pick a goal track, practice 2-way Flashcards, and save key words to your notebook.",

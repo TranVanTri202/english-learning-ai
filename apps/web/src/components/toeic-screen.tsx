@@ -728,7 +728,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               <div className="lg:col-span-7 flex flex-col justify-between gap-4">
                 <div className="space-y-1.5">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                     style={{
                       backgroundColor: "var(--brand-primary-soft)",
                       color: "var(--brand-primary-text)",
@@ -737,10 +737,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <Target className="h-3.5 w-3.5" />
                     <span>{t("TOEIC Studio", "Luyện thi TOEIC")}</span>
                   </span>
-                  <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                  <h1 className="text-[21px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
                     {t("TOEIC Listening & Reading", "TOEIC Listening & Reading")}
                   </h1>
-                  <p className="text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+                  <p className="hidden sm:block text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
                     {t(
                       "All 7 authentic exam parts with explanations & 200-question full mock tests.",
                       "Đủ 7 Part bám sát đề thật kèm giải thích chi tiết và thi thử 200 câu.",

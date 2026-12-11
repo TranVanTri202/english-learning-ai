@@ -830,8 +830,8 @@ export function DashboardShell() {
         <main
           className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
-              ? "px-0 py-0 pb-6 lg:px-6 lg:py-6 lg:pb-10 space-y-2 lg:space-y-5"
-              : "px-4 md:px-6 lg:px-8 py-5 md:py-6 pb-36 lg:pb-24 space-y-6"
+              ? "px-0 py-0 pb-0 lg:px-6 lg:py-6 lg:pb-10 space-y-0 lg:space-y-5"
+              : "px-3.5 sm:px-6 lg:px-8 py-4 md:py-6 pb-36 lg:pb-24 space-y-5 sm:space-y-6"
           }`}
         >
           {!initialized ? (
@@ -1072,10 +1072,10 @@ export function DashboardShell() {
                             <Headphones className="w-3.5 h-3.5" />
                             <span>{t("AI Listening Studio", "Luyện nghe AI")}</span>
                           </span>
-                          <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                          <h1 className="text-[21px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
                             {t("Learn English through Videos", "Luyện nghe qua video")}
                           </h1>
-                          <p className="text-[13.5px] max-w-xl" style={{ color: "var(--text-secondary)" }}>
+                          <p className="hidden sm:block text-[13.5px] max-w-xl" style={{ color: "var(--text-secondary)" }}>
                             {t(
                               "Paste any YouTube, TikTok, or video link — AI generates transcripts & dictation exercises.",
                               "Dán link YouTube, TikTok hoặc URL bất kỳ — AI tự tạo phụ đề song ngữ và bài nghe chép.",
@@ -1088,23 +1088,23 @@ export function DashboardShell() {
                       </div>
 
                       {/* Inline "Tạo bài học bằng AI" Bar */}
-                      <div className="luma-card relative z-10 p-4 sm:px-5 sm:py-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                          <div className="flex items-center gap-3 shrink-0">
+                      <div className="luma-card relative z-10 p-3.5 sm:px-5 sm:py-4">
+                        <div className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-center">
+                          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                             <div
-                              className="flex h-10 w-10 items-center justify-center rounded-xl"
+                              className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl shrink-0"
                               style={{
                                 backgroundColor: "var(--brand-primary-soft)",
                                 color: "var(--brand-primary-text)",
                               }}
                             >
-                              <Sparkles className="h-5 w-5" />
+                              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
                             </div>
                             <div>
-                              <div className="text-[14px] font-extrabold">
+                              <div className="text-[13.5px] sm:text-[14px] font-extrabold">
                                 {t("Create Lesson with AI", "Tạo bài học bằng AI")}
                               </div>
-                              <div className="text-[11.5px] max-w-md" style={{ color: "var(--text-muted)" }}>
+                              <div className="hidden sm:block text-[11.5px] max-w-md" style={{ color: "var(--text-muted)" }}>
                                 {t(
                                   "Paste a YouTube, TikTok, or Facebook link to auto-generate subtitles & exercises.",
                                   "Dán link video YouTube, TikTok hoặc URL bất kỳ, Luma AI sẽ tự động phân tích, tạo phụ đề & bài tập.",

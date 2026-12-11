@@ -851,11 +851,83 @@ export function SpeakingScreen({
   // VIEW 2: DISTRACTION-FREE ROLEPLAY STUDIO (Clean Center + On-Demand Popups)
   // =========================================================================
   return (
-    <div className="mx-auto max-w-3xl pb-8 page-enter">
-      {/* CENTER STUDIO: AI Partner + Chat + Big Mic */}
-      <section className="luma-card flex w-full flex-col justify-between p-4 sm:p-6 min-h-[580px]">
-        {/* Compact Top Bar: Back + Scenario Title + On-Demand Popups */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+    <div className="mx-auto max-w-3xl h-[100dvh] lg:h-auto lg:pb-8 page-enter">
+      {/* CENTER STUDIO: AI Partner + Chat + Bottom-Docked Mic & Input */}
+      <section className="luma-card flex h-full w-full flex-col rounded-none border-0 p-3 sm:rounded-[20px] sm:border sm:p-6 lg:h-auto lg:min-h-[620px]">
+        {/* Mobile Compact 1-Row App Header (< sm) */}
+        <div
+          className="flex sm:hidden items-center justify-between gap-2 pb-2.5 border-b shrink-0"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                setActiveScenario(null);
+                setMobilePopup(null);
+              }}
+              className="glass-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition hover:opacity-80"
+              aria-label={t("Back", "Đổi tình huống")}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div className="relative shrink-0">
+              <img
+                src={activeScenario.image ?? "/illustrations/avatar-emma.jpg"}
+                alt={activeScenario.personaName}
+                className="h-9 w-9 rounded-full object-cover object-top border"
+                style={{ borderColor: "var(--brand-primary)" }}
+              />
+              <button
+                type="button"
+                onClick={() => setAutoSpeak((v) => !v)}
+                className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-white"
+                style={{ backgroundColor: autoSpeak ? "var(--brand-primary)" : "var(--text-muted)" }}
+                aria-label={t("Toggle auto voice", "Bật/tắt giọng đọc AI")}
+              >
+                <Volume2 className="h-2.5 w-2.5" />
+              </button>
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-[13px] font-extrabold leading-tight">
+                {t(activeScenario.titleEn, activeScenario.titleVi)}
+              </div>
+              <div className="truncate text-[11px]" style={{ color: "var(--text-muted)" }}>
+                {activeScenario.personaName} · {selectedLevel}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobilePopup("context")}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold"
+              style={{ color: "var(--brand-primary-text)" }}
+              title={t("Goals", "Mục tiêu")}
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span>{Math.min(userTurns, 3)}/3</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePopup("feedback")}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold"
+              style={{ color: "var(--brand-primary-text)" }}
+              title={t("Score & Vocab", "Điểm & Từ vựng")}
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              {estimatedScore > 0 && <span>{estimatedScore}</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop / Tablet Top Bar (sm+) */}
+        <div
+          className="hidden sm:flex mb-4 flex-wrap items-center justify-between gap-2 pb-3 border-b shrink-0"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -869,7 +941,7 @@ export function SpeakingScreen({
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{t("Back", "Đổi tình huống")}</span>
             </button>
-            <span className="truncate text-[13px] sm:text-[13.5px] font-extrabold">
+            <span className="truncate text-[13.5px] font-extrabold">
               {t(activeScenario.titleEn, activeScenario.titleVi)}
             </span>
             <span
@@ -906,13 +978,16 @@ export function SpeakingScreen({
           </div>
         </div>
 
-        {/* Persona Header */}
-        <div className="flex flex-col items-center text-center pb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+        {/* Persona Header (Desktop/Tablet only — mobile already displays compact persona in top bar) */}
+        <div
+          className="hidden sm:flex flex-col items-center text-center pb-4 border-b shrink-0"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
           <div className="relative">
             <img
               src={activeScenario.image ?? "/illustrations/avatar-emma.jpg"}
               alt={activeScenario.personaName}
-              className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover object-top shadow-md border-2"
+              className="h-20 w-20 rounded-full object-cover object-top shadow-md border-2"
               style={{ borderColor: "var(--brand-primary)" }}
             />
             <button
@@ -931,8 +1006,8 @@ export function SpeakingScreen({
           </div>
         </div>
 
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto py-4 space-y-3 max-h-[340px]">
+        {/* Scrollable Messages Area — expands to fill full height so input stays pinned at bottom */}
+        <div className="flex-1 min-h-0 overflow-y-auto py-3 sm:py-4 space-y-3 lg:max-h-[380px]">
           {messages.map((m) => {
             const isUser = m.role === "user";
             return (
@@ -1000,13 +1075,16 @@ export function SpeakingScreen({
           </div>
         )}
 
-        {/* Big Centered Mic Controls + Optional Text Input */}
-        <div className="space-y-4 border-t pt-4" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="flex items-center justify-center gap-4">
+        {/* Bottom-Docked Mic Controls + Optional Text Input */}
+        <div
+          className="shrink-0 space-y-2.5 sm:space-y-4 border-t pt-3 sm:pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-0"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
+          <div className="flex items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => startScenario(activeScenario)}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 sm:px-3.5 text-[11.5px] sm:text-[12px] font-bold"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t("Restart", "Luyện lại")}</span>
@@ -1015,7 +1093,7 @@ export function SpeakingScreen({
             <button
               type="button"
               onClick={toggleMic}
-              className={`flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95 ${
+              className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95 ${
                 isListening ? "animate-pulse" : ""
               }`}
               style={{
@@ -1023,7 +1101,7 @@ export function SpeakingScreen({
               }}
               title={t("Speak", "Nhấn để nói")}
             >
-              {isListening ? <MicOff className="h-7 w-7" /> : <Mic className="h-7 w-7" />}
+              {isListening ? <MicOff className="h-6 w-6 sm:h-7 sm:w-7" /> : <Mic className="h-6 w-6 sm:h-7 sm:w-7" />}
             </button>
 
             <button
@@ -1032,14 +1110,14 @@ export function SpeakingScreen({
                 stopSpeech();
                 setActiveScenario(null);
               }}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 sm:px-3.5 text-[11.5px] sm:text-[12px] font-bold"
             >
               <Square className="h-3.5 w-3.5" />
               <span>{t("End", "Kết thúc")}</span>
             </button>
           </div>
 
-          <div className="text-center text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+          <div className="text-center text-[11.5px] sm:text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
             {isListening
               ? t("Listening... Speak in English", "Đang lắng nghe... Hãy nói tiếng Anh")
               : t("Tap mic to speak", "Nhấn để bắt đầu nói")}

@@ -123,17 +123,17 @@ export function TodayHome({
             </p>
           </div>
 
-          {/* 3 Metrics: Always 3-column on sm+ (Tablet/Laptop/Desktop) so zero empty void! */}
-          <div className="grid grid-cols-1 gap-4 border-t pt-3.5 sm:grid-cols-3 lg:col-span-8 lg:border-t-0 lg:pt-0 lg:items-center" style={{ borderColor: "var(--border-subtle)" }}>
+          {/* 3 Metrics: Compact 3-col horizontal strip on mobile too (saves ~180px vertical space!) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t pt-3 sm:pt-3.5 lg:col-span-8 lg:border-t-0 lg:pt-0 lg:items-center" style={{ borderColor: "var(--border-subtle)" }}>
             {/* Metric 1: Streak + 7-day capsule pills */}
-            <div className="space-y-1">
-              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                {t("Study streak", "Chuỗi ngày học")}
+            <div className="space-y-0.5 sm:space-y-1 min-w-0">
+              <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                {t("Streak", "Chuỗi học")}
               </div>
-              <div className="text-[15.5px] font-extrabold">
+              <div className="text-[14px] sm:text-[15.5px] font-extrabold">
                 {streakDays} {t("days", "ngày")}
               </div>
-              <div className="flex items-center gap-1 pt-0.5">
+              <div className="hidden sm:flex items-center gap-1 pt-0.5">
                 {days.map((d, idx) => {
                   const active = idx < activeDaysCount;
                   return (
@@ -156,9 +156,9 @@ export function TodayHome({
             </div>
 
             {/* Metric 2: Donut Progress */}
-            <div className="flex items-center gap-3">
-              <div className="relative h-11 w-11 shrink-0">
-                <svg viewBox="0 0 40 40" className="h-11 w-11 -rotate-90">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="relative h-8 w-8 sm:h-11 sm:w-11 shrink-0">
+                <svg viewBox="0 0 40 40" className="h-8 w-8 sm:h-11 sm:w-11 -rotate-90">
                   <circle
                     cx="20"
                     cy="20"
@@ -181,13 +181,13 @@ export function TodayHome({
                 </svg>
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                  {t("Today's progress", "Tiến độ hôm nay")}
+                <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                  {t("Progress", "Tiến độ")}
                 </div>
-                <div className="text-[14.5px] font-extrabold truncate">
-                  {goalPercent}% {t("done", "hoàn thành")}
+                <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
+                  {goalPercent}%<span className="hidden sm:inline"> {t("done", "hoàn thành")}</span>
                 </div>
-                <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                <div className="hidden sm:block text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
                   {remainingMinutes > 0
                     ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
                     : t("Daily goal reached!", "Đã đạt mục tiêu!")}
@@ -196,16 +196,16 @@ export function TodayHome({
             </div>
 
             {/* Metric 3: Vocabulary + Area Sparkline */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0">
-                <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                  {t("Vocabulary", "Từ vựng hôm nay")}
+                <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                  {t("Vocabulary", "Từ vựng")}
                 </div>
-                <div className="text-[14.5px] font-extrabold truncate">
-                  {savedVocabCount} {t("words", "từ vựng")}
+                <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
+                  {savedVocabCount} {t("words", "từ")}
                 </div>
                 <span
-                  className="mt-1 inline-block rounded-md px-2 py-0.5 text-[10px] font-bold"
+                  className="hidden sm:inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
                   style={{
                     backgroundColor: "var(--brand-primary-soft)",
                     color: "var(--brand-primary-text)",
@@ -214,7 +214,7 @@ export function TodayHome({
                   {t("Learned", "Đã học")}
                 </span>
               </div>
-              <svg viewBox="0 0 64 32" className="h-9 w-16 shrink-0" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 64 32" className="hidden sm:block h-9 w-16 shrink-0" fill="none" aria-hidden="true">
                 <defs>
                   <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
                     <stop stopColor="var(--brand-primary)" stopOpacity="0.28" />

@@ -438,10 +438,10 @@ export function TranslationScreen({
                 >
                   {selected && (
                     <span
-                      className="absolute right-2.5 top-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white shadow-sm"
+                      className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white shadow-sm"
                       style={{ color: "var(--brand-primary-action)" }}
                     >
-                      <Check className="h-3 w-3 stroke-[3]" />
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
                   )}
                   <div className="text-[15px] font-extrabold leading-tight">{level}</div>
@@ -733,7 +733,7 @@ export function TranslationScreen({
               )}
             </div>
             <div className="flex items-start justify-between gap-3">
-              <div className="text-[19px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
+              <div className="text-[17px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
                 {activeItem.viPrompt}
               </div>
               {evaluation?.correctedSentence && (
