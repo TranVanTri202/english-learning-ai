@@ -390,10 +390,10 @@ export function TranslationScreen({
                     const firstTodo = targetPack?.items.findIndex((i) => i.lastScore === null) ?? 0;
                     resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
                   }}
-                  className={`relative px-3.5 py-3 rounded-2xl border text-left transition-all ${
+                  className={`relative px-3.5 py-2.5 rounded-2xl border text-left transition-all ${
                     selected
                       ? "shadow-md -translate-y-0.5"
-                      : "bg-white/90 dark:bg-slate-900/50 hover:border-[var(--brand-primary)]"
+                      : "glass-pill hover:border-[var(--brand-primary)]"
                   }`}
                   style={
                     selected
