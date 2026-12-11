@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LumaMascot, LumaPrismLogo, LumaRobotMascot } from "./luma-mascot";
+import { LumaMascot, LumaPrismLogo, LumaRobotAvatar, LumaRobotMascot } from "./luma-mascot";
 import {
   ArrowRight,
   Award,
@@ -575,8 +575,8 @@ export function DashboardShell() {
                 onClick={() => selectTab("overview")}
                 className="flex items-center gap-2.5 text-left group"
               >
-                <div className="w-8 h-8 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                  <LumaPrismLogo className="w-8 h-8" />
+                <div className="w-9 h-9 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <LumaRobotAvatar className="w-9 h-9 drop-shadow-sm" />
                 </div>
                 <div className="hidden sm:block">
                   <div className="text-[17px] font-extrabold tracking-tight leading-tight">Luma AI</div>

@@ -406,3 +406,108 @@ export function LumaRobotMascot({
     </svg>
   );
 }
+
+/**
+ * Compact 64x64 3D-shaded AI Robot Mascot Avatar for the top Header & Floating AI Chat button.
+ * Adapts seamlessly between Mint Teal & Lavender Purple themes.
+ */
+export function LumaRobotAvatar({
+  className = "w-9 h-9",
+}: {
+  className?: string;
+}) {
+  const accent = useUiStore((s) => s.accent);
+  const isLav = accent === "lavender";
+  const isNoel = accent === "noel";
+
+  const primary = isLav ? "#8B5CF6" : isNoel ? "#DC2626" : "#14B8A6";
+  const primaryDark = isLav ? "#6D28D9" : isNoel ? "#991B1B" : "#0F766E";
+  const primaryGlow = isLav ? "#C4B5FD" : isNoel ? "#FCA5A5" : "#5EEAD4";
+  const eyeColor = isLav ? "#C4B5FD" : isNoel ? "#FDE047" : "#5EEAD4";
+  const cheekColor = isLav ? "#F472B6" : "#FDA4AF";
+
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Luma AI Robot Avatar"
+    >
+      <defs>
+        <linearGradient id="lumaAvBody" x1="14" y1="16" x2="50" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="68%" stopColor="#F1F5F9" />
+          <stop offset="100%" stopColor="#E2E8F0" />
+        </linearGradient>
+        <linearGradient id="lumaAvAccent" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={primaryGlow} />
+          <stop offset="55%" stopColor={primary} />
+          <stop offset="100%" stopColor={primaryDark} />
+        </linearGradient>
+        <linearGradient id="lumaAvVisor" x1="18" y1="24" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1E293B" />
+          <stop offset="100%" stopColor="#0F172A" />
+        </linearGradient>
+      </defs>
+
+      {/* Cute Antenna */}
+      <line x1="32" y1="16" x2="32" y2="9.5" stroke={primaryDark} strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="32" cy="7.5" r="4.2" fill="url(#lumaAvAccent)" />
+      <circle cx="30.8" cy="6.2" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
+
+      {/* Headphone Band */}
+      <path
+        d="M11 35C11 21 20 13.5 32 13.5C44 13.5 53 21 53 35"
+        stroke="url(#lumaAvAccent)"
+        strokeWidth="4.2"
+        strokeLinecap="round"
+      />
+
+      {/* Headphone Ear Cups */}
+      <rect x="6.5" y="27" width="7.5" height="16" rx="3.75" fill="url(#lumaAvAccent)" />
+      <rect x="8.5" y="30.5" width="2.2" height="9" rx="1.1" fill="#FFFFFF" fillOpacity="0.7" />
+      <rect x="50" y="27" width="7.5" height="16" rx="3.75" fill="url(#lumaAvAccent)" />
+      <rect x="53.3" y="30.5" width="2.2" height="9" rx="1.1" fill="#FFFFFF" fillOpacity="0.7" />
+
+      {/* Glossy Pearl Robot Head */}
+      <rect
+        x="12"
+        y="17"
+        width="40"
+        height="34"
+        rx="14"
+        fill="url(#lumaAvBody)"
+        stroke="#FFFFFF"
+        strokeWidth="1.6"
+      />
+      {/* Top Specular Glint */}
+      <ellipse cx="26" cy="21.5" rx="9" ry="2.2" fill="#FFFFFF" fillOpacity="0.92" />
+
+      {/* Dark OLED Visor */}
+      <rect x="16.5" y="23.5" width="31" height="21.5" rx="9" fill="url(#lumaAvVisor)" />
+      <path d="M21.5 26.5H35" stroke="#FFFFFF" strokeOpacity="0.18" strokeWidth="1.8" strokeLinecap="round" />
+
+      {/* Glowing Smiling Eyes */}
+      <circle cx="25" cy="33.5" r="3" fill={eyeColor} />
+      <circle cx="24" cy="32.4" r="1.05" fill="#FFFFFF" />
+      <circle cx="39" cy="33.5" r="3" fill={eyeColor} />
+      <circle cx="38" cy="32.4" r="1.05" fill="#FFFFFF" />
+
+      {/* Rosy Cheeks */}
+      <ellipse cx="21" cy="38.2" rx="2.4" ry="1.3" fill={cheekColor} fillOpacity="0.75" />
+      <ellipse cx="43" cy="38.2" rx="2.4" ry="1.3" fill={cheekColor} fillOpacity="0.75" />
+
+      {/* Happy Glowing Smile */}
+      <path
+        d="M28.5 38.6C30 40.8 34 40.8 35.5 38.6"
+        stroke={eyeColor}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Tiny Chin Collar */}
+      <rect x="25" y="51.5" width="14" height="4.5" rx="2.25" fill="url(#lumaAvAccent)" />
+    </svg>
+  );
+}

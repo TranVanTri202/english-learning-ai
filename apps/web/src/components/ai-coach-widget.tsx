@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { apiClient } from "@/lib/api";
-import { LumaMascot } from "./luma-mascot";
+import { LumaRobotAvatar } from "./luma-mascot";
 
 interface ChatEntry {
   id: string;
@@ -185,7 +185,7 @@ export function AiCoachWidget({
                   color: "var(--brand-primary-text)",
                 }}
               >
-                <LumaMascot className="h-7 w-7" />
+                <LumaRobotAvatar className="h-7 w-7" />
               </span>
               <div>
                 <div className="text-sm font-bold leading-tight">Luma AI Coach</div>
@@ -354,16 +354,19 @@ export function AiCoachWidget({
         </div>
       )}
 
-      {/* Compact Floating Mascot Button */}
+      {/* Compact Floating AI Robot Mascot Button */}
       <button
         type="button"
         onClick={() => {
           setUnreadBubble(null);
           setOpen((v) => !v);
         }}
-        className="relative inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg ring-2 ring-white/20 transition hover:scale-105 active:scale-95"
+        className="relative inline-flex h-14 w-14 items-center justify-center rounded-full shadow-lg ring-2 ring-white/80 dark:ring-white/15 transition hover:scale-105 active:scale-95"
         style={{
-          backgroundColor: "var(--brand-primary-action)",
+          background: open
+            ? "var(--brand-primary-action)"
+            : "linear-gradient(135deg, var(--brand-primary-soft) 0%, rgba(255,255,255,0.92) 100%)",
+          color: open ? "#FFFFFF" : "var(--brand-primary-text)",
         }}
         aria-label={t("Open AI Coach", "Mở trợ lý AI Luma")}
         title={t("Luma AI Coach", "Trợ lý AI Luma")}
@@ -372,13 +375,16 @@ export function AiCoachWidget({
           <X className="h-5 w-5" />
         ) : (
           <>
-            <LumaMascot className="h-9 w-9" />
+            <LumaRobotAvatar className="h-10 w-10 drop-shadow-sm" />
             {unreadBubble ? (
-              <span className="absolute -right-1 -top-1 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[9px] font-bold text-white dark:border-zinc-900">
+              <span className="absolute -right-0.5 -top-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-[9px] font-bold text-white dark:border-zinc-900">
                 1
               </span>
             ) : (
-              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-300 dark:border-zinc-900" />
+              <span
+                className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-zinc-900"
+                style={{ backgroundColor: "var(--brand-primary)" }}
+              />
             )}
           </>
         )}
