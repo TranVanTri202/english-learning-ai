@@ -647,7 +647,7 @@ export function DashboardShell() {
                 </div>
               )}
 
-              {/* Unified Control Pill: Lang + Theme Dots + Dark/Light */}
+              {/* Unified Control Pill: Lang + Dark/Light */}
               <div
                 className="flex h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
                 style={{ borderColor: "var(--border-glass)" }}
@@ -661,46 +661,6 @@ export function DashboardShell() {
                 >
                   {lang === UiLanguage.VI ? "VI" : "EN"}
                 </button>
-
-                <span className="h-3.5 w-px bg-slate-300/60 dark:bg-white/10" />
-
-                <div
-                  className="flex items-center gap-1.5 px-1.5"
-                  title={t("Switch theme color: Mint Teal / Lavender", "Đổi màu giao diện: Xanh Mint / Tím Lavender")}
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAccent("sage")}
-                    className={`h-4 w-4 rounded-full transition ${
-                      accent === "sage" ? "ring-2 ring-teal-500/80 ring-offset-1 scale-110" : "opacity-45 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: "#0F766E" }}
-                    aria-label="Mint Teal theme"
-                    title={t("Mint Teal", "Xanh Mint")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAccent("lavender")}
-                    className={`h-4 w-4 rounded-full transition ${
-                      accent === "lavender" ? "ring-2 ring-violet-400/85 ring-offset-1 scale-110" : "opacity-45 hover:opacity-100"
-                    }`}
-                    style={{ backgroundColor: "#988FD4" }}
-                    aria-label="Lavender Purple theme"
-                    title={t("Lavender Purple", "Tím Lavender")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAccent("noel")}
-                    className={`flex h-4 w-4 items-center justify-center rounded-full text-[9px] leading-none transition ${
-                      accent === "noel" ? "ring-2 ring-rose-500/85 ring-offset-1 scale-110" : "opacity-55 hover:opacity-100"
-                    }`}
-                    style={{ background: "linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)", color: "#FFFFFF" }}
-                    aria-label="Christmas Noel theme"
-                    title={t("Christmas Theme", "Giao diện Giáng Sinh 🎄")}
-                  >
-                    ❄
-                  </button>
-                </div>
 
                 <span className="h-3.5 w-px bg-slate-300/60 dark:bg-white/10" />
 
@@ -1641,7 +1601,7 @@ export function DashboardShell() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {ACCENT_OPTIONS.map((opt) => {
                       const active = accent === opt.id;
                       return (
