@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 
 import { ToeicMiniTest } from "@/components/toeic-mini-test";
+import { ClayIcon } from "@/components/luma-clay-icons";
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
@@ -750,9 +751,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                 {/* 3 Mini Stat Pills */}
                 <div className="grid grid-cols-3 gap-3">
                   <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                      <Target className="h-5 w-5" />
-                    </span>
+                    <ClayIcon name="target" className="h-10 w-10 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-[15px] font-extrabold truncate">{totalDone} / {allItems.length}</div>
                       <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Đã hoàn thành")}</div>
@@ -760,12 +759,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </div>
 
                   <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                    >
-                      <BarChart3 className="h-5 w-5" />
-                    </span>
+                    <ClayIcon name="chart" className="h-10 w-10 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-[15px] font-extrabold">{overallPct}%</div>
                       <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ tổng quan")}</div>
@@ -773,9 +767,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </div>
 
                   <div className="luma-card px-4 py-3 flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                      <Trophy className="h-5 w-5" />
-                    </span>
+                    <ClayIcon name="trophy" className="h-10 w-10 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-[15px] font-extrabold">{estimatedToeic}</div>
                       <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
@@ -855,12 +847,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             <section className="space-y-3.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <div className="flex items-center gap-2.5">
-                  <span
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                  >
-                    <Headphones className="h-4 w-4" />
-                  </span>
+                  <ClayIcon name="headphones" className="h-8 w-8 shrink-0" />
                   <h3 className="text-[16px] font-extrabold tracking-tight">Listening (Part 1 – Part 4)</h3>
                   <span
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -959,12 +946,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             <section className="space-y-3.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                 <div className="flex items-center gap-2.5">
-                  <span
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                  >
-                    <BookOpen className="h-4 w-4" />
-                  </span>
+                  <ClayIcon name="book" className="h-8 w-8 shrink-0" />
                   <h3 className="text-[16px] font-extrabold tracking-tight">Reading (Part 5 – Part 7)</h3>
                   <span
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"

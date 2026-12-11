@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LumaMascot, LumaPrismLogo, LumaRobotAvatar, LumaRobotMascot } from "./luma-mascot";
+import { ClayIcon } from "./luma-clay-icons";
 import {
   ArrowRight,
   Award,
@@ -1246,12 +1247,7 @@ export function DashboardShell() {
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border-2"
-                              style={{ borderColor: "var(--brand-primary)", color: "var(--brand-primary)" }}
-                            >
-                              <Play className="w-3.5 h-3.5 ml-0.5" />
-                            </span>
+                            <ClayIcon name="play" className="h-8 w-8 shrink-0" />
                             <h2 className="text-[15.5px] font-extrabold">
                               {t("Continue Learning", "Tiếp tục bài học")}
                             </h2>
@@ -1347,12 +1343,7 @@ export function DashboardShell() {
                     {/* 5. My Lessons Section Heading + 4-Column Polished Grid */}
                     <div className="space-y-3">
                       <div className="flex items-center gap-2.5">
-                        <span
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
-                          style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
-                        >
-                          <BookOpen className="w-4 h-4" />
-                        </span>
+                        <ClayIcon name="book" className="h-8 w-8 shrink-0" />
                         <h2 className="text-[15.5px] font-extrabold">
                           {lessonScope === "mine"
                             ? t("My Lessons", "Bài học của tôi")

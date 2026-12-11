@@ -28,6 +28,7 @@ import type { CefrLevel, RoleplayMessageDto } from "@english-learning/contracts"
 import { apiClient } from "@/lib/api";
 import { speakText, stopSpeech } from "@/lib/speech";
 import { LumaRobotMascot } from "@/components/luma-mascot";
+import { ClayIcon, type ClayIconName } from "@/components/luma-clay-icons";
 
 interface SpeakingScreenProps {
   t: (en: string, vi: string) => string;
@@ -633,14 +634,14 @@ export function SpeakingScreen({
   // VIEW 1: SCENARIO PICKER (Matches Reference Screenshot 1)
   // =========================================================================
   if (!activeScenario) {
-    const categories: { id: ScenarioCategory; titleVi: string; titleEn: string; subVi: string; subEn: string; icon: typeof Coffee }[] = [
+    const categories: { id: ScenarioCategory; titleVi: string; titleEn: string; subVi: string; subEn: string; clayIcon: ClayIconName }[] = [
       {
         id: "daily",
         titleVi: "Đời sống hằng ngày",
         titleEn: "Everyday Life",
         subVi: "Giao tiếp trong các hoạt động thường ngày.",
         subEn: "Conversations in daily routines.",
-        icon: Coffee,
+        clayIcon: "coffee",
       },
       {
         id: "work",
@@ -648,7 +649,7 @@ export function SpeakingScreen({
         titleEn: "Workplace & Career",
         subVi: "Các tình huống giao tiếp trong môi trường làm việc.",
         subEn: "Professional workplace communication.",
-        icon: Briefcase,
+        clayIcon: "briefcase",
       },
       {
         id: "travel",
@@ -656,7 +657,7 @@ export function SpeakingScreen({
         titleEn: "Travel & Exploration",
         subVi: "Giao tiếp khi đi du lịch, công tác hoặc ở nước ngoài.",
         subEn: "Navigating airports, hotels, and cities.",
-        icon: Plane,
+        clayIcon: "plane",
       },
     ];
 
@@ -727,7 +728,7 @@ export function SpeakingScreen({
           <section className="luma-card relative z-10 p-3.5 sm:px-5 sm:py-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="flex items-center gap-3 shrink-0">
-                <Sparkles className="h-6 w-6 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                <ClayIcon name="sparkles" className="h-9 w-9 shrink-0" />
                 <div>
                   <div className="text-[14px] font-extrabold leading-tight">
                     {t("Create Custom AI Scenario", "Tạo tình huống riêng với AI")}
@@ -769,16 +770,12 @@ export function SpeakingScreen({
         {/* 3 Categorized Scenario Rows (4 cards per row on desktop) */}
         <div className="space-y-6">
           {categories.map((cat) => {
-            const Icon = cat.icon;
             const list = SCENARIOS.filter((s) => s.category === cat.id);
             return (
               <section key={cat.id} className="space-y-3">
                 <div className="flex items-end justify-between gap-3 px-0.5">
-                  <div className="flex items-start gap-2.5">
-                    <Icon
-                      className="mt-0.5 h-5 w-5 shrink-0"
-                      style={{ color: "var(--brand-primary)" }}
-                    />
+                  <div className="flex items-center gap-3">
+                    <ClayIcon name={cat.clayIcon} className="h-9 w-9 shrink-0" />
                     <div>
                       <h2 className="text-[16px] font-extrabold leading-tight">
                         {t(cat.titleEn, cat.titleVi)}

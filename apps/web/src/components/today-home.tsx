@@ -13,6 +13,7 @@ import {
 import type { LessonDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { LessonCoverIllustration } from "@/components/vocab-illustrations";
+import { ClayIcon } from "@/components/luma-clay-icons";
 
 interface TodayHomeProps {
   t: (en: string, vi: string) => string;
@@ -221,15 +222,7 @@ export function TodayHome({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2.5">
-            <span
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
-              style={{
-                backgroundColor: "var(--brand-primary-soft)",
-                color: "var(--brand-primary)",
-              }}
-            >
-              <Sparkles className="h-4 w-4" />
-            </span>
+            <ClayIcon name="sparkles" className="h-8 w-8 shrink-0" />
             <h2 className="text-[15.5px] font-extrabold tracking-tight">
               {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")}
             </h2>
@@ -459,7 +452,7 @@ export function TodayHome({
             <div className="text-[15px] font-extrabold">
               {t("Vocabulary Review", "Ôn tập từ vựng")}
             </div>
-            <Bookmark className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
+            <ClayIcon name="bookmark" className="h-7 w-7 shrink-0" />
           </div>
 
           <div className="flex items-center justify-between gap-3">
@@ -523,15 +516,7 @@ export function TodayHome({
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div className="flex items-center gap-2.5">
-              <span
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
-                style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary)",
-                }}
-              >
-                <Heart className="h-4 w-4" />
-              </span>
+              <ClayIcon name="heart" className="h-8 w-8 shrink-0" />
               <h2 className="text-[15.5px] font-extrabold tracking-tight">
                 {t("Recent Lessons", "Bài học yêu thích")}
               </h2>
