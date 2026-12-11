@@ -4,9 +4,11 @@ import {
   ArrowRight,
   Bookmark,
   Headphones,
+  Heart,
   Languages,
   Play,
   Plus,
+  Sparkles,
 } from "lucide-react";
 import type { LessonDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
@@ -214,15 +216,29 @@ export function TodayHome({
       {/* ROW 2: NHIỆM VỤ 15 PHÚT HÔM NAY (3 CLEAN GLASS CARDS)            */}
       {/* ================================================================ */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-extrabold tracking-tight">
-            {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")}
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
+              style={{
+                backgroundColor: "var(--brand-primary-soft)",
+                color: "var(--brand-primary)",
+              }}
+            >
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <h2 className="text-[15.5px] font-extrabold tracking-tight">
+              {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")}
+            </h2>
+            <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
+              {t("3 quick steps to keep your streak alive", "3 bước ngắn gọn giúp bạn duy trì nhịp học mỗi ngày")}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => onNavigate("create")}
-            className="inline-flex items-center gap-1 text-[12.5px] font-bold transition hover:opacity-80"
-            style={{ color: "var(--brand-primary)" }}
+            className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+            style={{ color: "var(--brand-primary-text)" }}
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{t("New lesson", "Thêm bài mới")}</span>
@@ -502,15 +518,29 @@ export function TodayHome({
       {/* ================================================================ */}
       {readyLessons.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-extrabold tracking-tight">
-              {t("Recent Lessons", "Bài học yêu thích")}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary)",
+                }}
+              >
+                <Heart className="h-4 w-4" />
+              </span>
+              <h2 className="text-[15.5px] font-extrabold tracking-tight">
+                {t("Recent Lessons", "Bài học yêu thích")}
+              </h2>
+              <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
+                {t("Jump right back into your recent videos", "Mở nhanh các video bạn học gần đây")}
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => onNavigate("listening")}
-              className="inline-flex items-center gap-1 text-[12.5px] font-bold hover:underline"
-              style={{ color: "var(--brand-primary)" }}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              style={{ color: "var(--brand-primary-text)" }}
             >
               <span>{t("View all", "Xem tất cả")}</span>
               <ArrowRight className="h-3.5 w-3.5" />
