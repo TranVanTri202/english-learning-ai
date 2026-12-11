@@ -22,10 +22,7 @@ import type { UserVocabularyItemDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import {
-  TopicIllustration,
-  TrackIllustration,
-} from "@/components/vocab-illustrations";
+import { TopicIllustration } from "@/components/vocab-illustrations";
 import {
   VOCAB_TRACKS,
   type CuratedVocabWord,
@@ -496,6 +493,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   >
                     {t("Spaced Review", "Ôn tập FSRS")}
                   </button>
+                  <div className="pt-4">
+                    <img
+                      src="/illustrations/vocab-hero-books.jpg"
+                      alt="Luma Vocabulary"
+                      className="mx-auto h-24 w-full rounded-xl object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,black_62%,transparent_100%)]"
+                    />
+                  </div>
                 </aside>
 
                 {/* Main Content (10 cols) */}
@@ -514,10 +518,14 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-4">
                         <div
-                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl"
+                          className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
                           style={{ backgroundColor: selectedTrack.softBg }}
                         >
-                          <TrackIllustration id={selectedTrack.id} className="h-12 w-12" />
+                          <img
+                            src={TRACK_IMAGE_MAP[selectedTrack.id]}
+                            alt={t(selectedTrack.titleEn, selectedTrack.titleVi)}
+                            className="h-full w-full object-cover"
+                          />
                         </div>
                         <div className="space-y-1">
                           <h2 className="text-xl font-extrabold tracking-tight">
@@ -863,6 +871,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       >
                         {t("Spaced Review", "Ôn tập FSRS")}
                       </button>
+                      <div className="pt-4">
+                        <img
+                          src="/illustrations/vocab-hero-books.jpg"
+                          alt="Luma Vocabulary"
+                          className="mx-auto h-24 w-full rounded-xl object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,black_62%,transparent_100%)]"
+                        />
+                      </div>
                     </aside>
 
                     {/* Center Flashcard Stage (7 cols) */}
@@ -1206,7 +1221,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               }}
             >
               <div className="mx-auto flex justify-center">
-                <TrackIllustration id="common" className="h-20 w-20" />
+                <img
+                  src="/illustrations/vocab-common.jpg"
+                  alt="Sổ tay từ vựng"
+                  className="h-24 w-24 rounded-2xl object-cover"
+                />
               </div>
               <h3 className="text-lg font-bold">
                 {search.trim()
@@ -1516,7 +1535,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               }}
             >
               <div className="mx-auto flex justify-center">
-                <TrackIllustration id="toeic" className="h-24 w-24" />
+                <img
+                  src="/illustrations/vocab-hero-books.jpg"
+                  alt="Hoàn thành ôn tập"
+                  className="h-24 w-36 rounded-2xl object-cover mix-blend-multiply dark:mix-blend-normal"
+                />
               </div>
               <h3 className="text-2xl font-extrabold">
                 {t("Notebook Review Complete!", "Hoàn thành phiên ôn Sổ tay!")}
