@@ -1049,78 +1049,83 @@ export function DashboardShell() {
 
                 return (
                   <section className="space-y-5 page-enter">
-                    {/* 1. Hero Banner — Exact Match to Reference */}
-                    <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                      <div className="space-y-1.5 pb-1">
-                        <div className="flex items-center gap-2.5">
-                          <Headphones className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
-                          <h1 className="text-2xl sm:text-[30px] font-extrabold tracking-tight">
-                            {t("English Listening", "Luyện nghe tiếng Anh")}
-                          </h1>
-                        </div>
-                        <p className="text-[13.5px] max-w-2xl leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                          {t(
-                            "Practice listening with videos, movies, news, and real-world topics — powered by AI transcripts & exercises.",
-                            "Luyện nghe qua video, phim, tin tức và nhiều chủ đề thực tế khác, được AI hỗ trợ tạo bài học và cá nhân hoá theo trình độ của bạn.",
-                          )}
-                        </p>
-                      </div>
-                      <img
-                        src="/illustrations/hero-listening.jpg"
-                        alt="Luyện nghe tiếng Anh cùng Luma AI"
-                        className="hidden lg:block h-36 w-72 rounded-2xl object-cover mix-blend-multiply dark:mix-blend-normal shrink-0 -mb-2"
-                      />
-                    </div>
-
-                    {/* 2. Inline "Tạo bài học bằng AI" Bar */}
-                    <div className="luma-card p-4 sm:p-5">
-                      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                        <div className="flex items-center gap-3 shrink-0">
-                          <div
-                            className="flex h-10 w-10 items-center justify-center rounded-xl"
-                            style={{
-                              backgroundColor: "var(--brand-primary-soft)",
-                              color: "var(--brand-primary-text)",
-                            }}
-                          >
-                            <Sparkles className="h-5 w-5" />
+                    {/* 1 & 2. Hero + AI Create Bar Stacked Tightly (Exact Match) */}
+                    <div>
+                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                        <div className="space-y-1.5 pb-4">
+                          <div className="flex items-center gap-2.5">
+                            <Headphones className="w-6 h-6" style={{ color: "var(--brand-primary)" }} />
+                            <h1 className="text-2xl sm:text-[30px] font-extrabold tracking-tight">
+                              {t("English Listening", "Luyện nghe tiếng Anh")}
+                            </h1>
                           </div>
-                          <div>
-                            <div className="text-[14px] font-extrabold">
-                              {t("Create Lesson with AI", "Tạo bài học bằng AI")}
-                            </div>
-                            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                              {t(
-                                "Paste a YouTube, TikTok, or Facebook link to auto-generate subtitles & exercises.",
-                                "Dán link video YouTube, TikTok hoặc URL bất kỳ, Luma AI sẽ tự động phân tích, tạo phụ đề & bài tập.",
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-1 gap-2">
-                          <input
-                            type="url"
-                            value={newSourceUrl}
-                            onChange={(e) => setNewSourceUrl(e.target.value)}
-                            placeholder={t(
-                              "Paste YouTube, TikTok, or video URL...",
-                              "Dán link YouTube, TikTok hoặc URL video...",
+                          <p className="text-[13.5px] max-w-xl leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                            {t(
+                              "Practice listening with videos, movies, news, and real-world topics — powered by AI transcripts & exercises.",
+                              "Luyện nghe qua video, phim, tin tức và nhiều chủ đề thực tế khác, được AI hỗ trợ tạo bài học và cá nhân hoá theo trình độ của bạn.",
                             )}
-                            className="flex-1 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-                            style={{
-                              backgroundColor: "var(--bg-elevated)",
-                              borderColor: "var(--border-subtle)",
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab("create")}
-                            className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
-                          >
-                            <Sparkles className="h-4 w-4" />
-                            <span>{t("Create Lesson", "Tạo bài học")}</span>
-                          </button>
+                          </p>
+                        </div>
+                        <img
+                          src="/illustrations/hero-listening.jpg"
+                          alt="Luyện nghe tiếng Anh cùng Luma AI"
+                          className="hidden lg:block h-40 w-80 object-cover mix-blend-multiply dark:mix-blend-normal shrink-0 -mb-2 [mask-image:radial-gradient(ellipse_78%_78%_at_50%_55%,black_58%,transparent_100%)]"
+                        />
+                      </div>
+
+                      {/* Inline "Tạo bài học bằng AI" Bar */}
+                      <div className="luma-card relative z-10 p-4 sm:px-5 sm:py-4">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                          <div className="flex items-center gap-3 shrink-0">
+                            <div
+                              className="flex h-10 w-10 items-center justify-center rounded-xl"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              <Sparkles className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <div className="text-[14px] font-extrabold">
+                                {t("Create Lesson with AI", "Tạo bài học bằng AI")}
+                              </div>
+                              <div className="text-[11.5px] max-w-md" style={{ color: "var(--text-muted)" }}>
+                                {t(
+                                  "Paste a YouTube, TikTok, or Facebook link to auto-generate subtitles & exercises.",
+                                  "Dán link video YouTube, TikTok hoặc URL bất kỳ, Luma AI sẽ tự động phân tích, tạo phụ đề & bài tập.",
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-1 gap-2.5">
+                            <div className="relative flex-1">
+                              <Link2
+                                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                style={{ color: "var(--text-muted)" }}
+                              />
+                              <input
+                                type="url"
+                                value={newSourceUrl}
+                                onChange={(e) => setNewSourceUrl(e.target.value)}
+                                placeholder={t(
+                                  "Paste YouTube, TikTok, or video URL...",
+                                  "Dán link YouTube, TikTok hoặc URL video...",
+                                )}
+                                className="w-full rounded-xl border bg-white/95 dark:bg-slate-900/60 pl-10 pr-4 py-2.5 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                                style={{ borderColor: "var(--border-subtle)" }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab("create")}
+                              className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
+                            >
+                              <Sparkles className="h-4 w-4" />
+                              <span>{t("Create Lesson", "Tạo bài học")}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1199,19 +1204,29 @@ export function DashboardShell() {
                     {/* 4. Continue Lesson Horizontal Spotlight Card */}
                     {latestReadyLesson && lessonScope === "mine" && (
                       <div className="space-y-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border-2"
-                            style={{ borderColor: "var(--brand-primary)", color: "var(--brand-primary)" }}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border-2"
+                              style={{ borderColor: "var(--brand-primary)", color: "var(--brand-primary)" }}
+                            >
+                              <Play className="w-3.5 h-3.5 ml-0.5" />
+                            </span>
+                            <h2 className="text-[15.5px] font-extrabold">
+                              {t("Continue Learning", "Tiếp tục bài học")}
+                            </h2>
+                            <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
+                              {t("Pick up right where you left off", "Những bài học bạn đang học dở, tiếp tục để duy trì tiến độ nhé!")}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setLessonTypeFilter("ALL")}
+                            className="text-[12.5px] font-bold hover:underline shrink-0"
+                            style={{ color: "var(--brand-primary)" }}
                           >
-                            <Play className="w-3.5 h-3.5 ml-0.5" />
-                          </span>
-                          <h2 className="text-[15.5px] font-extrabold">
-                            {t("Continue Learning", "Tiếp tục bài học")}
-                          </h2>
-                          <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
-                            {t("Pick up right where you left off", "Những bài học bạn đang học dở, tiếp tục để duy trì tiến độ nhé!")}
-                          </span>
+                            {t("View all →", "Xem tất cả →")}
+                          </button>
                         </div>
                         <div className="luma-card luma-card-interactive p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div className="flex items-center gap-4 min-w-0 flex-1">
@@ -1234,7 +1249,7 @@ export function DashboardShell() {
                               )}
                               <span
                                 className="absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                style={{ backgroundColor: "rgba(15,118,110,0.9)", color: "#ffffff" }}
+                                style={{ backgroundColor: "rgba(15,118,110,0.92)", color: "#ffffff" }}
                               >
                                 {latestReadyLesson.cefrLevel ?? "B1"}
                               </span>
@@ -1245,9 +1260,23 @@ export function DashboardShell() {
                                 {latestReadyLesson.title}
                               </h3>
                               <div className="flex items-center gap-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
-                                <span className="font-semibold">{latestReadyLesson.cefrLevel ?? "B1"}</span>
-                                <span>·</span>
-                                <span>{latestReadyLesson.sourceType === "YOUTUBE_EMBED" ? "YouTube" : "Video URL"}</span>
+                                <span
+                                  className="rounded px-1.5 py-0.5 text-[10.5px] font-bold"
+                                  style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-primary)" }}
+                                >
+                                  {latestReadyLesson.cefrLevel ?? "B1"}
+                                </span>
+                                {latestReadyLesson.sourceType === "YOUTUBE_EMBED" ? (
+                                  <span className="inline-flex items-center gap-1 font-medium">
+                                    <svg viewBox="0 0 24 17" className="w-4 h-3 shrink-0" aria-hidden="true">
+                                      <rect width="24" height="17" rx="4" fill="#FF0000" />
+                                      <polygon points="9.5,4.5 9.5,12.5 16.5,8.5" fill="#FFFFFF" />
+                                    </svg>
+                                    <span>YouTube</span>
+                                  </span>
+                                ) : (
+                                  <span>Video URL</span>
+                                )}
                                 <span>·</span>
                                 <span>{latestReadyLesson.progressPercent}% {t("completed", "hoàn thành")}</span>
                               </div>
@@ -1268,7 +1297,7 @@ export function DashboardShell() {
                             onClick={() => setSelectedLessonId(latestReadyLesson.id)}
                             className="btn-accent inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
                           >
-                            <Play className="h-3.5 w-3.5 fill-current" />
+                            <Play className="h-3.5 w-3.5" />
                             <span>{t("Continue", "Tiếp tục học")}</span>
                           </button>
                         </div>
