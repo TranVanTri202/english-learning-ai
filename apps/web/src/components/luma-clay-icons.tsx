@@ -14,7 +14,8 @@ export type ClayIconName =
   | "headphones"
   | "target"
   | "chart"
-  | "trophy";
+  | "trophy"
+  | "gift";
 
 interface ClayIconProps {
   name: ClayIconName;
@@ -224,6 +225,24 @@ export function ClayIcon({ name, className = "h-7 w-7 shrink-0" }: ClayIconProps
           <path d="M27 13H30C30 16.5 29 18.5 27 18.5" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
           <rect x="18.2" y="24.5" width="3.6" height="4.5" fill="#D97706" />
           <rect x="14.5" y="28.5" width="11" height="3" rx="1.5" fill="#B45309" />
+        </svg>
+      );
+
+    case "gift":
+      return (
+        <svg viewBox="0 0 40 40" className={className} fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="clayGift" x1="10" y1="14" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F87171" />
+              <stop offset="100%" stopColor="#DC2626" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" rx="12" fill="#FEE2E2" fillOpacity="0.85" />
+          <rect x="9.5" y="16" width="21" height="15.5" rx="3.5" fill="url(#clayGift)" />
+          <rect x="8" y="13" width="24" height="5" rx="2" fill="#EF4444" />
+          <rect x="17.8" y="13" width="4.4" height="18.5" fill="#FDE047" />
+          <path d="M20 13C17.2 8.5 12.5 9.2 13.5 12.5C14.2 14.2 17.5 13.5 20 13Z" fill="#FBBF24" />
+          <path d="M20 13C22.8 8.5 27.5 9.2 26.5 12.5C25.8 14.2 22.5 13.5 20 13Z" fill="#FDE047" />
         </svg>
       );
   }
