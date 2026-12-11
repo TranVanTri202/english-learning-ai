@@ -517,6 +517,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                         keyHint: "1",
                         rating: "AGAIN" as const,
                         label: t("Again", "Quên"),
+                        interval: t("1 min", "1 phút"),
                         bg: "var(--status-error-soft)",
                         fg: "var(--status-error-text)",
                       },
@@ -524,6 +525,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                         keyHint: "2",
                         rating: "HARD" as const,
                         label: t("Hard", "Khó"),
+                        interval: t("12h", "12 giờ"),
                         bg: "var(--accent-warm-soft)",
                         fg: "var(--accent-warm-text)",
                       },
@@ -531,6 +533,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                         keyHint: "3",
                         rating: "GOOD" as const,
                         label: t("Good", "Tốt"),
+                        interval: t("3d", "3 ngày"),
                         bg: "var(--brand-primary-soft)",
                         fg: "var(--brand-primary-text)",
                       },
@@ -538,6 +541,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                         keyHint: "4",
                         rating: "EASY" as const,
                         label: t("Easy", "Dễ"),
+                        interval: t("7d", "7 ngày"),
                         bg: "var(--status-success-soft)",
                         fg: "var(--status-success-text)",
                       },
@@ -549,11 +553,11 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                       onClick={() =>
                         submitMutation.mutate({ id: currentCard.id, rating: btn.rating })
                       }
-                      className="py-3 rounded-xl font-semibold text-[13px] transition-opacity disabled:opacity-50"
+                      className="flex flex-col items-center justify-center py-2.5 px-2 rounded-xl font-bold text-[13px] transition-opacity disabled:opacity-50"
                       style={{ backgroundColor: btn.bg, color: btn.fg }}
                     >
-                      {btn.label}{" "}
-                      <span className="opacity-60 text-[11px]">({btn.keyHint})</span>
+                      <span className="opacity-75 text-[10.5px]">{btn.keyHint} · {btn.interval}</span>
+                      <span>{btn.label}</span>
                     </button>
                   ))}
                 </div>

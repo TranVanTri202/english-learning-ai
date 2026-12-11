@@ -48,12 +48,89 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   // Library navigation state
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
+  const [libraryDueQueue, setLibraryDueQueue] = useState<
+    (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
+  >([]);
   const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard">("flashcard");
   const [studyDirection, setStudyDirection] = useState<"en-vi" | "vi-en">("en-vi");
   const [topicCardIdx, setTopicCardIdx] = useState(0);
   const [topicCardFlipped, setTopicCardFlipped] = useState(false);
   const [meaningGuess, setMeaningGuess] = useState("");
-  const [wordRatings, setWordRatings] = useState<Record<string, "1" | "2" | "3" | "4">>({});
+  const [wordRatings, setWordRatings] = useState<
+    Record<string, "1" | "2" | "3" | "4" | { rating: "1" | "2" | "3" | "4"; nextReviewAt: string; reps: number }>
+  >({});
+
+  const getWordSchedule = (term: string) => {
+    const raw = wordRatings[term];
+    if (!raw) return { rating: null as "1" | "2" | "3" | "4" | null, nextReviewAt: null as string | null, reps: 0 };
+    if (typeof raw === "string") {
+      return { rating: raw, nextReviewAt: null, reps: raw === "3" || raw === "4" ? 1 : 0 };
+    }
+    return raw;
+  };
+
+  const isWordMastered = (term: string) => {
+    if (savedTermsSet.has(term.toLowerCase())) return true;
+    const s = getWordSchedule(term);
+    return s.rating === "3" || s.rating === "4";
+  };
+
+  const computeNextInterval = (rating: "1" | "2" | "3" | "4", prevReps: number) => {
+    const now = Date.now();
+    if (rating === "1") {
+      return {
+        rating,
+        reps: 0,
+        labelVi: "1 phút",
+        labelEn: "1 min",
+        nextReviewAt: new Date(now + 60_000).toISOString(),
+      };
+    }
+    if (rating === "2") {
+      const hrs = prevReps >= 2 ? 24 : 12;
+      return {
+        rating,
+        reps: Math.max(1, prevReps),
+        labelVi: hrs === 24 ? "1 ngày" : "12 giờ",
+        labelEn: hrs === 24 ? "1d" : "12h",
+        nextReviewAt: new Date(now + hrs * 3600_000).toISOString(),
+      };
+    }
+    if (rating === "3") {
+      const days = prevReps === 0 ? 1 : prevReps === 1 ? 3 : prevReps === 2 ? 7 : 14;
+      return {
+        rating,
+        reps: prevReps + 1,
+        labelVi: `${days} ngày`,
+        labelEn: `${days}d`,
+        nextReviewAt: new Date(now + days * 86400_000).toISOString(),
+      };
+    }
+    const days = prevReps === 0 ? 4 : prevReps === 1 ? 10 : prevReps === 2 ? 21 : 30;
+    return {
+      rating,
+      reps: prevReps + 1,
+      labelVi: `${days} ngày`,
+      labelEn: `${days}d`,
+      nextReviewAt: new Date(now + days * 86400_000).toISOString(),
+    };
+  };
+
+  const allLibraryWords = useMemo(
+    () => VOCAB_TRACKS.flatMap((tr) => tr.topics.flatMap((tp) => tp.words)),
+    [],
+  );
+
+  const dueLibraryWords = useMemo(() => {
+    const nowMs = Date.now();
+    return allLibraryWords.filter((w) => {
+      const raw = wordRatings[w.term];
+      if (!raw) return false;
+      if (typeof raw === "string") return raw === "1" || raw === "2";
+      return new Date(raw.nextReviewAt).getTime() <= nowMs;
+    });
+  }, [allLibraryWords, wordRatings]);
 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review">("list");
@@ -256,13 +333,19 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   };
 
   const rateTopicWord = (term: string, rating: "1" | "2" | "3" | "4", total: number) => {
-    const nextRatings: Record<string, "1" | "2" | "3" | "4"> = {
+    const prev = getWordSchedule(term);
+    const scheduled = computeNextInterval(rating, prev.reps);
+    const nextRatings = {
       ...wordRatings,
-      [term]: rating,
+      [term]: {
+        rating: scheduled.rating,
+        nextReviewAt: scheduled.nextReviewAt,
+        reps: scheduled.reps,
+      },
     };
     setWordRatings(nextRatings);
 
-    // Persist topic flashcard ratings directly to PostgreSQL UserPreference
+    // Persist spaced-repetition schedule directly to PostgreSQL UserPreference
     void apiClient
       .updateMyPreferences({ vocabTopicRatings: nextRatings })
       .then((pref) => setPreference(pref))
@@ -296,8 +379,21 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     setTopicCardFlipped(false);
     if (topicCardIdx < total - 1) {
       setTopicCardIdx((i) => i + 1);
+    } else if (libraryDueReviewOpen) {
+      setLibraryDueReviewOpen(false);
+      onToast(
+        t(
+          "Completed all due library words! Next reviews are scheduled.",
+          "🎉 Đã ôn xong toàn bộ từ đến hạn trong Kho từ vựng! Hệ thống đã hẹn lịch ôn tiếp theo.",
+        ),
+      );
     } else {
-      onToast(t("Topic completed! Great job!", "Hoàn thành chủ đề rồi! Tuyệt vời!"));
+      onToast(
+        t(
+          `Topic completed! Scheduled next review (${scheduled.labelEn}).`,
+          `Hoàn thành chủ đề rồi! Lịch ôn tiếp theo đã được lưu vào DB.`,
+        ),
+      );
     }
   };
 
@@ -419,20 +515,46 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* ================================================================= */}
       {space === "library" && (
         <>
-          {/* LEVEL 1: 4 Illustrated Track Cards (Exact Match: Left Art Box + Progress Bar + Tiếp tục Button) */}
-          {!selectedTrack && (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 page-enter">
+          {/* LEVEL 1: Due Review Banner (Spaced Repetition for Library) + 4 Illustrated Track Cards */}
+          {!selectedTrack && !libraryDueReviewOpen && (
+            <div className="space-y-4 page-enter">
+              {dueLibraryWords.length > 0 && (
+                <div className="luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wide" style={{ color: "var(--brand-primary-text)" }}>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{t("Spaced Repetition Due", "Đến hạn ôn tập Kho từ vựng")}</span>
+                    </div>
+                    <div className="text-[15.5px] sm:text-[17px] font-extrabold">
+                      {dueLibraryWords.length} {t("words ready to review now", "từ đã đến giờ ôn lại")}
+                    </div>
+                    <div className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                      {t("Review forgotten or scheduled words from your 4 tracks (separate from Notebook).", "Ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn trong 4 lộ trình (tách riêng với Sổ tay).")}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLibraryDueQueue([...dueLibraryWords]);
+                      setTopicCardIdx(0);
+                      setTopicCardFlipped(false);
+                      setMeaningGuess("");
+                      setLibraryDueReviewOpen(true);
+                    }}
+                    className="btn-accent shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>{t("Review Now", "Ôn ngay")} ({dueLibraryWords.length})</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {VOCAB_TRACKS.map((track) => {
                 const totalWords = track.topics.reduce((acc, tp) => acc + tp.words.length, 0);
                 const savedInTrack = track.topics.reduce(
                   (acc, tp) =>
-                    acc +
-                    tp.words.filter(
-                      (w) =>
-                        savedTermsSet.has(w.term.toLowerCase()) ||
-                        wordRatings[w.term] === "3" ||
-                        wordRatings[w.term] === "4",
-                    ).length,
+                    acc + tp.words.filter((w) => isWordMastered(w.term)).length,
                   0,
                 );
                 const pct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
@@ -522,21 +644,199 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   </div>
                 );
               })}
+              </div>
             </div>
           )}
+
+          {/* LIBRARY DUE REVIEW SESSION (Spaced Repetition Queue for Library Tracks) */}
+          {libraryDueReviewOpen && libraryDueQueue.length > 0 && (() => {
+            const total = libraryDueQueue.length;
+            const word = libraryDueQueue[Math.min(topicCardIdx, total - 1)]!;
+            const progressPct = Math.round(((topicCardIdx + 1) / Math.max(1, total)) * 100);
+            const prevReps = getWordSchedule(word.term).reps;
+            const intervals = {
+              "1": computeNextInterval("1", prevReps),
+              "2": computeNextInterval("2", prevReps),
+              "3": computeNextInterval("3", prevReps),
+              "4": computeNextInterval("4", prevReps),
+            };
+            return (
+              <div className="mx-auto max-w-2xl space-y-4 page-enter">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLibraryDueReviewOpen(false)}
+                    className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>{t("Vocabulary Library", "Kho từ vựng")}</span>
+                  </button>
+                  <span className="text-[13.5px] font-extrabold truncate" style={{ color: "var(--brand-primary-text)" }}>
+                    {t("Due Words Review", "Ôn từ đến hạn")}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${Math.max(4, progressPct)}%`, backgroundColor: "var(--brand-primary)" }}
+                    />
+                  </div>
+                  <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                    {topicCardIdx + 1} / {total}
+                  </span>
+                </div>
+
+                <div className="luma-card p-4 sm:p-8 text-center space-y-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                    >
+                      {word.pos} · {word.cefr}
+                    </span>
+                    <div
+                      className="inline-flex rounded-xl border p-0.5"
+                      style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudyDirection("en-vi");
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                        }}
+                        className="rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap"
+                        style={
+                          studyDirection === "en-vi"
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : { color: "var(--text-secondary)" }
+                        }
+                      >
+                        Anh → Việt
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudyDirection("vi-en");
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                        }}
+                        className="rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap"
+                        style={
+                          studyDirection === "vi-en"
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : { color: "var(--text-secondary)" }
+                        }
+                      >
+                        Việt → Anh
+                      </button>
+                    </div>
+                  </div>
+
+                  {studyDirection === "en-vi" ? (
+                    <div className="space-y-2 py-2">
+                      <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">{word.term}</div>
+                      <div className="flex items-center justify-center gap-2.5">
+                        <span className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>{word.ipa}</span>
+                        <button
+                          type="button"
+                          onClick={() => speakText(word.term)}
+                          className="flex h-9 w-9 items-center justify-center rounded-full"
+                          style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 py-2">
+                      <div className="text-2xl sm:text-3xl font-extrabold tracking-tight">{word.meaningVi}</div>
+                    </div>
+                  )}
+
+                  {!topicCardFlipped ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setTopicCardFlipped(true);
+                      }}
+                      className="mx-auto max-w-md space-y-3 pt-1"
+                    >
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={meaningGuess}
+                          onChange={(e) => setMeaningGuess(e.target.value)}
+                          placeholder={
+                            studyDirection === "en-vi"
+                              ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt...")
+                              : t("Type English word...", "Nhập từ tiếng Anh...")
+                          }
+                          className="flex-1 rounded-xl border px-3.5 py-2.5 text-[14px] outline-none"
+                          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                        />
+                        <button type="submit" className="btn-accent rounded-xl px-4 py-2.5 text-[13px] font-bold">
+                          {t("Check", "Kiểm tra")}
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTopicCardFlipped(true)}
+                        className="text-[12.5px] font-semibold hover:underline"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {t("Show answer", "Quên rồi, xem đáp án")}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="mx-auto max-w-lg space-y-4 pt-1">
+                      <div
+                        className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
+                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                      >
+                        {studyDirection === "en-vi" ? word.meaningVi : `${word.term} (${word.ipa})`}
+                      </div>
+                      <div className="rounded-2xl p-3.5 text-left text-[13px]" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                        <div className="font-semibold">&ldquo;{word.exampleEn}&rdquo;</div>
+                        <div className="mt-1 text-[12px]" style={{ color: "var(--text-muted)" }}>{word.exampleVi}</div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        {(
+                          [
+                            { k: "1" as const, label: t("Again", "Quên"), bg: "var(--status-error-soft)", fg: "var(--status-error-text)" },
+                            { k: "2" as const, label: t("Hard", "Khó"), bg: "var(--accent-warm-soft)", fg: "var(--accent-warm-text)" },
+                            { k: "3" as const, label: t("Good", "Tốt"), bg: "var(--brand-primary-soft)", fg: "var(--brand-primary-text)" },
+                            { k: "4" as const, label: t("Easy", "Dễ"), bg: "var(--brand-primary-action)", fg: "#ffffff" },
+                          ] as const
+                        ).map((btn) => (
+                          <button
+                            key={btn.k}
+                            type="button"
+                            onClick={() => rateTopicWord(word.term, btn.k, total)}
+                            className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                            style={{ backgroundColor: btn.bg, color: btn.fg }}
+                          >
+                            <span className="text-[10.5px] opacity-75">{t(intervals[btn.k].labelEn, intervals[btn.k].labelVi)}</span>
+                            <span>{btn.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* LEVEL 2: Track Detail + Left Sidebar + Horizontal Topic Rows (Exact Match) */}
           {selectedTrack && !selectedTopic && (() => {
             const totalWords = selectedTrack.topics.reduce((acc, tp) => acc + tp.words.length, 0);
             const savedInTrack = selectedTrack.topics.reduce(
               (acc, tp) =>
-                acc +
-                tp.words.filter(
-                  (w) =>
-                    savedTermsSet.has(w.term.toLowerCase()) ||
-                    wordRatings[w.term] === "3" ||
-                    wordRatings[w.term] === "4",
-                ).length,
+                acc + tp.words.filter((w) => isWordMastered(w.term)).length,
               0,
             );
             const trackPct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
@@ -605,11 +905,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
                     <div className="space-y-3">
                       {selectedTrack.topics.map((topic) => {
-                        const savedCount = topic.words.filter(
-                          (w) =>
-                            savedTermsSet.has(w.term.toLowerCase()) ||
-                            wordRatings[w.term] === "3" ||
-                            wordRatings[w.term] === "4",
+                        const savedCount = topic.words.filter((w) =>
+                          isWordMastered(w.term),
                         ).length;
                         const topicPct = Math.round((savedCount / Math.max(1, topic.words.length)) * 100);
 
@@ -1005,49 +1302,58 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             </div>
                           </div>
 
-                          {/* 1 - 2 - 3 - 4 Rating Buttons */}
-                          <div className="space-y-2 pt-2">
-                            <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                              {t("Rate how well you knew this (keys 1–4)", "Đánh giá mức độ nhớ (nhấn phím 1–4)")}
-                            </div>
-                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                              <button
-                                type="button"
-                                onClick={() => rateTopicWord(word.term, "1", total)}
-                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                style={{ backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" }}
-                              >
-                                <span className="text-[11px] opacity-75">1</span>
-                                <span>{t("Again", "Quên")}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => rateTopicWord(word.term, "2", total)}
-                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
-                              >
-                                <span className="text-[11px] opacity-75">2</span>
-                                <span>{t("Hard", "Khó")}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => rateTopicWord(word.term, "3", total)}
-                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                              >
-                                <span className="text-[11px] opacity-75">3</span>
-                                <span>{t("Good", "Tốt")}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => rateTopicWord(word.term, "4", total)}
-                                className="btn-accent flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                              >
-                                <span className="text-[11px] opacity-80">4</span>
-                                <span>{t("Easy", "Dễ")}</span>
-                              </button>
-                            </div>
-                          </div>
+                          {/* 1 - 2 - 3 - 4 Rating Buttons with Dynamic Next-Review Intervals */}
+                          {(() => {
+                            const prevReps = getWordSchedule(word.term).reps;
+                            const iv1 = computeNextInterval("1", prevReps);
+                            const iv2 = computeNextInterval("2", prevReps);
+                            const iv3 = computeNextInterval("3", prevReps);
+                            const iv4 = computeNextInterval("4", prevReps);
+                            return (
+                              <div className="space-y-2 pt-2">
+                                <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                                  {t("Rate memory to schedule next review (keys 1–4)", "Đánh giá mức độ nhớ để hẹn giờ ôn lại (phím 1–4)")}
+                                </div>
+                                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => rateTopicWord(word.term, "1", total)}
+                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                    style={{ backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" }}
+                                  >
+                                    <span className="text-[10.5px] opacity-80">1 · {t(iv1.labelEn, iv1.labelVi)}</span>
+                                    <span>{t("Again", "Quên")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => rateTopicWord(word.term, "2", total)}
+                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                    style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                                  >
+                                    <span className="text-[10.5px] opacity-80">2 · {t(iv2.labelEn, iv2.labelVi)}</span>
+                                    <span>{t("Hard", "Khó")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => rateTopicWord(word.term, "3", total)}
+                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                                  >
+                                    <span className="text-[10.5px] opacity-80">3 · {t(iv3.labelEn, iv3.labelVi)}</span>
+                                    <span>{t("Good", "Tốt")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => rateTopicWord(word.term, "4", total)}
+                                    className="btn-accent flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                  >
+                                    <span className="text-[10.5px] opacity-85">4 · {t(iv4.labelEn, iv4.labelVi)}</span>
+                                    <span>{t("Easy", "Dễ")}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>

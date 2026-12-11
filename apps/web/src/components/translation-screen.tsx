@@ -177,16 +177,17 @@ export function TranslationScreen({
             lastScore: i.lastScore,
           }));
 
+  const PASS_SCORE = 70;
   const activeItem = items[sentenceIdx];
-  const completedCount = items.filter((i) => i.lastScore !== null).length;
+  const completedCount = items.filter((i) => i.lastScore !== null && i.lastScore >= PASS_SCORE).length;
   const todoCount = items.length - completedCount;
   const progressPct = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
 
   const filteredIndices = items
     .map((item, idx) => ({ item, idx }))
     .filter(({ item }) => {
-      if (itemFilter === "todo") return item.lastScore === null;
-      if (itemFilter === "done") return item.lastScore !== null;
+      if (itemFilter === "todo") return item.lastScore === null || item.lastScore < PASS_SCORE;
+      if (itemFilter === "done") return item.lastScore !== null && item.lastScore >= PASS_SCORE;
       return true;
     })
     .map(({ idx }) => idx);
@@ -850,24 +851,43 @@ export function TranslationScreen({
               rows={3}
               maxLength={300}
               value={userInput}
-              onChange={(e) => setUserInput(e.target.value)}
+              onChange={(e) => {
+                setUserInput(e.target.value);
+                if (evaluation && evaluation.overallScore < PASS_SCORE) {
+                  // Allow user to edit and re-check smoothly
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
+                  if (evaluation && evaluation.overallScore >= PASS_SCORE && nextTargetIdx !== null) {
+                    resetSentenceState(nextTargetIdx);
+                    return;
+                  }
                   if (userInput.trim() && !evaluateMutation.isPending) {
                     evaluateMutation.mutate(activeItem.id);
                   }
                 }
               }}
               placeholder={t(
-                "Type your English translation here... (Press Enter to check)",
-                "Nhập câu tiếng Anh của bạn... (Nhấn Enter để chấm điểm)",
+                "Type your English translation here... (Enter to check, ≥70 pts to pass)",
+                "Nhập câu tiếng Anh của bạn... (Enter để AI chấm điểm, ≥70 điểm để qua câu)",
               )}
               className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-8 text-[15px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
               style={{
-                borderColor: "var(--border-subtle)",
+                borderColor: evaluation
+                  ? evaluation.overallScore >= PASS_SCORE
+                    ? "var(--status-success-text)"
+                    : "var(--status-error-text)"
+                  : "var(--border-subtle)",
               }}
             />
+            <span
+              className="pointer-events-none absolute bottom-3 left-4 text-[11.5px] font-semibold"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {userInput.trim() ? userInput.trim().split(/\s+/).length : 0} {t("words", "từ tiếng Anh")}
+            </span>
             <span
               className="pointer-events-none absolute bottom-3 right-4 text-[11.5px] font-semibold"
               style={{ color: "var(--text-muted)" }}
@@ -876,36 +896,65 @@ export function TranslationScreen({
             </span>
           </div>
 
-          {/* Primary Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <button
-                disabled={!userInput.trim() || evaluateMutation.isPending}
-                onClick={() => evaluateMutation.mutate(activeItem.id)}
-                className="px-5 py-2.5 rounded-xl font-semibold text-[13.5px] inline-flex items-center gap-2 disabled:opacity-50"
-                style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
-              >
-                {evaluateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{t("Check Answer", "Kiểm tra")}</span>
-              </button>
-
-              {evaluation && (
-                <button
-                  onClick={() => {
-                    setEvaluation(null);
-                    setUserInput("");
-                  }}
-                  className="px-3.5 py-2.5 rounded-xl border text-[13px] font-medium inline-flex items-center gap-1.5"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{t("Try again", "Làm lại")}</span>
-                </button>
+          {/* Primary Actions: Pass/Fail Smart Gating */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {evaluation && evaluation.overallScore >= PASS_SCORE ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={nextTargetIdx === null}
+                    onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
+                    className="btn-accent px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <span>{t("Next Sentence", "Đúng rồi! Qua câu tiếp")}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEvaluation(null);
+                      setUserInput("");
+                    }}
+                    className="glass-pill px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{t("Retry", "Dịch lại")}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={!userInput.trim() || evaluateMutation.isPending}
+                    onClick={() => evaluateMutation.mutate(activeItem.id)}
+                    className="btn-accent px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {evaluateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>
+                      {evaluation
+                        ? t("Re-check with AI", "Kiểm tra lại (AI)")
+                        : t("Check with AI", "Kiểm tra (AI)")}
+                    </span>
+                  </button>
+                  {evaluation && (
+                    <button
+                      type="button"
+                      disabled={nextTargetIdx === null}
+                      onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
+                      className="glass-pill px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
+                    >
+                      <span>{t("Skip", "Bỏ qua")}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </>
               )}
             </div>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 disabled={prevTargetIdx === null}
                 onClick={() => prevTargetIdx !== null && resetSentenceState(prevTargetIdx)}
                 className="p-2.5 rounded-xl border disabled:opacity-40"
@@ -914,25 +963,28 @@ export function TranslationScreen({
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
-              <button
-                disabled={nextTargetIdx === null}
-                onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
-                className="px-4 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-40"
-                style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary-text)",
-                }}
-              >
-                <span>{t("Next", "Câu tiếp")}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              {(!evaluation || evaluation.overallScore < PASS_SCORE) && (
+                <button
+                  type="button"
+                  disabled={nextTargetIdx === null}
+                  onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
+                  className="px-3.5 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-40"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  <span>{t("Next", "Câu tiếp")}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
 
               {sourceMode === "packs" && activePack && (
                 <button
                   type="button"
                   disabled={generatePackMutation.isPending}
                   onClick={() => generatePackMutation.mutate()}
-                  className="px-3.5 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3 py-2.5 rounded-xl font-semibold text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
                   style={{
                     backgroundColor: "var(--accent-lavender-soft)",
                     color: "var(--accent-lavender-text)",
@@ -944,7 +996,7 @@ export function TranslationScreen({
                   ) : (
                     <Sparkles className="w-4 h-4" />
                   )}
-                  <span>{t("+10 AI sentences", "+10 câu AI")}</span>
+                  <span>{t("+10 AI", "+10 câu AI")}</span>
                 </button>
               )}
             </div>
@@ -953,25 +1005,55 @@ export function TranslationScreen({
           {/* Evaluation Feedback */}
           {evaluation && (
             <div
-              className="p-5 rounded-2xl border space-y-3.5"
+              className="p-4 sm:p-5 rounded-2xl border space-y-3.5"
               style={{
                 backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-subtle)",
+                borderColor:
+                  evaluation.overallScore >= PASS_SCORE
+                    ? "var(--status-success-text)"
+                    : "var(--status-error-text)",
               }}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-[15.5px]">
-                  <CheckCircle2
-                    className="w-5 h-5"
-                    style={{ color: "var(--brand-primary-action)" }}
-                  />
-                  <span>
-                    {evaluation.overallScore}/100 {t("points", "điểm")}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-extrabold text-[15px]">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-extrabold"
+                    style={
+                      evaluation.overallScore >= PASS_SCORE
+                        ? {
+                            backgroundColor: "var(--status-success-soft)",
+                            color: "var(--status-success-text)",
+                          }
+                        : {
+                            backgroundColor: "var(--status-error-soft)",
+                            color: "var(--status-error-text)",
+                          }
+                    }
+                  >
+                    {evaluation.overallScore >= PASS_SCORE ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>
+                          {t("Passed", "Chính xác")} · {evaluation.overallScore}/100
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <X className="w-4 h-4" />
+                        <span>
+                          {t("Needs revision", "Chưa đạt (<70đ)")} · {evaluation.overallScore}/100
+                        </span>
+                      </>
+                    )}
                   </span>
                 </div>
-                {evaluation.isOfflineFallback && (
-                  <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    Offline mode
+                {evaluation.overallScore >= PASS_SCORE ? (
+                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {t("Press Enter for next sentence", "Nhấn Enter để qua câu tiếp")}
+                  </span>
+                ) : (
+                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--status-error-text)" }}>
+                    {t("Fix mistakes above & re-check", "Sửa lỗi ở ô trên rồi bấm Kiểm tra lại")}
                   </span>
                 )}
               </div>

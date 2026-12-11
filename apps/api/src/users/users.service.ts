@@ -8,12 +8,31 @@ import type {
 import type { CefrLevel, User, UserPreference } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
-function normalizeRatings(raw: unknown): Record<string, "1" | "2" | "3" | "4"> {
+type TopicRatingValue =
+  | "1"
+  | "2"
+  | "3"
+  | "4"
+  | { rating: "1" | "2" | "3" | "4"; nextReviewAt: string; reps: number };
+
+function normalizeRatings(raw: unknown): Record<string, TopicRatingValue> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: Record<string, "1" | "2" | "3" | "4"> = {};
+  const out: Record<string, TopicRatingValue> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (v === "1" || v === "2" || v === "3" || v === "4") {
       out[k] = v;
+    } else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const obj = v as Record<string, unknown>;
+      if (
+        (obj.rating === "1" || obj.rating === "2" || obj.rating === "3" || obj.rating === "4") &&
+        typeof obj.nextReviewAt === "string"
+      ) {
+        out[k] = {
+          rating: obj.rating,
+          nextReviewAt: obj.nextReviewAt,
+          reps: typeof obj.reps === "number" && obj.reps >= 0 ? Math.floor(obj.reps) : 0,
+        };
+      }
     }
   }
   return out;

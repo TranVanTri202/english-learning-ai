@@ -28,7 +28,16 @@ export const userRoleSchema = z.enum(["USER", "ADMIN"]);
 export const uiLanguageSchema = z.enum(["vi", "en"]);
 export const themeSchema = z.enum(["light", "dark"]);
 export const themeAccentSchema = z.enum(["sage", "lavender", "noel", "tet"]);
-export const vocabTopicRatingsSchema = z.record(z.string(), z.enum(["1", "2", "3", "4"]));
+export const vocabTopicScheduleSchema = z.object({
+  rating: z.enum(["1", "2", "3", "4"]),
+  nextReviewAt: z.string(),
+  reps: z.number().int().min(0).default(0),
+});
+export type VocabTopicScheduleDto = z.infer<typeof vocabTopicScheduleSchema>;
+export const vocabTopicRatingsSchema = z.record(
+  z.string(),
+  z.union([z.enum(["1", "2", "3", "4"]), vocabTopicScheduleSchema]),
+);
 
 export const userPreferenceSchema = z.object({
   uiLanguage: uiLanguageSchema,
