@@ -7,8 +7,10 @@ import {
   ArrowRight,
   BookOpen,
   Bookmark,
+  Check,
   CheckCircle2,
   Languages,
+  Lightbulb,
   Loader2,
   Plus,
   RotateCcw,
@@ -25,6 +27,7 @@ import type {
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
+import { LumaRobotMascot } from "@/components/luma-mascot";
 
 interface TranslationScreenProps {
   t: (en: string, vi: string) => string;
@@ -313,25 +316,22 @@ export function TranslationScreen({
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start page-enter">
       <div className="lg:col-span-8 space-y-5">
       {/* Simple Mode & Topic/Level Selector */}
-      <div className="luma-card p-4 space-y-3">
+      <div className="luma-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setSourceMode("packs");
                 resetSentenceState(0);
               }}
-              className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold border transition-colors"
-              style={{
-                backgroundColor:
-                  sourceMode === "packs" ? "var(--brand-primary-action)" : "var(--bg-canvas)",
-                borderColor:
-                  sourceMode === "packs" ? "var(--brand-primary-action)" : "var(--border-subtle)",
-                color: sourceMode === "packs" ? "#FFFFFF" : "var(--text-secondary)",
-              }}
+              className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                sourceMode === "packs" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+              }`}
+              style={sourceMode === "packs" ? undefined : { color: "var(--text-secondary)" }}
             >
-              {t("By Level (CEFR)", "Theo trình độ (CEFR)")}
+              <Languages className="w-3.5 h-3.5" />
+              <span>{t("By Level (CEFR)", "Theo trình độ (CEFR)")}</span>
             </button>
             <button
               type="button"
@@ -339,14 +339,10 @@ export function TranslationScreen({
                 setSourceMode("topics");
                 resetSentenceState(0);
               }}
-              className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold border inline-flex items-center gap-1.5 transition-colors"
-              style={{
-                backgroundColor:
-                  sourceMode === "topics" ? "var(--brand-primary-action)" : "var(--bg-canvas)",
-                borderColor:
-                  sourceMode === "topics" ? "var(--brand-primary-action)" : "var(--border-subtle)",
-                color: sourceMode === "topics" ? "#FFFFFF" : "var(--text-secondary)",
-              }}
+              className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                sourceMode === "topics" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+              }`}
+              style={sourceMode === "topics" ? undefined : { color: "var(--text-secondary)" }}
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{t("By Topic (AI Paragraphs)", "Theo chủ đề (AI tạo đoạn)")}</span>
@@ -358,17 +354,10 @@ export function TranslationScreen({
                   setSourceMode("lesson");
                   resetSentenceState(0);
                 }}
-                className="px-3 py-1.5 rounded-xl text-[12.5px] font-semibold border inline-flex items-center gap-1.5 transition-colors"
-                style={{
-                  backgroundColor:
-                    sourceMode === "lesson" ? "var(--accent-lavender-soft)" : "var(--bg-canvas)",
-                  borderColor:
-                    sourceMode === "lesson" ? "var(--accent-lavender)" : "var(--border-subtle)",
-                  color:
-                    sourceMode === "lesson"
-                      ? "var(--accent-lavender-text)"
-                      : "var(--text-secondary)",
-                }}
+                className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                  sourceMode === "lesson" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                }`}
+                style={sourceMode === "lesson" ? undefined : { color: "var(--text-secondary)" }}
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>{t("From my lesson", "Từ bài học của tôi")}</span>
@@ -378,7 +367,7 @@ export function TranslationScreen({
         </div>
 
         {sourceMode === "packs" ? (
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
             {CEFR_LEVELS.map(({ level, hintVi, hintEn }) => {
               const selected = selectedLevel === level;
               return (
@@ -391,18 +380,37 @@ export function TranslationScreen({
                     const firstTodo = targetPack?.items.findIndex((i) => i.lastScore === null) ?? 0;
                     resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
                   }}
-                  className="px-3 py-2.5 rounded-xl border text-left transition-all"
-                  style={{
-                    backgroundColor: selected ? "var(--brand-primary-action)" : "var(--bg-canvas)",
-                    borderColor: selected ? "var(--brand-primary-action)" : "var(--border-subtle)",
-                    color: selected ? "#FFFFFF" : "var(--text-primary)",
-                  }}
+                  className={`relative px-3.5 py-3 rounded-2xl border text-left transition-all ${
+                    selected
+                      ? "shadow-md -translate-y-0.5"
+                      : "bg-white/90 dark:bg-slate-900/50 hover:border-[var(--brand-primary)]"
+                  }`}
+                  style={
+                    selected
+                      ? {
+                          backgroundColor: "var(--brand-primary-action)",
+                          borderColor: "var(--brand-primary-action)",
+                          color: "#FFFFFF",
+                        }
+                      : {
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }
+                  }
                 >
-                  <div className="text-[14px] font-bold leading-tight">{level}</div>
+                  {selected && (
+                    <span
+                      className="absolute right-2.5 top-2.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white shadow-sm"
+                      style={{ color: "var(--brand-primary-action)" }}
+                    >
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                  )}
+                  <div className="text-[15px] font-extrabold leading-tight">{level}</div>
                   <div
-                    className="text-[11px] truncate"
+                    className="mt-0.5 text-[11px] font-medium truncate"
                     style={{
-                      color: selected ? "rgba(255,255,255,0.85)" : "var(--text-muted)",
+                      color: selected ? "rgba(255,255,255,0.88)" : "var(--text-muted)",
                     }}
                   >
                     {t(hintEn, hintVi)}
@@ -656,14 +664,21 @@ export function TranslationScreen({
           </div>
 
           {/* Vietnamese Prompt */}
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
-                {t("Write this sentence in English:", "Viết lại câu sau bằng tiếng Anh:")}
-              </div>
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
+                style={{
+                  backgroundColor: "var(--accent-warm-soft)",
+                  color: "var(--accent-warm-text)",
+                }}
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+                <span>{t("Write this sentence in English.", "Viết lại câu sau bằng tiếng Anh.")}</span>
+              </span>
               {activeItem.lastScore !== null && (
                 <span
-                  className="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold"
+                  className="px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
                   style={{
                     backgroundColor:
                       activeItem.lastScore >= 50
@@ -679,34 +694,58 @@ export function TranslationScreen({
                 </span>
               )}
             </div>
-            <div className="text-lg md:text-xl font-semibold leading-relaxed">
-              {activeItem.viPrompt}
+            <div className="flex items-start justify-between gap-3">
+              <div className="text-[19px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
+                {activeItem.viPrompt}
+              </div>
+              {evaluation?.correctedSentence && (
+                <button
+                  type="button"
+                  onClick={() => speakText(evaluation.correctedSentence)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition hover:opacity-80"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                  title={t("Listen to suggested English", "Nghe câu tiếng Anh gợi ý")}
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
 
           {/* Input */}
-          <textarea
-            rows={3}
-            value={userInput}
-            onChange={(e) => setUserInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                if (userInput.trim() && !evaluateMutation.isPending) {
-                  evaluateMutation.mutate(activeItem.id);
+          <div className="relative">
+            <textarea
+              rows={3}
+              maxLength={300}
+              value={userInput}
+              onChange={(e) => setUserInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  if (userInput.trim() && !evaluateMutation.isPending) {
+                    evaluateMutation.mutate(activeItem.id);
+                  }
                 }
-              }
-            }}
-            placeholder={t(
-              "Type your English translation here... (Press Enter to check)",
-              "Nhập câu tiếng Anh của bạn... (Nhấn Enter để chấm điểm)",
-            )}
-            className="w-full p-4 rounded-2xl border text-[15px] outline-none focus:ring-2"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-subtle)",
-            }}
-          />
+              }}
+              placeholder={t(
+                "Type your English translation here... (Press Enter to check)",
+                "Nhập câu tiếng Anh của bạn... (Nhấn Enter để chấm điểm)",
+              )}
+              className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-8 text-[15px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+              style={{
+                borderColor: "var(--border-subtle)",
+              }}
+            />
+            <span
+              className="pointer-events-none absolute bottom-3 right-4 text-[11.5px] font-semibold"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {userInput.length} / 300
+            </span>
+          </div>
 
           {/* Primary Actions */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1017,14 +1056,13 @@ export function TranslationScreen({
       )}
       </div>
 
-      {/* Right Column: Luyện dịch cùng AI (Matches Reference Screenshot) */}
+      {/* Right Column: Luyện dịch cùng AI with Adaptive AI Robot Mascot */}
       <aside className="luma-card overflow-hidden lg:col-span-4 sticky top-20">
-        <div className="relative h-48 w-full overflow-hidden">
-          <img
-            src="/illustrations/hero-listening.jpg"
-            alt="Luyện dịch cùng AI"
-            className="h-full w-full object-cover"
-          />
+        <div
+          className="relative flex h-52 w-full items-center justify-center overflow-hidden px-4 pt-3"
+          style={{ backgroundColor: "var(--brand-primary-soft)" }}
+        >
+          <LumaRobotMascot variant="translation" className="h-48 w-full max-w-[300px]" />
         </div>
         <div className="p-6 space-y-4">
           <h3 className="text-[17px] font-extrabold tracking-tight">

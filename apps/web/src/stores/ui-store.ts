@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { UiLanguage } from "@english-learning/shared";
 
-export type ThemeAccent = "sage" | "noel";
+export type ThemeAccent = "sage" | "lavender" | "noel";
 
 interface UiState {
   lang: UiLanguage;

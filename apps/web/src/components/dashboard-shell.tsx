@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LumaMascot, LumaPrismLogo } from "./luma-mascot";
+import { LumaMascot, LumaPrismLogo, LumaRobotMascot } from "./luma-mascot";
 import {
   ArrowRight,
   Award,
@@ -63,7 +63,8 @@ const ACCENT_OPTIONS: Array<{
   labelEn: string;
   swatch: string;
 }> = [
-  { id: "sage", labelVi: "Mặc định (Xanh Luma)", labelEn: "Default (Luma Green)", swatch: "#4E7E6A" },
+  { id: "sage", labelVi: "Xanh Mint (Mặc định)", labelEn: "Mint Teal (Default)", swatch: "#0F766E" },
+  { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender Purple", swatch: "#8B5CF6" },
   { id: "noel", labelVi: "Giáng Sinh (Noel 🎄)", labelEn: "Christmas (Noel 🎄)", swatch: "#C83E3B" },
 ];
 
@@ -652,6 +653,37 @@ export function DashboardShell() {
                 {lang === UiLanguage.VI ? "VI" : "EN"}
               </button>
 
+              {/* Quick Color Theme Toggle: Mint Teal vs Lavender Purple */}
+              <div
+                className="flex items-center gap-1 rounded-xl border p-1"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                title={t("Switch theme color: Mint Teal / Lavender", "Đổi màu giao diện: Xanh Mint / Tím Lavender")}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelectAccent("sage")}
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${
+                    accent === "sage" ? "ring-2 ring-teal-500/70 scale-105" : "opacity-60 hover:opacity-100"
+                  }`}
+                  style={{ backgroundColor: "#0F766E" }}
+                  aria-label="Mint Teal theme"
+                  title={t("Mint Teal", "Xanh Mint")}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSelectAccent("lavender")}
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${
+                    accent === "lavender" ? "ring-2 ring-violet-400/80 scale-105" : "opacity-60 hover:opacity-100"
+                  }`}
+                  style={{ backgroundColor: "#8B5CF6" }}
+                  aria-label="Lavender Purple theme"
+                  title={t("Lavender Purple", "Tím Lavender")}
+                />
+              </div>
+
               <button
                 onClick={handleToggleDarkMode}
                 className="p-2 rounded-xl border transition-colors"
@@ -1066,11 +1098,9 @@ export function DashboardShell() {
                             )}
                           </p>
                         </div>
-                        <img
-                          src="/illustrations/hero-listening.jpg"
-                          alt="Luyện nghe tiếng Anh cùng Luma AI"
-                          className="hidden lg:block h-40 w-80 object-cover mix-blend-multiply dark:mix-blend-normal shrink-0 -mb-2 [mask-image:radial-gradient(ellipse_78%_78%_at_50%_55%,black_58%,transparent_100%)]"
-                        />
+                        <div className="hidden lg:flex shrink-0 items-end -mb-3 pointer-events-none select-none">
+                          <LumaRobotMascot variant="listening" className="h-44 w-80" />
+                        </div>
                       </div>
 
                       {/* Inline "Tạo bài học bằng AI" Bar */}

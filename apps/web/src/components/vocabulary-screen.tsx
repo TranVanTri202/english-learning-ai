@@ -1109,18 +1109,12 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {space === "notebook" && notebookMode === "list" && (
         <div className="space-y-5">
           {/* Notebook Action Banner */}
-          <div
-            className="flex flex-col items-start justify-between gap-4 rounded-3xl border p-6 sm:flex-row sm:items-center"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
+          <div className="luma-card flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <div className="text-[12px] font-bold uppercase tracking-wider" style={{ color: "var(--brand-primary)" }}>
+              <div className="text-[11.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
                 {t("Personal Notebook", "Sổ tay cá nhân")}
               </div>
-              <h2 className="text-xl font-extrabold">
+              <h2 className="text-xl font-extrabold tracking-tight">
                 {allNotebookItems.length} {t("words waiting to be mastered", "từ đang chờ bạn chinh phục")}
               </h2>
               <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
@@ -1136,8 +1130,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 type="button"
                 onClick={startNotebookReview}
                 disabled={allNotebookItems.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
-                style={{ backgroundColor: "var(--brand-primary-action)" }}
+                className="btn-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold shadow-sm transition disabled:opacity-50"
               >
                 <Sparkles className="h-4 w-4" />
                 <span>{t("Review Notebook", "Ôn tập Sổ tay")}</span>
@@ -1146,12 +1139,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               <button
                 type="button"
                 onClick={onStartReview}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-[13px] font-semibold transition hover:opacity-80"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-secondary)",
-                }}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85"
+                style={{ color: "var(--text-secondary)" }}
               >
                 <Layers className="h-4 w-4" />
                 <span>{t("FSRS Review", "Ôn FSRS")}</span>
@@ -1167,17 +1156,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 value={quickTerm}
                 onChange={(e) => setQuickTerm(e.target.value)}
                 placeholder={t("Quick add a new English word...", "Thêm nhanh từ tiếng Anh mới...")}
-                className="flex-1 rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none focus:border-[var(--brand-primary)]"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                }}
+                className="flex-1 rounded-xl border bg-white/90 dark:bg-slate-900/60 px-4 py-2.5 text-[13.5px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                style={{ borderColor: "var(--border-subtle)" }}
               />
               <button
                 type="submit"
                 disabled={quickAddMutation.isPending || !quickTerm.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white disabled:opacity-50"
-                style={{ backgroundColor: "var(--brand-primary-action)" }}
+                className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
               >
                 {quickAddMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1198,11 +1183,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("Search in your notebook...", "Tìm từ trong sổ tay...")}
-                className="w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-[13.5px] outline-none focus:border-[var(--brand-primary)]"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                }}
+                className="w-full rounded-xl border bg-white/90 dark:bg-slate-900/60 py-2.5 pl-10 pr-4 text-[13.5px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                style={{ borderColor: "var(--border-subtle)" }}
               />
             </div>
           </div>
@@ -1251,27 +1233,23 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredNotebookItems.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border p-4.5 transition-shadow hover:shadow-sm"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                  }}
+                  className="luma-card luma-card-interactive flex flex-col justify-between p-5"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[16.5px] font-extrabold">{item.term}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[17px] font-extrabold tracking-tight">{item.term}</span>
                           {item.partOfSpeech && (
                             <span
-                              className="rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold"
+                              className="rounded-md px-2 py-0.5 text-[10.5px] font-bold"
                               style={{
-                                backgroundColor: "var(--bg-canvas)",
-                                color: "var(--text-muted)",
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
                               }}
                             >
                               {item.partOfSpeech}
@@ -1279,7 +1257,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           )}
                         </div>
                         {item.ipa && (
-                          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                          <div className="mt-0.5 text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
                             {item.ipa}
                           </div>
                         )}
@@ -1289,8 +1267,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         <button
                           type="button"
                           onClick={() => speakText(item.term)}
-                          className="rounded-lg p-2 transition hover:opacity-80"
-                          style={{ color: "var(--brand-primary)" }}
+                          className="flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }}
                           title={t("Listen", "Nghe phát âm")}
                         >
                           <Volume2 className="h-4 w-4" />
@@ -1298,7 +1279,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         <button
                           type="button"
                           onClick={() => setPendingDelete({ id: item.id, term: item.term })}
-                          className="rounded-lg p-2 transition hover:bg-rose-500/10 hover:text-rose-500"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl transition hover:bg-rose-500/10 hover:text-rose-500"
                           style={{ color: "var(--text-muted)" }}
                           title={t("Remove from Notebook", "Xóa khỏi Sổ tay")}
                         >
@@ -1307,13 +1288,14 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       </div>
                     </div>
 
-                    <div className="text-[14px] font-semibold">{item.viMeaning}</div>
+                    <div className="text-[14.5px] font-bold">{item.viMeaning}</div>
 
                     {item.enDefinition && (
                       <p
-                        className="rounded-xl p-2.5 text-[12.5px] italic"
+                        className="rounded-xl border px-3.5 py-2.5 text-[12.5px] italic leading-relaxed"
                         style={{
-                          backgroundColor: "var(--bg-canvas)",
+                          backgroundColor: "var(--bg-elevated)",
+                          borderColor: "var(--border-subtle)",
                           color: "var(--text-secondary)",
                         }}
                       >

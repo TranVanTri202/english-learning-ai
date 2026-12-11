@@ -5,8 +5,9 @@
 /* Luma AI — Nordic Frosted Glass Design System */
 :root {
   --bg-canvas: #eef7f8;
-  --bg-surface: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 248, 246, 0.58) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.82);
+  --bg-surface: rgba(255, 255, 255, 0.8);
+  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(232, 248, 246, 0.62) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.88);
   --bg-elevated: rgba(226, 244, 242, 0.65);
   --brand-primary: #0f766e;
   --brand-primary-action: #0f766e;
@@ -38,7 +39,8 @@
 
 .dark {
   --bg-canvas: #090d12;
-  --bg-surface: rgba(19, 26, 34, 0.78);
+  --bg-surface: rgba(19, 26, 34, 0.82);
+  --bg-card: rgba(19, 26, 34, 0.78);
   --bg-surface-strong: rgba(19, 26, 34, 0.92);
   --bg-elevated: rgba(30, 41, 59, 0.55);
   --brand-primary: #14b8a6;
@@ -67,6 +69,33 @@
   --status-error-text: #fda4af;
   --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.38);
   --shadow-lift: 0 18px 42px rgba(0, 0, 0, 0.52);
+}
+
+/* Theme Accent: Lavender Purple (Nữ / Tím Lavender) */
+[data-accent="lavender"] {
+  --bg-canvas: #f4f1ff;
+  --bg-surface: rgba(255, 255, 255, 0.82);
+  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(237, 233, 254, 0.64) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.88);
+  --bg-elevated: rgba(237, 233, 254, 0.68);
+  --brand-primary: #7c6fd6;
+  --brand-primary-action: #6d5ce7;
+  --brand-primary-hover: #5b4bc4;
+  --brand-primary-soft: rgba(237, 233, 254, 0.88);
+  --brand-primary-text: #5b4bc4;
+}
+
+.dark[data-accent="lavender"] {
+  --bg-canvas: #0c0a16;
+  --bg-surface: rgba(26, 22, 42, 0.84);
+  --bg-card: rgba(26, 22, 42, 0.8);
+  --bg-surface-strong: rgba(26, 22, 42, 0.94);
+  --bg-elevated: rgba(45, 38, 74, 0.6);
+  --brand-primary: #a78bfa;
+  --brand-primary-action: #8b5cf6;
+  --brand-primary-hover: #a78bfa;
+  --brand-primary-soft: rgba(139, 92, 246, 0.18);
+  --brand-primary-text: #c4b5fd;
 }
 
 /* Seasonal Theme: Christmas (Noel) */
@@ -113,9 +142,27 @@ body {
     #090d12;
 }
 
+[data-accent="lavender"] .luma-aurora-bg {
+  background:
+    radial-gradient(56% 52% at 12% 16%, rgba(196, 181, 253, 0.56) 0%, transparent 68%),
+    radial-gradient(54% 50% at 88% 14%, rgba(245, 208, 254, 0.54) 0%, transparent 68%),
+    radial-gradient(56% 54% at 16% 86%, rgba(196, 181, 253, 0.48) 0%, transparent 68%),
+    radial-gradient(52% 50% at 86% 84%, rgba(221, 214, 254, 0.55) 0%, transparent 68%),
+    #f4f1ff;
+}
+
+.dark[data-accent="lavender"] .luma-aurora-bg {
+  background:
+    radial-gradient(55% 50% at 12% 15%, rgba(139, 92, 246, 0.22) 0%, transparent 70%),
+    radial-gradient(52% 48% at 88% 14%, rgba(192, 132, 252, 0.16) 0%, transparent 70%),
+    radial-gradient(55% 55% at 15% 86%, rgba(124, 58, 237, 0.20) 0%, transparent 70%),
+    radial-gradient(50% 50% at 85% 85%, rgba(168, 85, 247, 0.14) 0%, transparent 70%),
+    #0c0a16;
+}
+
 /* Frosted Glass Cards & Nav */
 .luma-card {
-  background: var(--bg-surface);
+  background: var(--bg-card);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   border: 1.5px solid var(--border-glass);
@@ -180,24 +227,24 @@ body {
   box-shadow: 0 6px 20px rgba(248, 250, 252, 0.16);
 }
 
-/* Pine Teal Accent CTA */
+/* Brand Accent CTA (Adapts to Teal / Lavender / Noel) */
 .btn-accent {
-  background: #0f766e;
+  background: var(--brand-primary-action);
   color: #ffffff;
   transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .btn-accent:hover {
-  background: #115e59;
-  box-shadow: 0 6px 18px rgba(15, 118, 110, 0.25);
+  background: var(--brand-primary-hover);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
 }
 .dark .btn-accent {
-  background: #14b8a6;
-  color: #042f2e;
+  background: var(--brand-primary-action);
+  color: #ffffff;
   font-weight: 700;
 }
 .dark .btn-accent:hover {
-  background: #2dd4bf;
-  box-shadow: 0 0 22px rgba(20, 184, 166, 0.35);
+  background: var(--brand-primary-hover);
+  box-shadow: 0 0 22px rgba(139, 92, 246, 0.28);
 }
 
 @keyframes fadeSlideUp {

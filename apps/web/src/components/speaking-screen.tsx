@@ -26,6 +26,7 @@ import {
 import type { CefrLevel, RoleplayMessageDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { speakText, stopSpeech } from "@/lib/speech";
+import { LumaRobotMascot } from "@/components/luma-mascot";
 
 interface SpeakingScreenProps {
   t: (en: string, vi: string) => string;
@@ -720,23 +721,9 @@ export function SpeakingScreen({
               </div>
             </div>
 
-            {/* Friendly Illustrated Character sitting flush above AI bar */}
-            <div className="hidden lg:flex shrink-0 items-end justify-end pr-2 -mb-2 pointer-events-none select-none">
-              <div
-                className="relative h-[205px] w-[365px] overflow-hidden rounded-t-3xl"
-                style={{
-                  maskImage:
-                    "radial-gradient(ellipse 92% 94% at 54% 52%, black 66%, transparent 100%)",
-                  WebkitMaskImage:
-                    "radial-gradient(ellipse 92% 94% at 54% 52%, black 66%, transparent 100%)",
-                }}
-              >
-                <img
-                  src="/illustrations/hero-speaking.jpg"
-                  alt="Luyện nói giao tiếp cùng Luma AI"
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
+            {/* Cute AI Robot Mascot sitting flush above AI bar */}
+            <div className="hidden lg:flex shrink-0 items-end justify-end pr-2 -mb-3 pointer-events-none select-none">
+              <LumaRobotMascot variant="speaking" className="h-[210px] w-[350px]" />
             </div>
           </section>
 
