@@ -1256,37 +1256,37 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       {formatVoiceLabel(currentItem.voice)} Voice
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div className="flex items-center justify-between gap-2 p-3 sm:p-4">
                     <button
                       type="button"
                       onClick={() => handlePlayPart1Full(currentItem)}
-                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--brand-primary-action)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary-action)] px-3.5 text-[13px] font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
                     >
                       {isPlaying ? (
                         <>
-                          <Pause className="h-4 w-4" />
-                          {t("Stop Audio", "Dừng phát")}
+                          <Pause className="h-4 w-4 shrink-0" />
+                          <span>{t("Stop Audio", "Dừng phát")}</span>
                         </>
                       ) : (
                         <>
-                          <Play className="h-4 w-4" />
-                          {t("Play Full (A → D)", "Nghe cả 4 câu (A → D)")}
+                          <Play className="h-4 w-4 shrink-0" />
+                          <span>{t("Play (A → D)", "Nghe cả 4 câu")}</span>
                         </>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={resetCurrentAttempt}
-                      className="inline-flex items-center gap-1.5 rounded-2xl glass-pill px-3.5 py-3 text-xs font-bold hover:opacity-85"
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl glass-pill px-3 text-[12.5px] font-bold hover:opacity-85"
                     >
-                      <RotateCcw className="h-4 w-4" />
-                      {t("Reset", "Làm lại")}
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t("Reset", "Làm lại")}</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Quick Choice A/B/C/D */}
-                <div className="luma-card p-5">
+                <div className="luma-card p-3.5 sm:p-5">
                   <div className="text-sm font-bold text-stone-900 dark:text-zinc-100">
                     {t(
                       "1. Select the best description (A–D)",
@@ -1498,10 +1498,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
           {/* PART 2: QUESTION - RESPONSE */}
           {currentItem.part === 2 && (
-            <div className="luma-card p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="luma-card p-3.5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200">
+                  <span className="rounded-full bg-[#A6A1D9]/25 px-3 py-1 text-xs font-bold text-indigo-900 dark:text-indigo-200 whitespace-nowrap">
                     {formatVoiceLabel(currentItem.questionVoice)} Q ·{" "}
                     {formatVoiceLabel(currentItem.responseVoice)} A
                   </span>
@@ -1512,42 +1512,42 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => handlePlayPart2Full(currentItem)}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[var(--brand-primary-action)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
+                    className="inline-flex h-10 flex-1 sm:flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[var(--brand-primary-action)] px-3.5 text-[13px] font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                   >
                     {isPlaying ? (
                       <>
-                        <Pause className="h-4 w-4" />
-                        {t("Stop", "Dừng")}
+                        <Pause className="h-4 w-4 shrink-0" />
+                        <span>{t("Stop", "Dừng")}</span>
                       </>
                     ) : (
                       <>
-                        <Play className="h-4 w-4" />
-                        {t("Play Question + A/B/C", "Nghe Câu hỏi + A/B/C")}
+                        <Play className="h-4 w-4 shrink-0" />
+                        <span>{t("Play Q + A/B/C", "Nghe Q + A/B/C")}</span>
                       </>
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={resetCurrentAttempt}
-                    className="inline-flex items-center gap-1.5 rounded-2xl glass-pill px-3 py-2.5 text-xs font-bold hover:opacity-85"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl glass-pill px-3 text-[12.5px] font-bold hover:opacity-85"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    {t("Reset", "Làm lại")}
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t("Reset", "Làm lại")}</span>
                   </button>
                 </div>
               </div>
 
               {/* Optional Question Dictation */}
-              <div className="mt-5 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
+              <div className="mt-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 p-3 sm:p-4 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-canvas)]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-stone-700 dark:text-zinc-300">
+                  <span className="text-xs font-bold text-stone-700 dark:text-zinc-300 leading-snug">
                     {t(
-                      "Question (Listen & type optional)",
-                      "Câu hỏi (Nghe lại & chép chính tả nếu muốn)",
+                      "Question (dictation optional)",
+                      "Câu hỏi (chép chính tả tùy chọn)",
                     )}
                   </span>
                   <button
@@ -1558,10 +1558,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         currentItem.questionVoice,
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-[var(--brand-primary-action)] ring-1 ring-stone-200 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-white px-2.5 text-xs font-semibold text-[var(--brand-primary-action)] ring-1 ring-stone-200 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    {t("Replay Q", "Nghe câu hỏi")}
+                    <Volume2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t("Replay Q", "Nghe câu hỏi")}</span>
                   </button>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
