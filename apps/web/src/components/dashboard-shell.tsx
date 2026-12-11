@@ -743,9 +743,11 @@ export function DashboardShell() {
                         onClick={() => setUserMenuOpen(false)}
                       />
                       <div
-                        className="absolute right-0 mt-2 w-56 rounded-2xl border p-2 shadow-xl z-40 space-y-1"
+                        className="absolute right-0 mt-2 w-56 rounded-2xl border p-2 shadow-2xl backdrop-blur-2xl z-40 space-y-1"
                         style={{
-                          backgroundColor: "var(--bg-surface)",
+                          backgroundColor: darkMode
+                            ? "rgba(13, 20, 29, 0.97)"
+                            : "rgba(255, 255, 255, 0.98)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
@@ -1782,9 +1784,11 @@ export function DashboardShell() {
         {/* Mobile Bottom Tab Bar (all 6 primary tabs, hidden only during full-screen focused study) */}
         {user && !isMobileFocusLesson && activeTab !== "review" && (
           <nav
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-6 items-center backdrop-blur-md"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-6 items-center backdrop-blur-xl"
             style={{
-              backgroundColor: "var(--bg-surface)",
+              backgroundColor: darkMode
+                ? "rgba(13, 20, 29, 0.95)"
+                : "rgba(255, 255, 255, 0.96)",
               borderColor: "var(--border-subtle)",
             }}
           >
