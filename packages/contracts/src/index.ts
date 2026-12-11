@@ -566,6 +566,7 @@ export const translationExerciseItemSchema = z.object({
   sentenceId: z.string(),
   orderIndex: z.number().int(),
   viPrompt: z.string(),
+  referenceEn: z.string().optional(),
   cefrLevel: cefrLevelSchema.nullable(),
   lastScore: z.number().int().nullable(),
 });
@@ -589,6 +590,7 @@ export type EvaluateTranslationDto = z.infer<typeof evaluateTranslationSchema>;
 export const translationPackItemSchema = z.object({
   id: z.string(),
   viPrompt: z.string(),
+  referenceEn: z.string().optional(),
   cefrLevel: cefrLevelSchema,
   lastScore: z.number().int().nullable(),
 });

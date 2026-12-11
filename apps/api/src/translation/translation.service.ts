@@ -99,6 +99,7 @@ export class TranslationService {
         items: [...pack.items, ...extra].map((item) => ({
           id: item.id,
           viPrompt: item.viPrompt,
+          referenceEn: item.referenceEn,
           cefrLevel: item.cefrLevel,
           lastScore: lastScoreMap.get(item.id) ?? null,
         })),
@@ -176,6 +177,7 @@ export class TranslationService {
           sentenceId: s.id,
           orderIndex: s.orderIndex,
           viPrompt: s.viText!,
+          referenceEn: s.enText,
           cefrLevel: s.cefrLevel,
           lastScore: lastScoreMap.get(s.id) ?? null,
         })),
@@ -457,6 +459,7 @@ export class TranslationService {
       items: created.map((c) => ({
         id: c.id,
         viPrompt: c.viPrompt,
+        referenceEn: c.referenceEn,
         cefrLevel: c.cefrLevel,
         lastScore: null,
       })),

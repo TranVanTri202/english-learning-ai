@@ -81,6 +81,10 @@ export function TranslationScreen({
   const [itemFilter, setItemFilter] = useState<"todo" | "done" | "all">("todo");
   const [userInput, setUserInput] = useState("");
   const [evaluation, setEvaluation] = useState<TranslationEvaluationResultDto | null>(null);
+  const [quickCheckState, setQuickCheckState] = useState<{
+    passed: boolean;
+    matchPct: number;
+  } | null>(null);
 
   // Quick vocabulary lookup & save modal state
   const [vocabModalOpen, setVocabModalOpen] = useState(false);
@@ -151,6 +155,7 @@ export function TranslationScreen({
   const items: Array<{
     id: string;
     viPrompt: string;
+    referenceEn?: string;
     cefrLevel: string | null;
     lastScore: number | null;
     topicLabel?: string;
@@ -159,6 +164,7 @@ export function TranslationScreen({
       ? (activePack?.items ?? []).map((i) => ({
           id: i.id,
           viPrompt: i.viPrompt,
+          referenceEn: i.referenceEn,
           cefrLevel: i.cefrLevel,
           lastScore: i.lastScore,
         }))
@@ -166,6 +172,7 @@ export function TranslationScreen({
         ? (topicsQuery.data ?? []).map((i) => ({
             id: i.id,
             viPrompt: i.viPrompt,
+            referenceEn: i.referenceEn,
             cefrLevel: i.cefrLevel,
             lastScore: i.lastScore,
             topicLabel: i.topic,
@@ -173,6 +180,7 @@ export function TranslationScreen({
         : (translationQuery.data?.items ?? []).map((i) => ({
             id: i.sentenceId,
             viPrompt: i.viPrompt,
+            referenceEn: i.referenceEn,
             cefrLevel: i.cefrLevel,
             lastScore: i.lastScore,
           }));
@@ -214,6 +222,65 @@ export function TranslationScreen({
     setSentenceIdx(nextIdx);
     setUserInput("");
     setEvaluation(null);
+    setQuickCheckState(null);
+  };
+
+  const normalizeWords = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/['’]s\b/g, " is")
+      .replace(/n['’]t\b/g, " not")
+      .replace(/['’]re\b/g, " are")
+      .replace(/['’]ve\b/g, " have")
+      .replace(/['’]ll\b/g, " will")
+      .replace(/['’]m\b/g, " am")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+
+  const handleQuickCheck = () => {
+    if (!activeItem || !userInput.trim()) return;
+    if (!activeItem.referenceEn) {
+      evaluateMutation.mutate(activeItem.id);
+      return;
+    }
+    const refWords = normalizeWords(activeItem.referenceEn);
+    const usrWords = normalizeWords(userInput);
+    if (refWords.length === 0) {
+      evaluateMutation.mutate(activeItem.id);
+      return;
+    }
+    const refCounts = new Map<string, number>();
+    for (const w of refWords) refCounts.set(w, (refCounts.get(w) ?? 0) + 1);
+    let matched = 0;
+    for (const w of usrWords) {
+      const c = refCounts.get(w) ?? 0;
+      if (c > 0) {
+        matched += 1;
+        refCounts.set(w, c - 1);
+      }
+    }
+    const precision = matched / Math.max(1, usrWords.length);
+    const recall = matched / Math.max(1, refWords.length);
+    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+    const matchPct = Math.round(f1 * 100);
+    const passed = matchPct >= 85;
+
+    setEvaluation(null);
+    setQuickCheckState({ passed, matchPct });
+    if (passed) {
+      playSuccessSound();
+      // Persist attempt in background & auto-advance smoothly
+      evaluateMutation.mutate(activeItem.id);
+      if (nextTargetIdx !== null) {
+        const target = nextTargetIdx;
+        window.setTimeout(() => {
+          resetSentenceState(target);
+        }, 700);
+      }
+    } else {
+      playErrorSound();
+    }
   };
 
   const prevTargetIdx =
@@ -796,16 +863,32 @@ export function TranslationScreen({
           {/* Vietnamese Prompt */}
           <div className="space-y-3 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
-                style={{
-                  backgroundColor: "var(--accent-warm-soft)",
-                  color: "var(--accent-warm-text)",
-                }}
-              >
-                <Lightbulb className="h-3.5 w-3.5" />
-                <span>{t("Write this sentence in English.", "Viết lại câu sau bằng tiếng Anh.")}</span>
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold"
+                  style={{
+                    backgroundColor: "var(--accent-warm-soft)",
+                    color: "var(--accent-warm-text)",
+                  }}
+                >
+                  <Lightbulb className="h-3.5 w-3.5" />
+                  <span>{t("Translate into English", "Dịch sang tiếng Anh")}</span>
+                </span>
+                {activeItem.referenceEn && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <span>
+                      ~{activeItem.referenceEn.trim().split(/\s+/).length}{" "}
+                      {t("English words", "từ tiếng Anh")}
+                    </span>
+                  </span>
+                )}
+              </div>
               {activeItem.lastScore !== null && (
                 <span
                   className="px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
@@ -853,9 +936,7 @@ export function TranslationScreen({
               value={userInput}
               onChange={(e) => {
                 setUserInput(e.target.value);
-                if (evaluation && evaluation.overallScore < PASS_SCORE) {
-                  // Allow user to edit and re-check smoothly
-                }
+                if (quickCheckState) setQuickCheckState(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -865,21 +946,25 @@ export function TranslationScreen({
                     return;
                   }
                   if (userInput.trim() && !evaluateMutation.isPending) {
-                    evaluateMutation.mutate(activeItem.id);
+                    handleQuickCheck();
                   }
                 }
               }}
               placeholder={t(
-                "Type your English translation here... (Enter to check, ≥70 pts to pass)",
-                "Nhập câu tiếng Anh của bạn... (Enter để AI chấm điểm, ≥70 điểm để qua câu)",
+                "Type your English translation here... (Enter for instant check)",
+                "Nhập câu tiếng Anh của bạn... (Nhấn Enter để kiểm tra nhanh)",
               )}
               className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-8 text-[15px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
               style={{
-                borderColor: evaluation
-                  ? evaluation.overallScore >= PASS_SCORE
+                borderColor: quickCheckState
+                  ? quickCheckState.passed
                     ? "var(--status-success-text)"
                     : "var(--status-error-text)"
-                  : "var(--border-subtle)",
+                  : evaluation
+                    ? evaluation.overallScore >= PASS_SCORE
+                      ? "var(--status-success-text)"
+                      : "var(--status-error-text)"
+                    : "var(--border-subtle)",
               }}
             />
             <span
@@ -927,27 +1012,29 @@ export function TranslationScreen({
                   <button
                     type="button"
                     disabled={!userInput.trim() || evaluateMutation.isPending}
-                    onClick={() => evaluateMutation.mutate(activeItem.id)}
-                    className="btn-accent px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center gap-2 disabled:opacity-50"
+                    onClick={handleQuickCheck}
+                    className="btn-accent px-4 sm:px-5 py-2.5 rounded-xl font-bold text-[13px] sm:text-[13.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
-                    {evaluateMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>
-                      {evaluation
-                        ? t("Re-check with AI", "Kiểm tra lại (AI)")
-                        : t("Check with AI", "Kiểm tra (AI)")}
-                    </span>
+                    <Check className="w-4 h-4" />
+                    <span>{t("Quick Check", "Kiểm tra nhanh")}</span>
                   </button>
-                  {evaluation && (
-                    <button
-                      type="button"
-                      disabled={nextTargetIdx === null}
-                      onClick={() => nextTargetIdx !== null && resetSentenceState(nextTargetIdx)}
-                      className="glass-pill px-3.5 py-2.5 rounded-xl text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40"
-                    >
-                      <span>{t("Skip", "Bỏ qua")}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={!userInput.trim() || evaluateMutation.isPending}
+                    onClick={() => {
+                      setQuickCheckState(null);
+                      evaluateMutation.mutate(activeItem.id);
+                    }}
+                    className="glass-pill px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    {evaluateMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                    <span>{t("AI Score", "Chấm điểm AI")}</span>
+                  </button>
                 </>
               )}
             </div>
@@ -1001,6 +1088,64 @@ export function TranslationScreen({
               )}
             </div>
           </div>
+
+          {/* Instant Quick Check Banner (0ms Pass/Fail) */}
+          {quickCheckState && !evaluation && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-[13px] font-bold"
+              style={
+                quickCheckState.passed
+                  ? {
+                      backgroundColor: "var(--status-success-soft)",
+                      borderColor: "var(--status-success-text)",
+                      color: "var(--status-success-text)",
+                    }
+                  : {
+                      backgroundColor: "var(--status-error-soft)",
+                      borderColor: "var(--status-error-text)",
+                      color: "var(--status-error-text)",
+                    }
+              }
+            >
+              <div className="flex items-center gap-2">
+                {quickCheckState.passed ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>
+                      {t(
+                        "Correct! Moving to next sentence...",
+                        "Chính xác! Đang chuyển sang câu tiếp theo...",
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <X className="h-4 w-4 shrink-0" />
+                    <span>
+                      {t(
+                        `Not an exact match (${quickCheckState.matchPct}%). Fix it or tap AI Score if your phrasing is valid!`,
+                        `Chưa khớp đáp án mẫu (${quickCheckState.matchPct}%). Sửa lại hoặc bấm "Chấm điểm AI" nếu bạn dịch cách khác!`,
+                      )}
+                    </span>
+                  </>
+                )}
+              </div>
+              {!quickCheckState.passed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickCheckState(null);
+                    evaluateMutation.mutate(activeItem.id);
+                  }}
+                  className="rounded-xl bg-white/90 dark:bg-slate-900/70 px-3 py-1 text-[12px] font-bold inline-flex items-center gap-1"
+                  style={{ color: "var(--brand-primary-text)" }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t("Grade with AI", "Chấm điểm AI")}</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Evaluation Feedback */}
           {evaluation && (
