@@ -267,7 +267,7 @@ export class ProgressService {
               : `\nLearner's name: ${learnerProfile.name}.`),
           messages: chatMessages,
           context: { userId },
-          timeoutMs: 12_000,
+          timeoutMs: 20_000,
           temperature: 0.75,
         });
 
@@ -313,18 +313,38 @@ export class ProgressService {
     ].sort((a, b) => a.score - b.score)[0];
 
     let reply: string;
-    let suggestedTab: "review" | "toeic" | "translation" | "listening" | "progress" =
-      summary.vocabularyDue > 0 ? "review" : "toeic";
-    let suggestedActionLabel =
-      summary.vocabularyDue > 0
-        ? isEn
-          ? `Review ${summary.vocabularyDue} due word(s)`
-          : `Ôn ${summary.vocabularyDue} từ đến hạn`
-        : isEn
-          ? "Open TOEIC Practice"
-          : "Mở Phòng Luyện TOEIC";
+    let suggestedTab: "review" | "toeic" | "translation" | "listening" | "progress" | null = null;
+    let suggestedActionLabel: string | null = null;
 
-    if (q.includes("streak") || q.includes("tiến độ") || q.includes("progress")) {
+    const nowVn = new Intl.DateTimeFormat(isEn ? "en-US" : "vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date());
+
+    if (
+      q.includes("thứ mấy") ||
+      q.includes("thu may") ||
+      q.includes("ngày mấy") ||
+      q.includes("ngay may") ||
+      q.includes("mấy giờ") ||
+      q.includes("may gio") ||
+      q.includes("what day") ||
+      q.includes("what time") ||
+      q.includes("today's date")
+    ) {
+      reply = isEn
+        ? `Right now in Vietnam it's ${nowVn}!`
+        : `Hiện tại ở Việt Nam là ${nowVn} đó bạn!`;
+    } else if (
+      q.includes("streak") ||
+      q.includes("tiến độ") ||
+      q.includes("progress")
+    ) {
       reply = isEn
         ? `Hey ${learnerProfile.name}! You're currently on a ${summary.studyStreakDays}-day streak with ${summary.completedLessons} ready lesson(s) and ${summary.vocabularyLearned} saved word(s). Keep the momentum going today!`
         : `Chào ${learnerProfile.name}! Hiện bạn đang giữ streak ${summary.studyStreakDays} ngày, có ${summary.completedLessons} bài học sẵn sàng và đã lưu ${summary.vocabularyLearned} từ vựng rồi đó. Hôm nay mình học thêm một chút để giữ lửa nhé!`;
@@ -341,10 +361,27 @@ export class ProgressService {
             : `Mình chưa có nhiều dữ liệu bài làm của bạn lắm, ${learnerProfile.name} ơi! Bạn thử làm vài câu TOEIC hoặc Luyện dịch để mình phân tích chính xác điểm yếu giúp bạn nhé.`;
       suggestedTab = "translation";
       suggestedActionLabel = isEn ? "Practice Translation" : "Vào Luyện dịch";
+    } else if (q.includes("ôn") || q.includes("học gì") || q.includes("review")) {
+      reply = isEn
+        ? `Hi ${learnerProfile.name}! You have ${summary.vocabularyDue} word(s) due for review. ${summary.vocabularyDue > 0 ? "Let's knock out your due flashcards first!" : "How about a quick TOEIC or listening warm-up?"}`
+        : `Chào ${learnerProfile.name}! ${summary.vocabularyDue > 0 ? `Bạn đang có ${summary.vocabularyDue} từ vựng đến hạn ôn tập — mình vào ôn nhanh mấy từ đó trước cho đỡ quên nhé!` : "Hiện không có từ nào tồn đọng, bạn muốn luyện TOEIC hay Luyện nghe hôm nay?"}`;
+      suggestedTab = summary.vocabularyDue > 0 ? "review" : "toeic";
+      suggestedActionLabel =
+        summary.vocabularyDue > 0
+          ? isEn
+            ? `Review ${summary.vocabularyDue} due word(s)`
+            : `Ôn ${summary.vocabularyDue} từ đến hạn`
+          : isEn
+            ? "Open TOEIC Practice"
+            : "Mở Phòng Luyện TOEIC";
+    } else if (/^(hi|hello|hey|chào|chao|xin chào|alo)\b/i.test(q)) {
+      reply = isEn
+        ? `Hi ${learnerProfile.name}! How can I help you with your English today?`
+        : `Chào ${learnerProfile.name}! Bạn cần mình giúp gì về tiếng Anh hoặc trong app hôm nay nào?`;
     } else {
       reply = isEn
-        ? `Hi ${learnerProfile.name}! You have ${summary.vocabularyDue} word(s) due for review and a ${summary.studyStreakDays}-day streak. ${summary.vocabularyDue > 0 ? "Let's knock out your due flashcards first!" : "How about a quick TOEIC or listening warm-up?"}`
-        : `Chào ${learnerProfile.name}! Bạn đang có streak ${summary.studyStreakDays} ngày${summary.vocabularyDue > 0 ? ` và ${summary.vocabularyDue} từ vựng đến hạn ôn tập` : ""}. ${summary.vocabularyDue > 0 ? "Mình vào ôn nhanh mấy từ đó trước cho đỡ quên nhé!" : "Hôm nay bạn muốn khởi động bằng Luyện TOEIC hay Luyện nghe nào?"}`;
+        ? `Sorry ${learnerProfile.name}, the AI model is briefly busy right now so I couldn't generate a full answer for that. Please try asking again in a few seconds!`
+        : `Xin lỗi ${learnerProfile.name}, kết nối AI đang hơi bận một chút nên mình chưa trả lời chi tiết câu này được. Bạn thử gửi lại sau vài giây nhé!`;
     }
 
     return {

@@ -33,6 +33,9 @@ interface AiCoachWidgetProps {
   uiLanguage: "vi" | "en";
   onNavigate: (tab: AiCoachActionTab) => void;
   proactiveAlert?: ProactiveCoachAlert | null;
+  hidden?: boolean;
+  onHide?: () => void;
+  forceOpenSignal?: number;
 }
 
 export function AiCoachWidget({
@@ -40,8 +43,87 @@ export function AiCoachWidget({
   uiLanguage,
   onNavigate,
   proactiveAlert,
+  hidden = false,
+  onHide,
+  forceOpenSignal = 0,
 }: AiCoachWidgetProps) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origRight: number;
+    origBottom: number;
+    moved: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (forceOpenSignal > 0) {
+      setOpen(true);
+    }
+  }, [forceOpenSignal]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem("luma_ai_coach_pos");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { right?: number; bottom?: number };
+        if (typeof parsed.right === "number" && typeof parsed.bottom === "number") {
+          setPos({ right: parsed.right, bottom: parsed.bottom });
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (open) return;
+    const isDesktop = window.innerWidth >= 1024;
+    const curRight = pos?.right ?? (isDesktop ? 20 : 16);
+    const curBottom = pos?.bottom ?? (isDesktop ? 20 : 80);
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origRight: curRight,
+      origBottom: curBottom,
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (Math.hypot(dx, dy) > 6) {
+      d.moved = true;
+    }
+    if (!d.moved) return;
+    const nextRight = Math.max(8, Math.min(window.innerWidth - 68, d.origRight - dx));
+    const nextBottom = Math.max(12, Math.min(window.innerHeight - 76, d.origBottom - dy));
+    setPos({ right: Math.round(nextRight), bottom: Math.round(nextBottom) });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (d?.moved && pos) {
+      try {
+        window.localStorage.setItem("luma_ai_coach_pos", JSON.stringify(pos));
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    setUnreadBubble(null);
+    setOpen((v) => !v);
+  };
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [unreadBubble, setUnreadBubble] = useState<string | null>(null);
@@ -158,8 +240,21 @@ export function AiCoachWidget({
     void sendMessage(input);
   };
 
+  if (hidden && !open) return null;
+
   return (
-    <div className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40 flex flex-col items-end">
+    <div
+      className={`fixed z-40 flex flex-col items-end ${
+        pos ? "" : "bottom-20 right-4 lg:bottom-5 lg:right-5"
+      }`}
+      style={
+        open
+          ? { right: 16, bottom: 20 }
+          : pos
+            ? { right: pos.right, bottom: pos.bottom }
+            : undefined
+      }
+    >
       {open && (
         <div
           className="mb-3 flex h-[480px] max-h-[calc(100dvh-10rem)] lg:max-h-[76vh] w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
@@ -194,15 +289,31 @@ export function AiCoachWidget({
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-xl p-1.5 transition hover:opacity-80"
-              style={{ color: "var(--text-muted)" }}
-              title={t("Close", "Đóng")}
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              {onHide && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    onHide();
+                  }}
+                  className="rounded-xl px-2 py-1 text-[11px] font-semibold transition hover:opacity-80"
+                  style={{ color: "var(--text-muted)" }}
+                  title={t("Hide floating button", "Ẩn nút nổi (mở lại trong menu Avatar)")}
+                >
+                  {t("Hide", "Ẩn nút")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-xl p-1.5 transition hover:opacity-80"
+                style={{ color: "var(--text-muted)" }}
+                title={t("Close", "Đóng")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
@@ -354,23 +465,43 @@ export function AiCoachWidget({
         </div>
       )}
 
-      {/* Compact Floating AI Robot Mascot Button */}
-      <button
-        type="button"
-        onClick={() => {
-          setUnreadBubble(null);
-          setOpen((v) => !v);
-        }}
-        className="relative inline-flex h-14 w-14 items-center justify-center rounded-full shadow-lg ring-2 ring-white/80 dark:ring-white/15 transition hover:scale-105 active:scale-95"
-        style={{
-          background: open
-            ? "var(--brand-primary-action)"
-            : "linear-gradient(135deg, var(--brand-primary-soft) 0%, rgba(255,255,255,0.92) 100%)",
-          color: open ? "#FFFFFF" : "var(--brand-primary-text)",
-        }}
-        aria-label={t("Open AI Coach", "Mở trợ lý AI Luma")}
-        title={t("Luma AI Coach", "Trợ lý AI Luma")}
-      >
+      {/* Compact Draggable Floating AI Robot Mascot Button + Quick Hide × */}
+      <div className="relative group">
+        {!open && onHide && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onHide();
+            }}
+            className="absolute -left-1.5 -top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border bg-white/95 text-slate-600 shadow-sm transition hover:bg-rose-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+            aria-label={t("Hide AI Coach button", "Ẩn nút trợ lý AI")}
+            title={t("Hide AI button (reopen from profile menu)", "Ẩn nút AI (mở lại ở menu Avatar)")}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        )}
+        <button
+          type="button"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onClick={(e) => {
+            if (open) {
+              e.preventDefault();
+              setOpen(false);
+            }
+          }}
+          className="relative inline-flex h-12 w-12 sm:h-14 sm:w-14 touch-none select-none cursor-grab active:cursor-grabbing items-center justify-center rounded-full shadow-lg ring-2 ring-white/80 dark:ring-white/15 transition hover:scale-105 active:scale-95"
+          style={{
+            background: open
+              ? "var(--brand-primary-action)"
+              : "linear-gradient(135deg, var(--brand-primary-soft) 0%, rgba(255,255,255,0.92) 100%)",
+            color: open ? "#FFFFFF" : "var(--brand-primary-text)",
+          }}
+          aria-label={t("Open AI Coach", "Mở trợ lý AI Luma (kéo để di chuyển)")}
+          title={t("Luma AI Coach (drag to move)", "Trợ lý AI Luma (kéo để di chuyển)")}
+        >
         {open ? (
           <X className="h-5 w-5" />
         ) : (
@@ -389,6 +520,7 @@ export function AiCoachWidget({
           </>
         )}
       </button>
+      </div>
     </div>
   );
 }

@@ -115,6 +115,35 @@ export function DashboardShell() {
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [toeicFocused, setToeicFocused] = useState(false);
   const [speakingFocused, setSpeakingFocused] = useState(false);
+  const [aiCoachHidden, setAiCoachHidden] = useState(false);
+  const [aiCoachOpenSignal, setAiCoachOpenSignal] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setAiCoachHidden(window.localStorage.getItem("luma_ai_coach_hidden") === "1");
+  }, []);
+
+  const handleHideAiCoach = () => {
+    setAiCoachHidden(true);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("luma_ai_coach_hidden", "1");
+    }
+    showToast(
+      t(
+        "AI Coach hidden. Reopen anytime from your Avatar menu.",
+        "Đã ẩn nút Trợ lý AI. Bấm Avatar góc phải để mở lại bất cứ lúc nào!",
+      ),
+    );
+  };
+
+  const handleOpenAiCoachFromMenu = () => {
+    setUserMenuOpen(false);
+    setAiCoachHidden(false);
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("luma_ai_coach_hidden");
+    }
+    setAiCoachOpenSignal((n) => n + 1);
+  };
   const [pendingDeleteLesson, setPendingDeleteLesson] = useState<{
     id: string;
     title: string;
@@ -733,6 +762,14 @@ export function DashboardShell() {
                         >
                           <BarChart3 className="w-4 h-4" />
                           <span>{t("My Progress", "Tiến độ học tập")}</span>
+                        </button>
+                        <button
+                          onClick={handleOpenAiCoachFromMenu}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          <span>{t("Open Luma AI Coach", "Mở Trợ lý AI Luma")}</span>
                         </button>
                         <button
                           onClick={() => selectTab("settings")}
@@ -1784,6 +1821,9 @@ export function DashboardShell() {
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
           onNavigate={(tab) => selectTab(tab === "reading" ? "overview" : tab)}
           proactiveAlert={proactiveAlert}
+          hidden={aiCoachHidden}
+          onHide={handleHideAiCoach}
+          forceOpenSignal={aiCoachOpenSignal}
         />
       )}
 
