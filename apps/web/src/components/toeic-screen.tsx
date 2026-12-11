@@ -667,20 +667,20 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <AlignLeft className="h-4 w-4 shrink-0" />
                     <span>{t("By Part", "Luyện theo Part")}</span>
                   </button>
-                  {bank && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopSpeech();
-                        setMiniTestMode(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      <FileText className="h-4 w-4 shrink-0" />
-                      <span>{t("Full Mock Exam", "Thi thử Full TOEIC")}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={!bank}
+                    onClick={() => {
+                      if (!bank) return;
+                      stopSpeech();
+                      setMiniTestMode(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80 disabled:opacity-50"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <FileText className="h-4 w-4 shrink-0" />
+                    <span>{t("Full Mock Exam", "Thi thử Full TOEIC")}</span>
+                  </button>
                 </nav>
               </div>
 
@@ -765,18 +765,26 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           <span>{t("200 questions · 2 hours", "200 câu · 2 giờ")}</span>
                         </div>
                       </div>
-                      {bank && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            stopSpeech();
-                            setMiniTestMode(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-extrabold text-teal-900 shadow-sm transition hover:bg-teal-50"
-                        >
-                          <span>{t("Start Mock Exam →", "Bắt đầu thi thử →")}</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        disabled={!bank}
+                        onClick={() => {
+                          if (!bank) return;
+                          stopSpeech();
+                          setMiniTestMode(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-70"
+                        style={{
+                          backgroundColor: "#FFFFFF",
+                          color: "#0F766E",
+                        }}
+                      >
+                        <span>
+                          {!bank
+                            ? t("Loading exam...", "Đang tải đề...")
+                            : t("Start Mock Exam →", "Bắt đầu thi thử →")}
+                        </span>
+                      </button>
                     </div>
 
                     {/* Exam Sheet + Headphones SVG */}
