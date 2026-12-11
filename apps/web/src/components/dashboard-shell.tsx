@@ -33,6 +33,8 @@ import {
   Trash2,
   Link2,
   Film,
+  Globe,
+  Lock,
   Music,
   Volume2,
   X,
@@ -338,6 +340,26 @@ export function DashboardShell() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["lessons"] });
       showToast(t("Lesson deleted", "Đã xóa bài học"));
+    },
+  });
+
+  const toggleLessonVisibilityMutation = useMutation({
+    mutationFn: ({ id, isPublic }: { id: string; isPublic: boolean }) =>
+      apiClient.updateLesson(id, { isPublic }),
+    onSuccess: (updated) => {
+      void queryClient.invalidateQueries({ queryKey: ["lessons"] });
+      showToast(
+        updated.isPublic
+          ? t("Published to Community Library!", "Đã công khai bài học lên Thư viện chung!")
+          : t("Set to Private (only visible to you)", "Đã chuyển bài học sang Riêng tư!"),
+      );
+    },
+    onError: (err) => {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : t("Failed to update visibility", "Không đổi được trạng thái công khai"),
+      );
     },
   });
 
@@ -1543,20 +1565,57 @@ export function DashboardShell() {
                                   )}
 
                                   {lesson.userId === user?.id && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPendingDeleteLesson({
-                                          id: lesson.id,
-                                          title: lesson.title,
-                                        })
-                                      }
-                                      className="glass-pill p-2 rounded-xl hover:text-rose-500 transition-colors shrink-0"
-                                      style={{ color: "var(--text-muted)" }}
-                                      title={t("Delete lesson", "Xóa bài học")}
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={toggleLessonVisibilityMutation.isPending}
+                                        onClick={() =>
+                                          toggleLessonVisibilityMutation.mutate({
+                                            id: lesson.id,
+                                            isPublic: !lesson.isPublic,
+                                          })
+                                        }
+                                        className="glass-pill px-2.5 py-2 rounded-xl inline-flex items-center gap-1 text-[11.5px] font-bold transition hover:opacity-85 shrink-0 disabled:opacity-50"
+                                        style={{
+                                          color: lesson.isPublic
+                                            ? "var(--brand-primary-text)"
+                                            : "var(--text-muted)",
+                                          backgroundColor: lesson.isPublic
+                                            ? "var(--brand-primary-soft)"
+                                            : undefined,
+                                        }}
+                                        title={
+                                          lesson.isPublic
+                                            ? t("Public — click to make Private", "Đang Công khai — bấm để chuyển sang Riêng tư")
+                                            : t("Private — click to Publish", "Đang Riêng tư — bấm để Công khai lên Thư viện chung")
+                                        }
+                                      >
+                                        {lesson.isPublic ? (
+                                          <Globe className="w-3.5 h-3.5" />
+                                        ) : (
+                                          <Lock className="w-3.5 h-3.5" />
+                                        )}
+                                        <span className="hidden sm:inline">
+                                          {lesson.isPublic
+                                            ? t("Public", "Công khai")
+                                            : t("Private", "Riêng tư")}
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setPendingDeleteLesson({
+                                            id: lesson.id,
+                                            title: lesson.title,
+                                          })
+                                        }
+                                        className="glass-pill p-2 rounded-xl hover:text-rose-500 transition-colors shrink-0"
+                                        style={{ color: "var(--text-muted)" }}
+                                        title={t("Delete lesson", "Xóa bài học")}
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </button>
+                                    </>
                                   )}
                                 </div>
                               </div>
