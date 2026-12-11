@@ -624,52 +624,6 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     {t(selectedTopic.titleEn, selectedTopic.titleVi)}
                   </span>
                 </div>
-
-                {/* Compact Direction + Mode Switcher */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {topicViewMode === "flashcard" && (
-                    <div
-                      className="inline-flex rounded-xl border p-1"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStudyDirection("en-vi");
-                          setTopicCardFlipped(false);
-                          setMeaningGuess("");
-                        }}
-                        className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
-                        style={
-                          studyDirection === "en-vi"
-                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                            : { color: "var(--text-secondary)" }
-                        }
-                      >
-                        Anh → Việt
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStudyDirection("vi-en");
-                          setTopicCardFlipped(false);
-                          setMeaningGuess("");
-                        }}
-                        className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
-                        style={
-                          studyDirection === "vi-en"
-                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                            : { color: "var(--text-secondary)" }
-                        }
-                      >
-                        Việt → Anh
-                      </button>
-                    </div>
-                  )}
-                </div>
               </div>
 
               {/* Ultra-Slim 1-Line Progress Bar */}
@@ -792,8 +746,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
                 return (
                   <div className="space-y-4">
-                    <div className="luma-card p-6 sm:p-8 text-center space-y-5">
-                      {/* Card Header */}
+                    <div className="luma-card p-4 sm:p-8 text-center space-y-5">
+                      {/* Card Header: POS/CEFR left + Direction Switcher right */}
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold"
@@ -802,24 +756,46 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           {word.pos} · {word.cefr}
                         </span>
 
-                        {isSaved ? (
-                          <span
-                            className="inline-flex items-center gap-1 rounded-xl px-3 py-1 text-[12px] font-bold"
-                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            {t("Saved", "Đã lưu Sổ tay")}
-                          </span>
-                        ) : (
+                        <div
+                          className="inline-flex rounded-xl border p-0.5"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
                           <button
                             type="button"
-                            onClick={() => saveWordMutation.mutate(word)}
-                            className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                            onClick={() => {
+                              setStudyDirection("en-vi");
+                              setTopicCardFlipped(false);
+                              setMeaningGuess("");
+                            }}
+                            className="rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap"
+                            style={
+                              studyDirection === "en-vi"
+                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                : { color: "var(--text-secondary)" }
+                            }
                           >
-                            <BookMarked className="h-3.5 w-3.5" />
-                            <span>{t("Save to Notebook", "Lưu vào Sổ tay")}</span>
+                            Anh → Việt
                           </button>
-                        )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStudyDirection("vi-en");
+                              setTopicCardFlipped(false);
+                              setMeaningGuess("");
+                            }}
+                            className="rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap"
+                            style={
+                              studyDirection === "vi-en"
+                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                : { color: "var(--text-secondary)" }
+                            }
+                          >
+                            Việt → Anh
+                          </button>
+                        </div>
                       </div>
 
                       {/* Prompt Section: Anh -> Việt OR Việt -> Anh */}
@@ -839,7 +815,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                               style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                               title={t("Listen", "Nghe phát âm")}
                             >
-                              <Volume2 className="h-4.5 w-4.5" />
+                              <Volume2 className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
