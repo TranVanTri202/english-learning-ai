@@ -297,10 +297,14 @@ export function LumaRobotMascot({
 
       {/* Main Cute AI Robot Character */}
       <g filter={`url(#${uid}_shadow)`}>
-        {/* Floating Antenna */}
-        <line x1="180" y1="54" x2="180" y2="34" stroke={primaryDark} strokeWidth="4" strokeLinecap="round" />
-        <circle cx="180" cy="28" r="8.5" fill={`url(#${uid}_accent)`} />
-        <circle cx="177.5" cy="25.5" r="2.8" fill="#FFFFFF" fillOpacity="0.8" />
+        {/* Floating Antenna (hidden under Santa Hat in Noel mode) */}
+        {!isNoel && (
+          <>
+            <line x1="180" y1="54" x2="180" y2="34" stroke={primaryDark} strokeWidth="4" strokeLinecap="round" />
+            <circle cx="180" cy="28" r="8.5" fill={`url(#${uid}_accent)`} />
+            <circle cx="177.5" cy="25.5" r="2.8" fill="#FFFFFF" fillOpacity="0.8" />
+          </>
+        )}
 
         {/* Headphone Arch */}
         <path
@@ -402,6 +406,16 @@ export function LumaRobotMascot({
           strokeWidth="3.2"
           strokeLinecap="round"
         />
+
+        {/* Festive Santa Hat on Robot Head in Noel Mode */}
+        {isNoel && (
+          <g>
+            <path d="M142 58C148 24 180 14 214 34C223 40 228 48 223 54C208 48 196 48 186 58H142Z" fill="#DC2626" />
+            <path d="M152 46C160 28 182 24 202 34" stroke="#F87171" strokeWidth="4" strokeLinecap="round" />
+            <rect x="136" y="50" width="88" height="15" rx="7.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
+            <circle cx="226" cy="46" r="10" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
+          </g>
+        )}
       </g>
     </svg>
   );
