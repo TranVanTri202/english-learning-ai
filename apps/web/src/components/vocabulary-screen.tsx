@@ -669,43 +669,6 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       </button>
                     </div>
                   )}
-
-                  <div
-                    className="inline-flex rounded-xl border p-1"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTopicViewMode("flashcard");
-                        setTopicCardFlipped(false);
-                        setMeaningGuess("");
-                      }}
-                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
-                      style={
-                        topicViewMode === "flashcard"
-                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                          : { color: "var(--text-secondary)" }
-                      }
-                    >
-                      {t("Flashcard", "Flashcard")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTopicViewMode("cards")}
-                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
-                      style={
-                        topicViewMode === "cards"
-                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                          : { color: "var(--text-secondary)" }
-                      }
-                    >
-                      {t("List", "Danh sách")} ({total})
-                    </button>
-                  </div>
                 </div>
               </div>
 
