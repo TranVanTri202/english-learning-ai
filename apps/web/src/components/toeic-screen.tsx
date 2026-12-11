@@ -1108,102 +1108,133 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </div>
 
                   {showQuestionList && (
-                  <div className="space-y-3 pt-1 border-t border-stone-200/70 dark:border-[var(--border-subtle)]">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="text"
-                        value={topicInput}
-                        onChange={(e) => setTopicInput(e.target.value)}
-                        placeholder={t(
-                          "Optional topic (e.g. Airport, Office)",
-                          "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
-                        )}
-                        className="h-8 w-48 rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs text-stone-800 outline-none focus:border-[var(--brand-primary)] dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-100"
-                      />
-                      <button
-                        type="button"
-                        disabled={generating}
-                        onClick={() => void handleGenerateNew()}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#A6A1D9]/25 px-3 text-xs font-semibold text-indigo-900 transition hover:bg-[#A6A1D9]/40 disabled:opacity-60 dark:text-indigo-200"
-                      >
-                        {generating ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        )}
-                        {generating
-                          ? t("Generating 10...", "Đang tạo 10 bài...")
-                          : t("Generate 10 New (AI)", "Tạo 10 bài mới (AI)")}
-                      </button>
-                    </div>
-
-                  {/* Thin Progress Bar */}
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-[var(--bg-elevated)]">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${partPct}%`,
-                        backgroundColor: "var(--brand-primary-action)",
-                      }}
-                    />
-                  </div>
-
-                  {/* Filter Tabs + Scrollable Compact Question Grid */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <div className="flex items-center gap-1">
-                      {(
-                        [
-                          { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
-                          { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
-                          { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
-                        ] as const
-                      ).map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setItemFilter(tab.id)}
-                          className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
-                            itemFilter === tab.id
-                              ? "bg-[var(--brand-primary-soft)] text-[var(--brand-primary-text)]"
-                              : "text-stone-500 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-[var(--bg-elevated)]"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {todoCount === 0 && currentList.length > 0 && (
-                      <span className="text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        🎉 {t("All completed! Generate 5 more or review done items.", "Đã làm hết Part này! Bấm Tạo 5 bài mới hoặc chọn Đã làm để ôn lại.")}
-                      </span>
-                    )}
-                  </div>
-
-                  {visibleEntries.length > 0 && (
-                    <div className="flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
-                      {visibleEntries.map(({ item, idx, isDone }) => {
-                        const isActive = idx === currentIndex;
-                        return (
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+                      onClick={() => setShowQuestionList(false)}
+                    >
+                      <div
+                        className="luma-card max-h-[82vh] w-full max-w-lg overflow-y-auto p-5 space-y-4 shadow-2xl"
+                        style={{ backgroundColor: "var(--bg-surface-strong)" }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+                          <div className="text-[15px] font-extrabold">
+                            Part {part} · {t("Question List & AI Generator", "Danh sách câu & Tạo đề AI")}
+                          </div>
                           <button
-                            key={item.id}
                             type="button"
-                            onClick={() => goToIndex(idx)}
-                            className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-1.5 text-xs font-bold transition ${
-                              isActive
-                                ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
-                                : isDone
-                                  ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                  : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
-                            }`}
+                            onClick={() => setShowQuestionList(false)}
+                            className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+                            style={{ color: "var(--text-muted)" }}
                           >
-                            {idx + 1}
+                            ✕
                           </button>
-                        );
-                      })}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="text"
+                            value={topicInput}
+                            onChange={(e) => setTopicInput(e.target.value)}
+                            placeholder={t(
+                              "Optional topic (e.g. Airport, Office)",
+                              "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
+                            )}
+                            className="h-9 flex-1 min-w-[180px] rounded-xl border bg-white/90 dark:bg-slate-900/60 px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          />
+                          <button
+                            type="button"
+                            disabled={generating}
+                            onClick={() => void handleGenerateNew()}
+                            className="btn-accent inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-60"
+                          >
+                            {generating ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
+                            {generating
+                              ? t("Generating 10...", "Đang tạo 10 bài...")
+                              : t("Generate 10 New (AI)", "Tạo 10 bài mới (AI)")}
+                          </button>
+                        </div>
+
+                        {/* Thin Progress Bar */}
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[11.5px] font-bold">
+                            <span>{t("Part Progress", "Tiến độ Part")}</span>
+                            <span style={{ color: "var(--brand-primary-text)" }}>{doneCount}/{currentList.length} ({partPct}%)</span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            <div
+                              className="h-full rounded-full transition-all duration-300"
+                              style={{
+                                width: `${partPct}%`,
+                                backgroundColor: "var(--brand-primary-action)",
+                              }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Filter Tabs */}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1">
+                            {(
+                              [
+                                { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
+                                { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
+                                { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
+                              ] as const
+                            ).map((tab) => (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setItemFilter(tab.id)}
+                                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition ${
+                                  itemFilter === tab.id
+                                    ? "bg-[var(--brand-primary-soft)] text-[var(--brand-primary-text)]"
+                                    : "text-stone-500 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-[var(--bg-elevated)]"
+                                }`}
+                              >
+                                {tab.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {visibleEntries.length > 0 ? (
+                          <div className="flex max-h-48 flex-wrap items-center gap-2 overflow-y-auto pr-1">
+                            {visibleEntries.map(({ item, idx, isDone }) => {
+                              const isActive = idx === currentIndex;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => {
+                                    goToIndex(idx);
+                                    setShowQuestionList(false);
+                                  }}
+                                  className={`inline-flex h-8 min-w-[34px] items-center justify-center rounded-xl px-2 text-xs font-bold transition ${
+                                    isActive
+                                      ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
+                                      : isDone
+                                        ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                        : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="rounded-xl p-3 text-center text-xs font-medium" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
+                            {t("No questions in this filter.", "Không có câu nào trong mục lọc này.")}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  </div>
                   )}
                 </div>
               </div>

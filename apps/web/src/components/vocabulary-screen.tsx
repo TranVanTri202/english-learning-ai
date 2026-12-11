@@ -261,7 +261,9 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     return () => window.removeEventListener("keydown", handleKey);
   }, [space, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
 
-  const isFocusStudying = space === "library" && Boolean(selectedTrack && selectedTopic);
+  const isFocusStudying =
+    (space === "library" && Boolean(selectedTrack && selectedTopic)) ||
+    (space === "notebook" && notebookMode === "review");
 
   const TRACK_IMAGE_MAP: Record<string, string> = {
     toeic: "/illustrations/vocab-toeic.jpg",
@@ -489,58 +491,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             const trackPct = Math.round((savedInTrack / Math.max(1, totalWords)) * 100);
 
             return (
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start page-enter">
-                {/* Left Mini Sidebar */}
-                <aside className="luma-card p-4 lg:col-span-2 space-y-2 hidden lg:block">
-                  <div className="px-2 pb-2 text-[14px] font-extrabold flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                    <span>{t("Vocabulary", "Từ vựng")}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTrackId(null)}
-                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {t("All Tracks", "Kho từ vựng")}
-                  </button>
-                  <button
-                    type="button"
-                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-bold"
-                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                  >
-                    {t("Topics", "Lộ trình học")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSpace("notebook");
-                      setNotebookMode("list");
-                    }}
-                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {t("Notebook", "Sổ tay từ vựng")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onStartReview}
-                    className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {t("Spaced Review", "Ôn tập FSRS")}
-                  </button>
-                  <div className="pt-4">
-                    <img
-                      src="/illustrations/vocab-hero-books.jpg"
-                      alt="Luma Vocabulary"
-                      className="mx-auto h-24 w-full rounded-xl object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,black_62%,transparent_100%)]"
-                    />
-                  </div>
-                </aside>
-
-                {/* Main Content (10 cols) */}
-                <div className="lg:col-span-10 space-y-5">
+              <div className="space-y-5 page-enter">
+                <div className="space-y-5">
                   <button
                     type="button"
                     onClick={() => setSelectedTrackId(null)}

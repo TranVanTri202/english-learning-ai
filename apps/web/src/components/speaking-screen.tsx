@@ -22,6 +22,7 @@ import {
   Trophy,
   Volume2,
   BookOpen,
+  X,
 } from "lucide-react";
 import type { CefrLevel, RoleplayMessageDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
@@ -445,6 +446,7 @@ export function SpeakingScreen({
   const [inputText, setInputText] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [mobilePopup, setMobilePopup] = useState<"context" | "feedback" | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -855,12 +857,12 @@ export function SpeakingScreen({
   }
 
   // =========================================================================
-  // VIEW 2: 3-COLUMN ACTIVE ROLEPLAY STUDIO (Matches Reference Screenshot 2)
+  // VIEW 2: FOCUSED ROLEPLAY STUDIO (3-Col on XL Desktop, Clean Popups on Laptop/Mobile)
   // =========================================================================
   return (
-    <div className="grid grid-cols-1 gap-5 pb-8 lg:grid-cols-12 page-enter">
-      {/* LEFT COLUMN (3 cols): Scenario Context, AI Persona & Goals */}
-      <aside className="luma-card p-5 lg:col-span-3 space-y-5 self-start">
+    <div className="grid grid-cols-1 gap-5 pb-8 xl:grid-cols-12 page-enter">
+      {/* LEFT COLUMN (XL Desktop only — Popup on Laptop/Mobile): Scenario Context, AI Persona & Goals */}
+      <aside className="luma-card hidden xl:block p-5 xl:col-span-3 space-y-5 self-start">
         <button
           type="button"
           onClick={() => {
@@ -974,15 +976,51 @@ export function SpeakingScreen({
         </div>
       </aside>
 
-      {/* CENTER COLUMN (5 cols): AI Persona Avatar + Chat + Big Mic */}
-      <section className="luma-card flex flex-col justify-between p-5 lg:col-span-5 min-h-[600px]">
+      {/* CENTER COLUMN: AI Persona Avatar + Chat + Big Mic (Full Focus on Laptop/Mobile) */}
+      <section className="luma-card mx-auto flex w-full max-w-2xl flex-col justify-between p-4 sm:p-5 xl:col-span-5 xl:max-w-none min-h-[560px]">
+        {/* Compact Action Bar for Laptop & Mobile (Opens Popups on Demand) */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pb-3 border-b xl:hidden" style={{ borderColor: "var(--border-subtle)" }}>
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              setActiveScenario(null);
+              setMobilePopup(null);
+            }}
+            className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{t("Back", "Đổi bài")}</span>
+          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobilePopup("context")}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
+              style={{ color: "var(--brand-primary-text)" }}
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span>{t("Goals", "Mục tiêu")} ({Math.min(userTurns, 3)}/3)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePopup("feedback")}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
+              style={{ color: "var(--brand-primary-text)" }}
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              <span>{t("Score & Vocab", "Điểm & Từ vựng")}</span>
+            </button>
+          </div>
+        </div>
+
         {/* Persona Header */}
         <div className="flex flex-col items-center text-center pb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
           <div className="relative">
             <img
-              src="/illustrations/avatar-emma.jpg"
+              src={activeScenario.image ?? "/illustrations/avatar-emma.jpg"}
               alt={activeScenario.personaName}
-              className="h-20 w-20 rounded-full object-cover shadow-md border-2"
+              className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover object-top shadow-md border-2"
               style={{ borderColor: "var(--brand-primary)" }}
             />
             <button
@@ -1145,7 +1183,7 @@ export function SpeakingScreen({
       </section>
 
       {/* RIGHT COLUMN (4 cols): Overall Score + Grammar & Better Phrasing + Useful Vocab */}
-      <aside className="space-y-4 lg:col-span-4">
+      <aside className="hidden xl:block space-y-4 xl:col-span-4">
         {/* Overall Assessment */}
         <div className="luma-card p-5 space-y-4">
           <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
@@ -1290,6 +1328,125 @@ export function SpeakingScreen({
           </div>
         </div>
       </aside>
+
+      {/* Laptop & Mobile Popup Modal for Goals / Feedback & Vocab */}
+      {mobilePopup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm xl:hidden"
+          onClick={() => setMobilePopup(null)}
+        >
+          <div
+            className="luma-card max-h-[82vh] w-full max-w-md overflow-y-auto p-5 space-y-4 shadow-2xl"
+            style={{ backgroundColor: "var(--bg-surface-strong)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="flex items-center gap-2 text-[15px] font-extrabold">
+                {mobilePopup === "context" ? (
+                  <>
+                    <Target className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                    <span>{t("Scenario & Goals", "Bối cảnh & Mục tiêu")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trophy className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                    <span>{t("AI Evaluation & Vocab", "Đánh giá AI & Từ vựng")}</span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobilePopup(null)}
+                className="rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {mobilePopup === "context" ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl p-4 space-y-1.5" style={{ backgroundColor: "var(--brand-primary-soft)" }}>
+                  <span className="inline-block rounded-full bg-white/80 dark:bg-slate-900/60 px-2.5 py-0.5 text-[10.5px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                    CEFR {selectedLevel}
+                  </span>
+                  <div className="text-[15px] font-extrabold">{t(activeScenario.titleEn, activeScenario.titleVi)}</div>
+                  <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                    {t(activeScenario.descEn, activeScenario.descVi)}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[12.5px] font-extrabold">{t("Learning Goals", "Mục tiêu học")}</div>
+                  {(t("en", "vi") === "vi" ? activeScenario.goalsVi : activeScenario.goalsEn).map((goal, idx) => {
+                    const done = userTurns > idx;
+                    return (
+                      <div key={goal} className="flex items-start gap-2 text-[12.5px]">
+                        <span
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
+                          style={done ? { backgroundColor: "var(--brand-primary)", color: "#ffffff" } : { border: "1px solid var(--border-strong)" }}
+                        >
+                          {done && <Check className="h-3 w-3" />}
+                        </span>
+                        <span style={{ color: done ? "var(--text-primary)" : "var(--text-secondary)" }}>{goal}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between rounded-2xl p-3.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                  <div>
+                    <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>{t("Overall Score", "Điểm tổng quan")}</div>
+                    <div className="text-xl font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                      {estimatedScore ? `${estimatedScore}/100` : "—"}
+                    </div>
+                  </div>
+                  <div className="text-right text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                    {userTurns} {t("turns completed", "lượt đã nói")}
+                  </div>
+                </div>
+
+                {latestFeedback && (
+                  <div className="space-y-2">
+                    {latestFeedback.feedbackVi && (
+                      <div className="rounded-xl p-3 text-[12.5px]" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
+                        {latestFeedback.feedbackVi}
+                      </div>
+                    )}
+                    {latestFeedback.naturalAlternative && (
+                      <div className="rounded-xl p-3 text-[13px] font-bold" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}>
+                        ✓ {latestFeedback.naturalAlternative}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <div className="text-[12.5px] font-extrabold">{t("Useful Vocabulary", "Từ vựng hữu ích")}</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {activeScenario.usefulVocab.map((v) => (
+                      <button
+                        key={v.term}
+                        type="button"
+                        onClick={() => speakText(v.term)}
+                        className="glass-pill rounded-xl p-2.5 text-left"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-[12.5px] font-bold">{v.term}</span>
+                          <Volume2 className="h-3 w-3 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                        </div>
+                        <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>{v.vi}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
