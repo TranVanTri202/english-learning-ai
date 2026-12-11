@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -47,8 +47,9 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard">("flashcard");
   const [topicCardIdx, setTopicCardIdx] = useState(0);
-  const [topicCardFlipped, setTopicCardFlipped] = useState(true);
-  const [wordRatings, setWordRatings] = useState<Record<string, "forgot" | "learning" | "known">>({});
+  const [topicCardFlipped, setTopicCardFlipped] = useState(false);
+  const [meaningGuess, setMeaningGuess] = useState("");
+  const [wordRatings, setWordRatings] = useState<Record<string, "1" | "2" | "3" | "4">>({});
 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review">("list");
@@ -218,15 +219,49 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     setSelectedTopicId(topicId);
     setTopicViewMode("flashcard");
     setTopicCardIdx(0);
-    setTopicCardFlipped(true);
+    setTopicCardFlipped(false);
+    setMeaningGuess("");
   };
 
-  const rateTopicWord = (term: string, rating: "forgot" | "learning" | "known", total: number) => {
+  const goTopicCard = (nextIdx: number) => {
+    setTopicCardIdx(nextIdx);
+    setTopicCardFlipped(false);
+    setMeaningGuess("");
+  };
+
+  const rateTopicWord = (term: string, rating: "1" | "2" | "3" | "4", total: number) => {
     setWordRatings((prev) => ({ ...prev, [term]: rating }));
+    setMeaningGuess("");
+    setTopicCardFlipped(false);
     if (topicCardIdx < total - 1) {
       setTopicCardIdx((i) => i + 1);
+    } else {
+      onToast(t("Topic completed! Great job!", "Hoàn thành chủ đề rồi! Tuyệt vời!"));
     }
   };
+
+  // Keyboard shortcuts 1 / 2 / 3 / 4 when answer is revealed in Focus Study mode
+  useEffect(() => {
+    if (space !== "library" || !selectedTopic || topicViewMode !== "flashcard" || !topicCardFlipped) {
+      return;
+    }
+    const currentWord = selectedTopic.words[topicCardIdx];
+    if (!currentWord) return;
+    const total = selectedTopic.words.length;
+
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+        e.preventDefault();
+        rateTopicWord(currentWord.term, e.key, total);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [space, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
+
+  const isFocusStudying = space === "library" && Boolean(selectedTrack && selectedTopic);
 
   const TRACK_IMAGE_MAP: Record<string, string> = {
     toeic: "/illustrations/vocab-toeic.jpg",
@@ -237,7 +272,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Top Editorial Header + Aa Books 3D Hero + Clean 2-Space Switcher */}
+      {/* Top Editorial Header + Aa Books 3D Hero + Clean 2-Space Switcher (hidden during Focus Study) */}
+      {!isFocusStudying && (
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2.5">
@@ -335,6 +371,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         </div>
         </div>
       </div>
+      )}
 
       {/* ================================================================= */}
       {/* SPACE 1: VOCABULARY LIBRARY (4 Tracks -> Topics -> Visual Words)  */}
@@ -628,24 +665,32 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             );
           })()}
 
-          {/* LEVEL 3: Studying Words Inside Selected Topic */}
-          {selectedTrack && selectedTopic && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setSelectedTopicId(null)}
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition-colors hover:opacity-80"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>{t(selectedTrack.titleEn, selectedTrack.titleVi)}</span>
-                </button>
+          {/* LEVEL 3: Ultra-Clean Focus Study (Type Meaning -> Rate 1 / 2 / 3 / 4) */}
+          {selectedTrack && selectedTopic && (() => {
+            const total = selectedTopic.words.length;
+            const ratedCount = selectedTopic.words.filter((w) => Boolean(wordRatings[w.term])).length;
+            const progressPct = Math.round((ratedCount / Math.max(1, total)) * 100);
 
-                {/* View Mode Toggle: Illustrated Cards vs Flip Flashcards */}
+            return (
+            <div className="mx-auto max-w-3xl space-y-4 page-enter">
+              {/* Single Slim Focus Top Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTopicId(null)}
+                    className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>{t(selectedTrack.titleEn, selectedTrack.titleVi)}</span>
+                  </button>
+                  <span className="truncate text-[14.5px] font-extrabold">
+                    {t(selectedTopic.titleEn, selectedTopic.titleVi)}
+                  </span>
+                </div>
+
+                {/* Compact Mode Switcher */}
                 <div
                   className="inline-flex rounded-xl border p-1"
                   style={{
@@ -655,58 +700,51 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 >
                   <button
                     type="button"
-                    onClick={() => setTopicViewMode("cards")}
-                    className="rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors"
-                    style={
-                      topicViewMode === "cards"
-                        ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                        : { color: "var(--text-secondary)" }
-                    }
-                  >
-                    {t("Word Cards", "Danh sách thẻ")}
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => {
                       setTopicViewMode("flashcard");
-                      setTopicCardIdx(0);
                       setTopicCardFlipped(false);
+                      setMeaningGuess("");
                     }}
-                    className="rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors"
+                    className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
                     style={
                       topicViewMode === "flashcard"
                         ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
                         : { color: "var(--text-secondary)" }
                     }
                   >
-                    {t("Flashcard Mode", "Lật thẻ học nhanh")}
+                    {t("Study", "Học từ")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTopicViewMode("cards")}
+                    className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
+                    style={
+                      topicViewMode === "cards"
+                        ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                        : { color: "var(--text-secondary)" }
+                    }
+                  >
+                    {t("Word List", "Danh sách")} ({total})
                   </button>
                 </div>
               </div>
 
-              {/* Topic Banner */}
-              <div
-                className="flex items-center gap-4 rounded-2xl border p-5"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                <TopicIllustration id={selectedTopic.illustration} className="h-14 w-14 shrink-0" />
-                <div>
-                  <h2 className="text-lg font-extrabold">
-                    {t(selectedTopic.titleEn, selectedTopic.titleVi)}
-                  </h2>
-                  <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                    {t(selectedTopic.subtitleEn, selectedTopic.subtitleVi)} ·{" "}
-                    {selectedTopic.words.length} {t("words", "từ vựng")}
-                  </p>
+              {/* Ultra-Slim 1-Line Progress Bar */}
+              <div className="flex items-center gap-3">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ width: `${Math.max(4, progressPct)}%`, backgroundColor: "var(--brand-primary)" }}
+                  />
                 </div>
+                <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                  {topicCardIdx + 1} / {total}
+                </span>
               </div>
 
-              {/* Mode A: Illustrated Word Cards Grid */}
+              {/* Mode A: Compact Word List */}
               {topicViewMode === "cards" && (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                   {selectedTopic.words.map((word) => {
                     const isSaved = savedTermsSet.has(word.term.toLowerCase());
                     const isSavingThis =
@@ -716,46 +754,35 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     return (
                       <div
                         key={word.term}
-                        className="flex flex-col justify-between rounded-2xl border p-5 transition-shadow hover:shadow-md"
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
-                        }}
+                        className="luma-card flex flex-col justify-between p-4.5"
                       >
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
-                              <TopicIllustration
-                                id={selectedTopic.illustration}
-                                className="h-11 w-11 shrink-0"
-                              />
-                              <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-[17px] font-extrabold">{word.term}</span>
-                                  <span
-                                    className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold uppercase"
-                                    style={{
-                                      backgroundColor: selectedTrack.softBg,
-                                      color: selectedTrack.accentColor,
-                                    }}
-                                  >
-                                    {word.pos} · {word.cefr}
-                                  </span>
-                                </div>
-                                <div className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
-                                  {word.ipa}
-                                </div>
+                        <div className="space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[16.5px] font-extrabold">{word.term}</span>
+                                <span
+                                  className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold uppercase"
+                                  style={{
+                                    backgroundColor: "var(--brand-primary-soft)",
+                                    color: "var(--brand-primary-text)",
+                                  }}
+                                >
+                                  {word.pos} · {word.cefr}
+                                </span>
+                              </div>
+                              <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                                {word.ipa}
                               </div>
                             </div>
 
                             <button
                               type="button"
                               onClick={() => speakText(word.term)}
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors hover:opacity-80"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition hover:opacity-80"
                               style={{
-                                backgroundColor: "var(--bg-canvas)",
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--brand-primary)",
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
                               }}
                               title={t("Listen", "Nghe phát âm")}
                             >
@@ -763,11 +790,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             </button>
                           </div>
 
-                          <div className="text-[14.5px] font-bold">{word.meaningVi}</div>
+                          <div className="text-[14px] font-bold">{word.meaningVi}</div>
 
                           <div
-                            className="rounded-xl p-3 text-[12.5px] leading-relaxed"
-                            style={{ backgroundColor: "var(--bg-canvas)" }}
+                            className="rounded-xl p-2.5 text-[12px] leading-relaxed"
+                            style={{ backgroundColor: "var(--bg-elevated)" }}
                           >
                             <div className="font-medium">&ldquo;{word.exampleEn}&rdquo;</div>
                             <div className="mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -776,29 +803,24 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           </div>
                         </div>
 
-                        <div className="mt-4 flex justify-end">
+                        <div className="mt-3 flex justify-end">
                           {isSaved ? (
                             <span
-                              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold"
+                              className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold"
                               style={{
-                                backgroundColor: "rgba(107, 157, 137, 0.14)",
-                                color: "var(--brand-primary)",
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
                               }}
                             >
-                              <Check className="h-4 w-4" />
-                              {t("Saved in Notebook", "Đã lưu trong Sổ tay")}
+                              <Check className="h-3.5 w-3.5" />
+                              {t("Saved", "Đã lưu Sổ tay")}
                             </span>
                           ) : (
                             <button
                               type="button"
                               disabled={isSavingThis}
                               onClick={() => saveWordMutation.mutate(word)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[12.5px] font-bold transition-colors hover:opacity-90 disabled:opacity-60"
-                              style={{
-                                backgroundColor: "var(--bg-canvas)",
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--text-primary)",
-                              }}
+                              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85 disabled:opacity-60"
                             >
                               {isSavingThis ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -815,291 +837,202 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 </div>
               )}
 
-              {/* Mode B: 3-Column Interactive Flashcard Studio (Matches Reference Screenshot) */}
+              {/* Mode B: Focused Meaning-Input Study Card + 1 / 2 / 3 / 4 Self-Rating */}
               {topicViewMode === "flashcard" && selectedTopic.words[topicCardIdx] && (() => {
                 const word = selectedTopic.words[topicCardIdx];
                 const isSaved = savedTermsSet.has(word.term.toLowerCase());
-                const total = selectedTopic.words.length;
-                const knownCount = selectedTopic.words.filter((w) => wordRatings[w.term] === "known").length;
-                const learningCount = selectedTopic.words.filter((w) => wordRatings[w.term] === "learning").length;
-                const forgotCount = total - knownCount - learningCount;
-                const pct = Math.round(((knownCount + learningCount * 0.5) / Math.max(1, total)) * 100);
-                const donutR = 24;
-                const donutC = 2 * Math.PI * donutR;
-                const donutOffset = donutC * (1 - pct / 100);
+
+                const handleCheckMeaning = (e: FormEvent) => {
+                  e.preventDefault();
+                  setTopicCardFlipped(true);
+                };
 
                 return (
-                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-                    {/* Left Mini Nav (2 cols) */}
-                    <aside className="luma-card p-4 lg:col-span-2 space-y-2 hidden lg:block">
-                      <div className="px-2 pb-2 text-[14px] font-extrabold flex items-center gap-2">
-                        <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                        <span>{t("Vocabulary", "Từ vựng")}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setTopicViewMode("flashcard")}
-                        className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-bold"
-                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                      >
-                        {t("Flashcards", "Học Flashcard")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTopicViewMode("cards")}
-                        className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {t("Word List", "Danh sách từ")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSpace("notebook");
-                          setNotebookMode("list");
-                        }}
-                        className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {t("Notebook", "Sổ tay từ vựng")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onStartReview}
-                        className="w-full rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition hover:opacity-80"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {t("Spaced Review", "Ôn tập FSRS")}
-                      </button>
-                      <div className="pt-4">
-                        <img
-                          src="/illustrations/vocab-hero-books.jpg"
-                          alt="Luma Vocabulary"
-                          className="mx-auto h-24 w-full rounded-xl object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,black_62%,transparent_100%)]"
-                        />
-                      </div>
-                    </aside>
-
-                    {/* Center Flashcard Stage (7 cols) */}
-                    <div className="lg:col-span-7 space-y-4">
-                      {/* Progress strip */}
-                      <div className="luma-card px-5 py-3.5 flex items-center gap-4">
-                        <span className="text-[12.5px] font-bold shrink-0">
-                          {t("Progress", "Tiến độ học")}
+                  <div className="space-y-4">
+                    <div className="luma-card p-6 sm:p-8 text-center space-y-5">
+                      {/* Card Header */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold"
+                          style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                        >
+                          {word.pos} · {word.cefr}
                         </span>
-                        <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                          <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{ width: `${Math.max(8, pct)}%`, backgroundColor: "var(--brand-primary)" }}
-                          />
+
+                        {isSaved ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-xl px-3 py-1 text-[12px] font-bold"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            {t("Saved", "Đã lưu Sổ tay")}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => saveWordMutation.mutate(word)}
+                            className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                          >
+                            <BookMarked className="h-3.5 w-3.5" />
+                            <span>{t("Save to Notebook", "Lưu vào Sổ tay")}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Word + IPA + Audio */}
+                      <div className="space-y-2 py-2">
+                        <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                          {word.term}
                         </div>
-                        <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
-                          {knownCount}/{total} ({pct}%)
-                        </span>
+                        <div className="flex items-center justify-center gap-2.5">
+                          <span className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>
+                            {word.ipa}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => speakText(word.term)}
+                            className="flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-105"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                            title={t("Listen", "Nghe phát âm")}
+                          >
+                            <Volume2 className="h-4.5 w-4.5" />
+                          </button>
+                        </div>
                       </div>
 
-                      {/* Card + Prev/Next Arrows */}
-                      <div className="relative flex items-center gap-3">
-                        <button
-                          type="button"
-                          disabled={topicCardIdx === 0}
-                          onClick={() => setTopicCardIdx((i) => Math.max(0, i - 1))}
-                          className="glass-pill hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold disabled:opacity-35"
-                        >
-                          ‹
-                        </button>
-
-                        <div
-                          onClick={() => setTopicCardFlipped((v) => !v)}
-                          className="luma-card flex-1 cursor-pointer p-7 sm:p-9 text-center space-y-5"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold"
-                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                            >
-                              {word.pos} · {word.cefr}
-                            </span>
-
-                            {isSaved ? (
-                              <span
-                                className="inline-flex items-center gap-1 rounded-xl px-3 py-1 text-[12px] font-bold"
-                                style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                                {t("Saved", "Đã lưu Sổ tay")}
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  saveWordMutation.mutate(word);
-                                }}
-                                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
-                              >
-                                <BookMarked className="h-3.5 w-3.5" />
-                                <span>{t("Save to Notebook", "Lưu vào Sổ tay")}</span>
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="space-y-1.5 pt-2">
-                            <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-                              {word.term}
-                            </div>
-                            <div className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>
-                              {word.ipa}
-                            </div>
-                          </div>
-
-                          <div className="flex justify-center">
+                      {/* STEP 1: Input Vietnamese Meaning */}
+                      {!topicCardFlipped ? (
+                        <form onSubmit={handleCheckMeaning} className="mx-auto max-w-md space-y-3 pt-1">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              autoFocus
+                              value={meaningGuess}
+                              onChange={(e) => setMeaningGuess(e.target.value)}
+                              placeholder={t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")}
+                              className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                              style={{ borderColor: "var(--border-subtle)" }}
+                            />
                             <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                speakText(word.term);
-                              }}
-                              className="flex h-11 w-11 items-center justify-center rounded-full transition hover:scale-105"
-                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                              title={t("Listen", "Nghe phát âm")}
+                              type="submit"
+                              className="btn-accent shrink-0 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm"
                             >
-                              <Volume2 className="h-5 w-5" />
+                              {t("Check", "Kiểm tra")}
                             </button>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => setTopicCardFlipped(true)}
+                            className="text-[12.5px] font-semibold transition hover:underline"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {t("Show answer", "Quên rồi, xem đáp án")}
+                          </button>
+                        </form>
+                      ) : (
+                        /* STEP 2: Revealed Answer + 1 / 2 / 3 / 4 Rating */
+                        <div className="mx-auto max-w-lg space-y-4 pt-1">
+                          {meaningGuess.trim() && (
+                            <div
+                              className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
+                              style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
+                            >
+                              {t("Your answer:", "Bạn nhập:")}{" "}
+                              <span className="font-bold" style={{ color: "var(--text-primary)" }}>
+                                {meaningGuess.trim()}
+                              </span>
+                            </div>
+                          )}
 
-                          {topicCardFlipped && (
-                            <div className="space-y-3 pt-2">
-                              <div
-                                className="rounded-2xl px-4 py-3 text-[16px] font-extrabold"
+                          <div
+                            className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
+                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                          >
+                            {word.meaningVi}
+                          </div>
+
+                          <div
+                            className="rounded-2xl p-3.5 text-left text-[13px] leading-relaxed"
+                            style={{ backgroundColor: "var(--bg-elevated)" }}
+                          >
+                            <div className="font-semibold">&ldquo;{word.exampleEn}&rdquo;</div>
+                            <div className="mt-1 text-[12px]" style={{ color: "var(--text-muted)" }}>
+                              {word.exampleVi}
+                            </div>
+                          </div>
+
+                          {/* 1 - 2 - 3 - 4 Rating Buttons */}
+                          <div className="space-y-2 pt-2">
+                            <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                              {t("Rate how well you knew this (keys 1–4)", "Đánh giá mức độ nhớ (nhấn phím 1–4)")}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                              <button
+                                type="button"
+                                onClick={() => rateTopicWord(word.term, "1", total)}
+                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                style={{ backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" }}
+                              >
+                                <span className="text-[11px] opacity-75">1</span>
+                                <span>{t("Again", "Quên")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rateTopicWord(word.term, "2", total)}
+                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
+                                style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                              >
+                                <span className="text-[11px] opacity-75">2</span>
+                                <span>{t("Hard", "Khó")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rateTopicWord(word.term, "3", total)}
+                                className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
                                 style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                               >
-                                {word.meaningVi}
-                              </div>
-                              <div
-                                className="rounded-2xl p-3.5 text-[13px] leading-relaxed"
-                                style={{ backgroundColor: "var(--bg-elevated)" }}
+                                <span className="text-[11px] opacity-75">3</span>
+                                <span>{t("Good", "Tốt")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rateTopicWord(word.term, "4", total)}
+                                className="btn-accent flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
                               >
-                                <div className="font-semibold">&ldquo;{word.exampleEn}&rdquo;</div>
-                                <div className="mt-1 text-[12px]" style={{ color: "var(--text-muted)" }}>
-                                  {word.exampleVi}
-                                </div>
-                              </div>
+                                <span className="text-[11px] opacity-80">4</span>
+                                <span>{t("Easy", "Dễ")}</span>
+                              </button>
                             </div>
-                          )}
+                          </div>
                         </div>
-
-                        <button
-                          type="button"
-                          disabled={topicCardIdx >= total - 1}
-                          onClick={() => setTopicCardIdx((i) => Math.min(total - 1, i + 1))}
-                          className="glass-pill hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-bold disabled:opacity-35"
-                        >
-                          ›
-                        </button>
-                      </div>
-
-                      {/* Bottom Rating Bar: ← Trước | Chưa nhớ | Đang nhớ | Đã nhớ | Sau → */}
-                      <div className="flex flex-wrap items-center justify-center gap-2.5">
-                        <button
-                          type="button"
-                          disabled={topicCardIdx === 0}
-                          onClick={() => setTopicCardIdx((i) => Math.max(0, i - 1))}
-                          className="glass-pill rounded-xl px-3.5 py-2 text-[12.5px] font-bold disabled:opacity-40"
-                        >
-                          ← {t("Prev", "Trước")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => rateTopicWord(word.term, "forgot", total)}
-                          className="rounded-xl px-4 py-2 text-[13px] font-bold transition hover:opacity-90"
-                          style={{ backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" }}
-                        >
-                          ✕ {t("Forgot", "Chưa nhớ")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => rateTopicWord(word.term, "learning", total)}
-                          className="rounded-xl px-4 py-2 text-[13px] font-bold transition hover:opacity-90"
-                          style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
-                        >
-                          ~ {t("Learning", "Đang nhớ")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => rateTopicWord(word.term, "known", total)}
-                          className="rounded-xl px-4 py-2 text-[13px] font-bold transition hover:opacity-90"
-                          style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
-                        >
-                          ✓ {t("Known", "Đã nhớ")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={topicCardIdx >= total - 1}
-                          onClick={() => setTopicCardIdx((i) => Math.min(total - 1, i + 1))}
-                          className="glass-pill rounded-xl px-3.5 py-2 text-[12.5px] font-bold disabled:opacity-40"
-                        >
-                          {t("Next", "Sau")} →
-                        </button>
-                      </div>
+                      )}
                     </div>
 
-                    {/* Right Stats & AI Tip (3 cols) */}
-                    <aside className="space-y-4 lg:col-span-3">
-                      <div className="luma-card p-5 space-y-4">
-                        <div className="text-[14px] font-extrabold">{t("Topic Progress", "Tiến độ chủ đề")}</div>
-                        <div className="flex items-center gap-4">
-                          <div className="relative h-16 w-16 shrink-0">
-                            <svg viewBox="0 0 60 60" className="h-16 w-16 -rotate-90">
-                              <circle cx="30" cy="30" r={donutR} fill="none" stroke="var(--border-subtle)" strokeWidth="5" />
-                              <circle
-                                cx="30"
-                                cy="30"
-                                r={donutR}
-                                fill="none"
-                                stroke="var(--brand-primary)"
-                                strokeWidth="5"
-                                strokeLinecap="round"
-                                strokeDasharray={donutC}
-                                strokeDashoffset={donutOffset}
-                              />
-                            </svg>
-                            <div className="absolute inset-0 flex items-center justify-center text-[13px] font-extrabold">
-                              {pct}%
-                            </div>
-                          </div>
-                          <div className="space-y-1 text-[12px]">
-                            <div style={{ color: "var(--status-success-text)" }} className="font-semibold">
-                              ✓ {t("Known", "Đã nhớ")}: {knownCount}
-                            </div>
-                            <div style={{ color: "var(--accent-warm-text)" }} className="font-semibold">
-                              ~ {t("Learning", "Đang nhớ")}: {learningCount}
-                            </div>
-                            <div style={{ color: "var(--status-error-text)" }} className="font-semibold">
-                              ✕ {t("Remaining", "Chưa nhớ")}: {forgotCount}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="luma-card p-5 space-y-2.5">
-                        <div className="flex items-center gap-1.5 text-[13.5px] font-extrabold">
-                          <Sparkles className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                          <span>{t("AI Study Tip", "Gợi ý từ AI")}</span>
-                        </div>
-                        <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                          {t(
-                            `Practice saying "${word.term}" out loud in the example sentence to lock in pronunciation & context.`,
-                            `Hãy đọc to từ "${word.term}" trong câu ví dụ để nhớ luôn cả phát âm lẫn ngữ cảnh sử dụng thực tế.`,
-                          )}
-                        </p>
-                      </div>
-                    </aside>
+                    {/* Minimal Prev / Next Navigation */}
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        disabled={topicCardIdx === 0}
+                        onClick={() => goTopicCard(Math.max(0, topicCardIdx - 1))}
+                        className="glass-pill rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-35"
+                      >
+                        ← {t("Previous", "Từ trước")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={topicCardIdx >= total - 1}
+                        onClick={() => goTopicCard(Math.min(total - 1, topicCardIdx + 1))}
+                        className="glass-pill rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-35"
+                      >
+                        {t("Next", "Từ tiếp")} →
+                      </button>
+                    </div>
                   </div>
                 );
               })()}
             </div>
-          )}
+            );
+          })()}
         </>
       )}
 

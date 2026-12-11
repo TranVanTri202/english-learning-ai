@@ -665,7 +665,7 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectAccent("sage")}
-                  className={`flex h-4.5 w-4.5 items-center justify-center rounded-full transition ${
+                  className={`flex h-5 w-5 items-center justify-center rounded-full transition ${
                     accent === "sage" ? "ring-2 ring-teal-500/75 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: "#0F766E" }}
@@ -675,7 +675,7 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectAccent("lavender")}
-                  className={`flex h-4.5 w-4.5 items-center justify-center rounded-full transition ${
+                  className={`flex h-5 w-5 items-center justify-center rounded-full transition ${
                     accent === "lavender" ? "ring-2 ring-violet-400/80 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: "#8B5CF6" }}
