@@ -229,21 +229,21 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         className="pointer-events-none fixed inset-0 z-0 h-full w-full"
       />
 
-      {/* Nordic Winter Wonderland 3D Rendered Corner Decorations (Tablet/Laptop/Desktop only — keeps mobile ultra-clean) */}
+      {/* Nordic Winter Wonderland 3D Rendered Corner Decorations (Subtle small watermark behind cards on mobile, full on desktop) */}
       {accent === "noel" && (
-        <div className="hidden sm:block pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
           {/* Top-Left: Real 3D Pine Garland, Warm Fairy Lights & Hanging Red/Gold Baubles */}
           <img
             src="/illustrations/noel-garland-left.png"
             alt=""
-            className="absolute left-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-48 object-contain opacity-35 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
+            className="absolute left-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-48 object-contain opacity-30 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
           />
 
           {/* Top-Right: Real 3D Glowing Winter Moon + Santa's Sleigh & Reindeer + Pine */}
           <img
             src="/illustrations/noel-moon-right.png"
             alt=""
-            className="absolute right-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-48 object-contain opacity-35 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
+            className="absolute right-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-48 object-contain opacity-30 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
           />
 
           {/* Bottom-Left: Real 3D Smiling Snowman + Wrapped Gift Boxes */}
@@ -262,21 +262,21 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
         </div>
       )}
 
-      {/* Tết Nguyên Đán 3D Rendered Corner Decorations (Tablet/Laptop/Desktop only — keeps mobile ultra-clean) */}
+      {/* Tết Nguyên Đán 3D Rendered Corner Decorations (Subtle small watermark behind cards on mobile, full on desktop) */}
       {accent === "tet" && (
-        <div className="hidden sm:block pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
           {/* Top-Left: 3D Golden Hoa Mai Branch + Red Lantern */}
           <img
             src="/illustrations/tet-mai-left.png"
             alt=""
-            className="absolute left-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-52 object-contain opacity-35 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
+            className="absolute left-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-52 object-contain opacity-30 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
           />
 
           {/* Top-Right: 3D Pink Hoa Đào Branch + Red Lantern */}
           <img
             src="/illustrations/tet-dao-right.png"
             alt=""
-            className="absolute right-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-52 object-contain opacity-35 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
+            className="absolute right-0 top-14 h-16 w-auto sm:h-24 xl:h-36 2xl:h-52 object-contain opacity-30 sm:opacity-50 xl:opacity-80 2xl:opacity-95 drop-shadow-md"
           />
 
           {/* Bottom-Left: 3D Bánh Chưng + Watermelon + Tết Sign + Hoa Mai */}
