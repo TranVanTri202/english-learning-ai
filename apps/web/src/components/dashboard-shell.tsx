@@ -1741,8 +1741,8 @@ export function DashboardShell() {
             )}
           </main>
 
-        {/* Mobile Bottom Tab Bar (all 6 primary tabs, hidden during focused study) */}
-        {user && !isMobileFocusLesson && activeTab !== "review" && activeTab !== "translation" && (
+        {/* Mobile Bottom Tab Bar (all 6 primary tabs, hidden only during full-screen focused study) */}
+        {user && !isMobileFocusLesson && activeTab !== "review" && (
           <nav
             className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-6 items-center backdrop-blur-md"
             style={{
