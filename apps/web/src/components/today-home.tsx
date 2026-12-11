@@ -139,7 +139,7 @@ export function TodayHome({
                   return (
                     <div key={d} className="flex flex-col items-center gap-1">
                       <span
-                        className="h-2 w-4 sm:w-4.5 rounded-full transition-colors"
+                        className="h-2 w-4 sm:w-5 rounded-full transition-colors"
                         style={{
                           background: active
                             ? "var(--brand-primary)"

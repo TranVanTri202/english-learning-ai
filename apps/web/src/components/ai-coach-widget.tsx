@@ -162,7 +162,7 @@ export function AiCoachWidget({
     <div className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40 flex flex-col items-end">
       {open && (
         <div
-          className="mb-3 flex h-[480px] max-h-[78vh] w-[340px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+          className="mb-3 flex h-[480px] max-h-[calc(100dvh-10rem)] lg:max-h-[76vh] w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",

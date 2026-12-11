@@ -589,7 +589,7 @@ export function DashboardShell() {
             {/* Center Learning Navigation (Desktop) — Unified Floating Frosted Pill Dock */}
             {user && (
               <nav
-                className="hidden lg:flex items-center gap-1 rounded-full border bg-white/60 dark:bg-white/5 p-1 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
+                className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border bg-white/60 dark:bg-white/5 p-1 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
                 style={{ borderColor: "var(--border-glass)" }}
               >
                 {primaryTabs.map((item) => {
@@ -602,7 +602,7 @@ export function DashboardShell() {
                     <button
                       key={item.id}
                       onClick={() => selectTab(item.id)}
-                      className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] transition-all ${
+                      className={`relative flex items-center gap-1.5 whitespace-nowrap px-2.5 xl:px-3.5 py-1.5 rounded-full text-[12.5px] xl:text-[13px] transition-all ${
                         isActive
                           ? "bg-white dark:bg-slate-800/90 font-bold shadow-sm"
                           : "font-semibold hover:bg-white/50 dark:hover:bg-white/5"
@@ -681,7 +681,7 @@ export function DashboardShell() {
                 <div className="relative">
                   <button
                     onClick={() => setUserMenuOpen((prev) => !prev)}
-                    className="flex h-9 items-center gap-2 pl-1 pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
+                    className="flex h-9 items-center gap-2 p-1 md:pl-1 md:pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
                     style={{ borderColor: "var(--border-glass)" }}
                   >
                     {user.avatarUrl ? (
@@ -1195,7 +1195,7 @@ export function DashboardShell() {
                           })}
                         </div>
 
-                        <div className="relative min-w-[210px] sm:w-64">
+                        <div className="relative w-full sm:w-64">
                           <Search
                             className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
                             style={{ color: "var(--text-muted)" }}
@@ -1741,29 +1741,36 @@ export function DashboardShell() {
             )}
           </main>
 
-        {/* Mobile Bottom Tab Bar (hidden during focused lesson / chat / translation / flashcard review) */}
+        {/* Mobile Bottom Tab Bar (all 6 primary tabs, hidden during focused study) */}
         {user && !isMobileFocusLesson && activeTab !== "review" && activeTab !== "translation" && (
           <nav
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around backdrop-blur-md"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-6 items-center backdrop-blur-md"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
           >
-            {primaryTabs.slice(0, 5).map((item) => {
+            {primaryTabs.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const showDueBadge = item.id === "vocabulary" && dueCount > 0;
               return (
                 <button
                   key={item.id}
                   onClick={() => selectTab(item.id)}
-                  className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold"
+                  className="relative flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-xl text-[10px] font-semibold min-w-0"
                   style={{
                     color: isActive ? "var(--brand-primary-text)" : "var(--text-muted)",
                   }}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="max-w-full truncate leading-tight">{item.label}</span>
+                  {showDueBadge && (
+                    <span
+                      className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full"
+                      style={{ backgroundColor: "var(--accent-warm-text)" }}
+                    />
+                  )}
                 </button>
               );
             })}

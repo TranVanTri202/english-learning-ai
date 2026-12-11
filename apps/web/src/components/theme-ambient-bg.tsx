@@ -236,28 +236,28 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
           <img
             src="/illustrations/noel-garland-left.png"
             alt=""
-            className="absolute left-0 top-14 h-28 w-auto sm:h-40 lg:h-48 object-contain opacity-95 drop-shadow-md"
+            className="absolute left-0 top-14 h-20 w-auto sm:h-36 lg:h-48 object-contain opacity-65 sm:opacity-90 lg:opacity-95 drop-shadow-md"
           />
 
           {/* Top-Right: Real 3D Glowing Winter Moon + Santa's Sleigh & Reindeer + Pine */}
           <img
             src="/illustrations/noel-moon-right.png"
             alt=""
-            className="absolute right-0 top-14 h-28 w-auto sm:h-40 lg:h-48 object-contain opacity-95 drop-shadow-md"
+            className="absolute right-0 top-14 h-20 w-auto sm:h-36 lg:h-48 object-contain opacity-65 sm:opacity-90 lg:opacity-95 drop-shadow-md"
           />
 
           {/* Bottom-Left: Real 3D Smiling Snowman + Wrapped Gift Boxes */}
           <img
             src="/illustrations/noel-snowman.png"
             alt=""
-            className="absolute bottom-14 lg:bottom-0 left-0 h-28 w-auto sm:h-40 xl:h-56 object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+            className="absolute bottom-14 lg:bottom-0 left-0 h-24 w-auto sm:h-40 xl:h-56 object-contain opacity-55 sm:opacity-85 xl:opacity-100 drop-shadow-lg"
           />
 
           {/* Bottom-Right: Real 3D Glowing Christmas Tree + Gift Boxes */}
           <img
             src="/illustrations/noel-tree.png"
             alt=""
-            className="absolute bottom-14 lg:bottom-0 right-0 h-40 w-auto sm:h-60 xl:h-[360px] object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+            className="absolute bottom-14 lg:bottom-0 right-0 h-32 w-auto sm:h-56 xl:h-[360px] object-contain opacity-55 sm:opacity-85 xl:opacity-100 drop-shadow-lg"
           />
         </div>
       )}
@@ -269,28 +269,28 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
           <img
             src="/illustrations/tet-mai-left.png"
             alt=""
-            className="absolute left-0 top-14 h-28 w-auto sm:h-40 lg:h-52 object-contain opacity-95 drop-shadow-md"
+            className="absolute left-0 top-14 h-20 w-auto sm:h-36 lg:h-52 object-contain opacity-65 sm:opacity-90 lg:opacity-95 drop-shadow-md"
           />
 
           {/* Top-Right: 3D Pink Hoa Đào Branch + Red Lantern */}
           <img
             src="/illustrations/tet-dao-right.png"
             alt=""
-            className="absolute right-0 top-14 h-28 w-auto sm:h-40 lg:h-52 object-contain opacity-95 drop-shadow-md"
+            className="absolute right-0 top-14 h-20 w-auto sm:h-36 lg:h-52 object-contain opacity-65 sm:opacity-90 lg:opacity-95 drop-shadow-md"
           />
 
           {/* Bottom-Left: 3D Bánh Chưng + Watermelon + Tết Sign + Hoa Mai */}
           <img
             src="/illustrations/tet-banhchung-left.png"
             alt=""
-            className="absolute bottom-14 lg:bottom-0 left-0 h-28 w-auto sm:h-44 xl:h-60 object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+            className="absolute bottom-14 lg:bottom-0 left-0 h-24 w-auto sm:h-44 xl:h-60 object-contain opacity-55 sm:opacity-85 xl:opacity-100 drop-shadow-lg"
           />
 
           {/* Bottom-Right: 3D Festive Lion Dance + Hoa Mai + Red Clouds */}
           <img
             src="/illustrations/tet-lion-right.png"
             alt=""
-            className="absolute bottom-14 lg:bottom-0 right-0 h-32 w-auto sm:h-48 xl:h-64 object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+            className="absolute bottom-14 lg:bottom-0 right-0 h-24 w-auto sm:h-48 xl:h-64 object-contain opacity-55 sm:opacity-85 xl:opacity-100 drop-shadow-lg"
           />
         </div>
       )}

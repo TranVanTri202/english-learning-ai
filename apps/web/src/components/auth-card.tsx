@@ -108,12 +108,14 @@ export function AuthCard({
       });
 
       googleBtnRef.current.innerHTML = "";
+      const availableWidth = googleBtnRef.current.parentElement?.clientWidth ?? 340;
+      const btnWidth = Math.min(340, Math.max(240, availableWidth - 4));
       gsi.renderButton(googleBtnRef.current, {
         theme: "outline",
         size: "large",
         text: "continue_with",
         shape: "pill",
-        width: 340,
+        width: btnWidth,
         locale: lang === UiLanguage.VI ? "vi" : "en",
       });
       setGsiReady(true);
