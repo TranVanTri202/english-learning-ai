@@ -558,15 +558,15 @@ export function DashboardShell() {
         {/* Nordic Frosted Glass Sticky Top Navigation */}
         {user && !isListeningFocus && (
         <header
-          className={`glass-nav h-16 sticky top-0 z-40 ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
+          className={`glass-nav h-16 sticky top-0 z-40 transition-colors ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
         >
-          <div className="max-w-[1380px] h-full mx-auto px-4 md:px-6 flex items-center justify-between gap-3">
+          <div className="max-w-[1380px] h-full mx-auto px-4 md:px-6 flex items-center justify-between gap-4">
             {/* Brand */}
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 rounded-xl"
-                style={{ backgroundColor: "var(--bg-elevated)" }}
+                className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border bg-white/70 dark:bg-white/5"
+                style={{ borderColor: "var(--border-subtle)" }}
                 aria-label="Open menu"
               >
                 <Menu className="w-4 h-4" />
@@ -575,18 +575,21 @@ export function DashboardShell() {
                 onClick={() => selectTab("overview")}
                 className="flex items-center gap-2.5 text-left group"
               >
-                <div className="w-8 h-8 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                <div className="w-8 h-8 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                   <LumaPrismLogo className="w-8 h-8" />
                 </div>
                 <div className="hidden sm:block">
-                  <div className="text-lg font-extrabold tracking-tight leading-tight">Luma AI</div>
+                  <div className="text-[17px] font-extrabold tracking-tight leading-tight">Luma AI</div>
                 </div>
               </button>
             </div>
 
-            {/* Center Learning Navigation (Desktop) — Clean Floating Active Pill */}
+            {/* Center Learning Navigation (Desktop) — Unified Floating Frosted Pill Dock */}
             {user && (
-              <nav className="hidden lg:flex items-center gap-1.5">
+              <nav
+                className="hidden lg:flex items-center gap-1 rounded-full border bg-white/60 dark:bg-white/5 p-1 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
+                style={{ borderColor: "var(--border-glass)" }}
+              >
                 {primaryTabs.map((item) => {
                   const Icon = item.icon;
                   const isActive =
@@ -597,10 +600,12 @@ export function DashboardShell() {
                     <button
                       key={item.id}
                       onClick={() => selectTab(item.id)}
-                      className="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition-all border"
+                      className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] transition-all ${
+                        isActive
+                          ? "bg-white dark:bg-slate-800/90 font-bold shadow-sm"
+                          : "font-semibold hover:bg-white/50 dark:hover:bg-white/5"
+                      }`}
                       style={{
-                        backgroundColor: isActive ? "var(--brand-primary-soft)" : "transparent",
-                        borderColor: isActive ? "var(--border-subtle)" : "transparent",
                         color: isActive ? "var(--brand-primary-text)" : "var(--text-secondary)",
                       }}
                     >
@@ -608,7 +613,7 @@ export function DashboardShell() {
                       <span>{item.label}</span>
                       {showDueBadge && (
                         <span
-                          className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10.5px] font-bold leading-none"
+                          className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none"
                           style={{
                             backgroundColor: "var(--accent-warm-soft)",
                             color: "var(--accent-warm-text)",
@@ -623,11 +628,11 @@ export function DashboardShell() {
               </nav>
             )}
 
-            {/* Right Actions */}
+            {/* Right Actions — Unified Cohesive Pill Cluster */}
             <div className="flex items-center gap-2 shrink-0">
               {user && (
                 <div
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold"
+                  className="hidden sm:flex h-9 items-center gap-1.5 px-3 rounded-full text-[12px] font-bold"
                   style={{
                     backgroundColor: "var(--accent-warm-soft)",
                     color: "var(--accent-warm-text)",
@@ -641,78 +646,76 @@ export function DashboardShell() {
                 </div>
               )}
 
-              <button
-                onClick={toggleLang}
-                className="px-2.5 py-1.5 rounded-xl border text-[12px] font-semibold transition-colors"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                {lang === UiLanguage.VI ? "VI" : "EN"}
-              </button>
-
-              {/* Quick Color Theme Toggle: Mint Teal vs Lavender Purple */}
+              {/* Unified Control Pill: Lang + Theme Dots + Dark/Light */}
               <div
-                className="flex items-center gap-1.5 rounded-full border px-1.5 py-1"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                title={t("Switch theme color: Mint Teal / Lavender", "Đổi màu giao diện: Xanh Mint / Tím Lavender")}
+                className="flex h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+                style={{ borderColor: "var(--border-glass)" }}
               >
                 <button
                   type="button"
-                  onClick={() => handleSelectAccent("sage")}
-                  className={`flex h-5 w-5 items-center justify-center rounded-full transition ${
-                    accent === "sage" ? "ring-2 ring-teal-500/75 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
-                  }`}
-                  style={{ backgroundColor: "#0F766E" }}
-                  aria-label="Mint Teal theme"
-                  title={t("Mint Teal", "Xanh Mint")}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSelectAccent("lavender")}
-                  className={`flex h-5 w-5 items-center justify-center rounded-full transition ${
-                    accent === "lavender" ? "ring-2 ring-violet-400/80 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
-                  }`}
-                  style={{ backgroundColor: "#8B5CF6" }}
-                  aria-label="Lavender Purple theme"
-                  title={t("Lavender Purple", "Tím Lavender")}
-                />
-              </div>
+                  onClick={toggleLang}
+                  className="flex h-7 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ color: "var(--text-primary)" }}
+                  title={t("Switch language", "Đổi ngôn ngữ")}
+                >
+                  {lang === UiLanguage.VI ? "VI" : "EN"}
+                </button>
 
-              <button
-                onClick={handleToggleDarkMode}
-                className="p-2 rounded-xl border transition-colors"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-secondary)",
-                }}
-                aria-label="Toggle theme"
-              >
-                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
+                <span className="h-3.5 w-px bg-slate-300/60 dark:bg-white/10" />
+
+                <div
+                  className="flex items-center gap-1.5 px-1.5"
+                  title={t("Switch theme color: Mint Teal / Lavender", "Đổi màu giao diện: Xanh Mint / Tím Lavender")}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAccent("sage")}
+                    className={`h-4 w-4 rounded-full transition ${
+                      accent === "sage" ? "ring-2 ring-teal-500/80 ring-offset-1 scale-110" : "opacity-45 hover:opacity-100"
+                    }`}
+                    style={{ backgroundColor: "#0F766E" }}
+                    aria-label="Mint Teal theme"
+                    title={t("Mint Teal", "Xanh Mint")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAccent("lavender")}
+                    className={`h-4 w-4 rounded-full transition ${
+                      accent === "lavender" ? "ring-2 ring-violet-400/85 ring-offset-1 scale-110" : "opacity-45 hover:opacity-100"
+                    }`}
+                    style={{ backgroundColor: "#8B5CF6" }}
+                    aria-label="Lavender Purple theme"
+                    title={t("Lavender Purple", "Tím Lavender")}
+                  />
+                </div>
+
+                <span className="h-3.5 w-px bg-slate-300/60 dark:bg-white/10" />
+
+                <button
+                  type="button"
+                  onClick={handleToggleDarkMode}
+                  className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ color: "var(--text-secondary)" }}
+                  aria-label="Toggle theme"
+                  title={darkMode ? t("Light mode", "Chế độ sáng") : t("Dark mode", "Chế độ tối")}
+                >
+                  {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                </button>
+              </div>
 
               {user && (
                 <div className="relative">
                   <button
                     onClick={() => setUserMenuOpen((prev) => !prev)}
-                    className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition-colors"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
+                    className="flex h-9 items-center gap-2 pl-1 pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
+                    style={{ borderColor: "var(--border-glass)" }}
                   >
                     {user.avatarUrl ? (
                       <img
                         src={user.avatarUrl}
                         alt={user.fullName}
                         referrerPolicy="no-referrer"
-                        className="w-7 h-7 rounded-lg object-cover shrink-0"
+                        className="w-7 h-7 rounded-full object-cover shrink-0"
                       />
                     ) : (
                       <div
