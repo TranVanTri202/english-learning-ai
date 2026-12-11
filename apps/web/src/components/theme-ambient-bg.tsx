@@ -169,7 +169,7 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
           {/* Top-Left: Pine Branches, Warm Lights & Hanging Red Bauble */}
           <svg
             viewBox="0 0 220 200"
-            className="absolute left-0 top-14 h-44 w-48 sm:h-52 sm:w-56 opacity-95 drop-shadow-sm"
+            className="absolute left-0 top-14 h-28 w-32 sm:h-44 sm:w-48 lg:h-52 lg:w-56 opacity-85 sm:opacity-95 drop-shadow-sm"
             fill="none"
           >
             <path d="M-10 0C35 8 75 26 115 48C80 42 42 36 -10 42V0Z" fill="#166534" />
@@ -192,7 +192,7 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
           {/* Top-Right: Glowing Winter Moon + Santa's Sleigh & Reindeer Silhouette + Pine */}
           <svg
             viewBox="0 0 240 200"
-            className="absolute right-0 top-14 h-44 w-52 sm:h-52 sm:w-64 opacity-95"
+            className="absolute right-0 top-14 h-28 w-36 sm:h-44 sm:w-52 lg:h-52 lg:w-64 opacity-85 sm:opacity-95"
             fill="none"
           >
             <circle cx="176" cy="116" r="46" fill="#FEF3C7" fillOpacity="0.55" />
@@ -217,10 +217,10 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
             <circle cx="164" cy="40" r="4" fill="#FBBF24" />
           </svg>
 
-          {/* Bottom-Left: Cute Smiling Snowman + Wrapped Gift Boxes */}
+          {/* Bottom-Left: Cute Smiling Snowman + Wrapped Gift Boxes (Responsive Mobile -> Desktop) */}
           <svg
             viewBox="0 0 180 210"
-            className="hidden xl:block absolute bottom-0 left-2 h-52 w-44 opacity-95 drop-shadow-md"
+            className="absolute bottom-14 lg:bottom-0 left-0 sm:left-2 h-24 w-20 sm:h-36 sm:w-32 xl:h-52 xl:w-44 opacity-65 sm:opacity-80 xl:opacity-95 drop-shadow-md"
             fill="none"
           >
             <circle cx="62" cy="156" r="34" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
@@ -246,10 +246,10 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
             <rect x="77" y="180" width="6" height="26" fill="#DC2626" />
           </svg>
 
-          {/* Bottom-Right: Lush Glowing Christmas Tree + Gift Boxes */}
+          {/* Bottom-Right: Lush Glowing Christmas Tree + Gift Boxes (Responsive Mobile -> Desktop) */}
           <svg
             viewBox="0 0 210 290"
-            className="hidden xl:block absolute bottom-0 right-1 h-72 w-52 opacity-95 drop-shadow-md"
+            className="absolute bottom-14 lg:bottom-0 right-0 sm:right-1 h-32 w-24 sm:h-48 sm:w-36 xl:h-72 xl:w-52 opacity-65 sm:opacity-80 xl:opacity-95 drop-shadow-md"
             fill="none"
           >
             <rect x="96" y="236" width="22" height="44" rx="4" fill="#78350F" />
