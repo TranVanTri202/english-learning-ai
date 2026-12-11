@@ -655,7 +655,7 @@ export function DashboardShell() {
 
               {/* Quick Color Theme Toggle: Mint Teal vs Lavender Purple */}
               <div
-                className="flex items-center gap-1 rounded-xl border p-1"
+                className="flex items-center gap-1.5 rounded-full border px-1.5 py-1"
                 style={{
                   backgroundColor: "var(--bg-canvas)",
                   borderColor: "var(--border-subtle)",
@@ -665,8 +665,8 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectAccent("sage")}
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${
-                    accent === "sage" ? "ring-2 ring-teal-500/70 scale-105" : "opacity-60 hover:opacity-100"
+                  className={`flex h-4.5 w-4.5 items-center justify-center rounded-full transition ${
+                    accent === "sage" ? "ring-2 ring-teal-500/75 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: "#0F766E" }}
                   aria-label="Mint Teal theme"
@@ -675,8 +675,8 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => handleSelectAccent("lavender")}
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg transition ${
-                    accent === "lavender" ? "ring-2 ring-violet-400/80 scale-105" : "opacity-60 hover:opacity-100"
+                  className={`flex h-4.5 w-4.5 items-center justify-center rounded-full transition ${
+                    accent === "lavender" ? "ring-2 ring-violet-400/80 ring-offset-1 scale-105" : "opacity-55 hover:opacity-100"
                   }`}
                   style={{ backgroundColor: "#8B5CF6" }}
                   aria-label="Lavender Purple theme"

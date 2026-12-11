@@ -11,6 +11,8 @@ import type {
 } from "@english-learning/contracts";
 import {
   AlignLeft,
+  ArrowRight,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -29,6 +31,8 @@ import {
   Play,
   RotateCcw,
   Sparkles,
+  Target,
+  Trophy,
   Volume2,
   XCircle,
 } from "lucide-react";
@@ -629,15 +633,102 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         const listeningTotal = (bank?.part1.length ?? 0) + (bank?.part2.length ?? 0) + (bank?.part3.length ?? 0) + (bank?.part4.length ?? 0);
         const readingTotal = (bank?.part5.length ?? 0) + (bank?.part6.length ?? 0) + (bank?.part7.length ?? 0);
 
+        const listeningDone = [...(bank?.part1 ?? []), ...(bank?.part2 ?? []), ...(bank?.part3 ?? []), ...(bank?.part4 ?? [])].filter((it) => Boolean(completedIds[it.id])).length;
+        const readingDone = [...(bank?.part5 ?? []), ...(bank?.part6 ?? []), ...(bank?.part7 ?? [])].filter((it) => Boolean(completedIds[it.id])).length;
+        const listeningPct = listeningTotal > 0 ? Math.round((listeningDone / listeningTotal) * 100) : 0;
+        const readingPct = readingTotal > 0 ? Math.round((readingDone / readingTotal) * 100) : 0;
+
+        const renderPartArt = (partId: ToeicPartNum) => {
+          switch (partId) {
+            case 1:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#CCFBF1" fillOpacity="0.7" />
+                  <rect x="10" y="12" width="28" height="24" rx="5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="1.8" />
+                  <circle cx="18" cy="20" r="3" fill="#F59E0B" />
+                  <path d="M12 33L20 24L26 30L31 25L36 33H12Z" fill="#14B8A6" />
+                </svg>
+              );
+            case 2:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#E0F2FE" fillOpacity="0.8" />
+                  <path d="M12 18C12 14.7 14.7 12 18 12H30C33.3 12 36 14.7 36 18V26C36 29.3 33.3 32 30 32H22L15 37V32H18C14.7 32 12 29.3 12 26V18Z" fill="#14B8A6" />
+                  <text x="20" y="27" fill="#FFFFFF" fontSize="15" fontWeight="800" fontFamily="sans-serif">?</text>
+                </svg>
+              );
+            case 3:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#FEF3C7" fillOpacity="0.7" />
+                  <rect x="15" y="9" width="18" height="12" rx="6" fill="#F59E0B" />
+                  <circle cx="21" cy="15" r="1.5" fill="#FFFFFF" />
+                  <circle cx="27" cy="15" r="1.5" fill="#FFFFFF" />
+                  <circle cx="17" cy="27" r="4" fill="#0F766E" />
+                  <path d="M11 38C11 34.5 13.7 32 17 32C20.3 32 23 34.5 23 38" fill="#0F766E" />
+                  <circle cx="31" cy="27" r="4" fill="#14B8A6" />
+                  <path d="M25 38C25 34.5 27.7 32 31 32C34.3 32 37 34.5 37 38" fill="#14B8A6" />
+                </svg>
+              );
+            case 4:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#FEF3C7" fillOpacity="0.8" />
+                  <path d="M13 22L29 14V32L13 26V22Z" fill="#F59E0B" />
+                  <rect x="29" y="13" width="4" height="20" rx="2" fill="#D97706" />
+                  <rect x="15" y="26" width="4" height="8" rx="2" fill="#92400E" />
+                  <path d="M36 18C38 20 38 26 36 28" stroke="#0F766E" strokeWidth="2.2" strokeLinecap="round" />
+                </svg>
+              );
+            case 5:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#E0E7FF" fillOpacity="0.75" />
+                  <rect x="11" y="11" width="22" height="26" rx="4" fill="#FFFFFF" stroke="#6366F1" strokeWidth="1.6" />
+                  <rect x="15" y="17" width="12" height="2.5" rx="1.2" fill="#94A3B8" />
+                  <rect x="15" y="23" width="14" height="2.5" rx="1.2" fill="#94A3B8" />
+                  <rect x="15" y="29" width="9" height="2.5" rx="1.2" fill="#94A3B8" />
+                  <path d="M27 32L36 23L39 26L30 35L26 36L27 32Z" fill="#F59E0B" />
+                </svg>
+              );
+            case 6:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#CCFBF1" fillOpacity="0.75" />
+                  <rect x="13" y="10" width="22" height="28" rx="5" fill="#FFFFFF" stroke="#0F766E" strokeWidth="1.8" />
+                  <rect x="18" y="8" width="12" height="5" rx="2.5" fill="#0F766E" />
+                  <circle cx="19" cy="20" r="2" fill="#14B8A6" />
+                  <rect x="23" y="18.8" width="8" height="2.4" rx="1.2" fill="#CBD5E1" />
+                  <circle cx="19" cy="26" r="2" fill="#14B8A6" />
+                  <rect x="23" y="24.8" width="8" height="2.4" rx="1.2" fill="#CBD5E1" />
+                  <circle cx="19" cy="32" r="2" fill="#14B8A6" />
+                  <rect x="23" y="30.8" width="6" height="2.4" rx="1.2" fill="#CBD5E1" />
+                </svg>
+              );
+            default:
+              return (
+                <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" aria-hidden="true">
+                  <rect width="48" height="48" rx="14" fill="#E0F2FE" fillOpacity="0.8" />
+                  <path d="M10 15C10 13.3 11.3 12 13 12H23V35H13C11.3 35 10 33.7 10 32V15Z" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.8" />
+                  <path d="M38 15C38 13.3 36.7 12 35 12H25V35H35C36.7 35 38 33.7 38 32V15Z" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.8" />
+                  <rect x="13" y="17" width="7" height="2.2" rx="1" fill="#38BDF8" />
+                  <rect x="13" y="22" width="7" height="2.2" rx="1" fill="#BAE6FD" />
+                  <rect x="28" y="17" width="7" height="2.2" rx="1" fill="#38BDF8" />
+                  <rect x="28" y="22" width="7" height="2.2" rx="1" fill="#BAE6FD" />
+                </svg>
+              );
+          }
+        };
+
         return (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
             {/* Left Sidebar: TOEIC Practice Studio */}
-            <aside className="luma-card hidden lg:flex lg:col-span-2 flex-col justify-between p-4 min-h-[620px]">
-              <div className="space-y-5">
+            <aside className="luma-card hidden lg:flex lg:col-span-2 flex-col justify-between p-4 gap-5">
+              <div className="space-y-4">
                 <div className="flex items-center gap-2.5 px-1">
                   <div
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
-                    style={{ backgroundColor: "var(--brand-primary)" }}
+                    style={{ backgroundColor: "var(--brand-primary-action)" }}
                   >
                     <Headphones className="h-5 w-5" />
                   </div>
@@ -661,7 +752,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   <button
                     type="button"
                     onClick={() => handleSelectPart(part)}
-                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:bg-black/5 dark:hover:bg-white/5"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <AlignLeft className="h-4 w-4 shrink-0" />
@@ -675,36 +766,85 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       stopSpeech();
                       setMiniTestMode(true);
                     }}
-                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:opacity-80 disabled:opacity-50"
+                    className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold text-left transition hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <FileText className="h-4 w-4 shrink-0" />
                     <span>{t("Full Mock Exam", "Thi thử Full TOEIC")}</span>
                   </button>
                 </nav>
+
+                {/* Listening / Reading Mini Breakdown */}
+                <div className="space-y-2.5 border-t pt-4" style={{ borderColor: "var(--border-subtle)" }}>
+                  <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                    {t("Skill Breakdown", "Tiến độ kỹ năng")}
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11.5px] font-semibold">
+                      <span>Listening</span>
+                      <span style={{ color: "var(--brand-primary-text)" }}>{listeningPct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      <div className="h-full rounded-full transition-all" style={{ width: `${listeningPct}%`, backgroundColor: "var(--brand-primary)" }} />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11.5px] font-semibold">
+                      <span>Reading</span>
+                      <span style={{ color: "var(--brand-primary-text)" }}>{readingPct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      <div className="h-full rounded-full transition-all" style={{ width: `${readingPct}%`, backgroundColor: "var(--brand-primary)" }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Audio Speed Quick Toggle */}
+                <div className="space-y-2 border-t pt-4" style={{ borderColor: "var(--border-subtle)" }}>
+                  <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                    {t("Audio Speed", "Tốc độ nghe")}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[0.85, 1.0].map((spd) => {
+                      const active = rate === spd;
+                      return (
+                        <button
+                          key={spd}
+                          type="button"
+                          onClick={() => setRate(spd)}
+                          className={`rounded-lg py-1.5 text-[11.5px] font-bold transition ${
+                            active ? "btn-accent shadow-sm" : "glass-pill"
+                          }`}
+                        >
+                          {spd === 0.85 ? "0.85x" : "1.0x"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               {/* Bottom Decorative TOEIC Books SVG */}
-              <div className="pt-6 flex justify-center">
-                <svg viewBox="0 0 120 96" className="w-28 h-24" fill="none" aria-hidden="true">
-                  <ellipse cx="60" cy="84" rx="48" ry="8" fill="#14B8A6" fillOpacity="0.14" />
-                  <rect x="20" y="58" width="76" height="18" rx="5" fill="#0F766E" />
-                  <rect x="26" y="62" width="64" height="10" rx="3" fill="#CCFBF1" fillOpacity="0.85" />
-                  <rect x="26" y="40" width="68" height="18" rx="5" fill="#14B8A6" />
-                  <text x="42" y="53" fill="#FFFFFF" fontSize="10" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
-                  <path d="M84 40C84 26 94 18 106 18C106 30 98 40 84 40Z" fill="#34D399" />
-                  <path d="M84 40C84 30 76 22 68 22C68 32 75 40 84 40Z" fill="#0F766E" fillOpacity="0.7" />
+              <div className="pt-2 flex justify-center">
+                <svg viewBox="0 0 130 96" className="w-32 h-24" fill="none" aria-hidden="true">
+                  <ellipse cx="65" cy="84" rx="50" ry="8" fill="var(--brand-primary)" fillOpacity="0.14" />
+                  <rect x="20" y="58" width="84" height="19" rx="6" fill="var(--brand-primary-action)" />
+                  <rect x="27" y="62.5" width="70" height="10" rx="3" fill="#FFFFFF" fillOpacity="0.88" />
+                  <rect x="26" y="38" width="74" height="20" rx="6" fill="var(--brand-primary)" />
+                  <text x="45" y="52" fill="#FFFFFF" fontSize="11" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
+                  <path d="M90 38C90 23 101 15 114 15C114 28 105 38 90 38Z" fill="#34D399" />
+                  <path d="M90 38C89 27 81 19 72 19C72 29 80 38 90 38Z" fill="var(--brand-primary)" fillOpacity="0.65" />
                 </svg>
               </div>
             </aside>
 
             {/* Right Main Area (10 cols) */}
             <div className="lg:col-span-10 space-y-5">
-              {/* Row 1: Hero + 3 Mini Stats + Teal Full TOEIC Banner */}
+              {/* Row 1: Hero + 3 Mini Stats + Theme-Adaptive Full TOEIC Banner */}
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
                 <div className="lg:col-span-7 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
-                    <h2 className="text-2xl sm:text-[26px] font-extrabold tracking-tight">
+                    <h2 className="text-2xl sm:text-[28px] font-extrabold tracking-tight">
                       {t("Master TOEIC with AI", "Luyện thi TOEIC hiệu quả cùng AI")}
                     </h2>
                     <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -717,47 +857,56 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                   {/* 3 Mini Stat Pills */}
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}>
-                        <CheckCircle2 className="h-4 w-4" />
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                        <Target className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[14px] font-extrabold truncate">{totalDone} / {allItems.length}</div>
+                        <div className="text-[15px] font-extrabold truncate">{totalDone} / {allItems.length}</div>
                         <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Đã hoàn thành")}</div>
                       </div>
                     </div>
 
-                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}>
-                        <Sparkles className="h-4 w-4" />
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                      >
+                        <BarChart3 className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[14px] font-extrabold">{overallPct}%</div>
+                        <div className="text-[15px] font-extrabold">{overallPct}%</div>
                         <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ tổng quan")}</div>
                       </div>
                     </div>
 
-                    <div className="luma-card px-3.5 py-3 flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm)" }}>
-                        <Clock className="h-4 w-4" />
+                    <div className="luma-card px-3.5 py-3 flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                        <Trophy className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[14px] font-extrabold">{estimatedToeic}</div>
+                        <div className="text-[15px] font-extrabold">{estimatedToeic}</div>
                         <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Teal Full TOEIC Gradient Card with Illustrated Exam Sheet + Headphones SVG */}
+                {/* Theme-Adaptive Full TOEIC Gradient Banner */}
                 <div className="lg:col-span-5">
                   <div
-                    className="relative h-full overflow-hidden rounded-3xl p-5 sm:p-6 text-white shadow-md flex items-center justify-between gap-4"
-                    style={{ background: "linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)" }}
+                    className="relative h-full overflow-hidden rounded-3xl p-5 sm:p-6 text-white shadow-lg flex items-center justify-between gap-4"
+                    style={{
+                      background: "linear-gradient(135deg, var(--brand-primary-action) 0%, var(--brand-primary) 100%)",
+                    }}
                   >
-                    <div className="relative z-10 space-y-3">
+                    {/* Soft ambient light circles */}
+                    <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
+                    <div className="pointer-events-none absolute -bottom-10 left-10 h-28 w-28 rounded-full bg-white/10 blur-xl" />
+
+                    <div className="relative z-10 space-y-3.5">
                       <div className="space-y-1">
-                        <div className="text-xl font-extrabold tracking-tight">
+                        <div className="text-[21px] font-extrabold tracking-tight leading-tight">
                           {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
                         </div>
                         <div className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/90">
@@ -773,30 +922,40 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           stopSpeech();
                           setMiniTestMode(true);
                         }}
-                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[12.5px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-70"
-                        style={{
-                          backgroundColor: "#FFFFFF",
-                          color: "#0F766E",
-                        }}
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4.5 py-2 text-[12.5px] font-extrabold shadow-md transition hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] disabled:opacity-70"
+                        style={{ color: "var(--brand-primary-action)" }}
                       >
                         <span>
                           {!bank
                             ? t("Loading exam...", "Đang tải đề...")
-                            : t("Start Mock Exam →", "Bắt đầu thi thử →")}
+                            : t("Start Mock Exam", "Bắt đầu thi thử")}
                         </span>
+                        {bank && <ArrowRight className="h-3.5 w-3.5" />}
                       </button>
                     </div>
 
-                    {/* Exam Sheet + Headphones SVG */}
-                    <svg viewBox="0 0 110 96" className="h-24 w-28 shrink-0" fill="none" aria-hidden="true">
-                      <rect x="34" y="10" width="62" height="76" rx="10" transform="rotate(6 34 10)" fill="#FFFFFF" fillOpacity="0.95" />
-                      <text x="45" y="30" transform="rotate(6 45 30)" fill="#0F766E" fontSize="11" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
-                      <rect x="44" y="40" width="38" height="4" rx="2" transform="rotate(6 44 40)" fill="#CBD5E1" />
-                      <rect x="42" y="52" width="34" height="4" rx="2" transform="rotate(6 42 52)" fill="#CBD5E1" />
-                      <rect x="40" y="64" width="30" height="4" rx="2" transform="rotate(6 40 64)" fill="#CBD5E1" />
-                      <path d="M12 68V56C12 44.954 20.954 36 32 36C43.046 36 52 44.954 52 56V68" stroke="#042F2E" strokeWidth="5" strokeLinecap="round" />
-                      <rect x="6" y="60" width="12" height="22" rx="6" fill="#2DD4BF" stroke="#042F2E" strokeWidth="2.5" />
-                      <rect x="46" y="60" width="12" height="22" rx="6" fill="#2DD4BF" stroke="#042F2E" strokeWidth="2.5" />
+                    {/* Sleek 3D-Shaded Exam Sheet + Headphones Illustration */}
+                    <svg viewBox="0 0 124 104" className="relative z-10 h-26 w-32 shrink-0 drop-shadow-md" fill="none" aria-hidden="true">
+                      <g transform="rotate(7 74 52)">
+                        <rect x="44" y="10" width="66" height="82" rx="12" fill="#FFFFFF" fillOpacity="0.96" />
+                        <text x="58" y="30" fill="#0F172A" fontSize="11.5" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
+                        <rect x="52" y="40" width="9" height="9" rx="3" fill="#10B981" />
+                        <path d="M54.5 44.5L56 46L59 43" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="66" y="43" width="32" height="3.5" rx="1.7" fill="#CBD5E1" />
+                        <rect x="52" y="54" width="9" height="9" rx="3" fill="#10B981" />
+                        <path d="M54.5 58.5L56 60L59 57" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="66" y="57" width="26" height="3.5" rx="1.7" fill="#CBD5E1" />
+                        <rect x="52" y="68" width="9" height="9" rx="3" fill="#10B981" />
+                        <path d="M54.5 72.5L56 74L59 71" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="66" y="71" width="22" height="3.5" rx="1.7" fill="#CBD5E1" />
+                      </g>
+                      {/* Glossy 3D Headphones */}
+                      <path d="M16 68V56C16 42.7 26.7 32 40 32C53.3 32 64 42.7 64 56V68" stroke="#0F172A" strokeWidth="6.5" strokeLinecap="round" />
+                      <path d="M16 68V56C16 42.7 26.7 32 40 32C53.3 32 64 42.7 64 56V68" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="2" strokeLinecap="round" />
+                      <rect x="8" y="58" width="14" height="26" rx="7" fill="#34D399" stroke="#0F172A" strokeWidth="2.5" />
+                      <rect x="11.5" y="63" width="4" height="14" rx="2" fill="#FFFFFF" fillOpacity="0.55" />
+                      <rect x="58" y="58" width="14" height="26" rx="7" fill="#34D399" stroke="#0F172A" strokeWidth="2.5" />
+                      <rect x="61.5" y="63" width="4" height="14" rx="2" fill="#FFFFFF" fillOpacity="0.55" />
                     </svg>
                   </div>
                 </div>
@@ -822,7 +981,6 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
                   {partTabs.filter((tab) => tab.id <= 4).map((tab) => {
-                    const Icon = tab.icon;
                     const items = partItemsMap[tab.id];
                     const done = items.filter((it) => Boolean(completedIds[it.id])).length;
                     const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
@@ -831,37 +989,33 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <div
                         key={tab.id}
                         onClick={() => handleSelectPart(tab.id)}
-                        className="glass-pill luma-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between gap-3.5"
+                        className="group cursor-pointer rounded-2xl border bg-white/85 dark:bg-slate-900/50 p-4 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                        style={{ borderColor: "var(--border-subtle)" }}
                       >
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="space-y-1">
                             <span
-                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
                               style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                             >
                               {tab.title}
                             </span>
-                            <div className="text-[14.5px] font-extrabold">{tab.subtitle}</div>
+                            <div className="text-[15px] font-extrabold tracking-tight">{tab.subtitle}</div>
                             <p className="text-[11.5px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
                               {t(desc.en, desc.vi)}
                             </p>
                           </div>
-                          <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
-                          >
-                            <Icon className="h-5 w-5" />
-                          </span>
+                          {renderPartArt(tab.id)}
                         </div>
 
-                        <div className="space-y-2.5">
-                          <div className="space-y-1">
+                        <div className="space-y-3">
+                          <div className="space-y-1.5">
                             <div className="flex justify-between text-[11.5px] font-bold">
                               <span>{done} / {tab.count} {t("items", "bài")}</span>
-                              <span style={{ color: "var(--text-muted)" }}>{pct}%</span>
+                              <span style={{ color: "var(--brand-primary-text)" }}>{pct}%</span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
+                              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
                             </div>
                           </div>
 
@@ -871,10 +1025,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                               e.stopPropagation();
                               handleSelectPart(tab.id);
                             }}
-                            className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
+                            className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition-all group-hover:shadow-sm"
+                            style={{
+                              backgroundColor: done > 0 ? "var(--brand-primary-action)" : "var(--brand-primary-soft)",
+                              color: done > 0 ? "#FFFFFF" : "var(--brand-primary-text)",
+                            }}
                           >
-                            <Play className="h-3.5 w-3.5" />
-                            <span>{t("Practice", "Luyện tập")}</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                              <span>{done > 0 ? t("Continue", "Tiếp tục") : t("Practice", "Luyện tập")}</span>
+                            </span>
+                            <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                           </button>
                         </div>
                       </div>
@@ -903,7 +1064,6 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                   {partTabs.filter((tab) => tab.id >= 5).map((tab) => {
-                    const Icon = tab.icon;
                     const items = partItemsMap[tab.id];
                     const done = items.filter((it) => Boolean(completedIds[it.id])).length;
                     const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
@@ -912,37 +1072,33 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <div
                         key={tab.id}
                         onClick={() => handleSelectPart(tab.id)}
-                        className="glass-pill luma-card-interactive cursor-pointer rounded-2xl p-4 flex flex-col justify-between gap-3.5"
+                        className="group cursor-pointer rounded-2xl border bg-white/85 dark:bg-slate-900/50 p-4 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                        style={{ borderColor: "var(--border-subtle)" }}
                       >
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="space-y-1">
                             <span
-                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                              className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
                               style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                             >
                               {tab.title}
                             </span>
-                            <div className="text-[14.5px] font-extrabold">{tab.subtitle}</div>
+                            <div className="text-[15px] font-extrabold tracking-tight">{tab.subtitle}</div>
                             <p className="text-[11.5px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
                               {t(desc.en, desc.vi)}
                             </p>
                           </div>
-                          <span
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
-                          >
-                            <Icon className="h-5 w-5" />
-                          </span>
+                          {renderPartArt(tab.id)}
                         </div>
 
-                        <div className="space-y-2.5">
-                          <div className="space-y-1">
+                        <div className="space-y-3">
+                          <div className="space-y-1.5">
                             <div className="flex justify-between text-[11.5px] font-bold">
                               <span>{done} / {tab.count} {t("items", "bài")}</span>
-                              <span style={{ color: "var(--text-muted)" }}>{pct}%</span>
+                              <span style={{ color: "var(--brand-primary-text)" }}>{pct}%</span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                              <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
+                              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
                             </div>
                           </div>
 
@@ -952,10 +1108,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                               e.stopPropagation();
                               handleSelectPart(tab.id);
                             }}
-                            className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold"
+                            className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition-all group-hover:shadow-sm"
+                            style={{
+                              backgroundColor: done > 0 ? "var(--brand-primary-action)" : "var(--brand-primary-soft)",
+                              color: done > 0 ? "#FFFFFF" : "var(--brand-primary-text)",
+                            }}
                           >
-                            <Play className="h-3.5 w-3.5" />
-                            <span>{t("Practice", "Luyện tập")}</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                              <span>{done > 0 ? t("Continue", "Tiếp tục") : t("Practice", "Luyện tập")}</span>
+                            </span>
+                            <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                           </button>
                         </div>
                       </div>
