@@ -67,7 +67,11 @@ export function TranslationScreen({
   const queryClient = useQueryClient();
   const readyLessons = lessons.filter((l) => l.status === "READY");
 
-  const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">("packs");
+  const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">(
+    initialLessonId ? "lesson" : "packs",
+  );
+  const [inPractice, setInPractice] = useState(Boolean(initialLessonId));
+  const [showQuestionJump, setShowQuestionJump] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [topicInput, setTopicInput] = useState("Công việc & Văn phòng");
   const [lessonId, setLessonId] = useState<string>(
@@ -254,6 +258,7 @@ export function TranslationScreen({
     onSuccess: async (res) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
       resetSentenceState(0);
+      setInPractice(true);
       onToast?.(
         t(
           `Generated ${res.length} new paragraphs!`,
@@ -315,391 +320,477 @@ export function TranslationScreen({
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-10 page-enter">
-      {/* Unified Compact Editorial Header + Cute Translation Robot Mascot */}
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div className="space-y-1.5 pb-1">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-            style={{
-              backgroundColor: "var(--brand-primary-soft)",
-              color: "var(--brand-primary-text)",
-            }}
-          >
-            <Languages className="h-3.5 w-3.5" />
-            <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
-          </span>
-          <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
-            {t("Vietnamese → English Practice", "Luyện dịch Việt → Anh")}
-          </h1>
-          <p className="max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
-            {t(
-              "Build natural English thinking by CEFR level or AI topics with instant feedback.",
-              "Rèn tư duy tiếng Anh tự nhiên theo trình độ CEFR hoặc chủ đề tự chọn, AI chấm điểm tức thì.",
-            )}
-          </p>
-        </div>
-        <div className="hidden lg:flex shrink-0 items-end -mb-4 pointer-events-none select-none">
-          <LumaRobotMascot variant="translation" className="h-32 w-56" />
-        </div>
-      </div>
+      {/* ================================================================ */}
+      {/* VIEW 1: CHỌN TRÌNH ĐỘ / CHỦ ĐỀ / BÀI HỌC (CLEAN HUB)             */}
+      {/* ================================================================ */}
+      {!inPractice ? (
+        <>
+          {/* Unified Compact Editorial Header + Cute Translation Robot Mascot */}
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="space-y-1 pb-1">
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
+                }}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
+              </span>
+              <h1 className="text-[21px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                {t("Vietnamese → English Practice", "Luyện dịch Việt → Anh")}
+              </h1>
+              <p className="hidden sm:block max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+                {t(
+                  "Choose a CEFR level, AI topic, or lesson to enter distraction-free translation practice.",
+                  "Chọn trình độ CEFR, chủ đề AI hoặc bài học để bắt đầu phòng luyện dịch tập trung.",
+                )}
+              </p>
+            </div>
+            <div className="hidden lg:flex shrink-0 items-end -mb-4 pointer-events-none select-none">
+              <LumaRobotMascot variant="translation" className="h-32 w-56" />
+            </div>
+          </div>
 
-      <div className="space-y-4">
-      {/* Simple Mode & Topic/Level Selector */}
-      <div className="luma-card p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSourceMode("packs");
-                resetSentenceState(0);
-              }}
-              className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
-                sourceMode === "packs" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
-              }`}
-              style={sourceMode === "packs" ? undefined : { color: "var(--text-secondary)" }}
-            >
-              <Languages className="w-3.5 h-3.5" />
-              <span>{t("By Level (CEFR)", "Theo trình độ (CEFR)")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSourceMode("topics");
-                resetSentenceState(0);
-              }}
-              className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
-                sourceMode === "topics" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
-              }`}
-              style={sourceMode === "topics" ? undefined : { color: "var(--text-secondary)" }}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t("By Topic (AI Paragraphs)", "Theo chủ đề (AI tạo đoạn)")}</span>
-            </button>
-            {readyLessons.length > 0 && (
+          {/* Mode Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setSourceMode("lesson");
-                  resetSentenceState(0);
-                }}
-                className={`px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
-                  sourceMode === "lesson" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                onClick={() => setSourceMode("packs")}
+                className={`px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                  sourceMode === "packs" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
                 }`}
-                style={sourceMode === "lesson" ? undefined : { color: "var(--text-secondary)" }}
+                style={sourceMode === "packs" ? undefined : { color: "var(--text-secondary)" }}
               >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>{t("From my lesson", "Từ bài học của tôi")}</span>
+                <Languages className="w-3.5 h-3.5" />
+                <span>{t("By Level (CEFR)", "Theo trình độ (CEFR)")}</span>
               </button>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowAiTipsModal(true)}
-            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
-            style={{ color: "var(--brand-primary-text)" }}
-          >
-            <Lightbulb className="h-3.5 w-3.5" />
-            <span>{t("AI Tips", "Mẹo AI")}</span>
-          </button>
-        </div>
-
-        {sourceMode === "packs" ? (
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-            {CEFR_LEVELS.map(({ level, hintVi, hintEn }) => {
-              const selected = selectedLevel === level;
-              return (
+              <button
+                type="button"
+                onClick={() => setSourceMode("topics")}
+                className={`px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                  sourceMode === "topics" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                }`}
+                style={sourceMode === "topics" ? undefined : { color: "var(--text-secondary)" }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t("AI Topic", "Theo chủ đề AI")}</span>
+              </button>
+              {readyLessons.length > 0 && (
                 <button
-                  key={level}
                   type="button"
-                  onClick={() => {
-                    setSelectedLevel(level);
-                    const targetPack = packsQuery.data?.find((p) => p.cefrLevel === level);
-                    const firstTodo = targetPack?.items.findIndex((i) => i.lastScore === null) ?? 0;
-                    resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
-                  }}
-                  className={`relative px-3.5 py-2.5 rounded-2xl border text-left transition-all ${
-                    selected
-                      ? "shadow-md -translate-y-0.5"
-                      : "glass-pill hover:border-[var(--brand-primary)]"
+                  onClick={() => setSourceMode("lesson")}
+                  className={`px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+                    sourceMode === "lesson" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
                   }`}
-                  style={
-                    selected
-                      ? {
-                          backgroundColor: "var(--brand-primary-action)",
-                          borderColor: "var(--brand-primary-action)",
-                          color: "#FFFFFF",
-                        }
-                      : {
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--text-primary)",
-                        }
-                  }
+                  style={sourceMode === "lesson" ? undefined : { color: "var(--text-secondary)" }}
                 >
-                  {selected && (
-                    <span
-                      className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-white shadow-sm"
-                      style={{ color: "var(--brand-primary-action)" }}
-                    >
-                      <Check className="h-2.5 w-2.5 stroke-[3]" />
-                    </span>
-                  )}
-                  <div className="text-[15px] font-extrabold leading-tight">{level}</div>
-                  <div
-                    className="mt-0.5 text-[11px] font-medium truncate"
-                    style={{
-                      color: selected ? "rgba(255,255,255,0.88)" : "var(--text-muted)",
-                    }}
-                  >
-                    {t(hintEn, hintVi)}
-                  </div>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>{t("My Lessons", "Từ bài học")}</span>
                 </button>
-              );
-            })}
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAiTipsModal(true)}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              style={{ color: "var(--brand-primary-text)" }}
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              <span>{t("AI Tips", "Mẹo AI")}</span>
+            </button>
           </div>
-        ) : sourceMode === "topics" ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
-              {PRESET_TOPICS.map((item) => {
-                const label = t(item.en, item.vi);
-                const active = topicInput.trim().toLowerCase() === label.toLowerCase();
+
+          {/* Hub Content */}
+          {sourceMode === "packs" ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              {CEFR_LEVELS.map(({ level, hintVi, hintEn }) => {
+                const pack = packsQuery.data?.find((p) => p.cefrLevel === level);
+                const total = pack?.items.length ?? 0;
+                const done = pack?.items.filter((i) => i.lastScore !== null).length ?? 0;
+                const pct = total > 0 ? Math.round((done / total) * 100) : 0;
                 return (
                   <button
-                    key={item.en}
+                    key={level}
                     type="button"
-                    onClick={() => setTopicInput(label)}
-                    className="px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors"
-                    style={{
-                      backgroundColor: active
-                        ? "var(--brand-primary-soft)"
-                        : "var(--bg-canvas)",
-                      borderColor: active
-                        ? "var(--brand-primary-action)"
-                        : "var(--border-subtle)",
-                      color: active
-                        ? "var(--brand-primary-text)"
-                        : "var(--text-secondary)",
+                    onClick={() => {
+                      setSelectedLevel(level);
+                      const firstTodo = pack?.items.findIndex((i) => i.lastScore === null) ?? 0;
+                      resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
+                      setShowQuestionJump(false);
+                      setInPractice(true);
                     }}
+                    className="luma-card luma-card-interactive p-4 sm:p-5 text-left flex flex-col justify-between gap-3.5 group"
                   >
-                    {label}
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[15px] font-extrabold"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        {level}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 text-[11.5px] font-bold opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition"
+                        style={{ color: "var(--brand-primary-text)" }}
+                      >
+                        <span>{t("Start", "Luyện")}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+
+                    <div className="space-y-0.5">
+                      <div className="text-[14.5px] sm:text-[15.5px] font-extrabold leading-tight">
+                        {pack?.titleVi ? pack.titleVi : t(hintEn, hintVi)}
+                      </div>
+                      <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                        {t(hintEn, hintVi)} {total > 0 ? `· ${done}/${total} ${t("done", "câu")}` : ""}
+                      </div>
+                    </div>
+
+                    <div
+                      className="h-1.5 w-full overflow-hidden rounded-full"
+                      style={{ backgroundColor: "var(--bg-elevated)" }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor: "var(--brand-primary-action)",
+                        }}
+                      />
+                    </div>
                   </button>
                 );
               })}
             </div>
+          ) : sourceMode === "topics" ? (
+            <div className="luma-card p-4 sm:p-6 space-y-4">
+              <div className="space-y-1">
+                <div className="text-[15px] font-extrabold">
+                  {t("Pick or enter a topic for AI", "Chọn hoặc nhập chủ đề bạn muốn luyện dịch")}
+                </div>
+                <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                  {t("AI will generate 10 practical Vietnamese sentences at your chosen CEFR level.", "AI sẽ tạo 10 câu tiếng Việt thực tế theo đúng trình độ bạn chọn.")}
+                </p>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={topicInput}
-                onChange={(e) => setTopicInput(e.target.value)}
-                placeholder={t(
-                  "Enter any topic (e.g. Booking a hotel, Tech interview)...",
-                  "Nhập chủ đề bất kỳ (vd: Đặt phòng khách sạn, Họp dự án...)",
-                )}
-                className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              />
-              <select
-                value={selectedLevel}
-                onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
-                className="px-3 py-2.5 rounded-xl border text-[13px] font-semibold outline-none"
-                style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                {CEFR_LEVELS.map(({ level }) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={generateTopicMutation.isPending || topicInput.trim().length < 2}
-                onClick={() => generateTopicMutation.mutate()}
-                className="px-4 py-2.5 rounded-xl font-semibold text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50"
-                style={{
-                  backgroundColor: "var(--brand-primary-action)",
-                  color: "#FFFFFF",
-                }}
-              >
-                {generateTopicMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-                <span>
-                  {generateTopicMutation.isPending
-                    ? t("Generating 10...", "Đang tạo 10 câu...")
-                    : t("Generate 10 Prompts (AI)", "Tạo 10 câu mới (AI)")}
-                </span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <select
-            value={lessonId}
-            onChange={(e) => {
-              setLessonId(e.target.value);
-              resetSentenceState(0);
-            }}
-            className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] font-medium outline-none"
-            style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-          >
-            {readyLessons.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.title}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {/* Exercise Card */}
-      {(sourceMode === "packs" && packsQuery.isLoading) ||
-      (sourceMode === "topics" && topicsQuery.isLoading) ||
-      (sourceMode === "lesson" && translationQuery.isLoading) ? (
-        <div className="luma-card p-8 text-center text-[14px]">
-          {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
-        </div>
-      ) : activeItem ? (
-        <div className="luma-card p-5 md:p-7 space-y-5">
-          {/* Clean Progress Bar + Filter & Compact Question Grid */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-              <span className="font-semibold" style={{ color: "var(--brand-primary-text)" }}>
-                {sourceMode === "packs" && activePack
-                  ? `${activePack.cefrLevel} · ${activePack.titleVi}`
-                  : sourceMode === "topics"
-                    ? `${activeItem.cefrLevel ?? selectedLevel} · ${activeItem.topicLabel ?? topicInput}`
-                    : t("From lesson", "Từ bài học")}
-              </span>
-
-              <div className="flex items-center gap-1 rounded-xl p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                {(
-                  [
-                    { key: "todo", label: t(`To do (${todoCount})`, `Chưa dịch (${todoCount})`) },
-                    { key: "done", label: t(`Done (${completedCount})`, `Đã dịch (${completedCount})`) },
-                    { key: "all", label: t(`All (${items.length})`, `Tất cả (${items.length})`) },
-                  ] as const
-                ).map((tab) => {
-                  const active = itemFilter === tab.key;
+              <div className="flex flex-wrap gap-1.5">
+                {PRESET_TOPICS.map((item) => {
+                  const label = t(item.en, item.vi);
+                  const active = topicInput.trim().toLowerCase() === label.toLowerCase();
                   return (
                     <button
-                      key={tab.key}
+                      key={item.en}
                       type="button"
-                      onClick={() => {
-                        setItemFilter(tab.key);
-                        const targetList = items
-                          .map((item, idx) => ({ item, idx }))
-                          .filter(({ item }) =>
-                            tab.key === "todo"
-                              ? item.lastScore === null
-                              : tab.key === "done"
-                                ? item.lastScore !== null
-                                : true,
-                          )
-                          .map(({ idx }) => idx);
-                        if (targetList.length > 0 && !targetList.includes(sentenceIdx)) {
-                          resetSentenceState(targetList[0]);
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors"
+                      onClick={() => setTopicInput(label)}
+                      className="px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors"
                       style={{
-                        backgroundColor: active ? "var(--bg-surface)" : "transparent",
-                        color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
+                        backgroundColor: active
+                          ? "var(--brand-primary-soft)"
+                          : "var(--bg-canvas)",
+                        borderColor: active
+                          ? "var(--brand-primary-action)"
+                          : "var(--border-subtle)",
+                        color: active
+                          ? "var(--brand-primary-text)"
+                          : "var(--text-secondary)",
                       }}
                     >
-                      {tab.label}
+                      {label}
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              <div
-                className="h-1.5 flex-1 rounded-full overflow-hidden"
-                style={{ backgroundColor: "var(--bg-elevated)" }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-300"
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <input
+                  type="text"
+                  value={topicInput}
+                  onChange={(e) => setTopicInput(e.target.value)}
+                  placeholder={t(
+                    "Enter any topic (e.g. Booking a hotel, Tech interview)...",
+                    "Nhập chủ đề bất kỳ (vd: Đặt phòng khách sạn, Họp dự án...)",
+                  )}
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
                   style={{
-                    width: `${progressPct}%`,
-                    backgroundColor: "var(--brand-primary-action)",
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
                   }}
                 />
+                <div className="flex items-center gap-2">
+                  <select
+                    value={selectedLevel}
+                    onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
+                    className="px-3 py-2.5 rounded-xl border text-[13px] font-semibold outline-none"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    {CEFR_LEVELS.map(({ level }) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={generateTopicMutation.isPending || topicInput.trim().length < 2}
+                    onClick={() => generateTopicMutation.mutate()}
+                    className="btn-accent flex-1 sm:flex-none px-4 py-2.5 rounded-xl font-bold text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {generateTopicMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                    <span>
+                      {generateTopicMutation.isPending
+                        ? t("Generating...", "Đang tạo...")
+                        : t("Generate & Practice", "Tạo & Luyện ngay")}
+                    </span>
+                  </button>
+                </div>
               </div>
-              <span className="text-[11.5px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
-                {completedCount}/{items.length} ({progressPct}%)
-              </span>
-            </div>
 
-            {filteredIndices.length === 0 ? (
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12px]"
-                style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-secondary)" }}
-              >
-                <span>
-                  {itemFilter === "todo"
-                    ? t("🎉 You have translated all items here!", "🎉 Bạn đã dịch hết tất cả câu ở mục này!")
-                    : t("No completed items yet.", "Chưa có câu nào đã dịch.")}
-                </span>
-                {itemFilter === "todo" && completedCount > 0 && (
+              {(topicsQuery.data?.length ?? 0) > 0 && (
+                <div className="pt-2 border-t flex items-center justify-between gap-3" style={{ borderColor: "var(--border-subtle)" }}>
+                  <span className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                    {t(`You have ${topicsQuery.data?.length} saved AI topic sentences`, `Bạn đang có ${topicsQuery.data?.length} câu chủ đề AI đã tạo`)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
-                      setItemFilter("done");
-                      const firstDone = items.findIndex((i) => i.lastScore !== null);
-                      if (firstDone >= 0) resetSentenceState(firstDone);
+                      setShowQuestionJump(false);
+                      setInPractice(true);
                     }}
-                    className="font-semibold underline"
+                    className="glass-pill px-3.5 py-1.5 rounded-xl text-[12.5px] font-bold inline-flex items-center gap-1"
                     style={{ color: "var(--brand-primary-text)" }}
                   >
-                    {t("Review done items", "Xem lại câu đã dịch")}
+                    <span>{t("Continue", "Tiếp tục dịch")}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {readyLessons.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => {
+                    setLessonId(l.id);
+                    resetSentenceState(0);
+                    setShowQuestionJump(false);
+                    setInPractice(true);
+                  }}
+                  className="luma-card luma-card-interactive p-4 text-left flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-extrabold truncate">{l.title}</div>
+                    <div className="text-[11.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      {l.cefrLevel ?? "B1"} · {t("Practice translating lesson lines", "Dịch lại các câu trong bài học")}
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0" style={{ color: "var(--brand-primary-text)" }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        /* ================================================================ */
+        /* VIEW 2: PHÒNG LUYỆN DỊCH TẬP TRUNG (DISTRACTION-FREE STUDIO)     */
+        /* ================================================================ */
+        <div className="mx-auto max-w-3xl space-y-3.5">
+          {/* Compact 1-row Focus Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setInPractice(false);
+                  setShowQuestionJump(false);
+                }}
+                className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-80"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{t("Levels", "Đổi trình độ")}</span>
+              </button>
+              <span className="truncate text-[13px] sm:text-[14px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                {sourceMode === "packs" && activePack
+                  ? `${activePack.cefrLevel} · ${activePack.titleVi}`
+                  : sourceMode === "topics"
+                    ? `${activeItem?.cefrLevel ?? selectedLevel} · ${activeItem?.topicLabel ?? topicInput}`
+                    : t("From lesson", "Từ bài học")}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowQuestionJump((v) => !v)}
+                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                style={{ color: "var(--text-primary)" }}
+              >
+                <span>
+                  {t("Q", "Câu")} {items.length > 0 ? sentenceIdx + 1 : 0}/{items.length}
+                </span>
+                <span className="text-[10px] opacity-65">{showQuestionJump ? "▲" : "▼"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAiTipsModal(true)}
+                className="glass-pill inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-85"
+                style={{ color: "var(--brand-primary-text)" }}
+                title={t("AI Tips", "Mẹo AI")}
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Exercise Card */}
+          {(sourceMode === "packs" && packsQuery.isLoading) ||
+          (sourceMode === "topics" && topicsQuery.isLoading) ||
+          (sourceMode === "lesson" && translationQuery.isLoading) ? (
+            <div className="luma-card p-8 text-center text-[14px]">
+              {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
+            </div>
+          ) : activeItem ? (
+            <div className="luma-card p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5">
+              {/* Thin Progress Bar + Optional Collapsible Question Jump */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="h-1.5 flex-1 rounded-full overflow-hidden"
+                    style={{ backgroundColor: "var(--bg-elevated)" }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${progressPct}%`,
+                        backgroundColor: "var(--brand-primary-action)",
+                      }}
+                    />
+                  </div>
+                  <span className="text-[11.5px] font-semibold shrink-0" style={{ color: "var(--text-muted)" }}>
+                    {completedCount}/{items.length} ({progressPct}%)
+                  </span>
+                </div>
+
+                {showQuestionJump && (
+                  <div className="space-y-2 rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-canvas)" }}>
+                    <div className="flex items-center gap-1 rounded-xl p-0.5 w-fit" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      {(
+                        [
+                          { key: "todo", label: t(`To do (${todoCount})`, `Chưa dịch (${todoCount})`) },
+                          { key: "done", label: t(`Done (${completedCount})`, `Đã dịch (${completedCount})`) },
+                          { key: "all", label: t(`All (${items.length})`, `Tất cả (${items.length})`) },
+                        ] as const
+                      ).map((tab) => {
+                        const active = itemFilter === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => {
+                              setItemFilter(tab.key);
+                              const targetList = items
+                                .map((item, idx) => ({ item, idx }))
+                                .filter(({ item }) =>
+                                  tab.key === "todo"
+                                    ? item.lastScore === null
+                                    : tab.key === "done"
+                                      ? item.lastScore !== null
+                                      : true,
+                                )
+                                .map(({ idx }) => idx);
+                              if (targetList.length > 0 && !targetList.includes(sentenceIdx)) {
+                                resetSentenceState(targetList[0]);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors"
+                            style={{
+                              backgroundColor: active ? "var(--bg-surface)" : "transparent",
+                              color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
+                            }}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {filteredIndices.length === 0 ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                        <span>
+                          {itemFilter === "todo"
+                            ? t("🎉 You have translated all items here!", "🎉 Bạn đã dịch hết tất cả câu ở mục này!")
+                            : t("No completed items yet.", "Chưa có câu nào đã dịch.")}
+                        </span>
+                        {itemFilter === "todo" && completedCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setItemFilter("done");
+                              const firstDone = items.findIndex((i) => i.lastScore !== null);
+                              if (firstDone >= 0) resetSentenceState(firstDone);
+                            }}
+                            className="font-semibold underline"
+                            style={{ color: "var(--brand-primary-text)" }}
+                          >
+                            {t("Review done items", "Xem lại câu đã dịch")}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-0.5">
+                        {filteredIndices.map((idx) => {
+                          const isCurrent = idx === sentenceIdx;
+                          const isDone = items[idx]?.lastScore !== null;
+                          return (
+                            <button
+                              key={items[idx]?.id ?? idx}
+                              type="button"
+                              onClick={() => {
+                                resetSentenceState(idx);
+                                setShowQuestionJump(false);
+                              }}
+                              className="h-7 min-w-[28px] px-2 rounded-lg text-[11.5px] font-semibold border transition-colors"
+                              style={{
+                                backgroundColor: isCurrent
+                                  ? "var(--brand-primary-action)"
+                                  : isDone
+                                    ? "var(--status-success-soft)"
+                                    : "var(--bg-surface)",
+                                borderColor: isCurrent
+                                  ? "var(--brand-primary-action)"
+                                  : isDone
+                                    ? "transparent"
+                                    : "var(--border-subtle)",
+                                color: isCurrent
+                                  ? "#FFFFFF"
+                                  : isDone
+                                    ? "var(--status-success-text)"
+                                    : "var(--text-secondary)",
+                              }}
+                            >
+                              {idx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pt-0.5">
-                {filteredIndices.map((idx) => {
-                  const isCurrent = idx === sentenceIdx;
-                  const isDone = items[idx]?.lastScore !== null;
-                  return (
-                    <button
-                      key={items[idx]?.id ?? idx}
-                      type="button"
-                      onClick={() => resetSentenceState(idx)}
-                      className="h-7 min-w-[28px] px-2 rounded-lg text-[11.5px] font-semibold border transition-colors"
-                      style={{
-                        backgroundColor: isCurrent
-                          ? "var(--brand-primary-action)"
-                          : isDone
-                            ? "var(--status-success-soft)"
-                            : "var(--bg-canvas)",
-                        borderColor: isCurrent
-                          ? "var(--brand-primary-action)"
-                          : isDone
-                            ? "transparent"
-                            : "var(--border-subtle)",
-                        color: isCurrent
-                          ? "#FFFFFF"
-                          : isDone
-                            ? "var(--status-success-text)"
-                            : "var(--text-secondary)",
-                      }}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
           {/* Vietnamese Prompt */}
           <div className="space-y-3 pt-1">
@@ -1092,7 +1183,8 @@ export function TranslationScreen({
           </div>
         </div>
       )}
-      </div>
+        </div>
+      )}
 
       {/* On-Demand Popup Modal for AI Translation Guide */}
       {showAiTipsModal && (
