@@ -231,21 +231,36 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     }
   };
 
+  const TRACK_IMAGE_MAP: Record<string, string> = {
+    toeic: "/illustrations/vocab-toeic.jpg",
+    ielts: "/illustrations/vocab-ielts.jpg",
+    common: "/illustrations/vocab-common.jpg",
+    communication: "/illustrations/vocab-comm.jpg",
+  };
+
   return (
     <div className="space-y-6 pb-8">
-      {/* Top Editorial Header + Clean 2-Space Switcher */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-[30px]">
-            {space === "library"
-              ? t("Vocabulary Library", "Kho từ vựng theo lộ trình")
-              : t("My Vocabulary Notebook", "Sổ tay từ vựng của tôi")}
-          </h1>
-          <p className="text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+      {/* Top Editorial Header + Aa Books 3D Hero + Clean 2-Space Switcher */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
+              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary)" }}
+            >
+              <BookOpen className="h-4.5 w-4.5" />
+            </span>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-[30px]">
+              {space === "library"
+                ? t("Vocabulary Library", "Kho từ vựng")
+                : t("My Vocabulary Notebook", "Sổ tay từ vựng của tôi")}
+            </h1>
+          </div>
+          <p className="max-w-xl text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             {space === "library"
               ? t(
-                  "Choose a track, explore visual topics, and save words you want to remember.",
-                  "Chọn kho học phù hợp, khám phá từng chủ đề có minh họa và lưu từ cần nhớ vào sổ tay.",
+                  "Learn vocabulary with structured roadmaps, flashcards, audio, and AI smart review.",
+                  "Học từ vựng theo lộ trình bài bản, phù hợp với mục tiêu của bạn. Luyện tập đa dạng với flashcard, nghe – viết và ôn tập thông minh cùng AI.",
                 )
               : t(
                   "Review words you saved. Mastered a word? Remove it cleanly from your notebook.",
@@ -254,14 +269,23 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
           </p>
         </div>
 
-        {/* Distinct Segmented Switcher: Kho từ vựng vs Sổ tay */}
-        <div
-          className="inline-flex shrink-0 self-start rounded-2xl border p-1.5 sm:self-auto"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-          }}
-        >
+        <div className="flex items-center gap-4">
+          {space === "library" && !selectedTrack && (
+            <img
+              src="/illustrations/vocab-hero-books.jpg"
+              alt="Kho từ vựng Luma AI"
+              className="hidden xl:block h-28 w-52 object-cover mix-blend-multiply dark:mix-blend-normal [mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_58%,transparent_100%)] shrink-0"
+            />
+          )}
+
+          {/* Distinct Segmented Switcher: Kho từ vựng vs Sổ tay */}
+          <div
+            className="inline-flex shrink-0 self-start rounded-2xl border p-1.5 lg:self-auto"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+            }}
+          >
           <button
             type="button"
             onClick={() => setSpace("library")}
@@ -312,6 +336,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             </span>
           </button>
         </div>
+        </div>
       </div>
 
       {/* ================================================================= */}
@@ -340,12 +365,16 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     }}
                     className="luma-card luma-card-interactive group cursor-pointer p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
                   >
-                    {/* Left Large Soft-Tinted Illustration Box */}
+                    {/* Left Large 3D Clay Illustration Box */}
                     <div
-                      className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                      className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
                       style={{ backgroundColor: track.softBg }}
                     >
-                      <TrackIllustration id={track.id} className="h-24 w-24" />
+                      <img
+                        src={TRACK_IMAGE_MAP[track.id]}
+                        alt={t(track.titleEn, track.titleVi)}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
 
                     {/* Right Info + Progress + CTA */}
