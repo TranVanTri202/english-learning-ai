@@ -98,31 +98,31 @@
   --brand-primary-text: #cfc8f7;
 }
 
-/* Seasonal Theme: Nordic Winter Christmas (Giáng Sinh 🎄 — Pine Forest Green + Icy Frost) */
+/* Seasonal Theme: Nordic Winter Christmas (Giáng Sinh 🎄 — Ice Blue Frost + Snow + Red Ornaments) */
 [data-accent="noel"] {
   --bg-canvas: #dff2f8;
-  --bg-surface: rgba(255, 255, 255, 0.86);
-  --bg-card: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(235, 248, 252, 0.74) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.92);
-  --bg-elevated: rgba(226, 245, 242, 0.72);
-  --brand-primary: #15803d;
-  --brand-primary-action: #15803d;
-  --brand-primary-hover: #166534;
-  --brand-primary-soft: rgba(220, 252, 231, 0.84);
-  --brand-primary-text: #166534;
+  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-card: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(235, 248, 253, 0.76) 100%);
+  --bg-surface-strong: rgba(255, 255, 255, 0.94);
+  --bg-elevated: rgba(224, 242, 254, 0.72);
+  --brand-primary: #0284c7;
+  --brand-primary-action: #0369a1;
+  --brand-primary-hover: #075985;
+  --brand-primary-soft: rgba(224, 242, 254, 0.88);
+  --brand-primary-text: #0369a1;
 }
 
 .dark[data-accent="noel"] {
   --bg-canvas: #08121e;
-  --bg-surface: rgba(16, 28, 42, 0.84);
-  --bg-card: rgba(16, 28, 42, 0.8);
-  --bg-surface-strong: rgba(16, 28, 42, 0.94);
-  --bg-elevated: rgba(28, 46, 68, 0.6);
-  --brand-primary: #22c55e;
-  --brand-primary-action: #16a34a;
-  --brand-primary-hover: #22c55e;
-  --brand-primary-soft: rgba(22, 163, 74, 0.2);
-  --brand-primary-text: #86efac;
+  --bg-surface: rgba(15, 27, 42, 0.86);
+  --bg-card: rgba(15, 27, 42, 0.82);
+  --bg-surface-strong: rgba(15, 27, 42, 0.95);
+  --bg-elevated: rgba(26, 45, 68, 0.62);
+  --brand-primary: #38bdf8;
+  --brand-primary-action: #0284c7;
+  --brand-primary-hover: #0ea5e9;
+  --brand-primary-soft: rgba(56, 189, 248, 0.18);
+  --brand-primary-text: #7dd3fc;
 }
 
 /* Lunar New Year (Tết Nguyên Đán) Palette */

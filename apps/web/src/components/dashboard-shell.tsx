@@ -66,7 +66,7 @@ const ACCENT_OPTIONS: Array<{
 }> = [
   { id: "sage", labelVi: "Xanh Mint", labelEn: "Mint Teal", swatch: "#0F766E" },
   { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender", swatch: "#988FD4" },
-  { id: "noel", labelVi: "Giáng Sinh 🎄", labelEn: "Christmas 🎄", swatch: "#15803D" },
+  { id: "noel", labelVi: "Giáng Sinh 🎄", labelEn: "Christmas 🎄", swatch: "#0284C7" },
   { id: "tet", labelVi: "Tết 🧧", labelEn: "Lunar Tet 🧧", swatch: "#B91C1C" },
 ];
 
