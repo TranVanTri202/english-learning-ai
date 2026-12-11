@@ -857,146 +857,43 @@ export function SpeakingScreen({
   }
 
   // =========================================================================
-  // VIEW 2: FOCUSED ROLEPLAY STUDIO (3-Col on XL Desktop, Clean Popups on Laptop/Mobile)
+  // VIEW 2: DISTRACTION-FREE ROLEPLAY STUDIO (Clean Center + On-Demand Popups)
   // =========================================================================
   return (
-    <div className="grid grid-cols-1 gap-5 pb-8 xl:grid-cols-12 page-enter">
-      {/* LEFT COLUMN (XL Desktop only — Popup on Laptop/Mobile): Scenario Context, AI Persona & Goals */}
-      <aside className="luma-card hidden xl:block p-5 xl:col-span-3 space-y-5 self-start">
-        <button
-          type="button"
-          onClick={() => {
-            stopSpeech();
-            setActiveScenario(null);
-          }}
-          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{t("Change Scenario", "Đổi tình huống")}</span>
-        </button>
-
-        {/* Scenario Cover */}
-        <div
-          className="rounded-2xl p-4 space-y-2"
-          style={{ backgroundColor: activeScenario.accentBg }}
-        >
-          <span
-            className="inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold"
-            style={{
-              backgroundColor: "var(--bg-surface-strong)",
-              color: "var(--brand-primary-text)",
-            }}
-          >
-            CEFR {selectedLevel}
-          </span>
-          <h2 className="text-[16px] font-extrabold leading-snug">
-            {t(activeScenario.titleEn, activeScenario.titleVi)}
-          </h2>
-          <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            {t(activeScenario.descEn, activeScenario.descVi)}
-          </p>
-        </div>
-
-        {/* AI Persona */}
-        <div className="space-y-2">
-          <div className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            {t("AI Partner", "Nhân vật AI")}
-          </div>
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-xl"
-              style={{ backgroundColor: activeScenario.accentBg }}
-            >
-              {activeScenario.image ? (
-                <img
-                  src={activeScenario.image}
-                  alt={activeScenario.personaName}
-                  className="h-full w-full object-cover object-top"
-                />
-              ) : (
-                activeScenario.emoji
-              )}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[13.5px] font-bold">{activeScenario.personaName}</div>
-              <div className="truncate text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                {activeScenario.personaRole}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Learning Goals */}
-        <div className="space-y-2.5 border-t pt-4" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold">
-            <Target className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-            <span>{t("Learning Goals", "Mục tiêu học")}</span>
-          </div>
-          <div className="space-y-2">
-            {(t("en", "vi") === "vi" ? activeScenario.goalsVi : activeScenario.goalsEn).map(
-              (goal, idx) => {
-                const done = userTurns > idx;
-                return (
-                  <div key={goal} className="flex items-start gap-2 text-[12px]">
-                    <span
-                      className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
-                      style={
-                        done
-                          ? { backgroundColor: "var(--brand-primary)", color: "#ffffff" }
-                          : { border: "1px solid var(--border-strong)" }
-                      }
-                    >
-                      {done && <Check className="h-3 w-3" />}
-                    </span>
-                    <span style={{ color: done ? "var(--text-primary)" : "var(--text-secondary)" }}>
-                      {goal}
-                    </span>
-                  </div>
-                );
-              },
-            )}
-          </div>
-        </div>
-
-        {/* Turn Progress */}
-        <div className="space-y-2 border-t pt-4" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="flex items-center justify-between text-[12px] font-bold">
-            <span>{t("Lesson Progress", "Tiến độ bài học")}</span>
-            <span style={{ color: "var(--brand-primary)" }}>{Math.min(userTurns, 3)}/3</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{
-                width: `${Math.min(100, (userTurns / 3) * 100)}%`,
-                backgroundColor: "var(--brand-primary)",
+    <div className="mx-auto max-w-3xl pb-8 page-enter">
+      {/* CENTER STUDIO: AI Partner + Chat + Big Mic */}
+      <section className="luma-card flex w-full flex-col justify-between p-4 sm:p-6 min-h-[580px]">
+        {/* Compact Top Bar: Back + Scenario Title + On-Demand Popups */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeech();
+                setActiveScenario(null);
+                setMobilePopup(null);
               }}
-            />
+              className="glass-pill inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-80"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{t("Back", "Đổi tình huống")}</span>
+            </button>
+            <span className="hidden sm:inline-block truncate text-[13.5px] font-extrabold">
+              {t(activeScenario.titleEn, activeScenario.titleVi)}
+            </span>
+            <span
+              className="hidden sm:inline-block shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+            >
+              {selectedLevel}
+            </span>
           </div>
-        </div>
-      </aside>
 
-      {/* CENTER COLUMN: AI Persona Avatar + Chat + Big Mic (Full Focus on Laptop/Mobile) */}
-      <section className="luma-card mx-auto flex w-full max-w-2xl flex-col justify-between p-4 sm:p-5 xl:col-span-5 xl:max-w-none min-h-[560px]">
-        {/* Compact Action Bar for Laptop & Mobile (Opens Popups on Demand) */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pb-3 border-b xl:hidden" style={{ borderColor: "var(--border-subtle)" }}>
-          <button
-            type="button"
-            onClick={() => {
-              stopSpeech();
-              setActiveScenario(null);
-              setMobilePopup(null);
-            }}
-            className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{t("Back", "Đổi bài")}</span>
-          </button>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setMobilePopup("context")}
-              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
               style={{ color: "var(--brand-primary-text)" }}
             >
               <Target className="h-3.5 w-3.5" />
@@ -1005,11 +902,15 @@ export function SpeakingScreen({
             <button
               type="button"
               onClick={() => setMobilePopup("feedback")}
-              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
               style={{ color: "var(--brand-primary-text)" }}
             >
               <Trophy className="h-3.5 w-3.5" />
-              <span>{t("Score & Vocab", "Điểm & Từ vựng")}</span>
+              <span>
+                {estimatedScore > 0
+                  ? `${estimatedScore}/100 · ${t("Vocab", "Từ vựng")}`
+                  : t("Score & Vocab", "Điểm & Từ vựng")}
+              </span>
             </button>
           </div>
         </div>
@@ -1182,157 +1083,10 @@ export function SpeakingScreen({
         </div>
       </section>
 
-      {/* RIGHT COLUMN (4 cols): Overall Score + Grammar & Better Phrasing + Useful Vocab */}
-      <aside className="hidden xl:block space-y-4 xl:col-span-4">
-        {/* Overall Assessment */}
-        <div className="luma-card p-5 space-y-4">
-          <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-            <Trophy className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-            <span>{t("Overall Assessment", "Đánh giá tổng quan")}</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0">
-              <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
-                <circle cx="32" cy="32" r={donutR} fill="none" stroke="var(--border-subtle)" strokeWidth="5" />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r={donutR}
-                  fill="none"
-                  stroke="var(--brand-primary)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={donutC}
-                  strokeDashoffset={donutOffset}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                <span className="text-[15px] font-extrabold">{estimatedScore || "—"}</span>
-                <span className="text-[9px]" style={{ color: "var(--text-muted)" }}>/100</span>
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <div className="text-[14px] font-extrabold">
-                {userTurns === 0
-                  ? t("Ready to start!", "Sẵn sàng bắt đầu!")
-                  : t("Great job!", "Rất tốt!")}
-              </div>
-              <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {userTurns === 0
-                  ? t("Speak your first line to receive live AI feedback.", "Nói câu đầu tiên để AI chấm điểm và gợi ý tự nhiên hơn.")
-                  : t("Natural flow and appropriate phrasing for this context.", "Bạn giao tiếp tự nhiên, đúng ngữ cảnh và rõ ý.")}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 text-center">
-            {[
-              { label: t("Pron.", "Phát âm"), val: estimatedScore ? estimatedScore + 1 : "—" },
-              { label: t("Flow", "Diễn đạt"), val: estimatedScore ? Math.min(98, estimatedScore + 3) : "—" },
-              { label: t("Vocab", "Từ vựng"), val: estimatedScore ? Math.max(70, estimatedScore - 2) : "—" },
-              { label: t("Gram.", "Ngữ pháp"), val: estimatedScore || "—" },
-            ].map((m) => (
-              <div key={m.label} className="glass-pill rounded-xl py-2 px-1">
-                <div className="text-[10.5px]" style={{ color: "var(--text-muted)" }}>{m.label}</div>
-                <div className="text-[12.5px] font-extrabold" style={{ color: "var(--brand-primary)" }}>
-                  {m.val}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Live AI Feedback & Better Phrasing */}
-        <div className="luma-card p-5 space-y-4">
-          <div className="flex items-center gap-2 text-[14px] font-extrabold">
-            <Lightbulb className="h-4 w-4" style={{ color: "var(--accent-warm)" }} />
-            <span>{t("AI Coach Feedback", "Gợi ý & Sửa lỗi AI")}</span>
-          </div>
-
-          {latestFeedback ? (
-            <div className="space-y-3">
-              {latestFeedback.feedbackVi && (
-                <div
-                  className="rounded-xl p-3 text-[12.5px] leading-relaxed"
-                  style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
-                >
-                  {latestFeedback.feedbackVi}
-                </div>
-              )}
-              {latestFeedback.naturalAlternative && (
-                <div
-                  className="rounded-xl border p-3 space-y-1.5"
-                  style={{
-                    backgroundColor: "var(--brand-primary-soft)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase" style={{ color: "var(--brand-primary-text)" }}>
-                      {t("More natural phrasing", "Cách nói tự nhiên hơn")}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => speakText(latestFeedback.naturalAlternative ?? "")}
-                      className="p-1"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    >
-                      <Volume2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <div className="flex items-start gap-1.5 text-[13px] font-bold">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--brand-primary)" }} />
-                    <span>{latestFeedback.naturalAlternative}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
-              {t(
-                "After each turn, AI will highlight grammar fixes and suggest more natural expressions here.",
-                "Sau mỗi lượt nói, AI sẽ phân tích lỗi ngữ pháp và gợi ý cách diễn đạt tự nhiên hơn ngay tại đây.",
-              )}
-            </p>
-          )}
-        </div>
-
-        {/* Useful Vocabulary */}
-        <div className="luma-card p-5 space-y-3">
-          <div className="flex items-center gap-2 text-[14px] font-extrabold">
-            <BookOpen className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-            <span>{t("Useful Vocabulary", "Từ vựng hữu ích")}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {activeScenario.usefulVocab.map((v) => (
-              <button
-                key={v.term}
-                type="button"
-                onClick={() => speakText(v.term)}
-                className="glass-pill rounded-xl p-2.5 text-left transition hover:opacity-85"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="truncate text-[12.5px] font-bold">{v.term}</span>
-                  <Volume2 className="h-3 w-3 shrink-0" style={{ color: "var(--brand-primary)" }} />
-                </div>
-                <div className="truncate text-[10.5px]" style={{ color: "var(--text-muted)" }}>
-                  {v.ipa}
-                </div>
-                <div className="truncate text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                  {v.vi}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </aside>
-
-      {/* Laptop & Mobile Popup Modal for Goals / Feedback & Vocab */}
+      {/* On-Demand Popup Modal for Goals / Feedback & Vocab (All Screen Sizes) */}
       {mobilePopup && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm xl:hidden"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
           onClick={() => setMobilePopup(null)}
         >
           <div
