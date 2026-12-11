@@ -81,6 +81,7 @@ export function TodayHome({
 
   const accent = useUiStore((s) => s.accent);
   const isNoel = accent === "noel";
+  const isTet = accent === "tet";
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const activeDaysCount = Math.min(7, Math.max(streakDays, studiedMinutes > 0 ? 1 : 0));
 
@@ -102,6 +103,17 @@ export function TodayHome({
                 </svg>
               )}
               <span>{getGreeting(t)}, {userName}!</span>
+              {isTet && (
+                <svg viewBox="0 0 32 32" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
+                  <circle cx="16" cy="10" r="4.3" fill="#F472B6" />
+                  <circle cx="21.8" cy="14.2" r="4.3" fill="#FB7185" />
+                  <circle cx="19.6" cy="21" r="4.3" fill="#F472B6" />
+                  <circle cx="12.4" cy="21" r="4.3" fill="#FB7185" />
+                  <circle cx="10.2" cy="14.2" r="4.3" fill="#F9A8D4" />
+                  <circle cx="16" cy="16" r="3" fill="#FDE047" />
+                  <circle cx="16" cy="16" r="1.3" fill="#EA580C" />
+                </svg>
+              )}
             </h1>
             <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
               {t(

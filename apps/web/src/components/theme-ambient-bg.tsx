@@ -31,7 +31,14 @@ interface Firefly {
 
 export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const mode = accent === "noel" ? "snow" : darkMode ? "fireflies" : "none";
+  const mode =
+    accent === "noel"
+      ? "snow"
+      : accent === "tet"
+        ? "petals"
+        : darkMode
+          ? "fireflies"
+          : "none";
 
   useEffect(() => {
     if (mode === "none") return;
@@ -97,6 +104,65 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
       };
 
       frameId = window.requestAnimationFrame(tickSnow);
+      return () => {
+        window.cancelAnimationFrame(frameId);
+        window.removeEventListener("resize", resize);
+      };
+    }
+
+    if (mode === "petals") {
+      const petals = Array.from({ length: 28 }, (_, idx) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        rx: 3.4 + Math.random() * 2.8,
+        ry: 1.9 + Math.random() * 1.4,
+        vy: 0.38 + Math.random() * 0.52,
+        vx: (Math.random() - 0.5) * 0.35,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.025,
+        wobble: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.012 + Math.random() * 0.015,
+        // Alternate golden Hoa Mai petals & soft pink Hoa Đào petals
+        color:
+          idx % 2 === 0
+            ? darkMode
+              ? "rgba(250, 204, 21, 0.72)"
+              : "rgba(245, 180, 15, 0.78)"
+            : darkMode
+              ? "rgba(244, 114, 182, 0.65)"
+              : "rgba(244, 114, 182, 0.7)",
+      }));
+
+      const tickPetals = () => {
+        if (document.visibilityState === "visible") {
+          ctx.clearRect(0, 0, width, height);
+          for (const p of petals) {
+            p.wobble += p.wobbleSpeed;
+            p.rot += p.rotSpeed;
+            p.x += p.vx + Math.sin(p.wobble) * 0.55;
+            p.y += p.vy;
+
+            if (p.y > height + 12) {
+              p.y = -12;
+              p.x = Math.random() * width;
+            }
+            if (p.x > width + 12) p.x = -12;
+            if (p.x < -12) p.x = width + 12;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        frameId = window.requestAnimationFrame(tickPetals);
+      };
+
+      frameId = window.requestAnimationFrame(tickPetals);
       return () => {
         window.cancelAnimationFrame(frameId);
         window.removeEventListener("resize", resize);
@@ -192,6 +258,39 @@ export function ThemeAmbientBg({ accent, darkMode }: ThemeAmbientBgProps) {
             src="/illustrations/noel-tree.png"
             alt=""
             className="absolute bottom-14 lg:bottom-0 right-0 h-40 w-auto sm:h-60 xl:h-[360px] object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+          />
+        </div>
+      )}
+
+      {/* Tết Nguyên Đán 3D Rendered Corner Decorations (Only in Tết Theme) */}
+      {accent === "tet" && (
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none" aria-hidden="true">
+          {/* Top-Left: 3D Golden Hoa Mai Branch + Red Lantern */}
+          <img
+            src="/illustrations/tet-mai-left.png"
+            alt=""
+            className="absolute left-0 top-14 h-28 w-auto sm:h-40 lg:h-52 object-contain opacity-95 drop-shadow-md"
+          />
+
+          {/* Top-Right: 3D Pink Hoa Đào Branch + Red Lantern */}
+          <img
+            src="/illustrations/tet-dao-right.png"
+            alt=""
+            className="absolute right-0 top-14 h-28 w-auto sm:h-40 lg:h-52 object-contain opacity-95 drop-shadow-md"
+          />
+
+          {/* Bottom-Left: 3D Bánh Chưng + Watermelon + Tết Sign + Hoa Mai */}
+          <img
+            src="/illustrations/tet-banhchung-left.png"
+            alt=""
+            className="absolute bottom-14 lg:bottom-0 left-0 h-28 w-auto sm:h-44 xl:h-60 object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
+          />
+
+          {/* Bottom-Right: 3D Festive Lion Dance + Hoa Mai + Red Clouds */}
+          <img
+            src="/illustrations/tet-lion-right.png"
+            alt=""
+            className="absolute bottom-14 lg:bottom-0 right-0 h-32 w-auto sm:h-48 xl:h-64 object-contain opacity-75 sm:opacity-90 xl:opacity-100 drop-shadow-lg"
           />
         </div>
       )}

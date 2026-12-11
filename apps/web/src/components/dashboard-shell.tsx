@@ -67,6 +67,7 @@ const ACCENT_OPTIONS: Array<{
   { id: "sage", labelVi: "Xanh Mint (Mặc định)", labelEn: "Mint Teal (Default)", swatch: "#0F766E" },
   { id: "lavender", labelVi: "Tím Lavender", labelEn: "Lavender Purple", swatch: "#988FD4" },
   { id: "noel", labelVi: "Giáng Sinh (Noel 🎄)", labelEn: "Christmas (Noel 🎄)", swatch: "#C83E3B" },
+  { id: "tet", labelVi: "Tết Nguyên Đán 🧧", labelEn: "Lunar New Year 🧧", swatch: "#B91C1C" },
 ];
 
 type NavTabId =
@@ -1601,7 +1602,7 @@ export function DashboardShell() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {ACCENT_OPTIONS.map((opt) => {
                       const active = accent === opt.id;
                       return (
