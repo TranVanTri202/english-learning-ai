@@ -1243,8 +1243,8 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
           {/* PART 1: PHOTOGRAPHS + 4-SENTENCE DICTATION */}
           {currentItem.part === 1 && (
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-              <div className="space-y-4 lg:col-span-6 max-h-[38vh] overflow-y-auto lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:pr-1">
+            <div className="grid gap-4 sm:gap-6 lg:grid-cols-12 lg:items-start">
+              <div className="space-y-4 lg:col-span-6 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-1">
                 <div className="luma-card overflow-hidden">
                   <div className="relative aspect-video w-full bg-stone-100 dark:bg-[var(--bg-elevated)]">
                     <img
@@ -1329,15 +1329,15 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
               {/* 4-Sentence Dictation Panel */}
               <div className="space-y-4 lg:col-span-6">
-                <div className="luma-card p-5">
+                <div className="luma-card p-3.5 sm:p-5">
                   <div>
                     <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">
                       {t(
-                        "2. Dictation: Type all 4 spoken statements",
-                        "2. Nghe & viết lại cả 4 câu (Chép chính tả)",
+                        "2. Dictation (optional)",
+                        "2. Chép chính tả 4 câu (tùy chọn)",
                       )}
                     </h3>
-                    <p className="text-xs text-stone-500 dark:text-zinc-400">
+                    <p className="hidden sm:block mt-0.5 text-xs text-stone-500 dark:text-zinc-400">
                       {t(
                         "Click the speaker to replay one statement, or the eye icon to peek at that line.",
                         "Bấm loa để nghe lại từng câu, hoặc bấm biểu tượng mắt để xem riêng lời thoại câu đó.",
@@ -1345,7 +1345,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     </p>
                   </div>
 
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-3 sm:mt-4 space-y-2.5 sm:space-y-3">
                     {currentItem.statements.map((stmt, idx) => {
                       const letter = OPTION_LETTERS[idx];
                       const accuracy = p1Checked
@@ -1357,19 +1357,19 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       return (
                         <div
                           key={letter}
-                          className={`rounded-2xl border p-3 transition ${
+                          className={`rounded-xl sm:rounded-2xl border p-2 sm:p-3 transition ${
                             isActiveAudio
                               ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/10"
                               : "border-[var(--border-subtle)] bg-white/55 dark:bg-slate-900/40"
                           }`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 sm:gap-2">
                             <button
                               type="button"
                               onClick={() =>
                                 handlePlaySingle(stmt, currentItem.voice)
                               }
-                              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-white px-2.5 text-xs font-bold text-[var(--brand-primary-action)] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
+                              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-white px-2 sm:px-2.5 text-xs font-bold text-[var(--brand-primary-action)] shadow-sm ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-[var(--bg-elevated)] dark:text-[var(--brand-primary-text)] dark:ring-zinc-700"
                             >
                               <Volume2 className="h-3.5 w-3.5" />({letter})
                             </button>
@@ -1385,10 +1385,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                                 setP1Dictation(next);
                               }}
                               placeholder={t(
-                                `Type statement (${letter})...`,
-                                `Nhập câu (${letter}) bạn nghe được...`,
+                                `Type (${letter})...`,
+                                `Gõ câu (${letter})...`,
                               )}
-                              className="h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 text-sm outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
+                              className="h-9 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-2.5 sm:px-3 text-[13px] sm:text-sm outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
                             />
                             {!p1Checked && (
                               <button
