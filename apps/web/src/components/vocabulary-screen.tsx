@@ -46,6 +46,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard">("flashcard");
+  const [studyDirection, setStudyDirection] = useState<"en-vi" | "vi-en">("en-vi");
   const [topicCardIdx, setTopicCardIdx] = useState(0);
   const [topicCardFlipped, setTopicCardFlipped] = useState(false);
   const [meaningGuess, setMeaningGuess] = useState("");
@@ -642,42 +643,87 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   </span>
                 </div>
 
-                {/* Compact Mode Switcher */}
-                <div
-                  className="inline-flex rounded-xl border p-1"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTopicViewMode("flashcard");
-                      setTopicCardFlipped(false);
-                      setMeaningGuess("");
+                {/* Compact Direction + Mode Switcher */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {topicViewMode === "flashcard" && (
+                    <div
+                      className="inline-flex rounded-xl border p-1"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudyDirection("en-vi");
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                        }}
+                        className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                        style={
+                          studyDirection === "en-vi"
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : { color: "var(--text-secondary)" }
+                        }
+                      >
+                        Anh → Việt
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudyDirection("vi-en");
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                        }}
+                        className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors"
+                        style={
+                          studyDirection === "vi-en"
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : { color: "var(--text-secondary)" }
+                        }
+                      >
+                        Việt → Anh
+                      </button>
+                    </div>
+                  )}
+
+                  <div
+                    className="inline-flex rounded-xl border p-1"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
                     }}
-                    className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
-                    style={
-                      topicViewMode === "flashcard"
-                        ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                        : { color: "var(--text-secondary)" }
-                    }
                   >
-                    {t("Study", "Học từ")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTopicViewMode("cards")}
-                    className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
-                    style={
-                      topicViewMode === "cards"
-                        ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                        : { color: "var(--text-secondary)" }
-                    }
-                  >
-                    {t("Word List", "Danh sách")} ({total})
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTopicViewMode("flashcard");
+                        setTopicCardFlipped(false);
+                        setMeaningGuess("");
+                      }}
+                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
+                      style={
+                        topicViewMode === "flashcard"
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : { color: "var(--text-secondary)" }
+                      }
+                    >
+                      {t("Flashcard", "Flashcard")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTopicViewMode("cards")}
+                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition-colors"
+                      style={
+                        topicViewMode === "cards"
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : { color: "var(--text-secondary)" }
+                      }
+                    >
+                      {t("List", "Danh sách")} ({total})
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -831,28 +877,48 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         )}
                       </div>
 
-                      {/* Word + IPA + Audio */}
-                      <div className="space-y-2 py-2">
-                        <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-                          {word.term}
+                      {/* Prompt Section: Anh -> Việt OR Việt -> Anh */}
+                      {studyDirection === "en-vi" ? (
+                        <div className="space-y-2 py-2">
+                          <div className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                            {word.term}
+                          </div>
+                          <div className="flex items-center justify-center gap-2.5">
+                            <span className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>
+                              {word.ipa}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => speakText(word.term)}
+                              className="flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-105"
+                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                              title={t("Listen", "Nghe phát âm")}
+                            >
+                              <Volume2 className="h-4.5 w-4.5" />
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-center gap-2.5">
-                          <span className="text-[14.5px]" style={{ color: "var(--text-muted)" }}>
-                            {word.ipa}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => speakText(word.term)}
-                            className="flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-105"
-                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                            title={t("Listen", "Nghe phát âm")}
-                          >
-                            <Volume2 className="h-4.5 w-4.5" />
-                          </button>
+                      ) : (
+                        <div className="space-y-2.5 py-2">
+                          <div className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                            {word.meaningVi}
+                          </div>
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => speakText(word.term)}
+                              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold transition hover:opacity-85"
+                              style={{ color: "var(--brand-primary-text)" }}
+                              title={t("Audio hint", "Nghe gợi ý phát âm")}
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                              <span>{t("Audio hint", "Nghe gợi ý")}</span>
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      )}
 
-                      {/* STEP 1: Input Vietnamese Meaning */}
+                      {/* STEP 1: Input Meaning (VI or EN) */}
                       {!topicCardFlipped ? (
                         <form onSubmit={handleCheckMeaning} className="mx-auto max-w-md space-y-3 pt-1">
                           <div className="flex gap-2">
@@ -861,7 +927,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                               autoFocus
                               value={meaningGuess}
                               onChange={(e) => setMeaningGuess(e.target.value)}
-                              placeholder={t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")}
+                              placeholder={
+                                studyDirection === "en-vi"
+                                  ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
+                                  : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
+                              }
                               className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
                               style={{ borderColor: "var(--border-subtle)" }}
                             />
@@ -884,24 +954,54 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       ) : (
                         /* STEP 2: Revealed Answer + 1 / 2 / 3 / 4 Rating */
                         <div className="mx-auto max-w-lg space-y-4 pt-1">
-                          {meaningGuess.trim() && (
+                          {meaningGuess.trim() && (() => {
+                            const exactEnMatch =
+                              studyDirection === "vi-en" &&
+                              meaningGuess.trim().toLowerCase() === word.term.trim().toLowerCase();
+                            return (
+                              <div
+                                className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
+                                style={
+                                  exactEnMatch
+                                    ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
+                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                                }
+                              >
+                                {exactEnMatch ? "✓ " : ""}
+                                {t("Your answer:", "Bạn nhập:")}{" "}
+                                <span className="font-bold" style={{ color: exactEnMatch ? "inherit" : "var(--text-primary)" }}>
+                                  {meaningGuess.trim()}
+                                </span>
+                                {exactEnMatch ? ` — ${t("Exact match!", "Chính xác!")}` : ""}
+                              </div>
+                            );
+                          })()}
+
+                          {studyDirection === "en-vi" ? (
                             <div
-                              className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
-                              style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
+                              className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
+                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                             >
-                              {t("Your answer:", "Bạn nhập:")}{" "}
-                              <span className="font-bold" style={{ color: "var(--text-primary)" }}>
-                                {meaningGuess.trim()}
-                              </span>
+                              {word.meaningVi}
+                            </div>
+                          ) : (
+                            <div
+                              className="rounded-2xl px-4 py-3.5 space-y-1"
+                              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                            >
+                              <div className="flex items-center justify-center gap-2 text-2xl font-extrabold">
+                                <span>{word.term}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => speakText(word.term)}
+                                  className="rounded-full p-1 transition hover:opacity-80"
+                                >
+                                  <Volume2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                              <div className="text-[13px] opacity-80">{word.ipa}</div>
                             </div>
                           )}
-
-                          <div
-                            className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
-                            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                          >
-                            {word.meaningVi}
-                          </div>
 
                           <div
                             className="rounded-2xl p-3.5 text-left text-[13px] leading-relaxed"
