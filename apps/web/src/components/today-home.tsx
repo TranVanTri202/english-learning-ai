@@ -2,8 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertCircle,
   ArrowRight,
   Bookmark,
+  CheckCircle2,
+  Flame,
   Headphones,
   Heart,
   Languages,
@@ -42,11 +45,45 @@ interface TodayHomeProps {
   ) => void;
 }
 
-function getGreeting(t: (en: string, vi: string) => string): string {
+interface GreetingInfo {
+  label: string;
+  image: string;
+  alt: string;
+  glow: string;
+}
+
+function getGreetingInfo(t: (en: string, vi: string) => string): GreetingInfo {
   const hour = new Date().getHours();
-  if (hour < 12) return t("Good morning", "Chào buổi sáng");
-  if (hour < 18) return t("Good afternoon", "Chào buổi chiều");
-  return t("Good evening", "Chào buổi tối");
+  if (hour >= 5 && hour < 12) {
+    return {
+      label: t("Good morning", "Chào buổi sáng"),
+      image: "/illustrations/greeting-morning.jpg",
+      alt: t("Morning sun", "Mặt trời buổi sáng"),
+      glow: "rgba(251, 191, 36, 0.35)",
+    };
+  }
+  if (hour >= 12 && hour < 14) {
+    return {
+      label: t("Good midday", "Chào buổi trưa"),
+      image: "/illustrations/greeting-noon.jpg",
+      alt: t("Midday sun", "Mặt trời buổi trưa"),
+      glow: "rgba(56, 189, 248, 0.35)",
+    };
+  }
+  if (hour >= 14 && hour < 18) {
+    return {
+      label: t("Good afternoon", "Chào buổi chiều"),
+      image: "/illustrations/greeting-afternoon.jpg",
+      alt: t("Afternoon sunset", "Hoàng hôn buổi chiều"),
+      glow: "rgba(249, 115, 22, 0.35)",
+    };
+  }
+  return {
+    label: t("Good evening", "Chào buổi tối"),
+    image: "/illustrations/greeting-evening.jpg",
+    alt: t("Evening crescent moon", "Trăng buổi tối"),
+    glow: "rgba(129, 140, 248, 0.38)",
+  };
 }
 
 function formatDuration(seconds: number | null | undefined): string {
@@ -89,6 +126,8 @@ export function TodayHome({
   const accent = useUiStore((s) => s.accent);
   const isNoel = accent === "noel";
   const isTet = accent === "tet";
+  const greeting = getGreetingInfo(t);
+  const hasDueWarning = dueReviewCount > 0;
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const nowDate = new Date();
   const todayMonIdx = (nowDate.getDay() + 6) % 7; // 0 = Mon ... 6 = Sun
@@ -133,34 +172,58 @@ export function TodayHome({
       <section className="luma-card relative overflow-hidden px-3.5 py-3.5 sm:px-6 sm:py-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
           {/* Greeting */}
-          <div className="lg:col-span-4 space-y-0.5 relative">
-            <h1 className="text-[19px] sm:text-[21px] font-extrabold tracking-tight flex items-center gap-1.5">
-              {isNoel && (
-                <svg viewBox="0 0 36 28" className="h-6 w-7 shrink-0 -mt-1" fill="none" aria-hidden="true">
-                  <path d="M5 20C7 8 18 4 28 11C31 13 32 16 30 18C26 16 22 16 19 20H5Z" fill="#DC2626" />
-                  <rect x="3" y="18" width="24" height="5" rx="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-                  <circle cx="31" cy="16" r="3.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-                </svg>
-              )}
-              <span>{getGreeting(t)}, {userName}!</span>
-              {isTet && (
-                <svg viewBox="0 0 32 32" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
-                  <circle cx="16" cy="10" r="4.3" fill="#F472B6" />
-                  <circle cx="21.8" cy="14.2" r="4.3" fill="#FB7185" />
-                  <circle cx="19.6" cy="21" r="4.3" fill="#F472B6" />
-                  <circle cx="12.4" cy="21" r="4.3" fill="#FB7185" />
-                  <circle cx="10.2" cy="14.2" r="4.3" fill="#F9A8D4" />
-                  <circle cx="16" cy="16" r="3" fill="#FDE047" />
-                  <circle cx="16" cy="16" r="1.3" fill="#EA580C" />
-                </svg>
-              )}
-            </h1>
-            <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
-              {t(
-                "Ready to crush today's English goal?",
-                "Sẵn sàng bứt phá mục tiêu hôm nay chưa?",
-              )}
-            </p>
+          <div className="lg:col-span-4 flex items-center gap-3 relative">
+            <div
+              className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl border shadow-md"
+              style={{
+                borderColor: "var(--border-subtle)",
+                boxShadow: `0 6px 18px -4px ${greeting.glow}`,
+              }}
+            >
+              <img
+                src={greeting.image}
+                alt={greeting.alt}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <h1 className="text-[18px] sm:text-[20.5px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                {isNoel && (
+                  <svg viewBox="0 0 36 28" className="h-5 w-6 shrink-0 -mt-0.5" fill="none" aria-hidden="true">
+                    <path d="M5 20C7 8 18 4 28 11C31 13 32 16 30 18C26 16 22 16 19 20H5Z" fill="#DC2626" />
+                    <rect x="3" y="18" width="24" height="5" rx="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+                    <circle cx="31" cy="16" r="3.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+                  </svg>
+                )}
+                <span>{greeting.label},</span>
+                <span
+                  className="bg-clip-text text-transparent font-black"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(120deg, var(--brand-primary) 0%, #14B8A6 55%, #38BDF8 100%)",
+                  }}
+                >
+                  {userName}!
+                </span>
+                {isTet && (
+                  <svg viewBox="0 0 32 32" className="h-5 w-5 shrink-0" fill="none" aria-hidden="true">
+                    <circle cx="16" cy="10" r="4.3" fill="#F472B6" />
+                    <circle cx="21.8" cy="14.2" r="4.3" fill="#FB7185" />
+                    <circle cx="19.6" cy="21" r="4.3" fill="#F472B6" />
+                    <circle cx="12.4" cy="21" r="4.3" fill="#FB7185" />
+                    <circle cx="10.2" cy="14.2" r="4.3" fill="#F9A8D4" />
+                    <circle cx="16" cy="16" r="3" fill="#FDE047" />
+                    <circle cx="16" cy="16" r="1.3" fill="#EA580C" />
+                  </svg>
+                )}
+              </h1>
+              <p className="text-[12.5px] truncate" style={{ color: "var(--text-secondary)" }}>
+                {t(
+                  "Ready to crush today's English goal?",
+                  "Sẵn sàng bứt phá mục tiêu hôm nay chưa?",
+                )}
+              </p>
+            </div>
           </div>
 
           {/* 3 Metrics: Compact 3-col horizontal strip on mobile too (saves ~180px vertical space!) */}
@@ -170,8 +233,17 @@ export function TodayHome({
               <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
                 {t("Streak", "Chuỗi học")}
               </div>
-              <div className="text-[14px] sm:text-[15.5px] font-extrabold">
-                {streakDays} {t("days", "ngày")}
+              <div className="text-[14px] sm:text-[15.5px] font-extrabold inline-flex items-center gap-1">
+                <Flame
+                  className="h-4 w-4 shrink-0"
+                  style={{
+                    color: streakDays > 0 ? "#F97316" : "var(--text-muted)",
+                    fill: streakDays > 0 ? "rgba(249, 115, 22, 0.25)" : "none",
+                  }}
+                />
+                <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
+                  {streakDays} {t("days", "ngày")}
+                </span>
               </div>
               <div className="hidden sm:flex items-center gap-1 pt-0.5">
                 {weekDayStates.map(({ label, active, isToday }) => (
@@ -362,7 +434,7 @@ export function TodayHome({
                 </span>
               </div>
               <p className="truncate text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
-                {t("Part 2: Question & Response", "Part 2: Hỏi & Đáp ngắn")}
+                {t("All 7 Parts & Quick Mock Test", "Đủ 7 Part & Thi thử nhanh")}
               </p>
             </div>
             <div>
@@ -378,28 +450,52 @@ export function TodayHome({
           </div>
 
           {/* Mission 3: Flashcard */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div
+            className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4"
+            style={
+              hasDueWarning
+                ? { borderColor: "rgba(245, 158, 11, 0.45)" }
+                : undefined
+            }
+          >
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[14.5px] font-bold">
-                <span>{t("Review Flashcards", "Ôn Flashcard")}</span>
-                <span className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
-                  · 5 {t("min", "phút")}
-                </span>
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="truncate">{t("Review Flashcards", "Ôn Flashcard")}</span>
+                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
+                    · 5 {t("min", "phút")}
+                  </span>
+                </div>
+                {hasDueWarning && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-600 dark:text-amber-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    {dueReviewCount} {t("due", "đến hạn")}
+                  </span>
+                )}
               </div>
-              <p className="truncate text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
-                {dueReviewCount > 0
-                  ? `${dueReviewCount} ${t("words due for review", "từ đến hạn ôn tập")}`
+              <p
+                className="truncate text-[12.5px] font-medium"
+                style={{
+                  color: hasDueWarning ? "#D97706" : "var(--text-secondary)",
+                }}
+              >
+                {hasDueWarning
+                  ? `${dueReviewCount} ${t("words waiting for FSRS review today", "từ đang đến hạn ôn tập hôm nay")}`
                   : t("Explore new vocabulary tracks", "Khám phá kho từ vựng mới")}
               </p>
             </div>
             <div>
               <button
                 type="button"
-                onClick={() => onNavigate(dueReviewCount > 0 ? "review" : "vocabulary")}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
+                  hasDueWarning
+                    ? "bg-amber-500 text-white shadow-sm hover:bg-amber-600"
+                    : "btn-primary"
+                }`}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>{t("Start", "Bắt đầu")}</span>
+                <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
               </button>
             </div>
           </div>
@@ -521,22 +617,63 @@ export function TodayHome({
           )}
         </div>
 
-        {/* Right (4 cols): Ôn tập từ vựng */}
-        <div className="luma-card p-3.5 sm:p-6 lg:col-span-4 flex flex-col justify-between space-y-3.5 sm:space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="text-[15px] font-extrabold">
-              {t("Vocabulary Review", "Ôn tập từ vựng")}
+        {/* Right (4 cols): Ôn tập từ vựng (Warning highlight when due > 0) */}
+        <div
+          className="luma-card p-3.5 sm:p-6 lg:col-span-4 flex flex-col justify-between space-y-3.5 sm:space-y-4 transition-all"
+          style={
+            hasDueWarning
+              ? {
+                  borderColor: "rgba(245, 158, 11, 0.5)",
+                  boxShadow: "0 10px 28px -12px rgba(245, 158, 11, 0.25)",
+                }
+              : undefined
+          }
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="text-[15px] font-extrabold truncate">
+                {t("Vocabulary Review", "Ôn tập từ vựng")}
+              </div>
+              {hasDueWarning ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-600 dark:text-amber-400">
+                  <AlertCircle className="h-3 w-3" />
+                  <span>{t("Action needed", "Cần ôn ngay")}</span>
+                </span>
+              ) : (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                  style={{
+                    backgroundColor: "var(--status-success-soft)",
+                    color: "var(--status-success-text)",
+                  }}
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  <span>{t("Clear", "Ổn áp")}</span>
+                </span>
+              )}
             </div>
             <ClayIcon name="bookmark" className="h-7 w-7 shrink-0" />
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-3xl font-extrabold tracking-tight">
+              <div
+                className="text-3xl font-black tracking-tight"
+                style={{
+                  color: hasDueWarning ? "#F59E0B" : "var(--status-success-text)",
+                }}
+              >
                 {dueReviewCount} <span className="text-lg font-bold">{t("words", "từ")}</span>
               </div>
-              <div className="mt-0.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                {t("due for review today", "đến hạn ôn tập hôm nay")}
+              <div
+                className="mt-0.5 text-[12px] font-medium"
+                style={{
+                  color: hasDueWarning ? "#D97706" : "var(--text-secondary)",
+                }}
+              >
+                {hasDueWarning
+                  ? t("due for review today", "đến hạn ôn tập hôm nay")
+                  : t("no overdue words today", "không có từ quá hạn")}
               </div>
             </div>
 
@@ -546,6 +683,11 @@ export function TodayHome({
                   <div
                     key={item.id}
                     className="glass-pill flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                    style={
+                      hasDueWarning
+                        ? { borderColor: "rgba(245, 158, 11, 0.35)" }
+                        : undefined
+                    }
                   >
                     <span className="truncate">{item.word}</span>
                     <span className="inline-flex shrink-0 items-center gap-0.5">
@@ -555,7 +697,11 @@ export function TodayHome({
                           className="h-1.5 w-2.5 rounded-full"
                           style={{
                             backgroundColor:
-                              b < item.bars ? "var(--brand-primary)" : "rgba(148,163,184,0.3)",
+                              b < item.bars
+                                ? hasDueWarning
+                                  ? "#F59E0B"
+                                  : "var(--brand-primary)"
+                                : "rgba(148,163,184,0.3)",
                           }}
                         />
                       ))}
@@ -565,9 +711,9 @@ export function TodayHome({
               ) : (
                 <div
                   className="glass-pill rounded-xl px-3 py-2 text-[11.5px] font-semibold text-center"
-                  style={{ color: "var(--brand-primary-text)" }}
+                  style={{ color: "var(--status-success-text)" }}
                 >
-                  {t("All caught up!", "Đã ôn xong hết!")}
+                  ✓ {t("All caught up!", "Đã ôn xong hết!")}
                 </div>
               )}
             </div>
@@ -579,10 +725,18 @@ export function TodayHome({
             </div>
             <button
               type="button"
-              onClick={() => onNavigate(dueReviewCount > 0 ? "review" : "vocabulary")}
-              className="btn-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-bold"
+              onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-bold transition ${
+                hasDueWarning
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/20 hover:brightness-105"
+                  : "btn-accent"
+              }`}
             >
-              <span>{t("Review Flashcards", "Ôn Flashcard")}</span>
+              <span>
+                {hasDueWarning
+                  ? t(`Review ${dueReviewCount} Due Words`, `Ôn ngay ${dueReviewCount} từ đến hạn`)
+                  : t("Open Vocabulary", "Mở kho từ vựng")}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -598,7 +752,7 @@ export function TodayHome({
             <div className="flex items-center gap-2.5">
               <ClayIcon name="heart" className="h-8 w-8 shrink-0" />
               <h2 className="text-[15.5px] font-extrabold tracking-tight">
-                {t("Recent Lessons", "Bài học yêu thích")}
+                {t("Recent Lessons", "Bài học gần đây")}
               </h2>
               <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
                 {t("Jump right back into your recent videos", "Mở nhanh các video bạn học gần đây")}
