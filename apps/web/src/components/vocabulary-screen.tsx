@@ -140,11 +140,13 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review" | "game">("list");
+  const [notebookStatusFilter, setNotebookStatusFilter] = useState<"all" | "learning" | "mastered">("all");
   const [search, setSearch] = useState("");
   const [quickTerm, setQuickTerm] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; term: string } | null>(null);
+  const [submittingMastered, setSubmittingMastered] = useState(false);
 
   // Notebook Review session state
   const [reviewQueue, setReviewQueue] = useState<UserVocabularyItemDto[]>([]);
@@ -169,16 +171,48 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     return set;
   }, [allNotebookItems]);
 
+  const learningCount = useMemo(
+    () => allNotebookItems.filter((item) => item.status !== "MASTERED").length,
+    [allNotebookItems],
+  );
+  const masteredCount = useMemo(
+    () => allNotebookItems.filter((item) => item.status === "MASTERED").length,
+    [allNotebookItems],
+  );
+
   const filteredNotebookItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return allNotebookItems;
-    return allNotebookItems.filter(
-      (item) =>
+    return allNotebookItems.filter((item) => {
+      if (notebookStatusFilter === "learning" && item.status === "MASTERED") return false;
+      if (notebookStatusFilter === "mastered" && item.status !== "MASTERED") return false;
+      if (!q) return true;
+      return (
         item.term.toLowerCase().includes(q) ||
         item.viMeaning.toLowerCase().includes(q) ||
-        (item.note ?? "").toLowerCase().includes(q),
-    );
-  }, [allNotebookItems, search]);
+        (item.note ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [allNotebookItems, search, notebookStatusFilter]);
+
+  const formatNextDueBadge = (nextDueAt?: string | null) => {
+    if (!nextDueAt) return null;
+    const diffMs = new Date(nextDueAt).getTime() - Date.now();
+    if (!Number.isFinite(diffMs)) return null;
+    if (diffMs <= 0) {
+      return {
+        label: t("Due today", "Đến hạn hôm nay"),
+        due: true,
+      };
+    }
+    const days = Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
+    return {
+      label:
+        days === 1
+          ? t("Review tomorrow", "Ôn ngày mai")
+          : t(`Review in ${days}d`, `Ôn sau ${days} ngày`),
+      due: false,
+    };
+  };
 
   const selectedTrack: VocabTrack | null = useMemo(
     () => VOCAB_TRACKS.find((tr) => tr.id === selectedTrackId) ?? null,
@@ -281,22 +315,30 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     setNotebookMode("review");
   };
 
-  const handleReviewMasteredAndDelete = async (item: UserVocabularyItemDto) => {
+  const handleReviewMastered = async (item: UserVocabularyItemDto) => {
+    if (submittingMastered) return;
+    setSubmittingMastered(true);
     try {
-      await deleteMutation.mutateAsync(item.id);
+      const res = await apiClient.submitReview({
+        userVocabularyId: item.id,
+        rating: "EASY",
+      });
+      invalidateVocab();
       setRemovedCount((c) => c + 1);
       recordCorrect({ baseXp: 15 });
       onToast(
         t(
-          `Mastered & removed "${item.term}" from Notebook`,
-          `Đã thuộc & xóa "${item.term}" khỏi Sổ tay`,
+          `Mastered "${item.term}" · Next review in ${res.scheduledDays} day(s)`,
+          `Đã thuộc "${item.term}" · Hẹn ôn lại sau ${res.scheduledDays} ngày`,
         ),
       );
       setReviewFlipped(false);
       setReviewGuess("");
       setReviewIdx((i) => i + 1);
     } catch {
-      onToast(t("Could not remove word", "Không xóa được từ, thử lại nhé"));
+      onToast(t("Could not update word schedule", "Không lưu được tiến độ, thử lại nhé"));
+    } finally {
+      setSubmittingMastered(false);
     }
   };
 
@@ -327,8 +369,12 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   }, [user?.preference?.vocabTopicRatings]);
 
   const openTopic = (topicId: string) => {
+    const targetTopic = selectedTrack?.topics.find((tp) => tp.id === topicId);
+    const hasStudied = Boolean(
+      targetTopic?.words.some((w) => Boolean(wordRatings[w.term])),
+    );
     setSelectedTopicId(topicId);
-    setTopicViewMode("flashcard");
+    setTopicViewMode(hasStudied ? "flashcard" : "cards");
     setTopicCardIdx(0);
     setTopicCardFlipped(false);
     setMeaningGuess("");
@@ -468,8 +514,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều Anh–Việt và lưu từ cần nhớ.",
                 )
               : t(
-                  "Review words you saved — remove mastered words cleanly from your notebook.",
-                  "Ôn riêng các từ đã lưu — thuộc rồi xóa gọn khỏi sổ tay.",
+                  "Review your saved words with Flashcards, Games, and FSRS spaced repetition.",
+                  "Ôn lại các từ bạn đã lưu bằng Flashcard, Trò chơi và lịch nhắc lại FSRS tự động.",
                 )}
           </p>
         </div>
@@ -1539,12 +1585,17 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 {t("Personal Notebook", "Sổ tay cá nhân")}
               </div>
               <h2 className="text-xl font-extrabold tracking-tight">
-                {allNotebookItems.length} {t("words waiting to be mastered", "từ đang chờ bạn chinh phục")}
+                {allNotebookItems.length} {t("saved words", "từ đã lưu")}
+                {allNotebookItems.length > 0 && (
+                  <span className="ml-2 text-[13px] font-bold" style={{ color: "var(--text-muted)" }}>
+                    ({learningCount} {t("learning", "đang học")} · {masteredCount} {t("mastered", "đã thuộc")})
+                  </span>
+                )}
               </h2>
               <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
                 {t(
-                  "Practice your notebook cards — delete words once you've mastered them.",
-                  "Ôn riêng các từ trong sổ tay — từ nào thuộc rồi bấm xóa khỏi sổ tay cho gọn.",
+                  "Practice with Flashcards or Games — mastered words stay saved and auto-schedule with FSRS.",
+                  "Luyện bằng Flashcard hoặc Trò chơi — từ đã thuộc vẫn được giữ lại và tự động lên lịch nhắc FSRS.",
                 )}
               </p>
             </div>
@@ -1557,36 +1608,54 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 className="btn-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold shadow-sm transition disabled:opacity-50"
               >
                 <Sparkles className="h-4 w-4" />
-                <span>{t("Review Notebook", "Ôn tập Sổ tay")}</span>
+                <span>{t("Flashcard Review", "Ôn Flashcard")}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setNotebookMode("game")}
-                disabled={allNotebookItems.length < 3}
+                disabled={allNotebookItems.length < 1}
                 className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85 disabled:opacity-45"
                 style={{ color: "var(--brand-primary-text)" }}
                 title={
-                  allNotebookItems.length < 3
-                    ? t("Save at least 3 words to play games", "Cần ít nhất 3 từ trong sổ tay để chơi game")
+                  allNotebookItems.length < 1
+                    ? t("Save at least 1 word to play games", "Lưu ít nhất 1 từ vào sổ tay để chơi game")
                     : undefined
                 }
               >
                 <Gamepad2 className="h-4 w-4" />
-                <span>{t("Play Games", "Ôn bằng trò chơi")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onStartReview}
-                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <Layers className="h-4 w-4" />
-                <span>{t("FSRS Review", "Ôn FSRS")}</span>
+                <span>{t("Play Games", "Ôn bằng Game")}</span>
               </button>
             </div>
           </div>
+
+          {/* Status Filter Pills */}
+          {allNotebookItems.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: `${t("All", "Tất cả")} (${allNotebookItems.length})` },
+                  { id: "learning", label: `${t("Learning", "Đang học")} (${learningCount})` },
+                  { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${masteredCount})` },
+                ] as const
+              ).map((tab) => {
+                const active = notebookStatusFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setNotebookStatusFilter(tab.id)}
+                    className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold transition ${
+                      active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                    }`}
+                    style={active ? undefined : { color: "var(--text-secondary)" }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Quick Add + Search Row */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1650,17 +1719,34 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 />
               </div>
               <h3 className="text-lg font-bold">
-                {search.trim()
-                  ? t("No matching words found", "Không tìm thấy từ phù hợp")
+                {search.trim() || notebookStatusFilter !== "all"
+                  ? t("No matching words found", "Không có từ nào khớp bộ lọc")
                   : t("Your notebook is clean & empty", "Sổ tay của bạn đang trống")}
               </h3>
               <p className="mx-auto max-w-md text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                {t(
-                  "Browse the Vocabulary Library to save words from TOEIC, IELTS, Common, or Communication tracks.",
-                  "Ghé qua Kho từ vựng để lưu những từ hay từ TOEIC, IELTS, Thông dụng hoặc Giao tiếp vào đây nhé.",
-                )}
+                {search.trim() || notebookStatusFilter !== "all"
+                  ? t(
+                      "Try clearing your search or switching back to All words.",
+                      "Thử xóa từ khóa tìm kiếm hoặc chuyển về xem Tất cả từ đã lưu.",
+                    )
+                  : t(
+                      "Browse the Vocabulary Library to save words from TOEIC, IELTS, Common, or Communication tracks.",
+                      "Ghé qua Kho từ vựng để lưu những từ hay từ TOEIC, IELTS, Thông dụng hoặc Giao tiếp vào đây nhé.",
+                    )}
               </p>
-              {!search.trim() && (
+              {search.trim() || notebookStatusFilter !== "all" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setNotebookStatusFilter("all");
+                  }}
+                  className="mt-2 glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold"
+                  style={{ color: "var(--brand-primary-text)" }}
+                >
+                  <span>{t("Reset filter", "Xóa bộ lọc")}</span>
+                </button>
+              ) : (
                 <button
                   type="button"
                   onClick={() => setSpace("library")}
@@ -1701,6 +1787,50 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             {item.ipa}
                           </div>
                         )}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+                            style={
+                              item.status === "MASTERED"
+                                ? {
+                                    backgroundColor: "var(--status-success-soft)",
+                                    color: "var(--status-success-text)",
+                                  }
+                                : {
+                                    backgroundColor: "var(--bg-elevated)",
+                                    color: "var(--text-secondary)",
+                                  }
+                            }
+                          >
+                            {item.status === "MASTERED"
+                              ? t("Mastered", "Đã thuộc")
+                              : item.status === "LEARNING"
+                                ? t("Learning", "Đang học")
+                                : t("New", "Mới")}
+                          </span>
+                          {(() => {
+                            const badge = formatNextDueBadge(item.nextDueAt);
+                            if (!badge) return null;
+                            return (
+                              <span
+                                className="rounded-md px-2 py-0.5 text-[10px] font-bold"
+                                style={
+                                  badge.due
+                                    ? {
+                                        backgroundColor: "var(--accent-warm-soft)",
+                                        color: "var(--accent-warm-text)",
+                                      }
+                                    : {
+                                        backgroundColor: "var(--bg-elevated)",
+                                        color: "var(--text-muted)",
+                                      }
+                                }
+                              >
+                                {badge.label}
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -1745,13 +1875,22 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
                     {/* Inline personal note */}
                     {editingNoteId === item.id ? (
-                      <div className="flex gap-2 pt-1">
+                      <div className="flex items-center gap-1.5 pt-1">
                         <input
                           type="text"
+                          autoFocus
                           value={noteDraft}
                           onChange={(e) => setNoteDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              updateNoteMutation.mutate({ id: item.id, note: noteDraft });
+                            } else if (e.key === "Escape") {
+                              setEditingNoteId(null);
+                            }
+                          }}
                           placeholder={t("Add personal note...", "Ghi chú riêng cho từ này...")}
-                          className="flex-1 rounded-lg border px-2.5 py-1.5 text-[12.5px] outline-none"
+                          className="flex-1 rounded-lg border px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[var(--brand-primary)]"
                           style={{
                             backgroundColor: "var(--bg-canvas)",
                             borderColor: "var(--border-subtle)",
@@ -1766,6 +1905,14 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           style={{ backgroundColor: "var(--brand-primary-action)" }}
                         >
                           {t("Save", "Lưu")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingNoteId(null)}
+                          className="glass-pill rounded-lg px-2.5 py-1.5 text-[12px] font-semibold"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {t("Cancel", "Hủy")}
                         </button>
                       </div>
                     ) : (
@@ -2042,7 +2189,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           </div>
                         )}
 
-                        {/* Two Clear Actions: Keep vs Mastered & Delete */}
+                        {/* Two Clear Actions: Still Learning vs Mastered (FSRS) */}
                         <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
                           <button
                             type="button"
@@ -2054,21 +2201,21 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             }}
                           >
                             <RotateCcw className="h-4 w-4" />
-                            <span>{t("Still learning — Keep", "Chưa thuộc — Giữ lại")}</span>
+                            <span>{t("Still learning — Repeat soon", "Chưa thuộc — Ôn lại sớm")}</span>
                           </button>
 
                           <button
                             type="button"
-                            disabled={deleteMutation.isPending}
-                            onClick={() => void handleReviewMasteredAndDelete(current)}
+                            disabled={submittingMastered}
+                            onClick={() => void handleReviewMastered(current)}
                             className="btn-accent flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold shadow-sm transition hover:scale-[1.01] disabled:opacity-60"
                           >
-                            {deleteMutation.isPending ? (
+                            {submittingMastered ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                               <CheckCircle2 className="h-4 w-4" />
                             )}
-                            <span>{t("Mastered — Remove", "Đã thuộc — Xóa khỏi sổ tay")}</span>
+                            <span>{t("Mastered — Schedule FSRS", "Đã thuộc — Lên lịch FSRS")}</span>
                           </button>
                         </div>
                       </div>
@@ -2092,8 +2239,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               </h3>
               <p className="text-[14px]" style={{ color: "var(--text-secondary)" }}>
                 {t(
-                  `You mastered & removed ${removedCount} word(s) and kept ${keptCount} word(s) for next time.`,
-                  `Bạn đã thuộc và xóa gọn ${removedCount} từ khỏi sổ tay, giữ lại ${keptCount} từ để ôn tiếp lần sau.`,
+                  `You mastered ${removedCount} word(s) (scheduled via FSRS) and marked ${keptCount} word(s) for earlier review.`,
+                  `Bạn đã thuộc ${removedCount} từ (tự động giãn lịch FSRS) và đánh dấu ${keptCount} từ để ôn lại sớm.`,
                 )}
               </p>
               <button

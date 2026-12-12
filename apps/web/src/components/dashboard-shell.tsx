@@ -551,12 +551,12 @@ export function DashboardShell() {
     (activeTab === "speaking" && speakingFocused);
 
   const primaryTabs = [
-    { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
-    { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
-    { id: "speaking" as const, label: t("Speaking", "Giao tiếp"), icon: Mic },
-    { id: "toeic" as const, label: "TOEIC", icon: Award },
-    { id: "translation" as const, label: t("Translate", "Luyện dịch"), icon: Languages },
-    { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), icon: Bookmark },
+    { id: "overview" as const, label: t("Today", "Hôm nay"), mobileLabel: t("Today", "Hôm nay"), icon: Home },
+    { id: "listening" as const, label: t("Listening", "Luyện nghe"), mobileLabel: t("Listen", "Nghe"), icon: Headphones },
+    { id: "speaking" as const, label: t("Speaking", "Giao tiếp"), mobileLabel: t("Speak", "Giao tiếp"), icon: Mic },
+    { id: "toeic" as const, label: "TOEIC", mobileLabel: "TOEIC", icon: Award },
+    { id: "translation" as const, label: t("Translate", "Luyện dịch"), mobileLabel: t("Trans", "Dịch"), icon: Languages },
+    { id: "vocabulary" as const, label: t("Vocab", "Từ vựng"), mobileLabel: t("Vocab", "Từ vựng"), icon: Bookmark },
   ];
 
   const handleCreateLessonSubmit = (e: FormEvent) => {
@@ -2111,7 +2111,7 @@ export function DashboardShell() {
                   }}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="max-w-full truncate leading-tight">{item.label}</span>
+                  <span className="max-w-full truncate leading-tight">{item.mobileLabel}</span>
                   {showDueBadge && (
                     <span
                       className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full"

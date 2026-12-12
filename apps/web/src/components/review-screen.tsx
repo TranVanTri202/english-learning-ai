@@ -78,6 +78,8 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   const [reviewedCount, setReviewedCount] = useState(0);
   const [answerInput, setAnswerInput] = useState("");
   const [checkStatus, setCheckStatus] = useState<"correct" | "wrong" | "unknown" | null>(null);
+  const [cramMode, setCramMode] = useState(false);
+  const [cramIdx, setCramIdx] = useState(0);
   const answerInputRef = useRef<HTMLInputElement | null>(null);
 
   // Weak Translation state
@@ -88,6 +90,11 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   const dueQuery = useQuery({
     queryKey: ["review-due"],
     queryFn: () => apiClient.getDueReviews(),
+  });
+
+  const allVocabQuery = useQuery({
+    queryKey: ["vocabulary", "all"],
+    queryFn: () => apiClient.listVocabulary(),
   });
 
   const weakTransQuery = useQuery({
@@ -152,10 +159,31 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   });
 
   const cards = dueQuery.data ?? [];
-  const currentCard = cards[0];
+  const allSavedCards = allVocabQuery.data?.items ?? [];
+  const isCramActive = cramMode && cards.length === 0 && allSavedCards.length > 0;
+  const currentCard = isCramActive ? allSavedCards[cramIdx] : cards[0];
+  const gameSourceCards = cards.length > 0 ? cards : allSavedCards;
   const weakItems = weakTransQuery.data ?? [];
   const safeWeakIdx = weakItems.length > 0 ? Math.min(weakIdx, weakItems.length - 1) : 0;
   const currentWeak = weakItems[safeWeakIdx];
+
+  const advanceCramCard = () => {
+    setFlipped(false);
+    setAnswerInput("");
+    setCheckStatus(null);
+    if (cramIdx + 1 >= allSavedCards.length) {
+      setCramMode(false);
+      setCramIdx(0);
+      onToast(
+        t(
+          `Finished free practice (${allSavedCards.length} words)!`,
+          `Hoàn thành lượt luyện tập tự do (${allSavedCards.length} từ)!`,
+        ),
+      );
+    } else {
+      setCramIdx((i) => i + 1);
+    }
+  };
 
   // Auto-focus meaning input when a new unflipped card appears
   useEffect(() => {
@@ -168,7 +196,12 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   useEffect(() => {
     if (reviewMode !== "vocab" || !currentCard) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (flipped && !submitMutation.isPending) {
+      if (flipped && isCramActive && (e.key === "Enter" || e.code === "Space")) {
+        e.preventDefault();
+        advanceCramCard();
+        return;
+      }
+      if (flipped && !isCramActive && !submitMutation.isPending) {
         const ratingMap: Record<string, ReviewRatingApi | undefined> = {
           "1": "AGAIN",
           "2": "HARD",
@@ -261,7 +294,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
         <button
           type="button"
           onClick={() => setReviewMode("game")}
-          disabled={cards.length < 3}
+          disabled={gameSourceCards.length < 1}
           className="flex-1 py-2.5 px-4 rounded-xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-45"
           style={{
             backgroundColor:
@@ -306,8 +339,12 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
       {reviewMode === "game" ? (
         <VocabGameArcade
           t={t}
-          title={t("FSRS Due Review Arcade", "Ôn FSRS bằng Trò chơi")}
-          words={cards.map((c) => ({
+          title={
+            cards.length > 0
+              ? t("FSRS Due Review Arcade", "Ôn FSRS bằng Trò chơi")
+              : t("Free Practice Vocab Arcade", "Luyện tập tự do bằng Trò chơi")
+          }
+          words={gameSourceCards.map((c) => ({
             term: c.term,
             meaningVi: c.viMeaning,
             ipa: c.ipa,
@@ -316,6 +353,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
           }))}
           distractorPool={VOCAB_TRACKS.flatMap((tr) => tr.topics.flatMap((tp) => tp.words))}
           onWordResult={(term, ok) => {
+            if (cards.length === 0) return;
             const match = cards.find((c) => c.term.toLowerCase() === term.toLowerCase());
             if (match) {
               void apiClient
@@ -339,7 +377,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
             {t("Loading due flashcards...", "Đang tải thẻ ôn tập...")}
           </div>
         ) : !currentCard ? (
-          <div className="luma-card p-8 text-center space-y-3">
+          <div className="luma-card p-8 text-center space-y-4">
             <CheckCircle2
               className="w-10 h-10 mx-auto"
               style={{ color: "var(--status-success)" }}
@@ -358,48 +396,121 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                     "Hiện chưa có từ vựng nào đến hạn ôn tập FSRS.",
                   )}
             </p>
-            {weakItems.length > 0 && (
-              <button
-                onClick={() => setReviewMode("translation")}
-                className="px-4 py-2 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5"
-                style={{
-                  backgroundColor: "var(--accent-lavender-soft)",
-                  color: "var(--accent-lavender-text)",
-                }}
-              >
-                <Languages className="w-4 h-4" />
-                <span>
-                  {t(
-                    `Review ${weakItems.length} weak translations`,
-                    `Ôn tiếp ${weakItems.length} câu dịch dưới 50đ`,
-                  )}
-                </span>
-              </button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {allSavedCards.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCramIdx(0);
+                      setFlipped(false);
+                      setAnswerInput("");
+                      setCheckStatus(null);
+                      setCramMode(true);
+                    }}
+                    className="btn-accent px-4 py-2.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Bookmark className="w-4 h-4" />
+                    <span>
+                      {t(
+                        `Free Practice (${allSavedCards.length} words)`,
+                        `Luyện tập thêm (${allSavedCards.length} từ · không đổi lịch FSRS)`,
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReviewMode("game")}
+                    className="glass-pill px-4 py-2.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    <Gamepad2 className="w-4 h-4" />
+                    <span>{t("Play Games", "Chơi game ôn từ")}</span>
+                  </button>
+                </>
+              )}
+              {weakItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setReviewMode("translation")}
+                  className="px-4 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5"
+                  style={{
+                    backgroundColor: "var(--accent-lavender-soft)",
+                    color: "var(--accent-lavender-text)",
+                  }}
+                >
+                  <Languages className="w-4 h-4" />
+                  <span>
+                    {t(
+                      `Review ${weakItems.length} weak translations`,
+                      `Ôn tiếp ${weakItems.length} câu dịch dưới 50đ`,
+                    )}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
               <span style={{ color: "var(--text-secondary)" }}>
-                {t("Due today", "Cần ôn")}: <strong>{cards.length}</strong> ·{" "}
-                <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
-                  {flipped
-                    ? t("Press 1-4 to rate", "Nhấn phím 1–4 để phân loại mức nhớ")
-                    : t("Type meaning & press Enter", "Nhập nghĩa rồi nhấn Enter để kiểm tra")}
-                </span>
+                {isCramActive ? (
+                  <>
+                    <span
+                      className="mr-1.5 rounded-md px-2 py-0.5 text-[11px] font-bold"
+                      style={{
+                        backgroundColor: "var(--accent-warm-soft)",
+                        color: "var(--accent-warm-text)",
+                      }}
+                    >
+                      {t("Free Practice", "Luyện tập tự do")}
+                    </span>
+                    <strong>
+                      {cramIdx + 1}/{allSavedCards.length}
+                    </strong>{" "}
+                    <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
+                      · {t("Does not affect FSRS schedule", "Không làm lệch lịch FSRS")}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {t("Due today", "Cần ôn")}: <strong>{cards.length}</strong> ·{" "}
+                    <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
+                      {flipped
+                        ? t("Press 1-4 to rate", "Nhấn phím 1–4 để phân loại mức nhớ")
+                        : t("Type meaning & press Enter", "Nhập nghĩa rồi nhấn Enter để kiểm tra")}
+                    </span>
+                  </>
+                )}
               </span>
-              <button
-                onClick={() => {
-                  setDirection((d) => (d === "en-vi" ? "vi-en" : "en-vi"));
-                  setFlipped(false);
-                  setAnswerInput("");
-                  setCheckStatus(null);
-                }}
-                className="px-3 py-1.5 rounded-xl border text-[12px] font-semibold"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                {direction === "en-vi" ? "EN → VI" : "VI → EN"}
-              </button>
+              <div className="flex items-center gap-1.5">
+                {isCramActive && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCramMode(false);
+                      setFlipped(false);
+                    }}
+                    className="glass-pill px-2.5 py-1.5 rounded-xl text-[12px] font-semibold"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {t("Exit practice", "Dừng luyện")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirection((d) => (d === "en-vi" ? "vi-en" : "en-vi"));
+                    setFlipped(false);
+                    setAnswerInput("");
+                    setCheckStatus(null);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border text-[12px] font-semibold"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  {direction === "en-vi" ? "EN → VI" : "VI → EN"}
+                </button>
+              </div>
             </div>
 
             <div className="luma-card p-6 md:p-8 flex flex-col items-center text-center gap-4">
@@ -561,7 +672,25 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
               )}
             </div>
 
-            {flipped && (
+            {flipped && isCramActive ? (
+              <div className="flex items-center justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (checkStatus === "correct") recordCorrect({ baseXp: 10 });
+                    advanceCramCard();
+                  }}
+                  className="btn-accent inline-flex items-center gap-2 rounded-xl px-6 py-3 text-[13.5px] font-bold shadow-sm"
+                >
+                  <span>
+                    {cramIdx + 1 >= allSavedCards.length
+                      ? t("Finish Practice", "Hoàn thành luyện tập")
+                      : t("Next Word", "Từ tiếp theo")}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : flipped && (
               <div className="space-y-1.5">
                 <div className="text-[12px] text-center" style={{ color: "var(--text-muted)" }}>
                   {t(
