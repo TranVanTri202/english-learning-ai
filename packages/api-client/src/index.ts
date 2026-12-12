@@ -15,6 +15,8 @@ import {
   quickAddVocabularyResultSchema,
   readingStorySchema,
   roleplayTurnResponseSchema,
+  sendSpeakingTurnResponseSchema,
+  speakingSessionSchema,
   toeicBankResponseSchema,
   revealListeningWordResultSchema,
   submitReviewResultSchema,
@@ -93,8 +95,13 @@ import {
   type UpdateProfileDto,
   type UpdateUserVocabularyDto,
   type UserPreferenceDto,
+  type CreateCustomSpeakingSessionDto,
   type RoleplayTurnRequestDto,
   type RoleplayTurnResponseDto,
+  type SendSpeakingTurnDto,
+  type SendSpeakingTurnResponseDto,
+  type SpeakingSessionDto,
+  type StartSpeakingSessionDto,
   type UserProfileDto,
   type UserVocabularyItemDto,
   type VocabularyLookupRequestDto,
@@ -751,6 +758,60 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: roleplayTurnResponseSchema,
+    });
+  }
+
+  listSpeakingSessions(): Promise<SpeakingSessionDto[]> {
+    return this.request("/speaking/sessions", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected speaking sessions array");
+          return data.map((row) => speakingSessionSchema.parse(row));
+        },
+      },
+    });
+  }
+
+  startSpeakingSession(dto: StartSpeakingSessionDto): Promise<SpeakingSessionDto> {
+    return this.request("/speaking/sessions/start", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: speakingSessionSchema,
+    });
+  }
+
+  createCustomSpeakingSession(
+    dto: CreateCustomSpeakingSessionDto,
+  ): Promise<SpeakingSessionDto> {
+    return this.request("/speaking/sessions/custom", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: speakingSessionSchema,
+    });
+  }
+
+  sendSpeakingTurn(
+    sessionId: string,
+    dto: SendSpeakingTurnDto,
+  ): Promise<SendSpeakingTurnResponseDto> {
+    return this.request(`/speaking/sessions/${encodeURIComponent(sessionId)}/turn`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: sendSpeakingTurnResponseSchema,
+    });
+  }
+
+  finishSpeakingSession(sessionId: string): Promise<SpeakingSessionDto> {
+    return this.request(`/speaking/sessions/${encodeURIComponent(sessionId)}/finish`, {
+      method: "POST",
+      schema: speakingSessionSchema,
+    });
+  }
+
+  deleteSpeakingSession(sessionId: string): Promise<{ deleted: boolean }> {
+    return this.request(`/speaking/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
     });
   }
 

@@ -7,6 +7,7 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
+  Gamepad2,
   HelpCircle,
   Languages,
   Loader2,
@@ -21,6 +22,9 @@ import type {
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
+import { useGamificationStore } from "@/stores/gamification-store";
+import { VocabGameArcade } from "@/components/vocab-game-arcade";
+import { VOCAB_TRACKS } from "@/data/vocab-tracks";
 
 interface ReviewScreenProps {
   t: (en: string, vi: string) => string;
@@ -64,7 +68,9 @@ function isVocabAnswerCorrect(
 
 export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   const queryClient = useQueryClient();
-  const [reviewMode, setReviewMode] = useState<"vocab" | "translation">("vocab");
+  const recordCorrect = useGamificationStore((s) => s.recordCorrect);
+  const recordWrong = useGamificationStore((s) => s.recordWrong);
+  const [reviewMode, setReviewMode] = useState<"vocab" | "game" | "translation">("vocab");
 
   // Vocabulary Flashcard state
   const [flipped, setFlipped] = useState(false);
@@ -92,7 +98,12 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   const submitMutation = useMutation({
     mutationFn: ({ id, rating }: { id: string; rating: ReviewRatingApi }) =>
       apiClient.submitReview({ userVocabularyId: id, rating }),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      if (vars.rating === "GOOD" || vars.rating === "EASY") {
+        recordCorrect({ baseXp: vars.rating === "EASY" ? 12 : 10 });
+      } else if (vars.rating === "AGAIN") {
+        recordWrong();
+      }
       setFlipped(false);
       setAnswerInput("");
       setCheckStatus(null);
@@ -126,12 +137,15 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
       setRetryResult(res);
       if (res.overallScore >= 50) {
         playSuccessSound();
+        recordCorrect({ baseXp: 15 });
         onToast(
           t(
             `Passed (${res.overallScore}/100)! Removed from review queue.`,
             `Đạt ${res.overallScore}/100! Câu này đã qua mức ôn lại.`,
           ),
         );
+      } else {
+        recordWrong();
       }
       void queryClient.invalidateQueries({ queryKey: ["review-weak-translations"] });
     },
@@ -246,6 +260,21 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
 
         <button
           type="button"
+          onClick={() => setReviewMode("game")}
+          disabled={cards.length < 3}
+          className="flex-1 py-2.5 px-4 rounded-xl text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-45"
+          style={{
+            backgroundColor:
+              reviewMode === "game" ? "var(--brand-primary-action)" : "transparent",
+            color: reviewMode === "game" ? "#FFFFFF" : "var(--text-secondary)",
+          }}
+        >
+          <Gamepad2 className="w-4 h-4" />
+          <span>{t("Play Games", "Ôn bằng game")}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             setReviewMode("translation");
             setRetryResult(null);
@@ -273,8 +302,38 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
         </button>
       </div>
 
-      {/* MODE 1: VOCABULARY FLASHCARDS */}
-      {reviewMode === "vocab" ? (
+      {/* MODE 1B: VOCABULARY REVIEW ARCADE GAMES */}
+      {reviewMode === "game" ? (
+        <VocabGameArcade
+          t={t}
+          title={t("FSRS Due Review Arcade", "Ôn FSRS bằng Trò chơi")}
+          words={cards.map((c) => ({
+            term: c.term,
+            meaningVi: c.viMeaning,
+            ipa: c.ipa,
+            pos: c.partOfSpeech,
+            cefr: c.cefrLevel,
+          }))}
+          distractorPool={VOCAB_TRACKS.flatMap((tr) => tr.topics.flatMap((tp) => tp.words))}
+          onWordResult={(term, ok) => {
+            const match = cards.find((c) => c.term.toLowerCase() === term.toLowerCase());
+            if (match) {
+              void apiClient
+                .submitReview({
+                  userVocabularyId: match.id,
+                  rating: ok ? "GOOD" : "AGAIN",
+                })
+                .then(() => {
+                  void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+                  void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
+                  void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+                })
+                .catch(() => {});
+            }
+          }}
+          onExit={() => setReviewMode("vocab")}
+        />
+      ) : reviewMode === "vocab" ? (
         dueQuery.isLoading ? (
           <div className="luma-card p-8 text-center text-[14px]">
             {t("Loading due flashcards...", "Đang tải thẻ ôn tập...")}

@@ -57,36 +57,74 @@ export class ReadingService {
     private readonly configService: ConfigService,
   ) {}
 
-  async synthesizeSpeech(text: string, voice = "en-US-AriaNeural"): Promise<Buffer> {
+  async synthesizeSpeech(
+    text: string,
+    voice = "en-US-AvaMultilingualNeural",
+    rate?: number,
+    pitch?: string,
+  ): Promise<Buffer> {
     const cleanText = text.trim().slice(0, 2500);
     if (!cleanText) return Buffer.alloc(0);
 
     const allowedVoices = new Set([
+      "en-US-AvaMultilingualNeural",
+      "en-US-EmmaMultilingualNeural",
+      "en-US-AndrewMultilingualNeural",
+      "en-US-BrianMultilingualNeural",
       "en-US-AriaNeural",
       "en-US-AndrewNeural",
+      "en-US-JennyNeural",
       "en-GB-SoniaNeural",
+      "en-GB-LibbyNeural",
       "en-GB-RyanNeural",
       "en-AU-NatashaNeural",
       "en-AU-WilliamNeural",
       "en-CA-ClaraNeural",
       "en-CA-LiamNeural",
-      "en-US-JennyNeural",
     ]);
-    const selectedVoice = allowedVoices.has(voice) ? voice : "en-US-AriaNeural";
-    const cacheKey = `${selectedVoice}:${cleanText}`;
+    const selectedVoice = allowedVoices.has(voice)
+      ? voice
+      : "en-US-AvaMultilingualNeural";
+
+    const clampedRate =
+      typeof rate === "number" && Number.isFinite(rate)
+        ? Math.max(0.75, Math.min(1.35, rate))
+        : 1.0;
+    const ratePct = Math.round((clampedRate - 1.0) * 100);
+    const rateStr = `${ratePct >= 0 ? "+" : ""}${ratePct}%`;
+
+    const safePitch =
+      typeof pitch === "string" && /^[+-]?\d{1,2}Hz$/i.test(pitch.trim())
+        ? pitch.trim()
+        : "+0Hz";
+
+    const cacheKey = `${selectedVoice}:${rateStr}:${safePitch}:${cleanText}`;
     const cached = this.ttsCache.get(cacheKey);
     if (cached) return cached;
 
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-    const { audioStream } = tts.toStream(cleanText);
-    const chunks: Buffer[] = [];
-    for await (const chunk of audioStream) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    }
-    const buffer = Buffer.concat(chunks);
+    const synthesizeOnce = async (voiceName: string, pitchVal: string): Promise<Buffer> => {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+      const { audioStream } = tts.toStream(cleanText, {
+        rate: rateStr,
+        pitch: pitchVal,
+      });
+      const chunks: Buffer[] = [];
+      for await (const chunk of audioStream) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      return Buffer.concat(chunks);
+    };
 
-    if (this.ttsCache.size >= 200) {
+    let buffer: Buffer;
+    try {
+      buffer = await synthesizeOnce(selectedVoice, safePitch);
+    } catch {
+      // Transient Edge WebSocket drop: retry once with neutral pitch
+      buffer = await synthesizeOnce(selectedVoice, "+0Hz");
+    }
+
+    if (this.ttsCache.size >= 250) {
       const oldestKey = this.ttsCache.keys().next().value;
       if (oldestKey) this.ttsCache.delete(oldestKey);
     }

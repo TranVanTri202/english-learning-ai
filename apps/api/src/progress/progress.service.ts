@@ -36,6 +36,7 @@ export class ProgressService {
       reviews,
       topMistakes,
       toeicAttempts,
+      speakingSessions,
     ] = await this.prisma.$transaction([
       this.prisma.lesson.count({ where: { userId } }),
       this.prisma.lesson.count({ where: { userId, status: "READY" } }),
@@ -64,7 +65,11 @@ export class ProgressService {
       }),
       this.prisma.toeicAttempt.findMany({
         where: { userId },
-        select: { createdAt: true },
+        select: { accuracyPercent: true, createdAt: true },
+      }),
+      this.prisma.speakingSession.findMany({
+        where: { userId, turnCount: { gt: 0 } },
+        select: { status: true, averageScore: true, turnCount: true, updatedAt: true },
       }),
     ]);
 
@@ -72,9 +77,9 @@ export class ProgressService {
       nums.length > 0 ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : 0;
 
     const activityDates = new Map<string, number>();
-    const addDate = (d: Date) => {
+    const addDate = (d: Date, weight = 1) => {
       const key = toDateKey(d);
-      activityDates.set(key, (activityDates.get(key) ?? 0) + 1);
+      activityDates.set(key, (activityDates.get(key) ?? 0) + weight);
     };
 
     listeningAttempts.forEach((a) => addDate(a.createdAt));
@@ -82,6 +87,14 @@ export class ProgressService {
     writingAttempts.forEach((a) => addDate(a.createdAt));
     reviews.forEach((r) => addDate(r.reviewedAt));
     toeicAttempts.forEach((a) => addDate(a.createdAt));
+    speakingSessions.forEach((s) => addDate(s.updatedAt, Math.max(1, s.turnCount)));
+
+    const scoredSpeaking = speakingSessions
+      .filter((s) => s.averageScore > 0)
+      .map((s) => s.averageScore);
+    const speakingSessionsCompleted = speakingSessions.filter(
+      (s) => s.status === "COMPLETED",
+    ).length;
 
     // Calculate consecutive study streak ending today (or yesterday)
     let studyStreakDays = 0;
@@ -114,6 +127,10 @@ export class ProgressService {
       listeningAccuracy: avg(listeningAttempts.map((a) => a.accuracyPercent)),
       translationAverageScore: avg(translationAttempts.map((a) => a.overallScore)),
       writingAverageScore: avg(writingAttempts.map((a) => a.overallScore)),
+      speakingAverageScore: avg(scoredSpeaking),
+      speakingSessionsCompleted,
+      toeicAverageScore: avg(toeicAttempts.map((a) => a.accuracyPercent)),
+      toeicAttemptsCount: toeicAttempts.length,
       studyStreakDays,
       weeklyActivity,
       topMistakes: topMistakes.map((m) => ({
@@ -192,7 +209,9 @@ export class ProgressService {
       completedLessons: summary.completedLessons,
       listeningAccuracy: summary.listeningAccuracy,
       translationAverageScore: summary.translationAverageScore,
-      writingAverageScore: summary.writingAverageScore,
+      speakingAverageScore: summary.speakingAverageScore,
+      speakingSessionsCompleted: summary.speakingSessionsCompleted,
+      toeicAverageScore: summary.toeicAverageScore,
       toeicTotalAttempts: toeicRows.length,
       toeicByPart,
       translationBreakdown: {
@@ -226,7 +245,7 @@ export class ProgressService {
 
     const q = dto.message.toLowerCase();
     const isStudyStatsQuery =
-      /(streak|tiến độ|progress|yếu|weak|lỗi|mistake|ôn|review|học gì|study|toeic|nghe|dịch|từ vựng|vocab|bài học|lesson|chức năng|feature)/i.test(
+      /(streak|tiến độ|progress|yếu|weak|lỗi|mistake|ôn|review|học gì|study|toeic|nghe|dịch|từ vựng|vocab|bài học|lesson|chức năng|feature|giao tiếp|speaking|nói)/i.test(
         q,
       );
 
@@ -246,35 +265,47 @@ export class ProgressService {
         );
 
         const chatMessages: Array<{ role: "user" | "assistant"; content: string }> = [
-          ...dto.history.slice(-10).map((m) => ({
+          ...dto.history.slice(-6).map((m) => ({
             role: m.role,
             content: m.content,
           })),
           { role: "user", content: dto.message },
         ];
 
+        const compactProfile = Object.fromEntries(
+          Object.entries(learnerProfile).filter(([, v]) => {
+            if (v === 0 || v === null || v === undefined) return false;
+            if (Array.isArray(v) && v.length === 0) return false;
+            if (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0) {
+              return false;
+            }
+            return true;
+          }),
+        );
+
         const reply = await this.openRouter.generateChatText({
           task: "ai_coach",
           systemPrompt:
-            "You are Luma, a warm, witty, natural AI companion and English tutor inside the Luma AI app. " +
-            `Current local date/time in Vietnam: ${nowStr}.\n` +
-            `Reply naturally in ${dto.uiLanguage === "en" ? "English" : "Vietnamese"} (use 'mình' and 'bạn' in Vietnamese) like a real friendly AI chat assistant. ` +
-            "You can chat freely about ANYTHING — casual small talk, greetings, date/time, daily life, jokes, English questions, etc. " +
-            "IMPORTANT: Do NOT bring up the learner's study stats (streak, scores, lessons, vocabulary) unless they actually ask about their progress, weak spots, or what to study! " +
-            "Keep replies concise, natural, and conversational (avoid robotic bullet lists and avoid raw **markdown** asterisks).\n" +
+            "You are Luma, a warm, witty English tutor inside Luma AI. " +
+            `Vietnam time: ${nowStr}. Reply naturally & concisely in ${dto.uiLanguage === "en" ? "English" : "Vietnamese (mình/bạn)"} without raw markdown asterisks. ` +
+            "Only mention study stats if the user asks about progress/weak spots/what to study." +
             (isStudyStatsQuery
-              ? `\nThe learner's REAL stats (use only what is relevant, never invent numbers):\n${JSON.stringify(learnerProfile)}`
-              : `\nLearner's name: ${learnerProfile.name}.`),
+              ? `\nReal stats (never invent numbers): ${JSON.stringify(compactProfile)}`
+              : `\nLearner: ${learnerProfile.name}.`),
           messages: chatMessages,
           context: { userId },
-          timeoutMs: 20_000,
+          timeoutMs: 18_000,
           temperature: 0.75,
+          maxTokens: 500,
         });
 
         let suggestedTab: AiCoachChatResponseDto["suggestedTab"] = null;
         let suggestedActionLabel: string | null = null;
         if (isStudyStatsQuery) {
-          if (q.includes("ôn") || q.includes("review")) {
+          if (q.includes("giao tiếp") || q.includes("speaking") || q.includes("nói")) {
+            suggestedTab = "speaking";
+            suggestedActionLabel = dto.uiLanguage === "en" ? "Open Speaking" : "Vào Giao tiếp AI";
+          } else if (q.includes("ôn") || q.includes("review")) {
             suggestedTab = "review";
             suggestedActionLabel = dto.uiLanguage === "en" ? "Open Review" : "Vào Ôn tập";
           } else if (q.includes("toeic")) {

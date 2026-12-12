@@ -1,32 +1,41 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  Briefcase,
+  Bookmark,
   Check,
   CheckCircle2,
-  Coffee,
-  Lightbulb,
+  Clock,
+  Flag,
+  History,
+  Languages,
   Loader2,
   Mic,
   MicOff,
-  Plane,
+  Play,
+  Plus,
   RotateCcw,
   Send,
   Sparkles,
-  Square,
   Target,
+  Trash2,
   Trophy,
   Volume2,
-  BookOpen,
   X,
 } from "lucide-react";
-import type { CefrLevel, RoleplayMessageDto } from "@english-learning/contracts";
+import type {
+  CefrLevel,
+  SpeakingChatMessageDto,
+  SpeakingSessionDto,
+} from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
-import { speakText, stopSpeech } from "@/lib/speech";
+import { playSuccessSound } from "@/lib/sound-effects";
+import { speakText, stopSpeech, type NeuralVoice } from "@/lib/speech";
+import { useGamificationStore } from "@/stores/gamification-store";
+import { VOICE_OPTIONS, useVoiceStore } from "@/stores/voice-store";
 import { LumaRobotMascot } from "@/components/luma-mascot";
 import { ClayIcon, type ClayIconName } from "@/components/luma-clay-icons";
 
@@ -86,6 +95,10 @@ interface SpeechRecognitionEventLike {
   };
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -93,7 +106,7 @@ interface SpeechRecognitionLike {
   start: () => void;
   stop: () => void;
   onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
 }
 
@@ -429,9 +442,71 @@ const SCENARIOS: RoleplayScenario[] = [
   },
 ];
 
+const SCENARIO_VOICES: Record<string, { voice: NeuralVoice; pitch: string; label: string }> = {
+  "coffee-shop": { voice: "en-US-EmmaMultilingualNeural", pitch: "+2Hz", label: "Emma · US" },
+  shopping: { voice: "en-US-AndrewMultilingualNeural", pitch: "+1Hz", label: "Andrew · US" },
+  pharmacy: { voice: "en-GB-RyanNeural", pitch: "-1Hz", label: "Ryan · UK" },
+  restaurant: { voice: "en-US-AvaMultilingualNeural", pitch: "+1Hz", label: "Ava · US" },
+  "project-meeting": { voice: "en-US-BrianMultilingualNeural", pitch: "+0Hz", label: "Brian · US" },
+  "job-interview": { voice: "en-US-AvaMultilingualNeural", pitch: "+0Hz", label: "Ava · US" },
+  "colleague-chat": { voice: "en-US-AndrewMultilingualNeural", pitch: "+0Hz", label: "Andrew · US" },
+  "status-report": { voice: "en-GB-SoniaNeural", pitch: "+0Hz", label: "Sonia · UK" },
+  airport: { voice: "en-US-EmmaMultilingualNeural", pitch: "+1Hz", label: "Emma · US" },
+  hotel: { voice: "en-GB-LibbyNeural", pitch: "+1Hz", label: "Libby · UK" },
+  directions: { voice: "en-AU-WilliamNeural", pitch: "+1Hz", label: "William · AU" },
+  tickets: { voice: "en-US-BrianMultilingualNeural", pitch: "+1Hz", label: "Brian · US" },
+};
+
 function nowTimeStr(): string {
   const d = new Date();
   return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+}
+
+function formatSessionDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function sessionToScenario(session: SpeakingSessionDto): RoleplayScenario {
+  const preset = SCENARIOS.find((s) => s.id === session.scenarioId);
+  if (preset) {
+    return {
+      ...preset,
+      level: session.cefrLevel,
+    };
+  }
+  const meta = session.scenarioMeta;
+  return {
+    id: session.scenarioId,
+    category: "daily",
+    titleVi: session.scenarioTitleVi,
+    titleEn: session.scenarioTitleEn,
+    descVi: meta?.descVi ?? `Tình huống tùy chỉnh: ${session.scenarioTitleVi}`,
+    descEn: meta?.descEn ?? `Custom scenario: ${session.scenarioTitleEn}`,
+    personaName: session.personaName,
+    personaRole: session.personaRole,
+    aiRole: session.aiRole,
+    level: session.cefrLevel,
+    accentBg: meta?.accentBg ?? "rgba(20, 184, 166, 0.14)",
+    accentColor: meta?.accentColor ?? "#0F766E",
+    emoji: meta?.emoji ?? "✨",
+    image: meta?.image,
+    openingEn: session.messages[0]?.content ?? `Hi! Let's practice "${session.scenarioTitleEn}".`,
+    openingVi: session.messages[0]?.replyVi ?? `Chào bạn! Cùng luyện tình huống "${session.scenarioTitleVi}" nhé.`,
+    goalsVi: session.goalsVi,
+    goalsEn: session.goalsEn,
+    starterReplies: [],
+    usefulVocab: meta?.usefulVocab ?? [],
+  };
 }
 
 export function SpeakingScreen({
@@ -440,50 +515,222 @@ export function SpeakingScreen({
   onToast,
   onFocusModeChange,
 }: SpeakingScreenProps) {
+  const queryClient = useQueryClient();
+  const recordCorrect = useGamificationStore((s) => s.recordCorrect);
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [customTopic, setCustomTopic] = useState("");
-  const [activeScenario, setActiveScenario] = useState<RoleplayScenario | null>(null);
-  const [messages, setMessages] = useState<ChatBubble[]>([]);
+  const [activeSession, setActiveSession] = useState<SpeakingSessionDto | null>(null);
+  const [pendingUserBubble, setPendingUserBubble] = useState<SpeakingChatMessageDto | null>(null);
   const [inputText, setInputText] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [showAllVi, setShowAllVi] = useState(false);
+  const [revealedVi, setRevealedVi] = useState<Record<string, boolean>>({});
   const [mobilePopup, setMobilePopup] = useState<"context" | "feedback" | null>(null);
+  const [summarySession, setSummarySession] = useState<SpeakingSessionDto | null>(null);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const [savingVocabTerm, setSavingVocabTerm] = useState<string | null>(null);
+  const [savedVocabTerms, setSavedVocabTerms] = useState<Record<string, boolean>>({});
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const preferredVoice = useVoiceStore((s) => s.voice);
+  const speechRate = useVoiceStore((s) => s.rate);
+  const useCharacterVoices = useVoiceStore((s) => s.useCharacterVoices);
+  const setUseCharacterVoices = useVoiceStore((s) => s.setUseCharacterVoices);
+  const isAiSpeaking = useVoiceStore((s) => s.isSpeaking);
+
+  const sessionsQuery = useQuery({
+    queryKey: ["speaking-sessions"],
+    queryFn: () => apiClient.listSpeakingSessions(),
+  });
+
+  const allSessions = sessionsQuery.data ?? [];
+  const inProgressByScenario = useMemo(() => {
+    const map = new Map<string, SpeakingSessionDto>();
+    for (const s of allSessions) {
+      if (s.status === "IN_PROGRESS" && !map.has(s.scenarioId)) {
+        map.set(s.scenarioId, s);
+      }
+    }
+    return map;
+  }, [allSessions]);
+
+  const completedBestByScenario = useMemo(() => {
+    const map = new Map<string, SpeakingSessionDto>();
+    for (const s of allSessions) {
+      if (s.status === "COMPLETED") {
+        const prev = map.get(s.scenarioId);
+        if (!prev || s.averageScore > prev.averageScore) {
+          map.set(s.scenarioId, s);
+        }
+      }
+    }
+    return map;
+  }, [allSessions]);
+
+  const completedHistory = useMemo(
+    () => allSessions.filter((s) => s.status === "COMPLETED"),
+    [allSessions],
+  );
+
+  const customInProgressSessions = useMemo(() => {
+    const presetIds = new Set(SCENARIOS.map((s) => s.id));
+    return allSessions.filter(
+      (s) => s.status === "IN_PROGRESS" && !presetIds.has(s.scenarioId),
+    );
+  }, [allSessions]);
+
+  const activeScenario = useMemo(
+    () => (activeSession ? sessionToScenario(activeSession) : null),
+    [activeSession],
+  );
+
+  const messages = useMemo(() => {
+    const base = activeSession?.messages ?? [];
+    return pendingUserBubble ? [...base, pendingUserBubble] : base;
+  }, [activeSession, pendingUserBubble]);
+
+  const resolvePartnerVoice = (
+    session: SpeakingSessionDto | null = activeSession,
+  ): { voice: NeuralVoice; pitch?: string; label?: string } => {
+    const presetMatched = session?.scenarioId ? SCENARIO_VOICES[session.scenarioId] : undefined;
+    if (useCharacterVoices && presetMatched) {
+      return {
+        voice: presetMatched.voice,
+        pitch: presetMatched.pitch,
+        label: presetMatched.label,
+      };
+    }
+    const metaVoice = session?.scenarioMeta?.voice as NeuralVoice | undefined;
+    if (useCharacterVoices && metaVoice) {
+      const opt = VOICE_OPTIONS.find((v) => v.id === metaVoice);
+      return {
+        voice: metaVoice,
+        pitch: session?.scenarioMeta?.pitch,
+        label: opt ? `${opt.name} · ${opt.accent}` : metaVoice,
+      };
+    }
+    const prefOpt = VOICE_OPTIONS.find((v) => v.id === preferredVoice);
+    return {
+      voice: preferredVoice,
+      label: prefOpt ? `${prefOpt.name} · ${prefOpt.accent}` : preferredVoice,
+    };
+  };
+
+  const speakPartnerLine = (
+    text: string,
+    session: SpeakingSessionDto | null = activeSession,
+  ) => {
+    const { voice, pitch } = resolvePartnerVoice(session);
+    speakText(text, speechRate, voice, undefined, pitch ? { pitch } : undefined);
+  };
 
   useEffect(() => {
-    onFocusModeChange?.(Boolean(activeScenario));
+    onFocusModeChange?.(Boolean(activeSession));
     return () => onFocusModeChange?.(false);
-  }, [activeScenario, onFocusModeChange]);
+  }, [activeSession, onFocusModeChange]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages.length, pendingUserBubble]);
 
-  const roleplayMutation = useMutation({
-    mutationFn: (payload: {
-      scenarioTitle: string;
-      aiRole: string;
-      cefrLevel: CefrLevel;
-      history: RoleplayMessageDto[];
-      userMessage: string;
-    }) => apiClient.roleplayTurn(payload),
-    onSuccess: (res) => {
-      const aiMsg: ChatBubble = {
-        id: `ai-${Date.now()}`,
-        role: "assistant",
-        content: res.reply,
-        replyVi: res.replyVi,
-        naturalAlternative: res.naturalAlternative,
-        feedbackVi: res.feedbackVi,
-        timestamp: nowTimeStr(),
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-      if (autoSpeak) {
-        speakText(res.reply);
+  const startSessionMutation = useMutation({
+    mutationFn: ({
+      scenario,
+      forceNew = false,
+    }: {
+      scenario: RoleplayScenario;
+      forceNew?: boolean;
+    }) =>
+      apiClient.startSpeakingSession({
+        scenarioId: scenario.id,
+        scenarioTitleEn: scenario.titleEn,
+        scenarioTitleVi: scenario.titleVi,
+        personaName: scenario.personaName,
+        personaRole: scenario.personaRole,
+        aiRole: scenario.aiRole,
+        cefrLevel: forceNew ? selectedLevel : scenario.level,
+        openingEn: scenario.openingEn,
+        openingVi: scenario.openingVi,
+        goalsEn: scenario.goalsEn,
+        goalsVi: scenario.goalsVi,
+        scenarioMeta: {
+          descVi: scenario.descVi,
+          descEn: scenario.descEn,
+          image: scenario.image,
+          emoji: scenario.emoji,
+          accentBg: scenario.accentBg,
+          accentColor: scenario.accentColor,
+          gender: activeSession?.scenarioId === scenario.id ? activeSession.scenarioMeta?.gender : undefined,
+          voice: activeSession?.scenarioId === scenario.id ? activeSession.scenarioMeta?.voice : undefined,
+          pitch: activeSession?.scenarioId === scenario.id ? activeSession.scenarioMeta?.pitch : undefined,
+          usefulVocab: scenario.usefulVocab,
+        },
+        forceNew,
+      }),
+    onSuccess: (session, vars) => {
+      stopSpeech();
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      setPendingUserBubble(null);
+      setActiveSession(session);
+      setSummarySession(null);
+      setConfirmRestart(false);
+      setRevealedVi({});
+      setInputText("");
+      void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+
+      if (session.turnCount === 0 || vars.forceNew) {
+        const opening = session.messages[0]?.content;
+        if (autoSpeak && opening) {
+          speakPartnerLine(opening, session);
+        }
+      } else {
+        onToast?.(
+          t(
+            `Resumed your conversation (${session.turnCount} turns saved)`,
+            `Đã tiếp tục cuộc trò chuyện (${session.turnCount} lượt đã lưu)`,
+          ),
+        );
       }
     },
     onError: (err) => {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not open conversation", "Không mở được phiên giao tiếp lúc này"),
+      );
+    },
+  });
+
+  const sendTurnMutation = useMutation({
+    mutationFn: ({ sessionId, userMessage }: { sessionId: string; userMessage: string }) =>
+      apiClient.sendSpeakingTurn(sessionId, { userMessage }),
+    onSuccess: (res) => {
+      setPendingUserBubble(null);
+      setActiveSession(res.session);
+      void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+
+      if (res.turnScore >= 75) {
+        recordCorrect({ baseXp: 15 });
+      }
+      if (res.newlyCompletedGoals.length > 0) {
+        playSuccessSound();
+        const firstIdx = res.newlyCompletedGoals[0]!;
+        const goalLabel = res.session.goalsVi[firstIdx] ?? res.session.goalsEn[firstIdx];
+        if (goalLabel) {
+          onToast?.(`🎯 ${t("Goal achieved", "Đạt mục tiêu")}: ${goalLabel}`);
+        }
+      }
+      if (autoSpeak && res.aiMessage.content) {
+        speakPartnerLine(res.aiMessage.content, res.session);
+      }
+    },
+    onError: (err) => {
+      setPendingUserBubble(null);
       onToast?.(
         err instanceof Error
           ? err.message
@@ -492,80 +739,136 @@ export function SpeakingScreen({
     },
   });
 
-  const startScenario = (scenario: RoleplayScenario) => {
-    stopSpeech();
-    setActiveScenario(scenario);
-    setMessages([
-      {
-        id: "opening",
-        role: "assistant",
-        content: scenario.openingEn,
-        replyVi: scenario.openingVi,
-        timestamp: nowTimeStr(),
-      },
-    ]);
-    setInputText("");
-    if (autoSpeak) {
-      speakText(scenario.openingEn);
+  const finishSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => apiClient.finishSpeakingSession(sessionId),
+    onSuccess: (completed) => {
+      stopSpeech();
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      setActiveSession(null);
+      setMobilePopup(null);
+      setSummarySession(completed);
+      playSuccessSound("big");
+      void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+    },
+    onError: (err) => {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not finish session", "Không kết thúc được phiên lúc này"),
+      );
+    },
+  });
+
+  const deleteSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => apiClient.deleteSpeakingSession(sessionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+      onToast?.(t("Deleted saved conversation", "Đã xóa phiên trò chuyện"));
+    },
+  });
+
+  const handleSaveScenarioVocab = async (term: string, contextSentence?: string) => {
+    const key = term.toLowerCase();
+    if (savedVocabTerms[key] || savingVocabTerm === key) return;
+    setSavingVocabTerm(key);
+    try {
+      const lookup = await apiClient.lookupVocabulary({
+        term,
+        originalSentence: contextSentence,
+      });
+      await apiClient.saveVocabulary({ vocabularyItemId: lookup.vocabularyItemId });
+      setSavedVocabTerms((prev) => ({ ...prev, [key]: true }));
+      void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
+      void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+      void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+      onToast?.(t(`Saved "${term}" to notebook!`, `Đã lưu "${term}" vào Sổ tay từ vựng!`));
+    } catch (err) {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not save vocabulary", "Không lưu được từ vựng lúc này"),
+      );
+    } finally {
+      setSavingVocabTerm(null);
     }
   };
 
+  const startScenario = (scenario: RoleplayScenario, forceNew = false) => {
+    startSessionMutation.mutate({ scenario, forceNew });
+  };
+
+  const resumeExistingSession = (session: SpeakingSessionDto) => {
+    stopSpeech();
+    recognitionRef.current?.stop();
+    setIsListening(false);
+    setPendingUserBubble(null);
+    setSummarySession(null);
+    setShowHistoryModal(false);
+    setConfirmRestart(false);
+    setRevealedVi({});
+    setInputText("");
+    setActiveSession(session);
+  };
+
+  const createCustomSessionMutation = useMutation({
+    mutationFn: (prompt: string) =>
+      apiClient.createCustomSpeakingSession({
+        prompt,
+        cefrLevel: selectedLevel,
+      }),
+    onSuccess: (session) => {
+      stopSpeech();
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      setPendingUserBubble(null);
+      setCustomTopic("");
+      setActiveSession(session);
+      setSummarySession(null);
+      setConfirmRestart(false);
+      setRevealedVi({});
+      setInputText("");
+      void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+      onToast?.(
+        t(
+          `Scenario ready with ${session.personaName}!`,
+          `AI đã dựng xong kịch bản cùng ${session.personaName}!`,
+        ),
+      );
+      const opening = session.messages[0]?.content;
+      if (autoSpeak && opening) {
+        speakPartnerLine(opening, session);
+      }
+    },
+    onError: (err) => {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not generate custom scenario", "Không dựng được kịch bản lúc này, thử lại nhé"),
+      );
+    },
+  });
+
   const startCustomScenario = () => {
     const desc = customTopic.trim();
-    if (!desc) return;
-    const custom: RoleplayScenario = {
-      id: `custom-${Date.now()}`,
-      category: "daily",
-      titleVi: desc,
-      titleEn: desc,
-      descVi: `Tình huống tùy chỉnh: ${desc}`,
-      descEn: `Custom scenario: ${desc}`,
-      personaName: "Luma AI",
-      personaRole: "Conversation Partner",
-      aiRole: `Friendly, natural English conversation partner for the scenario: ${desc}`,
-      level: selectedLevel,
-      accentBg: "rgba(20, 184, 166, 0.14)",
-      accentColor: "#0F766E",
-      emoji: "✨",
-      openingEn: `Hi! Let's practice "${desc}". Whenever you're ready, go ahead and start the conversation!`,
-      openingVi: `Chào bạn! Cùng luyện tình huống "${desc}" nhé. Bạn cứ bắt đầu nói trước bất cứ lúc nào!`,
-      goalsVi: ["Bắt đầu cuộc trò chuyện tự nhiên", "Đặt câu hỏi hoặc phản hồi linh hoạt", "Hoàn thành tình huống trôi chảy"],
-      goalsEn: ["Start naturally", "Respond flexibly", "Wrap up smoothly"],
-      starterReplies: ["Hi there! Thanks for helping me today.", "Excuse me, could I ask you something?"],
-      usefulVocab: [
-        { term: "excuse me", ipa: "/ɪkˈskjuːz miː/", vi: "xin lỗi / làm phiền chút" },
-        { term: "could you", ipa: "/kʊd juː/", vi: "bạn có thể..." },
-        { term: "sounds great", ipa: "/saʊndz ɡreɪt/", vi: "nghe tuyệt đấy" },
-        { term: "appreciate it", ipa: "/əˈpriː.ʃi.eɪt/", vi: "rất cảm kích" },
-      ],
-    };
-    setCustomTopic("");
-    startScenario(custom);
+    if (!desc || createCustomSessionMutation.isPending) return;
+    createCustomSessionMutation.mutate(desc);
   };
 
   const sendMessage = (text: string) => {
     const cleaned = text.trim();
-    if (!cleaned || !activeScenario || roleplayMutation.isPending) return;
+    if (!cleaned || !activeSession || sendTurnMutation.isPending) return;
 
-    const userMsg: ChatBubble = {
-      id: `user-${Date.now()}`,
+    setPendingUserBubble({
+      id: `pending-${Date.now()}`,
       role: "user",
       content: cleaned,
       timestamp: nowTimeStr(),
-    };
-    const history: RoleplayMessageDto[] = messages.map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    setMessages((prev) => [...prev, userMsg]);
+    });
     setInputText("");
 
-    roleplayMutation.mutate({
-      scenarioTitle: activeScenario.titleEn,
-      aiRole: activeScenario.aiRole,
-      cefrLevel: selectedLevel,
-      history,
+    sendTurnMutation.mutate({
+      sessionId: activeSession.id,
       userMessage: cleaned,
     });
   };
@@ -598,42 +901,446 @@ export function SpeakingScreen({
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript ?? "";
-      if (transcript.trim()) {
-        sendMessage(transcript);
+      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? "";
+      if (transcript) {
+        setInputText((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+        window.setTimeout(() => inputRef.current?.focus(), 60);
+        onToast?.(
+          t(
+            "Voice captured — check quickly and press Enter to send!",
+            "🎤 Đã nhận giọng nói — kiểm tra nhanh rồi nhấn Enter/Gửi nhé!",
+          ),
+        );
       }
     };
-    rec.onerror = () => setIsListening(false);
+    rec.onerror = (event) => {
+      setIsListening(false);
+      const code = event?.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        onToast?.(
+          t(
+            "Microphone permission denied. Click the lock icon in the address bar to allow mic access, or type below.",
+            "Trình duyệt chưa được cấp quyền micro — bấm biểu tượng ổ khóa trên thanh địa chỉ để bật Mic, hoặc gõ tin nhắn bên dưới nhé!",
+          ),
+        );
+      } else if (code === "audio-capture") {
+        onToast?.(
+          t(
+            "No microphone detected on this device. You can type your reply below.",
+            "Không tìm thấy micro trên thiết bị — bạn có thể gõ câu trả lời bên dưới nhé!",
+          ),
+        );
+      } else if (code === "no-speech") {
+        onToast?.(
+          t(
+            "No speech detected. Try speaking closer to the mic or type below.",
+            "Chưa nghe rõ giọng nói — thử nói gần micro hơn hoặc gõ tin nhắn nhé!",
+          ),
+        );
+      }
+    };
     rec.onend = () => setIsListening(false);
     recognitionRef.current = rec;
     setIsListening(true);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setIsListening(false);
+      onToast?.(
+        t(
+          "Could not start microphone. Please check browser mic permissions.",
+          "Không khởi động được micro — vui lòng kiểm tra quyền micro trên trình duyệt.",
+        ),
+      );
+    }
   };
 
-  const userTurns = useMemo(
-    () => messages.filter((m) => m.role === "user").length,
-    [messages],
-  );
+  const userTurns = activeSession?.turnCount ?? 0;
+  const completedGoalIndices = activeSession?.completedGoalIndices ?? [];
+  const totalGoals = activeSession?.goalsEn.length ?? 0;
+  const allGoalsDone = totalGoals > 0 && completedGoalIndices.length >= totalGoals;
+  const realScore = activeSession?.averageScore ?? 0;
 
   const latestFeedback = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
-      if (m.role === "assistant" && (m.feedbackVi || m.naturalAlternative)) {
+      if (m && m.role === "assistant" && (m.feedbackVi || m.naturalAlternative)) {
         return m;
       }
     }
     return null;
   }, [messages]);
 
-  const estimatedScore = userTurns === 0 ? 0 : Math.min(96, 78 + userTurns * 4);
-  const donutR = 26;
-  const donutC = 2 * Math.PI * donutR;
-  const donutOffset = donutC * (1 - estimatedScore / 100);
+  const renderSummaryModal = () => {
+    if (!summarySession) return null;
+    const summaryScenario = sessionToScenario(summarySession);
+    const feedbackItems: Array<{
+      userSaid: string;
+      naturalAlternative: string | null | undefined;
+      feedbackVi: string | undefined;
+      turnScore: number | undefined;
+    }> = [];
+    for (let i = 0; i < summarySession.messages.length; i++) {
+      const m = summarySession.messages[i]!;
+      if (m.role === "assistant" && (m.naturalAlternative || m.feedbackVi || m.turnScore !== undefined)) {
+        const prevUser = summarySession.messages[i - 1];
+        if (prevUser?.role === "user") {
+          feedbackItems.push({
+            userSaid: prevUser.content,
+            naturalAlternative: m.naturalAlternative,
+            feedbackVi: m.feedbackVi,
+            turnScore: m.turnScore,
+          });
+        }
+      }
+    }
+
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        onClick={() => setSummarySession(null)}
+      >
+        <div
+          className="luma-card max-h-[86vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl"
+          style={{ backgroundColor: "var(--bg-surface-strong)" }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-start justify-between gap-3 border-b pb-3.5" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="space-y-1">
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                style={{
+                  backgroundColor: "var(--status-success-soft)",
+                  color: "var(--status-success-text)",
+                }}
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{t("Session Summary", "Tổng kết buổi giao tiếp")}</span>
+              </span>
+              <h3 className="text-[17px] font-extrabold leading-snug">
+                {t(summarySession.scenarioTitleEn, summarySession.scenarioTitleVi)}
+              </h3>
+              <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                {summarySession.personaName} · {summarySession.cefrLevel}
+                {summarySession.completedAt ? ` · ${formatSessionDate(summarySession.completedAt)}` : ""}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSummarySession(null)}
+              className="rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Key Stats */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+              <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                {t("AI Score", "Điểm AI")}
+              </div>
+              <div className="mt-0.5 text-xl font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                {summarySession.averageScore > 0 ? `${summarySession.averageScore}` : "—"}
+                <span className="text-[11px] font-semibold opacity-70">/100</span>
+              </div>
+            </div>
+            <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+              <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                {t("Goals", "Mục tiêu")}
+              </div>
+              <div className="mt-0.5 text-xl font-extrabold" style={{ color: "var(--status-success-text)" }}>
+                {summarySession.completedGoalIndices.length}/{summarySession.goalsEn.length}
+              </div>
+            </div>
+            <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+              <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                {t("Turns", "Lượt nói")}
+              </div>
+              <div className="mt-0.5 text-xl font-extrabold">{summarySession.turnCount}</div>
+            </div>
+          </div>
+
+          {/* Goals Breakdown */}
+          {summarySession.goalsVi.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[12.5px] font-extrabold">{t("Goals Achieved", "Kết quả mục tiêu")}</div>
+              <div className="space-y-1.5">
+                {(t("en", "vi") === "vi" ? summarySession.goalsVi : summarySession.goalsEn).map((goal, idx) => {
+                  const done = summarySession.completedGoalIndices.includes(idx);
+                  return (
+                    <div key={goal} className="flex items-start gap-2 text-[12.5px]">
+                      <span
+                        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded"
+                        style={
+                          done
+                            ? { backgroundColor: "var(--status-success-text)", color: "#ffffff" }
+                            : { border: "1px solid var(--border-strong)" }
+                        }
+                      >
+                        {done && <Check className="h-3 w-3" />}
+                      </span>
+                      <span style={{ color: done ? "var(--text-primary)" : "var(--text-muted)" }}>
+                        {goal}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Natural Phrasing Corrections */}
+          {feedbackItems.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[12.5px] font-extrabold">
+                {t("AI Corrections & Natural Expressions", "Các câu AI góp ý & cách nói tự nhiên")}
+              </div>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {feedbackItems.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border p-3 space-y-1.5 text-[12.5px]"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        “{item.userSaid}”
+                      </span>
+                      {item.turnScore !== undefined && (
+                        <span
+                          className="shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor:
+                              item.turnScore >= 75
+                                ? "var(--status-success-soft)"
+                                : "var(--accent-warm-soft)",
+                            color:
+                              item.turnScore >= 75
+                                ? "var(--status-success-text)"
+                                : "var(--accent-warm-text)",
+                          }}
+                        >
+                          {item.turnScore}/100
+                        </span>
+                      )}
+                    </div>
+                    {item.naturalAlternative && (
+                      <div className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-bold" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}>
+                        <span>💡 {item.naturalAlternative}</span>
+                        <button
+                          type="button"
+                          onClick={() => speakText(item.naturalAlternative!)}
+                          className="shrink-0 opacity-80 hover:opacity-100"
+                          title={t("Listen", "Nghe mẫu")}
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {item.feedbackVi && (
+                      <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                        {item.feedbackVi}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Useful Vocabulary -> 1-click Save to Notebook DB */}
+          {summaryScenario.usefulVocab.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[12.5px] font-extrabold">
+                {t("Save Useful Phrases to Notebook", "Lưu cụm từ hữu ích vào Sổ tay")}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {summaryScenario.usefulVocab.map((v) => {
+                  const key = v.term.toLowerCase();
+                  const isSaved = Boolean(savedVocabTerms[key]);
+                  const isSaving = savingVocabTerm === key;
+                  return (
+                    <div
+                      key={v.term}
+                      className="flex items-center justify-between gap-2 rounded-xl border p-2.5"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => speakText(v.term)}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-[12.5px] font-bold">{v.term}</span>
+                          <Volume2 className="h-3 w-3 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                        </div>
+                        <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                          {v.vi}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaved || isSaving}
+                        onClick={() => void handleSaveScenarioVocab(v.term, summaryScenario.openingEn)}
+                        className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold inline-flex items-center gap-1 transition disabled:opacity-70"
+                        style={
+                          isSaved
+                            ? {
+                                backgroundColor: "var(--status-success-soft)",
+                                color: "var(--status-success-text)",
+                              }
+                            : {
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }
+                        }
+                      >
+                        {isSaving ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : isSaved ? (
+                          <Check className="h-3 w-3" />
+                        ) : (
+                          <Bookmark className="h-3 w-3" />
+                        )}
+                        <span>{isSaved ? t("Saved", "Đã lưu") : t("Save", "Lưu")}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Footer Buttons */}
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setSummarySession(null);
+                startScenario(summaryScenario, true);
+              }}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t("Practice Again", "Luyện lại từ đầu")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSummarySession(null)}
+              className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+            >
+              <span>{t("Back to Scenarios", "Về danh sách")}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderHistoryModal = () => {
+    if (!showHistoryModal) return null;
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        onClick={() => setShowHistoryModal(false)}
+      >
+        <div
+          className="luma-card max-h-[82vh] w-full max-w-lg overflow-y-auto p-5 space-y-4 shadow-2xl"
+          style={{ backgroundColor: "var(--bg-surface-strong)" }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex items-center gap-2 text-[15px] font-extrabold">
+              <History className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <span>{t("Completed Speaking Sessions", "Lịch sử các buổi đã nói")}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHistoryModal(false)}
+              className="rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {completedHistory.length === 0 ? (
+            <div className="py-8 text-center text-[13px]" style={{ color: "var(--text-muted)" }}>
+              {t(
+                "No completed sessions yet. Finish a roleplay to see your summary here!",
+                "Chưa có buổi giao tiếp nào hoàn thành. Bấm 'Kết thúc' sau khi nói để lưu tổng kết vào đây nhé!",
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {completedHistory.map((sess) => (
+                <div
+                  key={sess.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border p-3 transition hover:opacity-95"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHistoryModal(false);
+                      setSummarySession(sess);
+                    }}
+                    className="min-w-0 flex-1 text-left space-y-0.5"
+                  >
+                    <div className="truncate text-[13.5px] font-extrabold">
+                      {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                      <span>{sess.personaName} · {sess.cefrLevel}</span>
+                      <span>· {sess.turnCount} {t("turns", "lượt")}</span>
+                      <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                      {sess.completedAt && <span>· {formatSessionDate(sess.completedAt)}</span>}
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className="rounded-lg px-2 py-1 text-[11.5px] font-extrabold"
+                      style={{
+                        backgroundColor: "var(--status-success-soft)",
+                        color: "var(--status-success-text)",
+                      }}
+                    >
+                      {sess.averageScore}/100
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteSessionMutation.mutate(sess.id)}
+                      className="rounded-lg p-1.5 opacity-60 hover:opacity-100"
+                      style={{ color: "var(--status-error-text)" }}
+                      title={t("Delete", "Xóa")}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   // =========================================================================
-  // VIEW 1: SCENARIO PICKER (Matches Reference Screenshot 1)
+  // VIEW 1: SCENARIO PICKER (With DB Resume Badges & History)
   // =========================================================================
-  if (!activeScenario) {
+  if (!activeSession || !activeScenario) {
     const categories: { id: ScenarioCategory; titleVi: string; titleEn: string; subVi: string; subEn: string; clayIcon: ClayIconName }[] = [
       {
         id: "daily",
@@ -670,16 +1377,31 @@ export function SpeakingScreen({
           {/* Open Hero Header (no bulky card wrapper) */}
           <section className="relative flex flex-col justify-between gap-4 px-1 pt-1 lg:flex-row lg:items-end">
             <div className="max-w-xl space-y-2.5 pb-4">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-                style={{
-                  backgroundColor: "var(--brand-primary-soft)",
-                  color: "var(--brand-primary-text)",
-                }}
-              >
-                <Mic className="h-3.5 w-3.5" />
-                <span>{t("AI Speaking Studio", "Luyện nói AI")}</span>
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  <span>{t("AI Speaking Studio", "Luyện nói AI")}</span>
+                </span>
+                {completedHistory.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowHistoryModal(true)}
+                    className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold transition hover:opacity-85"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    <span>
+                      {t("History", "Lịch sử")} ({completedHistory.length})
+                    </span>
+                  </button>
+                )}
+              </div>
 
               <h1 className="text-[24px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
                 {t(
@@ -690,8 +1412,8 @@ export function SpeakingScreen({
 
               <p className="max-w-lg text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
                 {t(
-                  "Build natural speaking reflexes with your AI partner at your exact CEFR level.",
-                  "Phản xạ tự nhiên với đối tác AI theo đúng trình độ CEFR của bạn.",
+                  "Build natural speaking reflexes with your AI partner. Conversations auto-save to your account.",
+                  "Phản xạ tự nhiên với đối tác AI. Mọi cuộc trò chuyện đều tự lưu vào tài khoản để học tiếp bất cứ lúc nào.",
                 )}
               </p>
 
@@ -755,17 +1477,79 @@ export function SpeakingScreen({
                 />
                 <button
                   type="button"
-                  disabled={!customTopic.trim()}
+                  disabled={
+                    customTopic.trim().length < 2 ||
+                    createCustomSessionMutation.isPending ||
+                    startSessionMutation.isPending
+                  }
                   onClick={startCustomScenario}
                   className="btn-accent inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  <span>{t("Create", "Tạo tình huống")}</span>
+                  {createCustomSessionMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  <span>
+                    {createCustomSessionMutation.isPending
+                      ? t("Building scenario...", "AI đang dựng kịch bản...")
+                      : t("Create", "Tạo tình huống")}
+                  </span>
                 </button>
               </div>
             </div>
           </section>
         </div>
+
+        {/* Saved In-Progress Custom Scenarios */}
+        {customInProgressSessions.length > 0 && (
+          <section className="space-y-2.5">
+            <div className="flex items-center gap-2 px-0.5 text-[14px] font-extrabold">
+              <Clock className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <span>{t("In-Progress Custom Conversations", "Tình huống tự tạo đang nói dở")}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {customInProgressSessions.map((sess) => (
+                <div
+                  key={sess.id}
+                  className="luma-card flex items-center justify-between gap-2.5 p-3.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => resumeExistingSession(sess)}
+                    className="min-w-0 flex-1 text-left space-y-1"
+                  >
+                    <div className="truncate text-[13.5px] font-extrabold">
+                      ✨ {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
+                    </div>
+                    <div className="flex items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                      <span
+                        className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold"
+                        style={{
+                          backgroundColor: "var(--accent-warm-soft)",
+                          color: "var(--accent-warm-text)",
+                        }}
+                      >
+                        ▶ {sess.turnCount} {t("turns", "lượt")}
+                      </span>
+                      <span>{sess.cefrLevel}</span>
+                      <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteSessionMutation.mutate(sess.id)}
+                    className="rounded-lg p-1.5 opacity-60 hover:opacity-100"
+                    style={{ color: "var(--status-error-text)" }}
+                    title={t("Delete session", "Xóa phiên")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 3 Categorized Scenario Rows (4 cards per row on desktop) */}
         <div className="space-y-6">
@@ -787,6 +1571,7 @@ export function SpeakingScreen({
                   </div>
                   <button
                     type="button"
+                    disabled={startSessionMutation.isPending}
                     onClick={() => {
                       if (list[0]) startScenario(list[0]);
                     }}
@@ -799,50 +1584,85 @@ export function SpeakingScreen({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {list.map((sc) => (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      onClick={() => startScenario(sc)}
-                      className="luma-card luma-card-interactive group flex items-center gap-3.5 p-2.5 pr-4 text-left"
-                    >
-                      <div
-                        className="h-[74px] w-[104px] shrink-0 overflow-hidden rounded-xl"
-                        style={{ backgroundColor: sc.accentBg }}
+                  {list.map((sc) => {
+                    const activeSaved = inProgressByScenario.get(sc.id);
+                    const bestDone = completedBestByScenario.get(sc.id);
+                    return (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        disabled={startSessionMutation.isPending}
+                        onClick={() => startScenario(sc)}
+                        className="luma-card luma-card-interactive group flex items-center gap-3.5 p-2.5 pr-4 text-left disabled:opacity-70"
                       >
-                        {sc.image ? (
-                          <img
-                            src={sc.image}
-                            alt={t(sc.titleEn, sc.titleVi)}
-                            className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-2xl">
-                            {sc.emoji}
-                          </div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="line-clamp-2 text-[13.5px] font-extrabold leading-snug">
-                          {t(sc.titleEn, sc.titleVi)}
-                        </div>
-                        <span
-                          className="inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold"
-                          style={{
-                            backgroundColor: "var(--brand-primary-soft)",
-                            color: "var(--brand-primary-text)",
-                          }}
+                        <div
+                          className="h-[74px] w-[104px] shrink-0 overflow-hidden rounded-xl"
+                          style={{ backgroundColor: sc.accentBg }}
                         >
-                          {sc.level}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+                          {sc.image ? (
+                            <img
+                              src={sc.image}
+                              alt={t(sc.titleEn, sc.titleVi)}
+                              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-2xl">
+                              {sc.emoji}
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="line-clamp-2 text-[13.5px] font-extrabold leading-snug">
+                            {t(sc.titleEn, sc.titleVi)}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className="inline-flex rounded-md px-2 py-0.5 text-[10.5px] font-bold"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              {sc.level}
+                            </span>
+                            {activeSaved && activeSaved.turnCount > 0 ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: "var(--accent-warm-soft)",
+                                  color: "var(--accent-warm-text)",
+                                }}
+                              >
+                                <Play className="h-2.5 w-2.5 fill-current" />
+                                <span>
+                                  {t("Resume", "Đang dở")} · {activeSaved.turnCount}
+                                </span>
+                              </span>
+                            ) : bestDone ? (
+                              <span
+                                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: "var(--status-success-soft)",
+                                  color: "var(--status-success-text)",
+                                }}
+                              >
+                                <Check className="h-2.5 w-2.5" />
+                                <span>{bestDone.averageScore}đ</span>
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             );
           })}
         </div>
+
+        {renderSummaryModal()}
+        {renderHistoryModal()}
       </div>
     );
   }
@@ -864,21 +1684,42 @@ export function SpeakingScreen({
               type="button"
               onClick={() => {
                 stopSpeech();
-                setActiveScenario(null);
+                recognitionRef.current?.stop();
+                setIsListening(false);
+                setActiveSession(null);
                 setMobilePopup(null);
               }}
               className="glass-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition hover:opacity-80"
-              aria-label={t("Back", "Đổi tình huống")}
+              aria-label={t("Back", "Quay lại (giữ phiên)")}
+              title={t("Back (keeps saved progress)", "Quay lại (giữ nguyên cuộc trò chuyện)")}
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div className="relative shrink-0">
-              <img
-                src={activeScenario.image ?? "/illustrations/avatar-emma.jpg"}
-                alt={activeScenario.personaName}
-                className="h-9 w-9 rounded-full object-cover object-top border"
-                style={{ borderColor: "var(--brand-primary)" }}
-              />
+              {isAiSpeaking && (
+                <span
+                  className="luma-speak-halo pointer-events-none absolute -inset-1 rounded-full border-2"
+                  style={{ borderColor: "var(--brand-primary)" }}
+                />
+              )}
+              {activeScenario.image ? (
+                <img
+                  src={activeScenario.image}
+                  alt={activeScenario.personaName}
+                  className="relative h-9 w-9 rounded-full object-cover object-top border"
+                  style={{ borderColor: "var(--brand-primary)" }}
+                />
+              ) : (
+                <div
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-base border"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    borderColor: "var(--brand-primary)",
+                  }}
+                >
+                  {activeScenario.emoji}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setAutoSpeak((v) => !v)}
@@ -894,7 +1735,7 @@ export function SpeakingScreen({
                 {t(activeScenario.titleEn, activeScenario.titleVi)}
               </div>
               <div className="truncate text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {activeScenario.personaName} · {selectedLevel}
+                {activeScenario.personaName} · {activeSession.cefrLevel}
               </div>
             </div>
           </div>
@@ -908,7 +1749,9 @@ export function SpeakingScreen({
               title={t("Goals", "Mục tiêu")}
             >
               <Target className="h-3.5 w-3.5" />
-              <span>{Math.min(userTurns, 3)}/3</span>
+              <span>
+                {completedGoalIndices.length}/{totalGoals}
+              </span>
             </button>
             <button
               type="button"
@@ -918,7 +1761,45 @@ export function SpeakingScreen({
               title={t("Score & Vocab", "Điểm & Từ vựng")}
             >
               <Trophy className="h-3.5 w-3.5" />
-              {estimatedScore > 0 && <span>{estimatedScore}</span>}
+              {realScore > 0 && <span>{realScore}</span>}
+            </button>
+            <button
+              type="button"
+              disabled={finishSessionMutation.isPending}
+              onClick={() => {
+                if (userTurns === 0) {
+                  onToast?.(
+                    t(
+                      "Say at least 1 turn before finishing to get your AI score!",
+                      "Hãy nói ít nhất 1 câu rồi bấm Kết thúc để AI chấm điểm tổng kết nhé!",
+                    ),
+                  );
+                  return;
+                }
+                finishSessionMutation.mutate(activeSession.id);
+              }}
+              className={`inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold transition ${
+                userTurns > 0 ? "btn-accent" : "glass-pill opacity-65"
+              }`}
+              title={t("Finish & AI Score", "Kết thúc & Chấm điểm AI")}
+            >
+              <Flag className="h-3 w-3" />
+              <span>{t("Finish", "Xong")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (userTurns > 0) {
+                  setConfirmRestart(true);
+                } else {
+                  startScenario(activeScenario, true);
+                }
+              }}
+              className="glass-pill flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-85"
+              title={t("Restart scenario", "Luyện lại")}
+              aria-label={t("Restart scenario", "Luyện lại")}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -933,13 +1814,16 @@ export function SpeakingScreen({
               type="button"
               onClick={() => {
                 stopSpeech();
-                setActiveScenario(null);
+                recognitionRef.current?.stop();
+                setIsListening(false);
+                setActiveSession(null);
                 setMobilePopup(null);
               }}
               className="glass-pill inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-80"
+              title={t("Leave temporarily (progress is auto-saved)", "Tạm rời phòng — phiên nói vẫn được tự động lưu")}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{t("Back", "Đổi tình huống")}</span>
+              <span>{t("Back", "Quay lại")}</span>
             </button>
             <span className="truncate text-[13.5px] font-extrabold">
               {t(activeScenario.titleEn, activeScenario.titleVi)}
@@ -948,32 +1832,95 @@ export function SpeakingScreen({
               className="shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold"
               style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
             >
-              {selectedLevel}
+              {activeSession.cefrLevel}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={() => setShowAllVi((v) => !v)}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+              style={{
+                color: showAllVi ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                borderColor: showAllVi ? "var(--brand-primary)" : undefined,
+              }}
+              title={t("Toggle Vietnamese subtitles", "Bật/tắt dịch tiếng Việt cho toàn bộ câu AI")}
+            >
+              <Languages className="h-3.5 w-3.5" />
+              <span>{showAllVi ? t("VI: On", "Dịch: Bật") : t("VI: Off", "Dịch: Ẩn")}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setMobilePopup("context")}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
-              style={{ color: "var(--brand-primary-text)" }}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              style={{
+                color: allGoalsDone ? "var(--status-success-text)" : "var(--brand-primary-text)",
+              }}
             >
               <Target className="h-3.5 w-3.5" />
-              <span>{t("Goals", "Mục tiêu")} ({Math.min(userTurns, 3)}/3)</span>
+              <span>
+                {t("Goals", "Mục tiêu")} ({completedGoalIndices.length}/{totalGoals})
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setMobilePopup("feedback")}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-85"
               style={{ color: "var(--brand-primary-text)" }}
             >
               <Trophy className="h-3.5 w-3.5" />
               <span>
-                {estimatedScore > 0
-                  ? `${estimatedScore}/100 · ${t("Vocab", "Từ vựng")}`
-                  : t("Score & Vocab", "Điểm & Từ vựng")}
+                {realScore > 0
+                  ? `${realScore}/100 · ${t("Vocab", "Từ vựng")}`
+                  : t("AI Score & Vocab", "Điểm AI & Từ vựng")}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (userTurns > 0) {
+                  setConfirmRestart(true);
+                } else {
+                  startScenario(activeScenario, true);
+                }
+              }}
+              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              title={t("Restart from beginning", "Bắt đầu lại từ đầu")}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t("Restart", "Luyện lại")}</span>
+            </button>
+            <button
+              type="button"
+              disabled={finishSessionMutation.isPending}
+              onClick={() => {
+                if (userTurns === 0) {
+                  onToast?.(
+                    t(
+                      "Say at least 1 turn before finishing to get your AI score!",
+                      "Hãy nói ít nhất 1 câu rồi bấm Kết thúc để AI chấm điểm tổng kết nhé!",
+                    ),
+                  );
+                  return;
+                }
+                finishSessionMutation.mutate(activeSession.id);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition disabled:opacity-50 ${
+                userTurns > 0 ? "btn-accent hover:opacity-90" : "glass-pill opacity-70 hover:opacity-90"
+              }`}
+              title={
+                userTurns > 0
+                  ? t("Finish session & view AI summary", "Kết thúc phiên & xem tổng kết chấm điểm AI")
+                  : t("Speak at least 1 turn to finish & score", "Nói ít nhất 1 lượt để kết thúc & chấm điểm")
+              }
+            >
+              {finishSessionMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Flag className="h-3.5 w-3.5" />
+              )}
+              <span>{t("Finish & Score", "Kết thúc & Chấm điểm")}</span>
             </button>
           </div>
         </div>
@@ -984,15 +1931,49 @@ export function SpeakingScreen({
           style={{ borderColor: "var(--border-subtle)" }}
         >
           <div className="relative">
-            <img
-              src={activeScenario.image ?? "/illustrations/avatar-emma.jpg"}
-              alt={activeScenario.personaName}
-              className="h-20 w-20 rounded-full object-cover object-top shadow-md border-2"
-              style={{ borderColor: "var(--brand-primary)" }}
-            />
+            {isAiSpeaking && (
+              <>
+                <span
+                  className="luma-speak-halo pointer-events-none absolute -inset-1.5 rounded-full border-2"
+                  style={{ borderColor: "var(--brand-primary)" }}
+                />
+                <span
+                  className="luma-speak-halo pointer-events-none absolute -inset-1.5 rounded-full border-2"
+                  style={{
+                    borderColor: "var(--brand-primary)",
+                    animationDelay: "0.45s",
+                  }}
+                />
+              </>
+            )}
+            {activeScenario.image ? (
+              <img
+                src={activeScenario.image}
+                alt={activeScenario.personaName}
+                className={`relative h-20 w-20 rounded-full object-cover object-top shadow-md border-2 transition-transform duration-300 ${
+                  isAiSpeaking ? "scale-[1.03]" : ""
+                }`}
+                style={{ borderColor: "var(--brand-primary)" }}
+              />
+            ) : (
+              <div
+                className={`relative flex h-20 w-20 items-center justify-center rounded-full text-3xl shadow-md border-2 transition-transform duration-300 ${
+                  isAiSpeaking ? "scale-[1.03]" : ""
+                }`}
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  borderColor: "var(--brand-primary)",
+                }}
+              >
+                {activeScenario.emoji}
+              </div>
+            )}
             <button
               type="button"
-              onClick={() => setAutoSpeak((v) => !v)}
+              onClick={() => {
+                if (autoSpeak) stopSpeech();
+                setAutoSpeak((v) => !v);
+              }}
               className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full text-white shadow"
               style={{ backgroundColor: autoSpeak ? "var(--brand-primary)" : "var(--text-muted)" }}
               title={t("Toggle auto voice", "Bật/tắt giọng đọc AI")}
@@ -1000,18 +1981,125 @@ export function SpeakingScreen({
               <Volume2 className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="mt-2.5 text-[16px] font-extrabold">{activeScenario.personaName}</div>
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {activeScenario.personaRole}
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="text-[16px] font-extrabold">{activeScenario.personaName}</span>
+            {isAiSpeaking && (
+              <span
+                className="inline-flex items-end gap-0.5 rounded-full px-2 py-1 text-[10.5px] font-bold"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
+                }}
+              >
+                <span className="luma-eq-bar inline-block w-0.5 h-2.5 rounded-full bg-current" style={{ animationDelay: "0ms" }} />
+                <span className="luma-eq-bar inline-block w-0.5 h-3 rounded-full bg-current" style={{ animationDelay: "160ms" }} />
+                <span className="luma-eq-bar inline-block w-0.5 h-2 rounded-full bg-current" style={{ animationDelay: "320ms" }} />
+                <span className="ml-1 leading-none">{t("Speaking", "Đang nói")}</span>
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center justify-center gap-2 text-[12px]" style={{ color: "var(--text-muted)" }}>
+            <span>{activeScenario.personaRole}</span>
+            {(SCENARIO_VOICES[activeScenario.id] || activeSession.scenarioMeta?.voice) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !useCharacterVoices;
+                  setUseCharacterVoices(next);
+                  const charLabel =
+                    SCENARIO_VOICES[activeScenario.id]?.label ??
+                    VOICE_OPTIONS.find((v) => v.id === activeSession.scenarioMeta?.voice)?.name ??
+                    "AI";
+                  const prefLabel =
+                    VOICE_OPTIONS.find((v) => v.id === preferredVoice)?.name ?? "Default";
+                  onToast?.(
+                    next
+                      ? t(`Character voice: ${charLabel}`, `Đang dùng giọng nhân vật (${charLabel})`)
+                      : t(`Using your Settings voice (${prefLabel})`, `Đang dùng giọng Cài đặt (${prefLabel})`),
+                  );
+                }}
+                className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition hover:opacity-85"
+                style={{ color: "var(--brand-primary-text)" }}
+                title={t(
+                  "Click to switch between character voice and your Settings voice",
+                  "Bấm để chuyển giữa giọng nhân vật và giọng trong Cài đặt",
+                )}
+              >
+                <Volume2 className="h-3 w-3" />
+                <span>
+                  {useCharacterVoices
+                    ? (SCENARIO_VOICES[activeScenario.id]?.label ??
+                      `${VOICE_OPTIONS.find((v) => v.id === activeSession.scenarioMeta?.voice)?.name ?? "AI"} · US`)
+                    : `${VOICE_OPTIONS.find((v) => v.id === preferredVoice)?.name ?? "Custom"} (${t("Settings", "Cài đặt")})`}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Scrollable Messages Area — expands to fill full height so input stays pinned at bottom */}
-        <div className="flex-1 min-h-0 overflow-y-auto py-3 sm:py-4 space-y-3 lg:max-h-[380px]">
+        {/* Scrollable Messages Area — expands cleanly with unified bottom composer */}
+        <div className="flex-1 min-h-0 overflow-y-auto py-3 sm:py-4 space-y-3 lg:max-h-[460px]">
           {messages.map((m) => {
             const isUser = m.role === "user";
+            const viVisible = showAllVi || Boolean(revealedVi[m.id]);
+            const hasCoaching =
+              !isUser &&
+              (m.turnScore !== undefined || Boolean(m.naturalAlternative) || Boolean(m.feedbackVi));
             return (
               <div key={m.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                {/* Inline Coaching Card right before/above AI reply for the user's previous turn */}
+                {hasCoaching && (
+                  <div
+                    className="mb-1.5 max-w-[92%] rounded-xl border px-3 py-2 text-[12px] space-y-1"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {m.turnScore !== undefined && (
+                        <span
+                          className="rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold"
+                          style={{
+                            backgroundColor:
+                              m.turnScore >= 75
+                                ? "var(--status-success-soft)"
+                                : "var(--accent-warm-soft)",
+                            color:
+                              m.turnScore >= 75
+                                ? "var(--status-success-text)"
+                                : "var(--accent-warm-text)",
+                          }}
+                        >
+                          {m.turnScore}/100
+                        </span>
+                      )}
+                      {m.feedbackVi && (
+                        <span style={{ color: "var(--text-secondary)" }}>{m.feedbackVi}</span>
+                      )}
+                    </div>
+                    {m.naturalAlternative && (
+                      <div
+                        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 font-bold"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        <span>💡 {t("More natural:", "Tự nhiên hơn:")} {m.naturalAlternative}</span>
+                        <button
+                          type="button"
+                          onClick={() => speakText(m.naturalAlternative!)}
+                          className="shrink-0 opacity-80 hover:opacity-100"
+                          title={t("Listen", "Nghe mẫu")}
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div
                   className="max-w-[88%] rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed"
                   style={
@@ -1028,17 +2116,47 @@ export function SpeakingScreen({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span>{m.content}</span>
-                    <button
-                      type="button"
-                      onClick={() => speakText(m.content)}
-                      className="mt-0.5 shrink-0 opacity-65 hover:opacity-100"
-                      title={t("Listen", "Nghe lại")}
-                    >
-                      <Volume2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="mt-0.5 flex items-center gap-1.5 shrink-0">
+                      {!isUser && m.replyVi && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedVi((prev) => ({ ...prev, [m.id]: !prev[m.id] }))
+                          }
+                          className="rounded px-1.5 py-0.5 text-[10.5px] font-bold transition hover:opacity-100"
+                          style={{
+                            backgroundColor: viVisible
+                              ? "var(--brand-primary-soft)"
+                              : "transparent",
+                            color: viVisible
+                              ? "var(--brand-primary-text)"
+                              : "var(--text-muted)",
+                          }}
+                          title={t("Toggle Vietnamese translation", "Hiện/ẩn dịch tiếng Việt")}
+                        >
+                          {viVisible ? t("Hide", "Ẩn") : t("VI", "Dịch")}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          isUser ? speakText(m.content) : speakPartnerLine(m.content)
+                        }
+                        className="opacity-65 hover:opacity-100"
+                        title={t("Listen", "Nghe lại")}
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  {m.replyVi && !isUser && (
-                    <div className="mt-1 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                  {m.replyVi && !isUser && viVisible && (
+                    <div
+                      className="mt-1.5 border-t pt-1.5 text-[11.5px]"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
                       {m.replyVi}
                     </div>
                   )}
@@ -1050,7 +2168,7 @@ export function SpeakingScreen({
             );
           })}
 
-          {roleplayMutation.isPending && (
+          {sendTurnMutation.isPending && (
             <div className="flex items-center gap-2 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               <span>{t(`${activeScenario.personaName} is replying...`, `${activeScenario.personaName} đang trả lời...`)}</span>
@@ -1059,98 +2177,162 @@ export function SpeakingScreen({
           <div ref={chatEndRef} />
         </div>
 
-        {/* Starter Replies (when 0 turns) */}
-        {userTurns === 0 && (
-          <div className="flex flex-wrap gap-1.5 pb-3">
-            {activeScenario.starterReplies.map((reply) => (
-              <button
-                key={reply}
-                type="button"
-                onClick={() => sendMessage(reply)}
-                className="glass-pill rounded-full px-3 py-1 text-[11.5px] font-semibold transition hover:opacity-80"
-              >
-                💬 {reply}
-              </button>
-            ))}
+        {/* All Goals Completed Celebration Banner */}
+        {allGoalsDone && (
+          <div
+            className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-[12.5px]"
+            style={{
+              backgroundColor: "var(--status-success-soft)",
+              borderColor: "var(--status-success-text)",
+              color: "var(--status-success-text)",
+            }}
+          >
+            <span className="font-bold">
+              🎉{" "}
+              {t(
+                "All goals achieved! Keep chatting or finish to see your summary.",
+                "Bạn đã hoàn thành đủ mục tiêu! Có thể nói tiếp hoặc bấm Kết thúc để xem tổng kết.",
+              )}
+            </span>
+            <button
+              type="button"
+              disabled={finishSessionMutation.isPending}
+              onClick={() => finishSessionMutation.mutate(activeSession.id)}
+              className="btn-accent inline-flex items-center gap-1 rounded-xl px-3 py-1 text-[12px] font-bold"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              <span>{t("Finish & Summary", "Kết thúc & Tổng kết")}</span>
+            </button>
           </div>
         )}
 
-        {/* Bottom-Docked Mic Controls + Optional Text Input */}
+        {/* Unified Bottom Composer Bar: Type OR Speak via Mic (Mic fills input for 1s check) */}
         <div
-          className="shrink-0 space-y-2.5 sm:space-y-4 border-t pt-3 sm:pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-0"
+          className="shrink-0 border-t pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-0"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => startScenario(activeScenario)}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 sm:px-3.5 text-[11.5px] sm:text-[12px] font-bold"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{t("Restart", "Luyện lại")}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleMic}
-              className={`flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95 ${
-                isListening ? "animate-pulse" : ""
-              }`}
+          {isListening ? (
+            <div
+              className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5"
               style={{
-                backgroundColor: isListening ? "#E11D48" : "var(--brand-primary)",
+                backgroundColor: "rgba(225, 29, 72, 0.08)",
+                borderColor: "rgba(225, 29, 72, 0.4)",
               }}
-              title={t("Speak", "Nhấn để nói")}
             >
-              {isListening ? <MicOff className="h-6 w-6 sm:h-7 sm:w-7" /> : <Mic className="h-6 w-6 sm:h-7 sm:w-7" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                stopSpeech();
-                setActiveScenario(null);
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="relative flex h-3 w-3 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-500 opacity-75" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-rose-600" />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-bold text-rose-600 dark:text-rose-400">
+                    {t("Listening... Speak in English", "Đang lắng nghe... Hãy nói tiếng Anh")}
+                  </div>
+                  <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                    {t("Text will fill the box so you can verify before sending", "Nói xong chữ sẽ điền vào ô để bạn kiểm tra nhanh trước khi gửi")}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={toggleMic}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:bg-rose-700 active:scale-95"
+              >
+                <MicOff className="h-4 w-4" />
+                <span>{t("Stop", "Dừng")}</span>
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendMessage(inputText);
               }}
-              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 sm:px-3.5 text-[11.5px] sm:text-[12px] font-bold"
+              className="flex items-center gap-2"
             >
-              <Square className="h-3.5 w-3.5" />
-              <span>{t("End", "Kết thúc")}</span>
-            </button>
-          </div>
-
-          <div className="text-center text-[11.5px] sm:text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
-            {isListening
-              ? t("Listening... Speak in English", "Đang lắng nghe... Hãy nói tiếng Anh")
-              : t("Tap mic to speak", "Nhấn để bắt đầu nói")}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(inputText);
-            }}
-            className="flex gap-2"
-          >
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder={t("Type a message (optional)...", "Nhập tin nhắn (tùy chọn)...")}
-              className="flex-1 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-              style={{
-                backgroundColor: "var(--bg-elevated)",
-                borderColor: "var(--border-subtle)",
-              }}
-            />
-            <button
-              type="submit"
-              disabled={!inputText.trim() || roleplayMutation.isPending}
-              className="btn-accent flex h-10 w-10 items-center justify-center rounded-xl disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder={t(
+                  "Type in English or tap mic to speak...",
+                  "Nhập câu tiếng Anh hoặc bấm mic để nói...",
+                )}
+                className="flex-1 rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none transition focus:border-[var(--brand-primary)]"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              />
+              <button
+                type="button"
+                disabled={sendTurnMutation.isPending}
+                onClick={toggleMic}
+                className="glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition hover:opacity-85 active:scale-95 disabled:opacity-50"
+                style={{ color: "var(--brand-primary-text)" }}
+                title={t("Speak with microphone", "Nói bằng micro")}
+                aria-label={t("Speak with microphone", "Nói bằng micro")}
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+              <button
+                type="submit"
+                disabled={!inputText.trim() || sendTurnMutation.isPending}
+                className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50"
+                title={t("Send message", "Gửi")}
+                aria-label={t("Send message", "Gửi")}
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          )}
         </div>
       </section>
+
+      {/* Restart Confirmation Modal */}
+      {confirmRestart && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmRestart(false)}
+        >
+          <div
+            className="luma-card w-full max-w-sm p-5 space-y-4 shadow-2xl"
+            style={{ backgroundColor: "var(--bg-surface-strong)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-[16px] font-extrabold">
+                {t("Restart this conversation?", "Bắt đầu lại cuộc trò chuyện?")}
+              </h3>
+              <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                {t(
+                  "Current messages will be cleared to start fresh. If you want to save a summary first, choose Finish instead.",
+                  "Tin nhắn hiện tại sẽ bị xóa để nói lại từ đầu. Nếu muốn lưu lại tổng kết, hãy bấm Kết thúc trước nhé.",
+                )}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmRestart(false)}
+                className="glass-pill rounded-xl px-3.5 py-2 text-[12.5px] font-bold"
+              >
+                {t("Cancel", "Hủy")}
+              </button>
+              <button
+                type="button"
+                disabled={startSessionMutation.isPending}
+                onClick={() => startScenario(activeScenario, true)}
+                className="btn-accent rounded-xl px-3.5 py-2 text-[12.5px] font-bold inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{t("Restart", "Luyện lại")}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* On-Demand Popup Modal for Goals / Feedback & Vocab (All Screen Sizes) */}
       {mobilePopup && (
@@ -1191,7 +2373,7 @@ export function SpeakingScreen({
               <div className="space-y-4">
                 <div className="rounded-2xl p-4 space-y-1.5" style={{ backgroundColor: "var(--brand-primary-soft)" }}>
                   <span className="inline-block rounded-full bg-white/80 dark:bg-slate-900/60 px-2.5 py-0.5 text-[10.5px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
-                    CEFR {selectedLevel}
+                    CEFR {activeSession.cefrLevel}
                   </span>
                   <div className="text-[15px] font-extrabold">{t(activeScenario.titleEn, activeScenario.titleVi)}</div>
                   <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
@@ -1200,9 +2382,11 @@ export function SpeakingScreen({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[12.5px] font-extrabold">{t("Learning Goals", "Mục tiêu học")}</div>
-                  {(t("en", "vi") === "vi" ? activeScenario.goalsVi : activeScenario.goalsEn).map((goal, idx) => {
-                    const done = userTurns > idx;
+                  <div className="text-[12.5px] font-extrabold">
+                    {t("AI-Tracked Goals", "Mục tiêu (AI tự chấm)")}
+                  </div>
+                  {(t("en", "vi") === "vi" ? activeSession.goalsVi : activeSession.goalsEn).map((goal, idx) => {
+                    const done = completedGoalIndices.includes(idx);
                     return (
                       <div key={goal} className="flex items-start gap-2 text-[12.5px]">
                         <span
@@ -1221,9 +2405,9 @@ export function SpeakingScreen({
               <div className="space-y-4">
                 <div className="flex items-center justify-between rounded-2xl p-3.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
                   <div>
-                    <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>{t("Overall Score", "Điểm tổng quan")}</div>
+                    <div className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>{t("Real AI Average Score", "Điểm trung bình AI")}</div>
                     <div className="text-xl font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
-                      {estimatedScore ? `${estimatedScore}/100` : "—"}
+                      {realScore > 0 ? `${realScore}/100` : "—"}
                     </div>
                   </div>
                   <div className="text-right text-[12px]" style={{ color: "var(--text-secondary)" }}>
@@ -1248,21 +2432,53 @@ export function SpeakingScreen({
 
                 <div className="space-y-2">
                   <div className="text-[12.5px] font-extrabold">{t("Useful Vocabulary", "Từ vựng hữu ích")}</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {activeScenario.usefulVocab.map((v) => (
-                      <button
-                        key={v.term}
-                        type="button"
-                        onClick={() => speakText(v.term)}
-                        className="glass-pill rounded-xl p-2.5 text-left"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="truncate text-[12.5px] font-bold">{v.term}</span>
-                          <Volume2 className="h-3 w-3 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {activeScenario.usefulVocab.map((v) => {
+                      const key = v.term.toLowerCase();
+                      const isSaved = Boolean(savedVocabTerms[key]);
+                      const isSaving = savingVocabTerm === key;
+                      return (
+                        <div
+                          key={v.term}
+                          className="glass-pill flex items-center justify-between gap-2 rounded-xl p-2.5 text-left"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => speakText(v.term)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <div className="flex items-center gap-1">
+                              <span className="truncate text-[12.5px] font-bold">{v.term}</span>
+                              <Volume2 className="h-3 w-3 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                            </div>
+                            <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>{v.vi}</div>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSaved || isSaving}
+                            onClick={() => void handleSaveScenarioVocab(v.term, activeScenario.openingEn)}
+                            className="shrink-0 rounded-lg p-1.5 transition"
+                            style={{
+                              backgroundColor: isSaved
+                                ? "var(--status-success-soft)"
+                                : "var(--brand-primary-soft)",
+                              color: isSaved
+                                ? "var(--status-success-text)"
+                                : "var(--brand-primary-text)",
+                            }}
+                            title={isSaved ? t("Saved", "Đã lưu") : t("Save to notebook", "Lưu vào sổ tay")}
+                          >
+                            {isSaving ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : isSaved ? (
+                              <Check className="h-3.5 w-3.5" />
+                            ) : (
+                              <Plus className="h-3.5 w-3.5" />
+                            )}
+                          </button>
                         </div>
-                        <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>{v.vi}</div>
-                      </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1270,6 +2486,9 @@ export function SpeakingScreen({
           </div>
         </div>
       )}
+
+      {renderSummaryModal()}
+      {renderHistoryModal()}
     </div>
   );
 }

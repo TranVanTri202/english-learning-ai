@@ -32,6 +32,8 @@ import { apiClient } from "@/lib/api";
 import { ShadowingButton } from "@/components/shadowing-button";
 import { playErrorSound, playSuccessSound, playWordOkSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
+import { useAuthStore } from "@/stores/auth-store";
+import { useGamificationStore } from "@/stores/gamification-store";
 
 interface ListeningWorkspaceProps {
   lessonId: string;
@@ -42,6 +44,10 @@ interface ListeningWorkspaceProps {
 
 export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWorkspaceProps) {
   const queryClient = useQueryClient();
+  const recordCorrect = useGamificationStore((s) => s.recordCorrect);
+  const recordWrong = useGamificationStore((s) => s.recordWrong);
+  const savedListeningPositions = useAuthStore((s) => s.user?.preference?.listeningPositions);
+  const setAuthUser = useAuthStore((s) => s.setUser);
 
   const [mode, setMode] = useState<ListeningModeApi>("LISTEN_AND_READ");
   const [subtitleLayout, setSubtitleLayout] = useState<"side" | "bottom">(() => {
@@ -60,17 +66,38 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   const [difficulty, setDifficulty] = useState<ListeningDifficultyApi>("NORMAL");
   const subtitleRowRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [currentIdx, setCurrentIdx] = useState(() => {
-    if (typeof window === "undefined") return 0;
-    const saved = window.localStorage.getItem(`luma_listen_idx_${lessonId}`);
-    const parsed = saved ? Number(saved) : 0;
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const saved = savedListeningPositions?.[lessonId];
+    return typeof saved === "number" && saved >= 0 ? saved : 0;
   });
+  const lastPersistedIdxRef = useRef<number>(
+    typeof savedListeningPositions?.[lessonId] === "number"
+      ? (savedListeningPositions[lessonId] as number)
+      : 0,
+  );
 
+  // Persist listening resume sentence index to PostgreSQL DB (debounced)
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(`luma_listen_idx_${lessonId}`, String(currentIdx));
-    }
-  }, [lessonId, currentIdx]);
+    if (currentIdx === lastPersistedIdxRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastPersistedIdxRef.current = currentIdx;
+      const curUser = useAuthStore.getState().user;
+      if (!curUser || !useAuthStore.getState().accessToken) return;
+      const prevMap = curUser.preference?.listeningPositions ?? {};
+      const nextMap = { ...prevMap, [lessonId]: currentIdx };
+      void apiClient
+        .updateMyPreferences({ listeningPositions: nextMap })
+        .then((updatedPref) => {
+          const latestUser = useAuthStore.getState().user;
+          if (latestUser) {
+            setAuthUser({ ...latestUser, preference: updatedPref });
+          }
+        })
+        .catch(() => {
+          // Ignore transient network errors
+        });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [lessonId, currentIdx, setAuthUser]);
   const [showEnTranscript, setShowEnTranscript] = useState(true);
   const [showViTranslation, setShowViTranslation] = useState(true);
   const [autoAdvance, setAutoAdvance] = useState(false);
@@ -218,7 +245,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         .join(" ");
       if (target.startMs === null) {
         if (autoPlay && ttsText) {
-          speakText(ttsText, playbackRate, "en-US-AriaNeural");
+          speakText(ttsText, playbackRate);
         }
         return;
       }
@@ -238,7 +265,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           void media.play();
         }
       } else if (autoPlay && ttsText) {
-        speakText(ttsText, playbackRate, "en-US-AriaNeural");
+        speakText(ttsText, playbackRate);
       }
     },
     [sentences, resetInteraction, isYouTube, isRetainedVideo, playbackRate],
@@ -268,7 +295,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
       const ttsText =
         activeSentence?.tokens.map((tk) => tk.display).filter(Boolean).join(" ") ?? "";
       if (ttsText) {
-        speakText(ttsText, playbackRate, "en-US-AriaNeural");
+        speakText(ttsText, playbackRate);
       }
       return;
     }
@@ -453,12 +480,14 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         hintUsed,
         revealed,
       }),
-    onSuccess: (res) => {
+    onSuccess: (res, revealed) => {
       setCheckResult(res);
-      if (res.accuracyPercent >= 80) {
+      if (res.accuracyPercent >= 80 && !revealed) {
         playSuccessSound();
+        recordCorrect({ baseXp: 15 });
       } else {
         playErrorSound();
+        if (!revealed) recordWrong();
       }
       if (activeSentence) {
         setCompletedSentences((prev) => ({ ...prev, [activeSentence.sentenceId]: true }));

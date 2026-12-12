@@ -48,8 +48,8 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="luma-card p-5 space-y-1">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="luma-card p-4 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t("Study Streak", "Chuỗi ngày học")}
           </div>
@@ -60,23 +60,41 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
             </span>
           </div>
         </div>
-        <div className="luma-card p-5 space-y-1">
+        <div className="luma-card p-4 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t("Listening Accuracy", "Độ chính xác Nghe")}
           </div>
           <div className="text-2xl font-bold">{data.listeningAccuracy}%</div>
         </div>
-        <div className="luma-card p-5 space-y-1">
+        <div className="luma-card p-4 sm:p-5 space-y-1">
+          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+            {t("AI Speaking Avg", "Điểm Giao tiếp AI")}
+          </div>
+          <div className="text-2xl font-bold">
+            {data.speakingAverageScore > 0 ? `${data.speakingAverageScore}/100` : "—"}
+          </div>
+          <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {data.speakingSessionsCompleted} {t("sessions done", "buổi hoàn thành")}
+          </div>
+        </div>
+        <div className="luma-card p-4 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t("Translation Avg", "Điểm Dịch trung bình")}
           </div>
-          <div className="text-2xl font-bold">{data.translationAverageScore}/100</div>
-        </div>
-        <div className="luma-card p-5 space-y-1">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {t("Writing Avg", "Điểm Viết trung bình")}
+          <div className="text-2xl font-bold">
+            {data.translationAverageScore > 0 ? `${data.translationAverageScore}/100` : "—"}
           </div>
-          <div className="text-2xl font-bold">{data.writingAverageScore}/100</div>
+        </div>
+        <div className="luma-card p-4 sm:p-5 space-y-1 col-span-2 sm:col-span-1">
+          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+            {t("TOEIC Accuracy", "Độ chính xác TOEIC")}
+          </div>
+          <div className="text-2xl font-bold">
+            {data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : "—"}
+          </div>
+          <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {data.toeicAttemptsCount} {t("drills done", "bài đã làm")}
+          </div>
         </div>
       </div>
 
@@ -113,8 +131,8 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
         {data.topMistakes.length === 0 ? (
           <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
             {t(
-              "No recurring mistakes recorded yet. Practice Translation and Writing to track them.",
-              "Chưa có lỗi sai nào được ghi nhận. Hãy luyện Dịch hoặc Viết để hệ thống theo dõi.",
+              "No recurring mistakes recorded yet. Practice Translation and Speaking to track them.",
+              "Chưa có lỗi sai nào được ghi nhận. Hãy luyện Dịch hoặc Giao tiếp AI để hệ thống theo dõi.",
             )}
           </p>
         ) : (

@@ -23,6 +23,7 @@ import type {
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText, stopSpeech, type NeuralVoice } from "@/lib/speech";
+import { VOICE_OPTIONS, useVoiceStore } from "@/stores/voice-store";
 
 interface ReadingScreenProps {
   t: (en: string, vi: string) => string;
@@ -40,7 +41,9 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
   const [revealedParaVi, setRevealedParaVi] = useState<Record<number, boolean>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [completedStoryIds, setCompletedStoryIds] = useState<Record<string, boolean>>({});
-  const [voice, setVoice] = useState<NeuralVoice>("en-US-AriaNeural");
+  const voice = useVoiceStore((s) => s.voice);
+  const speechRate = useVoiceStore((s) => s.rate);
+  const setVoice = useVoiceStore((s) => s.setVoice);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -193,9 +196,11 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
               }}
               aria-label="Voice"
             >
-              <option value="en-US-AriaNeural">{t("US Female (Aria)", "Giọng nữ Mỹ (Aria)")}</option>
-              <option value="en-US-AndrewNeural">{t("US Male (Andrew)", "Giọng nam Mỹ (Andrew)")}</option>
-              <option value="en-GB-SoniaNeural">{t("UK Female (Sonia)", "Giọng nữ Anh (Sonia)")}</option>
+              {VOICE_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.name} ({opt.accent} · {opt.gender === "female" ? t("F", "Nữ") : t("M", "Nam")})
+                </option>
+              ))}
             </select>
 
             <button
@@ -208,7 +213,7 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
                   setIsReadingAloud(true);
                   speakText(
                     selectedStory.paragraphs.map((p) => p.en).join(" "),
-                    1.0,
+                    speechRate,
                     voice,
                     () => setIsReadingAloud(false),
                   );
@@ -337,7 +342,7 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
                           type="button"
                           onClick={() => {
                             setIsReadingAloud(false);
-                            speakText(para.en, 1.0, voice);
+                            speakText(para.en, speechRate, voice);
                           }}
                           className="p-1.5 rounded-lg hover:opacity-80"
                           style={{ color: "var(--brand-primary-text)" }}

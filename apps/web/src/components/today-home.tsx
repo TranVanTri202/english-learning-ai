@@ -26,6 +26,7 @@ interface TodayHomeProps {
   streakDays: number;
   dueReviewCount: number;
   savedVocabCount: number;
+  weeklyActivity?: Array<{ date: string; attemptsCount: number }>;
   readyLessons: LessonDto[];
   onOpenLesson: (lessonId: string) => void;
   onNavigate: (
@@ -64,6 +65,7 @@ export function TodayHome({
   streakDays,
   dueReviewCount,
   savedVocabCount,
+  weeklyActivity = [],
   readyLessons,
   onOpenLesson,
   onNavigate,
@@ -73,7 +75,11 @@ export function TodayHome({
     Math.round((studiedMinutes / Math.max(1, dailyGoal)) * 100),
   );
   const remainingMinutes = Math.max(0, dailyGoal - studiedMinutes);
-  const latestLesson = readyLessons[0] ?? null;
+  const inProgressLesson =
+    readyLessons.find((l) => l.progressPercent < 100) ?? readyLessons[0] ?? null;
+  const isAllLessonsCompleted =
+    Boolean(inProgressLesson) && (inProgressLesson?.progressPercent ?? 0) >= 100;
+  const latestLesson = inProgressLesson;
 
   // SVG Donut math
   const radius = 16;
@@ -84,7 +90,29 @@ export function TodayHome({
   const isNoel = accent === "noel";
   const isTet = accent === "tet";
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const activeDaysCount = Math.min(7, Math.max(streakDays, studiedMinutes > 0 ? 1 : 0));
+  const nowDate = new Date();
+  const todayMonIdx = (nowDate.getDay() + 6) % 7; // 0 = Mon ... 6 = Sun
+  const mondayDate = new Date(nowDate);
+  mondayDate.setHours(0, 0, 0, 0);
+  mondayDate.setDate(mondayDate.getDate() - todayMonIdx);
+  const activityByDate = new Map(
+    weeklyActivity.map((w) => [w.date, w.attemptsCount]),
+  );
+  const weekDayStates = days.map((label, idx) => {
+    const d = new Date(mondayDate);
+    d.setDate(mondayDate.getDate() + idx);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const isToday = idx === todayMonIdx;
+    const hasDbActivity = (activityByDate.get(key) ?? 0) > 0;
+    const active =
+      hasDbActivity ||
+      (isToday && studiedMinutes > 0) ||
+      (weeklyActivity.length === 0 &&
+        streakDays > 0 &&
+        idx <= todayMonIdx &&
+        idx > todayMonIdx - streakDays);
+    return { label, active, isToday };
+  });
 
   const duePreviewQuery = useQuery({
     queryKey: ["review-due"],
@@ -146,24 +174,31 @@ export function TodayHome({
                 {streakDays} {t("days", "ngày")}
               </div>
               <div className="hidden sm:flex items-center gap-1 pt-0.5">
-                {days.map((d, idx) => {
-                  const active = idx < activeDaysCount;
-                  return (
-                    <div key={d} className="flex flex-col items-center gap-1">
-                      <span
-                        className="h-2 w-4 sm:w-5 rounded-full transition-colors"
-                        style={{
-                          background: active
-                            ? "var(--brand-primary)"
-                            : "rgba(148, 163, 184, 0.25)",
-                        }}
-                      />
-                      <span className="text-[9px] font-medium" style={{ color: "var(--text-muted)" }}>
-                        {d}
-                      </span>
-                    </div>
-                  );
-                })}
+                {weekDayStates.map(({ label, active, isToday }) => (
+                  <div key={label} className="flex flex-col items-center gap-1">
+                    <span
+                      className="h-2 w-4 sm:w-5 rounded-full transition-colors"
+                      style={{
+                        background: active
+                          ? "var(--brand-primary)"
+                          : "rgba(148, 163, 184, 0.25)",
+                        boxShadow: isToday
+                          ? "0 0 0 1.5px var(--brand-primary)"
+                          : undefined,
+                      }}
+                    />
+                    <span
+                      className="text-[9px] font-semibold"
+                      style={{
+                        color: isToday
+                          ? "var(--brand-primary-text)"
+                          : "var(--text-muted)",
+                      }}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -309,7 +344,7 @@ export function TodayHome({
                 <div
                   className="h-full rounded-full"
                   style={{
-                    width: `${latestLesson?.progressPercent ?? 18}%`,
+                    width: `${latestLesson?.progressPercent ?? 0}%`,
                     backgroundColor: "var(--brand-primary)",
                   }}
                 />
@@ -378,7 +413,9 @@ export function TodayHome({
         {/* Left (8 cols): Bài học đang dở dang */}
         <div className="luma-card p-3.5 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-3.5 sm:space-y-4">
           <div className="text-[15px] font-extrabold">
-            {t("In-Progress Lesson", "Bài học đang dở dang")}
+            {isAllLessonsCompleted
+              ? t("Recent Completed Lesson", "Bài học gần đây (Đã hoàn thành)")
+              : t("In-Progress Lesson", "Bài học đang dở dang")}
           </div>
 
           {latestLesson ? (
@@ -447,7 +484,11 @@ export function TodayHome({
                     className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>{t("Continue Listening", "Tiếp tục nghe")}</span>
+                    <span>
+                      {isAllLessonsCompleted
+                        ? t("Listen Again", "Nghe lại bài này")
+                        : t("Continue Listening", "Tiếp tục nghe")}
+                    </span>
                   </button>
                   <button
                     type="button"

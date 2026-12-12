@@ -26,6 +26,7 @@ export class OpenRouterLlmService {
     maxRetries?: number;
     timeoutMs?: number;
     temperature?: number;
+    maxTokens?: number;
   }): Promise<T> {
     const apiKey = this.configService.get<string>("OPENROUTER_API_KEY");
     if (!apiKey) {
@@ -34,15 +35,16 @@ export class OpenRouterLlmService {
       );
     }
 
-    const maxRetries = params.maxRetries ?? 1;
+    const maxRetries = Math.max(1, params.maxRetries ?? 1);
     const configuredModel = this.configService.get<string>("OPENROUTER_MODEL")?.trim();
-    const model = configuredModel || this.freeModels[0];
+    let model = configuredModel || this.freeModels[0];
+    let maxTokens = params.maxTokens ?? 1100;
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
-        const jitter = Math.floor(Math.random() * 400);
-        await new Promise((r) => setTimeout(r, 500 * Math.pow(2, attempt) + jitter));
+        const jitter = Math.floor(Math.random() * 250);
+        await new Promise((r) => setTimeout(r, 350 * attempt + jitter));
       }
 
       const started = Date.now();
@@ -61,6 +63,7 @@ export class OpenRouterLlmService {
           body: JSON.stringify({
             model,
             temperature: params.temperature ?? 0.2,
+            max_tokens: maxTokens,
             response_format: { type: "json_object" },
             messages: [
               { role: "system", content: params.systemPrompt },
@@ -73,6 +76,19 @@ export class OpenRouterLlmService {
 
         if (!response.ok) {
           const errText = await response.text();
+          // On 402 (low/no credits): clamp max_tokens if affordable, else auto-fallback to 0-cost openrouter/free
+          if (response.status === 402) {
+            const match = errText.match(/can only afford\s+(\d+)/i);
+            const affordable = match ? Number(match[1]) : 0;
+            if (affordable >= 400 && affordable < maxTokens && attempt === 0) {
+              maxTokens = Math.max(350, Math.floor(affordable * 0.85));
+            } else if (model !== this.freeModels[0]) {
+              this.logger.warn(
+                `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
+              );
+              model = this.freeModels[0];
+            }
+          }
           throw new Error(`OpenRouter HTTP ${response.status}: ${errText.slice(0, 250)}`);
         }
 
@@ -142,6 +158,7 @@ export class OpenRouterLlmService {
     context: { userId?: string; lessonId?: string };
     timeoutMs?: number;
     temperature?: number;
+    maxTokens?: number;
   }): Promise<string> {
     const apiKey = this.configService.get<string>("OPENROUTER_API_KEY");
     if (!apiKey) {
@@ -151,82 +168,105 @@ export class OpenRouterLlmService {
     }
 
     const configuredModel = this.configService.get<string>("OPENROUTER_MODEL")?.trim();
-    const model = configuredModel || this.freeModels[0];
-    const started = Date.now();
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 12_000);
+    let model = configuredModel || this.freeModels[0];
+    let maxTokens = params.maxTokens ?? 500;
+    let lastError: Error | null = null;
 
-    try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://luma-ai.local",
-          "X-Title": "Luma AI English Learning",
-        },
-        body: JSON.stringify({
-          model,
-          temperature: params.temperature ?? 0.75,
-          messages: [
-            { role: "system", content: params.systemPrompt },
-            ...params.messages,
-          ],
-        }),
-      });
+    for (let attempt = 0; attempt <= 1; attempt++) {
+      const started = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 14_000);
 
-      const latencyMs = Date.now() - started;
+      try {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://luma-ai.local",
+            "X-Title": "Luma AI English Learning",
+          },
+          body: JSON.stringify({
+            model,
+            temperature: params.temperature ?? 0.75,
+            max_tokens: maxTokens,
+            messages: [
+              { role: "system", content: params.systemPrompt },
+              ...params.messages,
+            ],
+          }),
+        });
 
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`OpenRouter HTTP ${response.status}: ${errText.slice(0, 250)}`);
+        const latencyMs = Date.now() - started;
+
+        if (!response.ok) {
+          const errText = await response.text();
+          if (response.status === 402 && attempt === 0) {
+            const match = errText.match(/can only afford\s+(\d+)/i);
+            const affordable = match ? Number(match[1]) : 0;
+            if (affordable >= 350 && affordable < maxTokens) {
+              maxTokens = Math.max(300, Math.floor(affordable * 0.85));
+            } else if (model !== this.freeModels[0]) {
+              this.logger.warn(
+                `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
+              );
+              model = this.freeModels[0];
+            }
+          }
+          throw new Error(`OpenRouter HTTP ${response.status}: ${errText.slice(0, 250)}`);
+        }
+
+        const payload = (await response.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+
+        const reply = (payload.choices?.[0]?.message?.content ?? "").trim();
+        if (!reply) {
+          throw new Error("OpenRouter returned empty chat reply");
+        }
+
+        await this.prisma.aIRequestLog.create({
+          data: {
+            userId: params.context.userId,
+            lessonId: params.context.lessonId,
+            task: params.task,
+            provider: "openrouter",
+            model,
+            status: "success",
+            latencyMs,
+            promptTokens: payload.usage?.prompt_tokens ?? null,
+            completionTokens: payload.usage?.completion_tokens ?? null,
+          },
+        });
+
+        return reply;
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error(String(err));
+        this.logger.warn(
+          `OpenRouter chat attempt ${attempt + 1} failed for ${params.task}: ${lastError.message}`,
+        );
+        if (attempt === 1) {
+          await this.prisma.aIRequestLog.create({
+            data: {
+              userId: params.context.userId,
+              lessonId: params.context.lessonId,
+              task: params.task,
+              provider: "openrouter",
+              model,
+              status: "failed",
+              latencyMs: Date.now() - started,
+              errorMessage: lastError.message.slice(0, 300),
+            },
+          });
+        }
+      } finally {
+        clearTimeout(timer);
       }
-
-      const payload = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
-
-      const reply = (payload.choices?.[0]?.message?.content ?? "").trim();
-      if (!reply) {
-        throw new Error("OpenRouter returned empty chat reply");
-      }
-
-      await this.prisma.aIRequestLog.create({
-        data: {
-          userId: params.context.userId,
-          lessonId: params.context.lessonId,
-          task: params.task,
-          provider: "openrouter",
-          model,
-          status: "success",
-          latencyMs,
-          promptTokens: payload.usage?.prompt_tokens ?? null,
-          completionTokens: payload.usage?.completion_tokens ?? null,
-        },
-      });
-
-      return reply;
-    } catch (err) {
-      const lastError = err instanceof Error ? err : new Error(String(err));
-      this.logger.warn(`OpenRouter chat failed for ${params.task}: ${lastError.message}`);
-      await this.prisma.aIRequestLog.create({
-        data: {
-          userId: params.context.userId,
-          lessonId: params.context.lessonId,
-          task: params.task,
-          provider: "openrouter",
-          model,
-          status: "failed",
-          latencyMs: Date.now() - started,
-          errorMessage: lastError.message.slice(0, 300),
-        },
-      });
-      throw lastError;
-    } finally {
-      clearTimeout(timer);
     }
+
+    throw lastError ?? new Error("OpenRouter chat failed");
   }
 
   async translateAndAnalyzeLesson(

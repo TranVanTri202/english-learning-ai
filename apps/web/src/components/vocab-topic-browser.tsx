@@ -226,7 +226,7 @@ export function VocabTopicBrowser({
                         <button
                           type="button"
                           onClick={() =>
-                            speakText(w.term, 0.95, "en-US-AriaNeural")
+                            speakText(w.term)
                           }
                           className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] hover:bg-[var(--brand-primary)]/25 dark:text-[var(--brand-primary-text)]"
                           title={t("Pronounce", "Phát âm")}
@@ -257,7 +257,7 @@ export function VocabTopicBrowser({
                         <button
                           type="button"
                           onClick={() =>
-                            speakText(w.exampleEn, 0.95, "en-GB-RyanNeural")
+                            speakText(w.exampleEn)
                           }
                           className="shrink-0 text-stone-400 hover:text-[var(--brand-primary-action)]"
                           title={t("Listen example", "Nghe câu ví dụ")}
@@ -304,7 +304,7 @@ export function VocabTopicBrowser({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        speakText(currentCard.term, 0.95, "en-US-AriaNeural");
+                        speakText(currentCard.term);
                       }}
                       className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-200"
                     >

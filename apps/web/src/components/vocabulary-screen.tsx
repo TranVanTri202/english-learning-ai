@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Gamepad2,
   Layers,
   Loader2,
   Plus,
@@ -22,8 +23,10 @@ import type { UserVocabularyItemDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { speakText } from "@/lib/speech";
 import { useAuthStore } from "@/stores/auth-store";
+import { useGamificationStore } from "@/stores/gamification-store";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { TopicIllustration } from "@/components/vocab-illustrations";
+import { VocabGameArcade, type GameVocabWord } from "@/components/vocab-game-arcade";
 import {
   VOCAB_TRACKS,
   type CuratedVocabWord,
@@ -41,6 +44,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const setPreference = useAuthStore((s) => s.setPreference);
+  const recordCorrect = useGamificationStore((s) => s.recordCorrect);
+  const recordWrong = useGamificationStore((s) => s.recordWrong);
 
   // Two completely separated spaces: "library" (4 Tracks -> Topics -> Study) vs "notebook" (My Notebook + Notebook Review)
   const [space, setSpace] = useState<"library" | "notebook">("library");
@@ -49,10 +54,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
+  const [libraryDueGameOpen, setLibraryDueGameOpen] = useState(false);
   const [libraryDueQueue, setLibraryDueQueue] = useState<
     (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
   >([]);
-  const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard">("flashcard");
+  const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard" | "game">("flashcard");
   const [studyDirection, setStudyDirection] = useState<"en-vi" | "vi-en">("en-vi");
   const [topicCardIdx, setTopicCardIdx] = useState(0);
   const [topicCardFlipped, setTopicCardFlipped] = useState(false);
@@ -133,7 +139,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   }, [allLibraryWords, wordRatings]);
 
   // Notebook state
-  const [notebookMode, setNotebookMode] = useState<"list" | "review">("list");
+  const [notebookMode, setNotebookMode] = useState<"list" | "review" | "game">("list");
   const [search, setSearch] = useState("");
   const [quickTerm, setQuickTerm] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -279,6 +285,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     try {
       await deleteMutation.mutateAsync(item.id);
       setRemovedCount((c) => c + 1);
+      recordCorrect({ baseXp: 15 });
       onToast(
         t(
           `Mastered & removed "${item.term}" from Notebook`,
@@ -307,6 +314,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
         });
     }
     setKeptCount((c) => c + 1);
+    recordWrong();
     setReviewFlipped(false);
     setReviewGuess("");
     setReviewIdx((i) => i + 1);
@@ -352,6 +360,12 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       .catch(() => {
         // ignore transient error
       });
+
+    if (rating === "3" || rating === "4") {
+      recordCorrect({ baseXp: rating === "4" ? 12 : 10 });
+    } else if (rating === "1") {
+      recordWrong();
+    }
 
     // Sync rating to real FSRS backend if this word exists in user's vocabulary
     const existing = allNotebookItems.find(
@@ -516,7 +530,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {space === "library" && (
         <>
           {/* LEVEL 1: Due Review Banner (Spaced Repetition for Library) + 4 Illustrated Track Cards */}
-          {!selectedTrack && !libraryDueReviewOpen && (
+          {!selectedTrack && !libraryDueReviewOpen && !libraryDueGameOpen && (
             <div className="space-y-4 page-enter">
               {dueLibraryWords.length > 0 && (
                 <div className="luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -532,20 +546,34 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       {t("Review forgotten or scheduled words from your 4 tracks (separate from Notebook).", "Ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn trong 4 lộ trình (tách riêng với Sổ tay).")}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLibraryDueQueue([...dueLibraryWords]);
-                      setTopicCardIdx(0);
-                      setTopicCardFlipped(false);
-                      setMeaningGuess("");
-                      setLibraryDueReviewOpen(true);
-                    }}
-                    className="btn-accent shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>{t("Review Now", "Ôn ngay")} ({dueLibraryWords.length})</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLibraryDueQueue([...dueLibraryWords]);
+                        setTopicCardIdx(0);
+                        setTopicCardFlipped(false);
+                        setMeaningGuess("");
+                        setLibraryDueReviewOpen(true);
+                      }}
+                      className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      <span>{t("Review Now", "Ôn ngay")} ({dueLibraryWords.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLibraryDueQueue([...dueLibraryWords]);
+                        setLibraryDueGameOpen(true);
+                      }}
+                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85"
+                      style={{ color: "var(--brand-primary-text)" }}
+                    >
+                      <Gamepad2 className="h-4 w-4" />
+                      <span>{t("Play Game", "Ôn bằng game")}</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -831,6 +859,46 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             );
           })()}
 
+          {/* LEVEL 1B: Due Review Game Mode */}
+          {!selectedTrack && libraryDueGameOpen && (
+            <VocabGameArcade
+              t={t}
+              title={t("Due Vocabulary Arcade", "Ôn từ đến hạn bằng Trò chơi")}
+              words={libraryDueQueue}
+              distractorPool={allLibraryWords}
+              savedTermsSet={savedTermsSet}
+              onWordResult={(term, ok) => {
+                const prev = getWordSchedule(term);
+                const scheduled = computeNextInterval(ok ? "3" : "1", prev.reps);
+                const nextRatings = {
+                  ...wordRatings,
+                  [term]: {
+                    rating: scheduled.rating,
+                    nextReviewAt: scheduled.nextReviewAt,
+                    reps: scheduled.reps,
+                  },
+                };
+                setWordRatings(nextRatings);
+                void apiClient
+                  .updateMyPreferences({ vocabTopicRatings: nextRatings })
+                  .then((pref) => setPreference(pref))
+                  .catch(() => {});
+              }}
+              onSaveWord={(w: GameVocabWord) =>
+                saveWordMutation.mutate({
+                  term: w.term,
+                  meaningVi: w.meaningVi,
+                  ipa: w.ipa ?? "",
+                  pos: w.pos ?? "word",
+                  cefr: (w.cefr as CuratedVocabWord["cefr"]) ?? "B1",
+                  exampleEn: w.exampleEn ?? "",
+                  exampleVi: "",
+                })
+              }
+              onExit={() => setLibraryDueGameOpen(false)}
+            />
+          )}
+
           {/* LEVEL 2: Track Detail + Left Sidebar + Horizontal Topic Rows (Exact Match) */}
           {selectedTrack && !selectedTopic && (() => {
             const totalWords = selectedTrack.topics.reduce((acc, tp) => acc + tp.words.length, 0);
@@ -992,9 +1060,81 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     {t(selectedTopic.titleEn, selectedTopic.titleVi)}
                   </span>
                 </div>
+
+                {/* 3-Mode Study Switcher: Flashcard | Danh sách | 🎮 Chơi game */}
+                <div
+                  className="inline-flex rounded-xl border p-0.5 shrink-0"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  {(
+                    [
+                      { id: "flashcard" as const, label: "Flashcard" },
+                      { id: "cards" as const, label: t("List", "Danh sách") },
+                      { id: "game" as const, label: t("🎮 Game", "🎮 Chơi game") },
+                    ] as const
+                  ).map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setTopicViewMode(mode.id)}
+                      className="rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors whitespace-nowrap"
+                      style={
+                        topicViewMode === mode.id
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : { color: "var(--text-secondary)" }
+                      }
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
+              {/* Mode C: Interactive 4-Game Vocabulary Arcade */}
+              {topicViewMode === "game" && (
+                <VocabGameArcade
+                  t={t}
+                  title={t(selectedTopic.titleEn, selectedTopic.titleVi)}
+                  words={selectedTopic.words}
+                  distractorPool={selectedTrack.topics.flatMap((tp) => tp.words)}
+                  savedTermsSet={savedTermsSet}
+                  onWordResult={(term, ok) => {
+                    const prev = getWordSchedule(term);
+                    const scheduled = computeNextInterval(ok ? "3" : "1", prev.reps);
+                    const nextRatings = {
+                      ...wordRatings,
+                      [term]: {
+                        rating: scheduled.rating,
+                        nextReviewAt: scheduled.nextReviewAt,
+                        reps: scheduled.reps,
+                      },
+                    };
+                    setWordRatings(nextRatings);
+                    void apiClient
+                      .updateMyPreferences({ vocabTopicRatings: nextRatings })
+                      .then((pref) => setPreference(pref))
+                      .catch(() => {});
+                  }}
+                  onSaveWord={(w: GameVocabWord) =>
+                    saveWordMutation.mutate({
+                      term: w.term,
+                      meaningVi: w.meaningVi,
+                      ipa: w.ipa ?? "",
+                      pos: w.pos ?? "word",
+                      cefr: (w.cefr as CuratedVocabWord["cefr"]) ?? "B1",
+                      exampleEn: w.exampleEn ?? "",
+                      exampleVi: "",
+                    })
+                  }
+                  onExit={() => setTopicViewMode("flashcard")}
+                />
+              )}
+
               {/* Ultra-Slim 1-Line Progress Bar */}
+              {topicViewMode !== "game" && (
               <div className="flex items-center gap-3">
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                   <div
@@ -1006,6 +1146,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   {topicCardIdx + 1} / {total}
                 </span>
               </div>
+              )}
 
               {/* Mode A: Compact Word List */}
               {topicViewMode === "cards" && (
@@ -1417,6 +1558,22 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               >
                 <Sparkles className="h-4 w-4" />
                 <span>{t("Review Notebook", "Ôn tập Sổ tay")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setNotebookMode("game")}
+                disabled={allNotebookItems.length < 3}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85 disabled:opacity-45"
+                style={{ color: "var(--brand-primary-text)" }}
+                title={
+                  allNotebookItems.length < 3
+                    ? t("Save at least 3 words to play games", "Cần ít nhất 3 từ trong sổ tay để chơi game")
+                    : undefined
+                }
+              >
+                <Gamepad2 className="h-4 w-4" />
+                <span>{t("Play Games", "Ôn bằng trò chơi")}</span>
               </button>
 
               <button
@@ -1950,6 +2107,40 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             </div>
           )}
         </div>
+      )}
+
+      {space === "notebook" && notebookMode === "game" && (
+        <VocabGameArcade
+          t={t}
+          title={t("My Notebook Game Arena", "Đấu trường Sổ tay của tôi")}
+          words={allNotebookItems.map((item) => ({
+            term: item.term,
+            meaningVi: item.viMeaning,
+            ipa: item.ipa,
+            pos: item.partOfSpeech,
+            cefr: item.cefrLevel,
+          }))}
+          distractorPool={allLibraryWords}
+          savedTermsSet={savedTermsSet}
+          onWordResult={(term, ok) => {
+            const match = allNotebookItems.find(
+              (item) => item.term.toLowerCase() === term.toLowerCase(),
+            );
+            if (match) {
+              void apiClient
+                .submitReview({
+                  userVocabularyId: match.id,
+                  rating: ok ? "GOOD" : "AGAIN",
+                })
+                .then(() => {
+                  void queryClient.invalidateQueries({ queryKey: ["review-due"] });
+                  void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+                })
+                .catch(() => {});
+            }
+          }}
+          onExit={() => setNotebookMode("list")}
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

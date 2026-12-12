@@ -42,6 +42,7 @@ import { ClayIcon } from "@/components/luma-clay-icons";
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
+import { useGamificationStore } from "@/stores/gamification-store";
 
 interface ToeicScreenProps {
   t: (en: string, vi: string) => string;
@@ -434,8 +435,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
+      useGamificationStore.getState().recordCorrect({ baseXp: 12 });
     } else if (p1Choice !== null) {
       playErrorSound();
+      useGamificationStore.getState().recordWrong();
     } else {
       playSuccessSound();
     }
@@ -459,8 +462,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
+      useGamificationStore.getState().recordCorrect({ baseXp: 12 });
     } else {
       playErrorSound();
+      useGamificationStore.getState().recordWrong();
     }
   };
 
@@ -491,8 +496,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     }
     if (score >= 2) {
       playSuccessSound();
+      useGamificationStore.getState().recordCorrect({ baseXp: score * 8 });
     } else {
       playErrorSound();
+      useGamificationStore.getState().recordWrong();
     }
   };
 
@@ -514,8 +521,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
+      useGamificationStore.getState().recordCorrect({ baseXp: 12 });
     } else {
       playErrorSound();
+      useGamificationStore.getState().recordWrong();
     }
   };
 

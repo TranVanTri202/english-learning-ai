@@ -40,12 +40,14 @@ export class ReadingController {
   @Post("tts")
   @ApiOperation({ summary: "Synthesize natural neural English speech (MP3)" })
   async tts(
-    @Body() body: { text?: string; voice?: string },
+    @Body() body: { text?: string; voice?: string; rate?: number; pitch?: string },
     @Res() res: Response,
   ): Promise<void> {
     const audioBuffer = await this.readingService.synthesizeSpeech(
       body.text ?? "",
       body.voice,
+      body.rate,
+      body.pitch,
     );
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Cache-Control", "private, max-age=86400");

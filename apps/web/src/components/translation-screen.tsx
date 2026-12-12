@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Languages,
   Lightbulb,
+  List,
   Loader2,
   Plus,
   RotateCcw,
@@ -28,6 +29,7 @@ import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
 import { LumaRobotMascot } from "@/components/luma-mascot";
+import { useGamificationStore } from "@/stores/gamification-store";
 
 interface TranslationScreenProps {
   t: (en: string, vi: string) => string;
@@ -65,6 +67,8 @@ export function TranslationScreen({
   onToast,
 }: TranslationScreenProps) {
   const queryClient = useQueryClient();
+  const recordCorrect = useGamificationStore((s) => s.recordCorrect);
+  const recordWrong = useGamificationStore((s) => s.recordWrong);
   const readyLessons = lessons.filter((l) => l.status === "READY");
 
   const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">("packs");
@@ -112,6 +116,7 @@ export function TranslationScreen({
     packsQuery.data?.find((p) => p.cefrLevel === selectedLevel) ?? packsQuery.data?.[0];
 
   const lastResumedContextRef = useRef<string | null>(null);
+  const autoNextTimerRef = useRef<number | null>(null);
 
   const evaluateMutation = useMutation({
     mutationFn: (itemId: string) =>
@@ -135,10 +140,15 @@ export function TranslationScreen({
       setEvaluation(res);
       if (res.overallScore === 100) {
         playSuccessSound("big");
+        recordCorrect({ baseXp: 20 });
+      } else if (res.overallScore >= 70) {
+        playSuccessSound("normal");
+        recordCorrect({ baseXp: 15 });
       } else if (res.overallScore >= 50) {
         playSuccessSound("normal");
       } else {
         playErrorSound();
+        recordWrong();
       }
       if (sourceMode === "packs") {
         void queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
@@ -210,17 +220,48 @@ export function TranslationScreen({
     if (items.length === 0) return;
     if (lastResumedContextRef.current === contextKey) return;
     lastResumedContextRef.current = contextKey;
-    const firstTodo = items.findIndex((i) => i.lastScore === null);
+    const firstTodo = items.findIndex((i) => i.lastScore === null || i.lastScore < PASS_SCORE);
     setSentenceIdx(firstTodo >= 0 ? firstTodo : 0);
     setUserInput("");
     setEvaluation(null);
   }, [contextKey, items]);
 
   const resetSentenceState = (nextIdx: number) => {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
     setSentenceIdx(nextIdx);
     setUserInput("");
     setEvaluation(null);
     setQuickCheckState(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (autoNextTimerRef.current !== null) {
+        window.clearTimeout(autoNextTimerRef.current);
+      }
+    };
+  }, []);
+
+  const lcsWordLength = (a: string[], b: string[]): number => {
+    const m = a.length;
+    const n = b.length;
+    const dp: number[] = new Array(n + 1).fill(0);
+    for (let i = 1; i <= m; i++) {
+      let prevDiag = 0;
+      for (let j = 1; j <= n; j++) {
+        const temp = dp[j]!;
+        if (a[i - 1] === b[j - 1]) {
+          dp[j] = prevDiag + 1;
+        } else {
+          dp[j] = Math.max(dp[j]!, dp[j - 1]!);
+        }
+        prevDiag = temp;
+      }
+    }
+    return dp[n]!;
   };
 
   const normalizeWords = (text: string) =>
@@ -248,36 +289,34 @@ export function TranslationScreen({
       evaluateMutation.mutate(activeItem.id);
       return;
     }
-    const refCounts = new Map<string, number>();
-    for (const w of refWords) refCounts.set(w, (refCounts.get(w) ?? 0) + 1);
-    let matched = 0;
-    for (const w of usrWords) {
-      const c = refCounts.get(w) ?? 0;
-      if (c > 0) {
-        matched += 1;
-        refCounts.set(w, c - 1);
-      }
-    }
-    const precision = matched / Math.max(1, usrWords.length);
-    const recall = matched / Math.max(1, refWords.length);
+    // Order-preserving Longest Common Subsequence (prevents scrambled word order from passing)
+    const orderedMatched = lcsWordLength(refWords, usrWords);
+    const precision = orderedMatched / Math.max(1, usrWords.length);
+    const recall = orderedMatched / Math.max(1, refWords.length);
     const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
     const matchPct = Math.round(f1 * 100);
-    const passed = matchPct >= 85;
+    const passed = matchPct >= 88;
 
     setEvaluation(null);
     setQuickCheckState({ passed, matchPct });
     if (passed) {
       playSuccessSound();
-      // Persist attempt in background & auto-advance smoothly
+      recordCorrect({ baseXp: 15 });
+      // Persist attempt in background & advance smoothly after letting user see result
       evaluateMutation.mutate(activeItem.id);
       if (nextTargetIdx !== null) {
         const target = nextTargetIdx;
-        window.setTimeout(() => {
+        if (autoNextTimerRef.current !== null) {
+          window.clearTimeout(autoNextTimerRef.current);
+        }
+        autoNextTimerRef.current = window.setTimeout(() => {
+          autoNextTimerRef.current = null;
           resetSentenceState(target);
-        }, 700);
+        }, 1250);
       }
     } else {
       playErrorSound();
+      recordWrong();
     }
   };
 
@@ -301,6 +340,8 @@ export function TranslationScreen({
     onSuccess: async (res) => {
       const nextStartIdx = items.length;
       await queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
+      setItemFilter("todo");
+      setShowQuestionJump(false);
       resetSentenceState(nextStartIdx);
       onToast?.(
         t(
@@ -462,7 +503,9 @@ export function TranslationScreen({
               {CEFR_LEVELS.map(({ level, hintVi, hintEn }) => {
                 const pack = packsQuery.data?.find((p) => p.cefrLevel === level);
                 const total = pack?.items.length ?? 0;
-                const done = pack?.items.filter((i) => i.lastScore !== null).length ?? 0;
+                const done =
+                  pack?.items.filter((i) => i.lastScore !== null && i.lastScore >= PASS_SCORE)
+                    .length ?? 0;
                 const pct = total > 0 ? Math.round((done / total) * 100) : 0;
                 return (
                   <button
@@ -470,7 +513,10 @@ export function TranslationScreen({
                     type="button"
                     onClick={() => {
                       setSelectedLevel(level);
-                      const firstTodo = pack?.items.findIndex((i) => i.lastScore === null) ?? 0;
+                      const firstTodo =
+                        pack?.items.findIndex(
+                          (i) => i.lastScore === null || i.lastScore < PASS_SCORE,
+                        ) ?? 0;
                       resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
                       setShowQuestionJump(false);
                       setInPractice(true);
@@ -689,11 +735,16 @@ export function TranslationScreen({
               <button
                 type="button"
                 onClick={() => setShowQuestionJump((v) => !v)}
-                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-85"
-                style={{ color: "var(--text-primary)" }}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                style={{
+                  color: showQuestionJump ? "var(--brand-primary-text)" : "var(--text-primary)",
+                  borderColor: showQuestionJump ? "var(--brand-primary)" : undefined,
+                }}
               >
+                <List className="h-3.5 w-3.5 opacity-80" />
                 <span>
-                  {t("Q", "Câu")} {items.length > 0 ? sentenceIdx + 1 : 0}/{items.length}
+                  {t("List", "Danh sách")} · {t("Q", "Câu")}{" "}
+                  {items.length > 0 ? sentenceIdx + 1 : 0}/{items.length}
                 </span>
                 <span className="text-[10px] opacity-65">{showQuestionJump ? "▲" : "▼"}</span>
               </button>
@@ -739,106 +790,214 @@ export function TranslationScreen({
                 </div>
 
                 {showQuestionJump && (
-                  <div className="space-y-2 rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-canvas)" }}>
-                    <div className="flex items-center gap-1 rounded-xl p-0.5 w-fit" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                      {(
-                        [
-                          { key: "todo", label: t(`To do (${todoCount})`, `Chưa dịch (${todoCount})`) },
-                          { key: "done", label: t(`Done (${completedCount})`, `Đã dịch (${completedCount})`) },
-                          { key: "all", label: t(`All (${items.length})`, `Tất cả (${items.length})`) },
-                        ] as const
-                      ).map((tab) => {
-                        const active = itemFilter === tab.key;
-                        return (
-                          <button
-                            key={tab.key}
-                            type="button"
-                            onClick={() => {
-                              setItemFilter(tab.key);
-                              const targetList = items
-                                .map((item, idx) => ({ item, idx }))
-                                .filter(({ item }) =>
-                                  tab.key === "todo"
-                                    ? item.lastScore === null
-                                    : tab.key === "done"
-                                      ? item.lastScore !== null
-                                      : true,
-                                )
-                                .map(({ idx }) => idx);
-                              if (targetList.length > 0 && !targetList.includes(sentenceIdx)) {
-                                resetSentenceState(targetList[0]);
-                              }
-                            }}
-                            className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors"
-                            style={{
-                              backgroundColor: active ? "var(--bg-surface)" : "transparent",
-                              color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
-                            }}
-                          >
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {filteredIndices.length === 0 ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                        <span>
-                          {itemFilter === "todo"
-                            ? t("🎉 You have translated all items here!", "🎉 Bạn đã dịch hết tất cả câu ở mục này!")
-                            : t("No completed items yet.", "Chưa có câu nào đã dịch.")}
-                        </span>
-                        {itemFilter === "todo" && completedCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setItemFilter("done");
-                              const firstDone = items.findIndex((i) => i.lastScore !== null);
-                              if (firstDone >= 0) resetSentenceState(firstDone);
-                            }}
-                            className="font-semibold underline"
-                            style={{ color: "var(--brand-primary-text)" }}
-                          >
-                            {t("Review done items", "Xem lại câu đã dịch")}
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-0.5">
-                        {filteredIndices.map((idx) => {
-                          const isCurrent = idx === sentenceIdx;
-                          const isDone = items[idx]?.lastScore !== null;
+                  <div
+                    className="space-y-3 rounded-2xl border p-3.5"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-canvas)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div
+                        className="flex items-center gap-1 rounded-xl p-0.5 w-fit"
+                        style={{ backgroundColor: "var(--bg-elevated)" }}
+                      >
+                        {(
+                          [
+                            { key: "todo", label: t(`To do (${todoCount})`, `Chưa dịch (${todoCount})`) },
+                            { key: "done", label: t(`Done (${completedCount})`, `Đã dịch (${completedCount})`) },
+                            { key: "all", label: t(`All (${items.length})`, `Tất cả (${items.length})`) },
+                          ] as const
+                        ).map((tab) => {
+                          const active = itemFilter === tab.key;
                           return (
                             <button
-                              key={items[idx]?.id ?? idx}
+                              key={tab.key}
                               type="button"
                               onClick={() => {
-                                resetSentenceState(idx);
-                                setShowQuestionJump(false);
+                                setItemFilter(tab.key);
+                                const targetList = items
+                                  .map((item, idx) => ({ item, idx }))
+                                  .filter(({ item }) =>
+                                    tab.key === "todo"
+                                      ? item.lastScore === null || item.lastScore < PASS_SCORE
+                                      : tab.key === "done"
+                                        ? item.lastScore !== null && item.lastScore >= PASS_SCORE
+                                        : true,
+                                  )
+                                  .map(({ idx }) => idx);
+                                if (targetList.length > 0 && !targetList.includes(sentenceIdx)) {
+                                  resetSentenceState(targetList[0]);
+                                }
                               }}
-                              className="h-7 min-w-[28px] px-2 rounded-lg text-[11.5px] font-semibold border transition-colors"
+                              className="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition-colors"
                               style={{
-                                backgroundColor: isCurrent
-                                  ? "var(--brand-primary-action)"
-                                  : isDone
-                                    ? "var(--status-success-soft)"
-                                    : "var(--bg-surface)",
-                                borderColor: isCurrent
-                                  ? "var(--brand-primary-action)"
-                                  : isDone
-                                    ? "transparent"
-                                    : "var(--border-subtle)",
-                                color: isCurrent
-                                  ? "#FFFFFF"
-                                  : isDone
-                                    ? "var(--status-success-text)"
-                                    : "var(--text-secondary)",
+                                backgroundColor: active ? "var(--bg-surface)" : "transparent",
+                                color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
                               }}
                             >
-                              {idx + 1}
+                              {tab.label}
                             </button>
                           );
                         })}
+                      </div>
+
+                      {sourceMode === "packs" && activePack && (
+                        <button
+                          type="button"
+                          disabled={generatePackMutation.isPending}
+                          onClick={() => generatePackMutation.mutate()}
+                          className="px-3 py-1.5 rounded-xl font-bold text-[12px] inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50"
+                          style={{
+                            backgroundColor: "var(--accent-lavender-soft)",
+                            color: "var(--accent-lavender-text)",
+                          }}
+                          title={t(
+                            "Generate 10 more AI sentences at this level",
+                            "Tạo thêm 10 câu mới bằng AI cho trình độ này",
+                          )}
+                        >
+                          {generatePackMutation.isPending ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {generatePackMutation.isPending
+                              ? t("Generating...", "Đang tạo...")
+                              : t("+ Generate 10 AI sentences", "+ Tạo 10 câu AI")}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    {filteredIndices.length === 0 ? (
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[12.5px]"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <span>
+                          {itemFilter === "todo"
+                            ? t(
+                                "🎉 You have translated all items here!",
+                                "🎉 Bạn đã dịch hết tất cả câu ở mục này!",
+                              )
+                            : t("No completed items yet.", "Chưa có câu nào đạt (≥70đ).")}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {itemFilter === "todo" && completedCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setItemFilter("done");
+                                const firstDone = items.findIndex(
+                                  (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
+                                );
+                                if (firstDone >= 0) resetSentenceState(firstDone);
+                              }}
+                              className="font-semibold underline"
+                              style={{ color: "var(--brand-primary-text)" }}
+                            >
+                              {t("Review done items", "Xem lại câu đã dịch")}
+                            </button>
+                          )}
+                          {itemFilter === "todo" && sourceMode === "packs" && activePack && (
+                            <button
+                              type="button"
+                              disabled={generatePackMutation.isPending}
+                              onClick={() => generatePackMutation.mutate()}
+                              className="btn-accent px-3 py-1 rounded-lg text-[12px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                            >
+                              {generatePackMutation.isPending ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Sparkles className="w-3.5 h-3.5" />
+                              )}
+                              <span>{t("+10 more AI", "+ Tạo thêm 10 câu AI")}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
+                          {filteredIndices.map((idx) => {
+                            const item = items[idx];
+                            const score = item?.lastScore ?? null;
+                            const isCurrent = idx === sentenceIdx;
+                            const isPassed = score !== null && score >= PASS_SCORE;
+                            const isNeedsWork = score !== null && score < PASS_SCORE;
+                            return (
+                              <button
+                                key={item?.id ?? idx}
+                                type="button"
+                                onClick={() => {
+                                  resetSentenceState(idx);
+                                  setShowQuestionJump(false);
+                                }}
+                                title={`${idx + 1}. ${item?.viPrompt ?? ""}${
+                                  score !== null ? ` (${score}/100)` : ""
+                                }`}
+                                className="h-7 min-w-[30px] px-2 rounded-lg text-[11.5px] font-bold border transition-colors"
+                                style={{
+                                  backgroundColor: isCurrent
+                                    ? "var(--brand-primary-action)"
+                                    : isPassed
+                                      ? "var(--status-success-soft)"
+                                      : isNeedsWork
+                                        ? "var(--accent-warm-soft)"
+                                        : "var(--bg-surface)",
+                                  borderColor: isCurrent
+                                    ? "var(--brand-primary-action)"
+                                    : isPassed || isNeedsWork
+                                      ? "transparent"
+                                      : "var(--border-subtle)",
+                                  color: isCurrent
+                                    ? "#FFFFFF"
+                                    : isPassed
+                                      ? "var(--status-success-text)"
+                                      : isNeedsWork
+                                        ? "var(--accent-warm-text)"
+                                        : "var(--text-secondary)",
+                                }}
+                              >
+                                {idx + 1}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div
+                          className="flex flex-wrap items-center gap-3 text-[11px]"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className="inline-block h-2 w-2 rounded-full"
+                              style={{ backgroundColor: "var(--status-success-text)" }}
+                            />
+                            {t("Passed (≥70)", "Đạt (≥70đ)")}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className="inline-block h-2 w-2 rounded-full"
+                              style={{ backgroundColor: "var(--accent-warm-text)" }}
+                            />
+                            {t("Needs retry (<70)", "Chưa đạt (<70đ)")}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className="inline-block h-2 w-2 rounded-full border"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                            />
+                            {t("Not started", "Chưa dịch")}
+                          </span>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1048,27 +1207,6 @@ export function TranslationScreen({
                 >
                   <span>{t("Next", "Câu tiếp")}</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
-
-              {sourceMode === "packs" && activePack && (
-                <button
-                  type="button"
-                  disabled={generatePackMutation.isPending}
-                  onClick={() => generatePackMutation.mutate()}
-                  className="px-3 py-2.5 rounded-xl font-semibold text-[12.5px] inline-flex items-center gap-1.5 disabled:opacity-50"
-                  style={{
-                    backgroundColor: "var(--accent-lavender-soft)",
-                    color: "var(--accent-lavender-text)",
-                  }}
-                  title={t("Generate 10 more AI sentences at this level", "Tạo thêm 10 câu mới bằng AI")}
-                >
-                  {generatePackMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  <span>{t("+10 AI", "+10 câu AI")}</span>
                 </button>
               )}
             </div>
@@ -1297,8 +1435,8 @@ export function TranslationScreen({
           <div className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
             {sourceMode === "topics"
               ? t(
-                  "Choose or enter a topic above and click 'Generate 3 Paragraphs (AI)' to start!",
-                  "Chọn hoặc nhập chủ đề ở trên rồi bấm 'Tạo 3 đoạn văn (AI)' để bắt đầu!",
+                  "Choose or enter a topic above and click 'Generate & Practice' to start!",
+                  "Chọn hoặc nhập chủ đề ở trên rồi bấm 'Tạo & Luyện ngay' để bắt đầu!",
                 )
               : t("No sentences available yet.", "Chưa có câu luyện dịch nào.")}
           </div>

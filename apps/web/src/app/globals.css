@@ -521,3 +521,138 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.6);
 }
+
+/* ===================================================================== */
+/* LUMA MASCOT & ARCADE GAME MICRO-INTERACTIONS                          */
+/* ===================================================================== */
+@keyframes lumaPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lumaShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  40% { transform: translateX(6px) rotate(1deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes lumaFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes lumaComboPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}
+
+@keyframes lumaXpBounce {
+  0% { transform: scale(0.75); }
+  55% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes lumaAttackRight {
+  0% { transform: translateX(0) scale(1); }
+  35% { transform: translateX(28px) scale(1.08) rotate(5deg); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes lumaAttackLeft {
+  0% { transform: translateX(0) scale(1); }
+  35% { transform: translateX(-28px) scale(1.08) rotate(-5deg); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+@keyframes lumaDmgFloat {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.85);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44px) scale(0.95);
+  }
+}
+
+.luma-pop-in {
+  animation: lumaPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.luma-shake {
+  animation: lumaShake 0.36s ease-in-out both;
+}
+.luma-float {
+  animation: lumaFloatSlow 2.8s ease-in-out infinite;
+}
+.luma-combo-pulse {
+  animation: lumaComboPulse 0.9s ease-in-out infinite;
+}
+.luma-xp-bounce {
+  animation: lumaXpBounce 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.luma-attack-right {
+  animation: lumaAttackRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.luma-attack-left {
+  animation: lumaAttackLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.luma-dmg-float {
+  animation: lumaDmgFloat 0.85s ease-out forwards;
+}
+
+/* 3D Memory Flip Card Utilities */
+.luma-perspective {
+  perspective: 900px;
+}
+.luma-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+.luma-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+.luma-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.luma-flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Speaking Avatar Equalizer & Pulse Aura */
+@keyframes lumaEqBar {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+@keyframes lumaSpeakHalo {
+  0% { transform: scale(1); opacity: 0.65; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+.luma-eq-bar {
+  transform-origin: bottom;
+  animation: lumaEqBar 0.72s ease-in-out infinite;
+}
+.luma-speak-halo {
+  animation: lumaSpeakHalo 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

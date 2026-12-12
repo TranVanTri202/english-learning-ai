@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LumaMascot, LumaPrismLogo, LumaRobotAvatar, LumaRobotMascot } from "./luma-mascot";
+import { LumaFeedbackOverlay } from "./luma-mascot-companion";
 import { ClayIcon } from "./luma-clay-icons";
 import {
   ArrowRight,
@@ -58,7 +59,13 @@ import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
 import { ThemeAmbientBg } from "@/components/theme-ambient-bg";
 import { useAuthStore } from "@/stores/auth-store";
+import { useGamificationStore } from "@/stores/gamification-store";
 import { type ThemeAccent, useUiStore } from "@/stores/ui-store";
+import {
+  SPEECH_RATES,
+  VOICE_OPTIONS,
+  useVoiceStore,
+} from "@/stores/voice-store";
 
 const ACCENT_OPTIONS: Array<{
   id: ThemeAccent;
@@ -156,20 +163,28 @@ export function DashboardShell() {
   const [settingsName, setSettingsName] = useState("");
   const [settingsGoal, setSettingsGoal] = useState(30);
   const [settingsCefr, setSettingsCefr] = useState<CefrLevel>("B1");
+  const selectedVoice = useVoiceStore((s) => s.voice);
+  const speechRate = useVoiceStore((s) => s.rate);
+  const useCharacterVoices = useVoiceStore((s) => s.useCharacterVoices);
+  const setSelectedVoice = useVoiceStore((s) => s.setVoice);
+  const setSpeechRate = useVoiceStore((s) => s.setRate);
+  const setUseCharacterVoices = useVoiceStore((s) => s.setUseCharacterVoices);
+  const syncVoiceFromPreference = useVoiceStore((s) => s.syncFromPreference);
+  const syncGameStatsFromPreference = useGamificationStore((s) => s.syncFromPreference);
+  const [previewingVoice, setPreviewingVoice] = useState<string | null>(null);
   const [studiedSeconds, setStudiedSeconds] = useState(0);
+  const [celebratedDate, setCelebratedDate] = useState<string | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [proactiveAlert, setProactiveAlert] = useState<ProactiveCoachAlert | null>(
     null,
   );
 
-  // Track real daily study time in localStorage when actively studying
+  // Track real daily study time & sync directly to PostgreSQL DB when actively studying
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const todayKey = `luma_study_sec_${new Date().toISOString().slice(0, 10)}`;
-    const initial = Number(window.localStorage.getItem(todayKey) ?? "0");
-    if (Number.isFinite(initial) && initial > 0) {
-      setStudiedSeconds(initial);
-    }
+    if (!user) return;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dbSeconds = user.preference?.studySecondsByDate?.[todayKey] ?? 0;
+    setStudiedSeconds((prev) => Math.max(prev, dbSeconds));
 
     const activeStudyTabs: NavTabId[] = [
       "listening",
@@ -179,32 +194,67 @@ export function DashboardShell() {
       "vocabulary",
       "review",
     ];
-    if (!user || !activeStudyTabs.includes(activeTab)) return;
+    if (!activeStudyTabs.includes(activeTab)) return;
+
+    let ticksSinceFlush = 0;
+    let latestSeconds = Math.max(studiedSeconds, dbSeconds);
+
+    const flushToDb = (secondsToSave: number) => {
+      const existingMap = user.preference?.studySecondsByDate ?? {};
+      const nextMap: Record<string, number> = {};
+      // Keep recent 14 days cleanly in DB JSON
+      const entries = Object.entries({ ...existingMap, [todayKey]: secondsToSave })
+        .sort(([a], [b]) => b.localeCompare(a))
+        .slice(0, 14);
+      for (const [k, v] of entries) {
+        nextMap[k] = v;
+      }
+      void apiClient
+        .updateMyPreferences({ studySecondsByDate: nextMap })
+        .then((updatedPref) => {
+          const curUser = useAuthStore.getState().user;
+          if (curUser) {
+            setUser({ ...curUser, preference: updatedPref });
+          }
+        })
+        .catch(() => {
+          // Ignore transient network errors
+        });
+    };
 
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       setStudiedSeconds((prev) => {
         const next = prev + 10;
-        window.localStorage.setItem(todayKey, String(next));
+        latestSeconds = next;
+        ticksSinceFlush += 1;
+        if (ticksSinceFlush >= 3) {
+          ticksSinceFlush = 0;
+          flushToDb(next);
+        }
         return next;
       });
     }, 10_000);
 
-    return () => window.clearInterval(timer);
-  }, [user, activeTab]);
+    return () => {
+      window.clearInterval(timer);
+      if (ticksSinceFlush > 0 && latestSeconds > dbSeconds) {
+        flushToDb(latestSeconds);
+      }
+    };
+  }, [user?.id, activeTab]);
 
   // Trigger fireworks + proactive AI Coach message once per day when daily goal is reached
   useEffect(() => {
-    if (!user || typeof window === "undefined") return;
+    if (!user) return;
     const goalMinutes = user.preference?.dailyGoalMinutes ?? 30;
     const studiedMinutes = Math.floor(studiedSeconds / 60);
     if (studiedMinutes < goalMinutes) return;
 
     const todayDate = new Date().toISOString().slice(0, 10);
-    const celebratedKey = `luma_goal_celebrated_${todayDate}`;
-    if (window.localStorage.getItem(celebratedKey)) return;
+    if (celebratedDate === todayDate) return;
 
-    window.localStorage.setItem(celebratedKey, "1");
+    setCelebratedDate(todayDate);
     setShowCelebration(true);
     playSuccessSound();
     setProactiveAlert({
@@ -265,16 +315,18 @@ export function DashboardShell() {
     };
   }, [setInitialized, setLang, setDarkMode, setSession]);
 
-  // Sync settings form when user loads
+  // Sync settings form, voice preferences & game stats from DB when user loads
   useEffect(() => {
     if (user) {
       setSettingsName(user.fullName);
       if (user.preference) {
         setSettingsGoal(user.preference.dailyGoalMinutes);
         setSettingsCefr(user.preference.cefrLevel);
+        syncVoiceFromPreference(user.preference);
+        syncGameStatsFromPreference(user.preference.gameStats);
       }
     }
-  }, [user]);
+  }, [user, syncVoiceFromPreference, syncGameStatsFromPreference]);
 
   const lessonsQuery = useQuery({
     queryKey: ["lessons", lessonScope, lessonSearch],
@@ -434,7 +486,7 @@ export function DashboardShell() {
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
-    toeic: t("TOEIC Listening", "Luyện nghe TOEIC"),
+    toeic: t("TOEIC Practice & Mock Test", "Luyện & Thi TOEIC (7 Part)"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
     review: t("Smart Review", "Ôn tập thông minh"),
     translation: t("Translation Practice", "Luyện dịch Việt - Anh"),
@@ -939,6 +991,7 @@ export function DashboardShell() {
                 streakDays={progressQuery.data?.studyStreakDays ?? 0}
                 dueReviewCount={dueCount}
                 savedVocabCount={progressQuery.data?.vocabularyLearned ?? 0}
+                weeklyActivity={progressQuery.data?.weeklyActivity}
                 readyLessons={readyLessons}
                 onOpenLesson={(lessonId) => {
                   setSelectedLessonId(lessonId);
@@ -1398,7 +1451,9 @@ export function DashboardShell() {
                             : t("Community Library", "Thư viện chung")}
                         </h2>
                         <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
-                          {t("List of listening lessons you created and studied.", "Danh sách các bài nghe bạn đã tạo và đang học.")}
+                          {lessonScope === "mine"
+                            ? t("List of listening lessons you created and studied.", "Danh sách các bài nghe bạn đã tạo và đang học.")
+                            : t("Shared community listening lessons ready to practice.", "Khám phá các bài nghe cộng đồng được chia sẻ sẵn để luyện ngay.")}
                         </span>
                       </div>
 
@@ -1742,6 +1797,184 @@ export function DashboardShell() {
                   </div>
                 </div>
 
+                {/* Voice & Speech Speed Settings (Applies App-Wide) */}
+                <div
+                  className="rounded-2xl border p-4 space-y-4"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="text-[13.5px] font-bold flex items-center gap-1.5">
+                        <Volume2 className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
+                        <span>{t("AI Voice & Speech Speed", "Giọng đọc AI & Tốc độ")}</span>
+                      </div>
+                      <div className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t(
+                          "Applied to Vocabulary, Translation, Reading, and Speaking across the app (100% free Neural TTS).",
+                          "Áp dụng đồng bộ khi nghe ở Từ vựng, Luyện dịch, Đọc truyện và Giao tiếp (miễn phí 100%).",
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Speed Pills */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      {t("Reading speed:", "Tốc độ đọc:")}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {SPEECH_RATES.map((r) => {
+                        const active = Math.abs(speechRate - r) < 0.01;
+                        return (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => {
+                              setSpeechRate(r);
+                              const currentOpt = VOICE_OPTIONS.find((v) => v.id === selectedVoice);
+                              if (currentOpt) {
+                                speakText(currentOpt.sampleEn, r, currentOpt.id);
+                              }
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold transition ${
+                              active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                            }`}
+                          >
+                            {r.toFixed(1)}x
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Voice Cards Grid with Live Preview */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {VOICE_OPTIONS.map((opt) => {
+                      const active = selectedVoice === opt.id;
+                      const isPreviewing = previewingVoice === opt.id;
+                      return (
+                        <div
+                          key={opt.id}
+                          onClick={() => {
+                            setSelectedVoice(opt.id);
+                            showToast(
+                              t(
+                                `Voice set to ${opt.name} (${opt.accent})`,
+                                `Đã chọn giọng đọc ${opt.name} (${opt.accent})`,
+                              ),
+                            );
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedVoice(opt.id);
+                            }
+                          }}
+                          className="flex items-center justify-between gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer hover:opacity-95"
+                          style={{
+                            backgroundColor: active
+                              ? "var(--brand-primary-soft)"
+                              : "var(--bg-surface)",
+                            borderColor: active
+                              ? "var(--brand-primary)"
+                              : "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[13px] font-extrabold">{opt.name}</span>
+                              <span
+                                className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: "var(--bg-elevated)",
+                                  color: "var(--text-secondary)",
+                                }}
+                              >
+                                {opt.accent} · {opt.gender === "female" ? t("F", "Nữ") : t("M", "Nam")}
+                              </span>
+                              {opt.featured && (
+                                <span
+                                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                  style={{
+                                    backgroundColor: "var(--accent-warm-soft)",
+                                    color: "var(--accent-warm-text)",
+                                  }}
+                                >
+                                  ✨ {t("Expressive", "Cảm xúc")}
+                                </span>
+                              )}
+                            </div>
+                            <div className="truncate text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                              {t(opt.tagEn, opt.tagVi)}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPreviewingVoice(opt.id);
+                              speakText(opt.sampleEn, speechRate, opt.id, () => {
+                                setPreviewingVoice((curr) => (curr === opt.id ? null : curr));
+                              });
+                            }}
+                            className="glass-pill shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+                            style={{ color: "var(--brand-primary-text)" }}
+                            title={t("Preview voice", "Nghe thử giọng này")}
+                          >
+                            <Volume2 className={`w-3.5 h-3.5 ${isPreviewing ? "animate-pulse" : ""}`} />
+                            <span>{t("Test", "Thử")}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Roleplay Character Voices Toggle */}
+                  <div
+                    className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-bold">
+                        {t("Match character voices in Speaking", "Tự khớp giọng theo nhân vật ở Giao tiếp")}
+                      </div>
+                      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        {t(
+                          "Male/female roleplay partners use matching expressive voices; turn off to always use your selected voice above.",
+                          "Nhân vật nam/nữ tự nói giọng giàu cảm xúc phù hợp; tắt đi để luôn dùng giọng mặc định bạn chọn ở trên.",
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={useCharacterVoices}
+                      onClick={() => setUseCharacterVoices(!useCharacterVoices)}
+                      className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+                      style={{
+                        backgroundColor: useCharacterVoices
+                          ? "var(--brand-primary-action)"
+                          : "var(--border-strong)",
+                      }}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          useCharacterVoices ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
                 <form onSubmit={handleSaveSettingsSubmit} className="space-y-4">
                   <div className="space-y-1">
                     <label className="text-[13px] font-medium">
@@ -1908,6 +2141,8 @@ export function DashboardShell() {
         active={showCelebration}
         onDone={() => setShowCelebration(false)}
       />
+
+      {user && <LumaFeedbackOverlay t={t} />}
 
       <ConfirmDialog
         open={Boolean(pendingDeleteLesson)}

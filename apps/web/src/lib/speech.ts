@@ -1,18 +1,11 @@
 import { useAuthStore } from "@/stores/auth-store";
+import { type NeuralVoice, useVoiceStore } from "@/stores/voice-store";
 
-export type NeuralVoice =
-  | "en-US-AriaNeural"
-  | "en-US-AndrewNeural"
-  | "en-GB-SoniaNeural"
-  | "en-GB-RyanNeural"
-  | "en-AU-NatashaNeural"
-  | "en-AU-WilliamNeural"
-  | "en-CA-ClaraNeural"
-  | "en-CA-LiamNeural";
+export type { NeuralVoice };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 const audioBlobCache = new Map<string, string>();
-const LEAD_IN_DELAY_MS = 350;
+const LEAD_IN_DELAY_MS = 280;
 let activeAudio: HTMLAudioElement | null = null;
 let sharedAudioCtx: AudioContext | null = null;
 let keepAliveOsc: OscillatorNode | null = null;
@@ -78,57 +71,103 @@ export function stopSpeech(): void {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  useVoiceStore.getState().setIsSpeaking(false);
 }
 
-function speakWithBrowserFallback(text: string, rate: number): void {
+function voiceToBrowserLang(voice: NeuralVoice): string {
+  if (voice.startsWith("en-GB")) return "en-GB";
+  if (voice.startsWith("en-AU")) return "en-AU";
+  if (voice.startsWith("en-CA")) return "en-CA";
+  return "en-US";
+}
+
+function speakWithBrowserFallback(
+  text: string,
+  rate: number,
+  voice: NeuralVoice,
+  onEnd?: () => void,
+): void {
   try {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "en-US";
+    const targetLang = voiceToBrowserLang(voice);
+    utter.lang = targetLang;
     utter.rate = rate;
     const voices = window.speechSynthesis.getVoices();
     const preferred =
-      voices.find((v) => v.lang.startsWith("en") && /natural|google|samantha|aria/i.test(v.name)) ??
-      voices.find((v) => v.lang.startsWith("en-US"));
+      voices.find(
+        (v) => v.lang.startsWith(targetLang) && /natural|google|samantha|ava|aria/i.test(v.name),
+      ) ??
+      voices.find((v) => v.lang.startsWith(targetLang)) ??
+      voices.find((v) => v.lang.startsWith("en"));
     if (preferred) utter.voice = preferred;
+    utter.onstart = () => useVoiceStore.getState().setIsSpeaking(true);
+    utter.onend = () => {
+      useVoiceStore.getState().setIsSpeaking(false);
+      onEnd?.();
+    };
+    utter.onerror = () => {
+      useVoiceStore.getState().setIsSpeaking(false);
+    };
     window.speechSynthesis.speak(utter);
   } catch {
-    // Ignore browser speech synthesis errors
+    useVoiceStore.getState().setIsSpeaking(false);
   }
+}
+
+export interface SpeakOptions {
+  pitch?: string;
 }
 
 export function speakText(
   text: string,
-  rate = 1.0,
-  voice: NeuralVoice = "en-US-AriaNeural",
+  rate?: number,
+  voice?: NeuralVoice,
   onEnd?: () => void,
+  options?: SpeakOptions,
 ): void {
   const clean = text.trim();
   if (!clean || typeof window === "undefined") return;
 
   stopSpeech();
   const reqId = playRequestId;
+  const prefs = useVoiceStore.getState();
+  const resolvedVoice: NeuralVoice = voice ?? prefs.voice;
+  const resolvedRate = rate ?? prefs.rate;
+  const pitch = options?.pitch;
   const token = useAuthStore.getState().accessToken;
-  const cacheKey = `${voice}:${clean}`;
+  const cacheKey = `${resolvedVoice}:${resolvedRate.toFixed(2)}:${pitch ?? ""}:${clean}`;
 
   const playBlobUrl = (blobUrl: string) => {
     if (reqId !== playRequestId) return;
     warmUpAudioOutput();
     const audio = new Audio(blobUrl);
-    audio.playbackRate = rate;
+    // Server already synthesized with neural prosody rate; keep playbackRate at 1.0 for crisp voice quality
+    audio.playbackRate = 1.0;
     activeAudio = audio;
+    audio.onplay = () => {
+      if (reqId === playRequestId) {
+        useVoiceStore.getState().setIsSpeaking(true);
+      }
+    };
     audio.onended = () => {
       stopKeepAlive();
+      if (reqId === playRequestId) {
+        useVoiceStore.getState().setIsSpeaking(false);
+      }
       onEnd?.();
     };
     audio.onerror = () => {
       stopKeepAlive();
+      if (reqId === playRequestId) {
+        useVoiceStore.getState().setIsSpeaking(false);
+      }
     };
     void waitLeadIn(LEAD_IN_DELAY_MS).then(() => {
       if (reqId !== playRequestId) return;
       void audio.play().catch(() => {
-        speakWithBrowserFallback(clean, rate);
+        speakWithBrowserFallback(clean, resolvedRate, resolvedVoice, onEnd);
       });
     });
   };
@@ -140,7 +179,7 @@ export function speakText(
   }
 
   if (!token) {
-    speakWithBrowserFallback(clean, rate);
+    speakWithBrowserFallback(clean, resolvedRate, resolvedVoice, onEnd);
     return;
   }
 
@@ -150,7 +189,12 @@ export function speakText(
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ text: clean, voice }),
+    body: JSON.stringify({
+      text: clean,
+      voice: resolvedVoice,
+      rate: resolvedRate,
+      pitch,
+    }),
   })
     .then(async (res) => {
       if (!res.ok) throw new Error("TTS failed");
@@ -162,32 +206,39 @@ export function speakText(
     })
     .catch(() => {
       if (reqId === playRequestId) {
-        speakWithBrowserFallback(clean, rate);
+        speakWithBrowserFallback(clean, resolvedRate, resolvedVoice, onEnd);
       }
     });
 }
 
 export interface SpeechSegment {
   text: string;
-  voice: NeuralVoice;
+  voice?: NeuralVoice;
+  pitch?: string;
   pauseMs?: number;
 }
 
 export function speakSequence(
   segments: SpeechSegment[],
-  rate = 1.0,
+  rate?: number,
   onStep?: (idx: number) => void,
   onEnd?: () => void,
 ): void {
   if (segments.length === 0 || typeof window === "undefined") return;
   stopSpeech();
   const reqId = playRequestId;
+  const prefs = useVoiceStore.getState();
+  const resolvedRate = rate ?? prefs.rate;
   const token = useAuthStore.getState().accessToken;
 
-  const fetchAudioUrl = async (text: string, voice: NeuralVoice): Promise<string | null> => {
+  const fetchAudioUrl = async (
+    text: string,
+    voice: NeuralVoice,
+    pitch?: string,
+  ): Promise<string | null> => {
     const clean = text.trim();
     if (!clean || !token) return null;
-    const cacheKey = `${voice}:${clean}`;
+    const cacheKey = `${voice}:${resolvedRate.toFixed(2)}:${pitch ?? ""}:${clean}`;
     const cached = audioBlobCache.get(cacheKey);
     if (cached) return cached;
     try {
@@ -197,7 +248,7 @@ export function speakSequence(
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ text: clean, voice }),
+        body: JSON.stringify({ text: clean, voice, rate: resolvedRate, pitch }),
       });
       if (!res.ok) return null;
       const blob = await res.blob();
@@ -212,18 +263,20 @@ export function speakSequence(
 
   void (async () => {
     warmUpAudioOutput();
+    useVoiceStore.getState().setIsSpeaking(true);
     await waitLeadIn(LEAD_IN_DELAY_MS);
 
     for (let i = 0; i < segments.length; i++) {
       if (reqId !== playRequestId) return;
       const seg = segments[i]!;
       onStep?.(i);
-      const url = await fetchAudioUrl(seg.text, seg.voice);
+      const segVoice = seg.voice ?? prefs.voice;
+      const url = await fetchAudioUrl(seg.text, segVoice, seg.pitch);
       if (reqId !== playRequestId) return;
       if (url) {
         await new Promise<void>((resolve) => {
           const audio = new Audio(url);
-          audio.playbackRate = rate;
+          audio.playbackRate = 1.0;
           activeAudio = audio;
           audio.onended = () => resolve();
           audio.onerror = () => resolve();
@@ -236,6 +289,8 @@ export function speakSequence(
       }
     }
     if (reqId === playRequestId) {
+      stopKeepAlive();
+      useVoiceStore.getState().setIsSpeaking(false);
       onEnd?.();
     }
   })();

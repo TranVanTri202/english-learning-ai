@@ -39,12 +39,25 @@ export const vocabTopicRatingsSchema = z.record(
   z.union([z.enum(["1", "2", "3", "4"]), vocabTopicScheduleSchema]),
 );
 
+export const gameStatsSchema = z.object({
+  bestCombo: z.number().int().min(0).optional().default(0),
+  bestScores: z.record(z.string(), z.number().int().min(0)).optional().default({}),
+});
+
+export type GameStatsDto = z.infer<typeof gameStatsSchema>;
+
 export const userPreferenceSchema = z.object({
   uiLanguage: uiLanguageSchema,
   theme: themeSchema,
   themeAccent: themeAccentSchema.optional().default("sage"),
   aiCoachHidden: z.boolean().optional().default(false),
   vocabTopicRatings: vocabTopicRatingsSchema.optional().default({}),
+  studySecondsByDate: z.record(z.string(), z.number().int().min(0)).optional().default({}),
+  gameStats: gameStatsSchema.optional().default({ bestCombo: 0, bestScores: {} }),
+  listeningPositions: z.record(z.string(), z.number().int().min(0)).optional().default({}),
+  ttsVoice: z.string().max(80).optional().default("en-US-AvaMultilingualNeural"),
+  ttsRate: z.number().min(0.75).max(1.35).optional().default(1.0),
+  ttsUseCharacterVoices: z.boolean().optional().default(true),
   cefrLevel: cefrLevelSchema,
   dailyGoalMinutes: z.number().int().min(5).max(480),
 });
@@ -99,6 +112,12 @@ export const updatePreferencesSchema = z.object({
   themeAccent: themeAccentSchema.optional(),
   aiCoachHidden: z.boolean().optional(),
   vocabTopicRatings: vocabTopicRatingsSchema.optional(),
+  studySecondsByDate: z.record(z.string(), z.number().int().min(0)).optional(),
+  gameStats: gameStatsSchema.optional(),
+  listeningPositions: z.record(z.string(), z.number().int().min(0)).optional(),
+  ttsVoice: z.string().max(80).optional(),
+  ttsRate: z.number().min(0.75).max(1.35).optional(),
+  ttsUseCharacterVoices: z.boolean().optional(),
   cefrLevel: cefrLevelSchema.optional(),
   dailyGoalMinutes: z.number().int().min(5).max(480).optional(),
 });
@@ -923,6 +942,10 @@ export const progressSummarySchema = z.object({
   listeningAccuracy: z.number().int(),
   translationAverageScore: z.number().int(),
   writingAverageScore: z.number().int(),
+  speakingAverageScore: z.number().int().optional().default(0),
+  speakingSessionsCompleted: z.number().int().optional().default(0),
+  toeicAverageScore: z.number().int().optional().default(0),
+  toeicAttemptsCount: z.number().int().optional().default(0),
   studyStreakDays: z.number().int(),
   weeklyActivity: z.array(
     z.object({
@@ -987,6 +1010,7 @@ export const aiCoachActionTabSchema = z.enum([
   "overview",
   "create",
   "listening",
+  "speaking",
   "toeic",
   "reading",
   "translation",
@@ -1035,6 +1059,8 @@ export const roleplayTurnRequestSchema = z.object({
   cefrLevel: cefrLevelSchema.default("B1"),
   history: z.array(roleplayMessageSchema).max(20).default([]),
   userMessage: z.string().trim().min(1).max(1500),
+  goalsEn: z.array(z.string()).max(6).optional().default([]),
+  completedGoalIndices: z.array(z.number().int().min(0)).optional().default([]),
 });
 
 export type RoleplayTurnRequestDto = z.infer<typeof roleplayTurnRequestSchema>;
@@ -1044,10 +1070,120 @@ export const roleplayTurnResponseSchema = z.object({
   replyVi: z.string(),
   naturalAlternative: z.string().nullable().optional(),
   feedbackVi: z.string(),
+  turnScore: z.number().int().min(0).max(100).optional(),
+  completedGoalIndices: z.array(z.number().int().min(0)).optional().default([]),
   suggestedReplies: z.array(z.string()).max(3).default([]),
 });
 
 export type RoleplayTurnResponseDto = z.infer<typeof roleplayTurnResponseSchema>;
+
+export const speakingSessionStatusSchema = z.enum(["IN_PROGRESS", "COMPLETED"]);
+export type SpeakingSessionStatusDto = z.infer<typeof speakingSessionStatusSchema>;
+
+export const speakingChatMessageSchema = z.object({
+  id: z.string(),
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+  replyVi: z.string().optional(),
+  naturalAlternative: z.string().nullable().optional(),
+  feedbackVi: z.string().optional(),
+  turnScore: z.number().int().min(0).max(100).optional(),
+  timestamp: z.string(),
+});
+
+export type SpeakingChatMessageDto = z.infer<typeof speakingChatMessageSchema>;
+
+export const speakingScenarioMetaSchema = z
+  .object({
+    descVi: z.string().optional(),
+    descEn: z.string().optional(),
+    image: z.string().optional(),
+    emoji: z.string().optional(),
+    accentBg: z.string().optional(),
+    accentColor: z.string().optional(),
+    gender: z.enum(["male", "female"]).optional(),
+    voice: z.string().optional(),
+    pitch: z.string().optional(),
+    usefulVocab: z
+      .array(
+        z.object({
+          term: z.string(),
+          ipa: z.string(),
+          vi: z.string(),
+        }),
+      )
+      .optional(),
+  })
+  .nullable()
+  .optional();
+
+export type SpeakingScenarioMetaDto = z.infer<typeof speakingScenarioMetaSchema>;
+
+export const speakingSessionSchema = z.object({
+  id: z.string(),
+  scenarioId: z.string(),
+  scenarioTitleEn: z.string(),
+  scenarioTitleVi: z.string(),
+  personaName: z.string(),
+  personaRole: z.string(),
+  aiRole: z.string(),
+  cefrLevel: cefrLevelSchema,
+  status: speakingSessionStatusSchema,
+  scenarioMeta: speakingScenarioMetaSchema,
+  messages: z.array(speakingChatMessageSchema),
+  goalsEn: z.array(z.string()),
+  goalsVi: z.array(z.string()),
+  completedGoalIndices: z.array(z.number().int().min(0)),
+  turnCount: z.number().int().min(0),
+  averageScore: z.number().int().min(0).max(100),
+  completedAt: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type SpeakingSessionDto = z.infer<typeof speakingSessionSchema>;
+
+export const startSpeakingSessionSchema = z.object({
+  scenarioId: z.string().trim().min(1).max(120),
+  scenarioTitleEn: z.string().trim().min(1).max(160),
+  scenarioTitleVi: z.string().trim().min(1).max(160),
+  personaName: z.string().trim().min(1).max(80),
+  personaRole: z.string().trim().min(1).max(120),
+  aiRole: z.string().trim().min(1).max(200),
+  cefrLevel: cefrLevelSchema.default("B1"),
+  openingEn: z.string().trim().min(1).max(1000),
+  openingVi: z.string().trim().min(1).max(1000),
+  goalsEn: z.array(z.string().trim().min(1)).max(6).default([]),
+  goalsVi: z.array(z.string().trim().min(1)).max(6).default([]),
+  scenarioMeta: speakingScenarioMetaSchema,
+  forceNew: z.boolean().optional().default(false),
+});
+
+export type StartSpeakingSessionDto = z.infer<typeof startSpeakingSessionSchema>;
+
+export const createCustomSpeakingSessionSchema = z.object({
+  prompt: z.string().trim().min(2).max(300),
+  cefrLevel: cefrLevelSchema.default("B1"),
+});
+
+export type CreateCustomSpeakingSessionDto = z.infer<
+  typeof createCustomSpeakingSessionSchema
+>;
+
+export const sendSpeakingTurnSchema = z.object({
+  userMessage: z.string().trim().min(1).max(1500),
+});
+
+export type SendSpeakingTurnDto = z.infer<typeof sendSpeakingTurnSchema>;
+
+export const sendSpeakingTurnResponseSchema = z.object({
+  session: speakingSessionSchema,
+  aiMessage: speakingChatMessageSchema,
+  turnScore: z.number().int().min(0).max(100),
+  newlyCompletedGoals: z.array(z.number().int().min(0)).default([]),
+});
+
+export type SendSpeakingTurnResponseDto = z.infer<typeof sendSpeakingTurnResponseSchema>;
 
 
 

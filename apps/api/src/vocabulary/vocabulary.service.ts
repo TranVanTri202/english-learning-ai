@@ -148,6 +148,7 @@ export class VocabularyService {
                 : ""),
             schema: aiVocabLookupSchema,
             context: { userId, lessonId: dto.lessonId },
+            maxTokens: 350,
           });
         } else {
           aiData = {

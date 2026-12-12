@@ -43,6 +43,35 @@ function normalizeAccent(raw: string | null | undefined): "sage" | "lavender" | 
   return "sage";
 }
 
+function normalizeIntMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
+      out[k] = Math.floor(v);
+    }
+  }
+  return out;
+}
+
+function normalizeGameStats(raw: unknown): {
+  bestCombo: number;
+  bestScores: Record<string, number>;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { bestCombo: 0, bestScores: {} };
+  }
+  const obj = raw as Record<string, unknown>;
+  const bestCombo =
+    typeof obj.bestCombo === "number" && Number.isFinite(obj.bestCombo) && obj.bestCombo >= 0
+      ? Math.floor(obj.bestCombo)
+      : 0;
+  return {
+    bestCombo,
+    bestScores: normalizeIntMap(obj.bestScores),
+  };
+}
+
 function toPreferenceDto(pref: UserPreference): UserPreferenceDto {
   return {
     uiLanguage: pref.uiLanguage as "vi" | "en",
@@ -50,6 +79,18 @@ function toPreferenceDto(pref: UserPreference): UserPreferenceDto {
     themeAccent: normalizeAccent(pref.themeAccent),
     aiCoachHidden: Boolean(pref.aiCoachHidden),
     vocabTopicRatings: normalizeRatings(pref.vocabTopicRatings),
+    studySecondsByDate: normalizeIntMap(pref.studySecondsByDate),
+    gameStats: normalizeGameStats(pref.gameStats),
+    listeningPositions: normalizeIntMap(pref.listeningPositions),
+    ttsVoice: pref.ttsVoice || "en-US-AvaMultilingualNeural",
+    ttsRate:
+      typeof pref.ttsRate === "number" && Number.isFinite(pref.ttsRate)
+        ? Math.max(0.75, Math.min(1.35, pref.ttsRate))
+        : 1.0,
+    ttsUseCharacterVoices:
+      typeof pref.ttsUseCharacterVoices === "boolean"
+        ? pref.ttsUseCharacterVoices
+        : true,
     cefrLevel: pref.cefrLevel,
     dailyGoalMinutes: pref.dailyGoalMinutes,
   };
@@ -119,6 +160,18 @@ export class UsersService {
         ...(dto.vocabTopicRatings !== undefined
           ? { vocabTopicRatings: dto.vocabTopicRatings }
           : {}),
+        ...(dto.studySecondsByDate !== undefined
+          ? { studySecondsByDate: dto.studySecondsByDate }
+          : {}),
+        ...(dto.gameStats !== undefined ? { gameStats: dto.gameStats } : {}),
+        ...(dto.listeningPositions !== undefined
+          ? { listeningPositions: dto.listeningPositions }
+          : {}),
+        ...(dto.ttsVoice !== undefined ? { ttsVoice: dto.ttsVoice } : {}),
+        ...(dto.ttsRate !== undefined ? { ttsRate: dto.ttsRate } : {}),
+        ...(dto.ttsUseCharacterVoices !== undefined
+          ? { ttsUseCharacterVoices: dto.ttsUseCharacterVoices }
+          : {}),
         ...(dto.cefrLevel !== undefined ? { cefrLevel: dto.cefrLevel as CefrLevel } : {}),
         ...(dto.dailyGoalMinutes !== undefined
           ? { dailyGoalMinutes: dto.dailyGoalMinutes }
@@ -131,6 +184,12 @@ export class UsersService {
         themeAccent: dto.themeAccent ?? "sage",
         aiCoachHidden: dto.aiCoachHidden ?? false,
         vocabTopicRatings: dto.vocabTopicRatings ?? {},
+        studySecondsByDate: dto.studySecondsByDate ?? {},
+        gameStats: dto.gameStats ?? { bestCombo: 0, bestScores: {} },
+        listeningPositions: dto.listeningPositions ?? {},
+        ttsVoice: dto.ttsVoice ?? "en-US-AvaMultilingualNeural",
+        ttsRate: dto.ttsRate ?? 1.0,
+        ttsUseCharacterVoices: dto.ttsUseCharacterVoices ?? true,
         cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? "B1",
         dailyGoalMinutes: dto.dailyGoalMinutes ?? 30,
       },

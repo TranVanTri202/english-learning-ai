@@ -3,37 +3,65 @@
 import React from "react";
 import { useUiStore } from "@/stores/ui-store";
 
+import type { LumaMood } from "@/stores/gamification-store";
+
 interface LumaMascotProps {
   className?: string;
   /** Optional subtle floating/glowing animation */
   animated?: boolean;
+  /** Dynamic emotional expression for micro-interactions */
+  mood?: LumaMood;
 }
 
 /**
  * Luma Firefly Mascot — cute round glowing firefly wearing headphones.
- * Designed to stay crisp from 24px (navbar) up to hero/card sizes.
+ * Supports expressive moods: idle, happy, hyped (combo!), celebrate (victory!), encourage.
  */
-export function LumaMascot({ className = "w-7 h-7", animated = false }: LumaMascotProps) {
+export function LumaMascot({
+  className = "w-7 h-7",
+  animated = false,
+  mood = "idle",
+}: LumaMascotProps) {
+  const isHyped = mood === "hyped" || mood === "celebrate";
+  const isHappy = mood === "happy";
+  const isEncourage = mood === "encourage";
+  const isCelebrate = mood === "celebrate";
+
   return (
     <svg
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`${className} ${animated ? "animate-bounce [animation-duration:3s]" : ""}`}
+      className={`${className} ${
+        isCelebrate
+          ? "animate-bounce [animation-duration:0.75s]"
+          : animated
+            ? "animate-bounce [animation-duration:3s]"
+            : ""
+      }`}
       aria-hidden="true"
     >
       <defs>
         {/* Warm firefly glow gradient */}
         <radialGradient id="lumaGlow" cx="50%" cy="68%" r="55%">
-          <stop offset="0%" stopColor="#FFF7B2" />
-          <stop offset="55%" stopColor="#FDE047" />
-          <stop offset="100%" stopColor="#F59E0B" />
+          <stop offset="0%" stopColor={isHyped ? "#FEF9C3" : "#FFF7B2"} />
+          <stop offset="55%" stopColor={isHyped ? "#FACC15" : "#FDE047"} />
+          <stop offset="100%" stopColor={isHyped ? "#EA580C" : "#F59E0B"} />
         </radialGradient>
         <radialGradient id="lumaHalo" cx="50%" cy="65%" r="50%">
-          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.65" />
+          <stop offset="0%" stopColor={isHyped ? "#FB923C" : "#FEF08A"} stopOpacity={isHyped ? "0.85" : "0.65"} />
           <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
         </radialGradient>
       </defs>
+
+      {/* Celebration sparkles */}
+      {isCelebrate && (
+        <g>
+          <path d="M9 14L10.5 10L12 14L16 15.5L12 17L10.5 21L9 17L5 15.5L9 14Z" fill="#FACC15" />
+          <path d="M53 12L54 9L55 12L58 13L55 14L54 17L53 14L50 13L53 12Z" fill="#38BDF8" />
+          <circle cx="32" cy="5.5" r="2.2" fill="#F472B6" />
+        </g>
+      )}
 
       {/* Soft outer glow behind the lantern tail */}
       <circle cx="32" cy="40" r="22" fill="url(#lumaHalo)" />
@@ -101,24 +129,66 @@ export function LumaMascot({ className = "w-7 h-7", animated = false }: LumaMasc
       <rect x="45.5" y="24" width="6" height="11" rx="3" fill="#0F172A" />
       <rect x="47.8" y="26.5" width="2.2" height="6" rx="1.1" fill="#38BDF8" />
 
-      {/* Cute glossy eyes */}
-      <circle cx="26.5" cy="27.5" r="2.7" fill="#0F172A" />
-      <circle cx="25.6" cy="26.5" r="1" fill="#FFFFFF" />
-
-      <circle cx="37.5" cy="27.5" r="2.7" fill="#0F172A" />
-      <circle cx="36.6" cy="26.5" r="1" fill="#FFFFFF" />
+      {/* Expressive eyes by mood */}
+      {isHyped ? (
+        /* Starry excited eyes for Combo / Celebrate */
+        <g fill="#F59E0B">
+          <path d="M26.5 24L27.4 26.4L30 26.6L28 28.2L28.6 30.7L26.5 29.3L24.4 30.7L25 28.2L23 26.6L25.6 26.4L26.5 24Z" />
+          <path d="M37.5 24L38.4 26.4L41 26.6L39 28.2L39.6 30.7L37.5 29.3L35.4 30.7L36 28.2L34 26.6L36.6 26.4L37.5 24Z" />
+        </g>
+      ) : isHappy ? (
+        /* Happy curved ^ ^ eyes */
+        <g stroke="#0F172A" strokeWidth="2.3" strokeLinecap="round" fill="none">
+          <path d="M23.5 28.2C24.5 25.4 28.5 25.4 29.5 28.2" />
+          <path d="M34.5 28.2C35.5 25.4 39.5 25.4 40.5 28.2" />
+        </g>
+      ) : (
+        /* Glossy eyes (+ gentle sympathetic brows when encouraging) */
+        <g>
+          {isEncourage && (
+            <g stroke="#0F172A" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M23.5 23.8L28.5 22.8" />
+              <path d="M40.5 23.8L35.5 22.8" />
+            </g>
+          )}
+          <circle cx="26.5" cy="27.5" r="2.7" fill="#0F172A" />
+          <circle cx="25.6" cy="26.5" r="1" fill="#FFFFFF" />
+          <circle cx="37.5" cy="27.5" r="2.7" fill="#0F172A" />
+          <circle cx="36.6" cy="26.5" r="1" fill="#FFFFFF" />
+          {isEncourage && (
+            <path d="M43.5 20.5C43.5 20.5 45.2 22.6 45.2 23.8C45.2 24.7 44.4 25.4 43.5 25.4C42.6 25.4 41.8 24.7 41.8 23.8C41.8 22.6 43.5 20.5 43.5 20.5Z" fill="#38BDF8" />
+          )}
+        </g>
+      )}
 
       {/* Rosy blush cheeks */}
-      <ellipse cx="22.8" cy="31" rx="2.3" ry="1.3" fill="#FDA4AF" fillOpacity="0.8" />
-      <ellipse cx="41.2" cy="31" rx="2.3" ry="1.3" fill="#FDA4AF" fillOpacity="0.8" />
+      <ellipse cx="22.8" cy="31" rx="2.5" ry="1.4" fill="#FDA4AF" fillOpacity={isHyped || isHappy ? "0.95" : "0.8"} />
+      <ellipse cx="41.2" cy="31" rx="2.5" ry="1.4" fill="#FDA4AF" fillOpacity={isHyped || isHappy ? "0.95" : "0.8"} />
 
-      {/* Happy little smile */}
-      <path
-        d="M29 31.8C30.2 33.4 33.8 33.4 35 31.8"
-        stroke="#0F172A"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
+      {/* Expressive mouth */}
+      {isHyped ? (
+        <path
+          d="M28 31.2C29.3 35.6 34.7 35.6 36 31.2Z"
+          fill="#F43F5E"
+          stroke="#0F172A"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      ) : isEncourage ? (
+        <path
+          d="M29.2 32.8C30.8 31.9 33.2 31.9 34.8 32.8"
+          stroke="#0F172A"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      ) : (
+        <path
+          d="M29 31.8C30.2 33.4 33.8 33.4 35 31.8"
+          stroke="#0F172A"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }
