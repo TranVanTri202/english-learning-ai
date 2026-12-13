@@ -282,14 +282,14 @@ export function DashboardShell() {
     }, 2800);
   };
 
-  // Restore session silently via HttpOnly refresh cookie on mount
+  // Restore session silently via HttpOnly refresh cookie on mount (single-flight safe)
   useEffect(() => {
     let cancelled = false;
     async function restoreSession() {
       try {
         if (document.cookie.includes("luma_csrf_token=")) {
-          const auth = await apiClient.refresh();
-          if (!cancelled) {
+          const auth = await apiClient.refreshSessionOnce();
+          if (auth && !cancelled) {
             setSession(auth);
             if (auth.user.preference) {
               setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
@@ -299,8 +299,8 @@ export function DashboardShell() {
               document.documentElement.dataset.accent = dbAccent;
               setAiCoachHidden(Boolean(auth.user.preference.aiCoachHidden));
             }
+            return;
           }
-          return;
         }
       } catch {
         // Not logged in or refresh expired
@@ -314,6 +314,33 @@ export function DashboardShell() {
       cancelled = true;
     };
   }, [setInitialized, setLang, setDarkMode, setSession]);
+
+  // Proactively keep the 15-min access token fresh every 12 minutes & when returning to tab
+  useEffect(() => {
+    if (!user) return;
+    const PROACTIVE_INTERVAL_MS = 12 * 60 * 1000;
+    const VISIBILITY_STALE_MS = 10 * 60 * 1000;
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void apiClient.refreshSessionOnce();
+      }
+    }, PROACTIVE_INTERVAL_MS);
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      const elapsed = Date.now() - apiClient.getLastRefreshedAt();
+      if (elapsed >= VISIBILITY_STALE_MS) {
+        void apiClient.refreshSessionOnce();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [user]);
 
   // Sync settings form, voice preferences & game stats from DB when user loads
   useEffect(() => {

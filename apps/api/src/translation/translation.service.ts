@@ -192,8 +192,10 @@ export class TranslationService {
     referenceEn: string;
     userTranslation: string;
     direction?: "vi-en" | "en-vi";
+    gradingMode?: "exact" | "ai";
   }): Promise<TranslationEvaluationResultDto> {
     const direction = params.direction ?? "vi-en";
+    const gradingMode = params.gradingMode ?? "ai";
     const expectedTarget = direction === "en-vi" ? params.viPrompt : params.referenceEn;
 
     const normalizeForExact = (s: string) =>
@@ -231,7 +233,10 @@ export class TranslationService {
       return (2 * lcs) / (wa.length + wb.length);
     };
 
-    const buildOfflineResult = (reasonVi: string): TranslationEvaluationResultDto => {
+    const buildLocalResult = (
+      reasonVi: string,
+      isOfflineFallback: boolean,
+    ): TranslationEvaluationResultDto => {
       const score =
         direction === "en-vi"
           ? Math.round(
@@ -265,7 +270,7 @@ export class TranslationService {
             : [],
         suggestedVocabulary: [],
         originalEnglish: params.referenceEn,
-        isOfflineFallback: true,
+        isOfflineFallback,
       };
     };
 
@@ -319,6 +324,12 @@ export class TranslationService {
         originalEnglish: params.referenceEn,
         isOfflineFallback: false,
       };
+    } else if (gradingMode === "exact") {
+      // Explicit literal/exact practice mode — never calls LLM
+      result = buildLocalResult(
+        "Chưa khớp câu mẫu — hãy xem các từ được đánh dấu để sửa lại cho đến khi đúng hoàn toàn.",
+        false,
+      );
     } else if (hasOpenRouter) {
       try {
         const isEnToVi = direction === "en-vi";
@@ -366,13 +377,15 @@ export class TranslationService {
           isOfflineFallback: false,
         };
       } catch {
-        result = buildOfflineResult(
+        result = buildLocalResult(
           "AI đang phản hồi chậm nên hệ thống tạm chấm nhanh theo câu mẫu. Bạn có thể bấm kiểm tra lại sau vài giây để nhận phân tích chi tiết từ AI.",
+          true,
         );
       }
     } else {
-      result = buildOfflineResult(
+      result = buildLocalResult(
         "Đánh giá ngoại tuyến (cần cấu hình OPENROUTER_API_KEY để AI phân tích ngữ nghĩa & nhiều cách dịch hợp lệ).",
+        true,
       );
     }
 
@@ -437,6 +450,7 @@ export class TranslationService {
       referenceEn: sentence.enText,
       userTranslation: dto.userTranslation,
       direction: dto.direction,
+      gradingMode: dto.gradingMode,
     });
   }
 
@@ -464,6 +478,7 @@ export class TranslationService {
       referenceEn: item.referenceEn,
       userTranslation: dto.userTranslation,
       direction: dto.direction,
+      gradingMode: dto.gradingMode,
     });
   }
 
@@ -707,6 +722,7 @@ export class TranslationService {
       referenceEn: item.referenceEn,
       userTranslation: dto.userTranslation,
       direction: dto.direction,
+      gradingMode: dto.gradingMode,
     });
   }
 }

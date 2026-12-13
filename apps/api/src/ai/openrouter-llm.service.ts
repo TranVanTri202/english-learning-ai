@@ -10,7 +10,20 @@ import {
 @Injectable()
 export class OpenRouterLlmService {
   private readonly logger = new Logger(OpenRouterLlmService.name);
+  private readonly fallbackModels = [
+    "google/gemini-2.5-flash-lite",
+    "openai/gpt-4o-mini",
+    "openrouter/free",
+  ];
   private readonly freeModels = ["openrouter/free"];
+
+  private pickNextFallbackModel(currentModel: string): string | null {
+    const idx = this.fallbackModels.indexOf(currentModel);
+    if (idx === -1) {
+      return this.fallbackModels[0] ?? null;
+    }
+    return this.fallbackModels[idx + 1] ?? null;
+  }
 
   constructor(
     private readonly configService: ConfigService,
@@ -87,6 +100,18 @@ export class OpenRouterLlmService {
                 `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
               );
               model = this.freeModels[0];
+            }
+          } else if (
+            response.status === 404 ||
+            response.status === 429 ||
+            response.status >= 500
+          ) {
+            const nextModel = this.pickNextFallbackModel(model);
+            if (nextModel && nextModel !== model) {
+              this.logger.warn(
+                `OpenRouter HTTP ${response.status} on ${model}; falling back to ${nextModel}`,
+              );
+              model = nextModel;
             }
           }
           throw new Error(`OpenRouter HTTP ${response.status}: ${errText.slice(0, 250)}`);
@@ -212,6 +237,19 @@ export class OpenRouterLlmService {
                 `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
               );
               model = this.freeModels[0];
+            }
+          } else if (
+            attempt === 0 &&
+            (response.status === 404 ||
+              response.status === 429 ||
+              response.status >= 500)
+          ) {
+            const nextModel = this.pickNextFallbackModel(model);
+            if (nextModel && nextModel !== model) {
+              this.logger.warn(
+                `OpenRouter chat HTTP ${response.status} on ${model}; falling back to ${nextModel}`,
+              );
+              model = nextModel;
             }
           }
           throw new Error(`OpenRouter HTTP ${response.status}: ${errText.slice(0, 250)}`);

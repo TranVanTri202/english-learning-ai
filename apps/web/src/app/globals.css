@@ -219,14 +219,17 @@ body {
     #08121e;
 }
 
-[data-accent="noel"] .luma-card {
+/* Zero-specificity default so Noel/Tết pseudo-element ornaments anchor properly WITHOUT overriding Tailwind sticky/fixed/absolute utilities */
+:where(.luma-card) {
   position: relative;
+}
+
+[data-accent="noel"] .luma-card {
   border-top: 2px solid rgba(255, 255, 255, 0.94);
   box-shadow: 0 10px 30px rgba(14, 116, 144, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .dark[data-accent="noel"] .luma-card {
-  position: relative;
   border-top: 1px solid rgba(186, 230, 253, 0.2);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.14);
 }
@@ -306,13 +309,11 @@ body {
 }
 
 [data-accent="tet"] .luma-card {
-  position: relative;
   border-color: rgba(251, 213, 198, 0.78);
   box-shadow: 0 10px 30px rgba(185, 28, 28, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .dark[data-accent="tet"] .luma-card {
-  position: relative;
   border-color: rgba(248, 113, 113, 0.18);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(254, 202, 202, 0.1);
 }
@@ -494,13 +495,14 @@ body {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .luma-animate-up,
 .page-enter {
-  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* Use backwards fill-mode so transform is released after 0.28s, ensuring fixed inset-0 modals cover the full viewport */
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .font-display {

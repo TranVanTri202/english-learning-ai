@@ -710,19 +710,17 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
             mode === "LISTEN_AND_READ"
               ? subtitleLayout === "bottom"
                 ? "space-y-3"
-                : "sticky top-0 z-20 lg:sticky lg:top-4 lg:col-span-7 space-y-2.5 lg:space-y-4"
-              : "sticky top-0 z-20 lg:sticky lg:top-4 lg:col-span-8 space-y-2.5 lg:space-y-4"
+                : "sticky top-0 z-20 lg:sticky lg:top-[76px] lg:col-span-7 space-y-2.5 lg:space-y-4 bg-[var(--bg-canvas)] lg:bg-transparent"
+              : "sticky top-0 z-20 lg:sticky lg:top-[76px] lg:col-span-8 space-y-2.5 lg:space-y-4 bg-[var(--bg-canvas)] lg:bg-transparent"
           }
-          style={{ backgroundColor: "var(--bg-canvas)" }}
         >
           {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
           <div
             className={
               mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-                ? "sticky top-0 z-20 lg:top-4 space-y-2 pb-1.5"
+                ? "sticky top-0 z-20 lg:top-[76px] space-y-2 pb-1.5 bg-[var(--bg-canvas)] lg:bg-transparent"
                 : "space-y-2.5 lg:space-y-4"
             }
-            style={{ backgroundColor: "var(--bg-canvas)" }}
           >
           <div className="luma-card p-0 lg:p-4 space-y-2 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
@@ -1367,7 +1365,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-110px)]">
+          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
             <div className="flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
@@ -1402,7 +1400,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
               {sentences.map((s, idx) => {
                 const isCurrent = idx === currentIdx;
                 const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
@@ -1469,7 +1467,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
         {/* RIGHT COLUMN (4/12): Transcript Panel (hidden in Subtitles mode to avoid duplication) */}
         {mode !== "LISTEN_AND_READ" && (
-        <aside className="lg:col-span-4 luma-card p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-100px)]">
+        <aside className="lg:col-span-4 luma-card p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-bold text-[15px]">{t("Transcript", "Lời thoại")}</h3>
@@ -1604,7 +1602,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
       {/* Vocabulary Lookup Popup Modal */}
       {lookupModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
           onClick={() => setLookupModalOpen(false)}
         >
           <div

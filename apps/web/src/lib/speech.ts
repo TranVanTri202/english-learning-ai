@@ -1,3 +1,4 @@
+import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { type NeuralVoice, useVoiceStore } from "@/stores/voice-store";
 
@@ -120,6 +121,39 @@ export interface SpeakOptions {
   pitch?: string;
 }
 
+async function fetchTtsWithAuthRetry(payload: {
+  text: string;
+  voice: NeuralVoice;
+  rate: number;
+  pitch?: string;
+}): Promise<Response> {
+  const send = (token: string) =>
+    fetch(`${API_BASE}/reading/tts`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      credentials: "include",
+      body: JSON.stringify(payload),
+    });
+
+  const token = useAuthStore.getState().accessToken;
+  if (!token) {
+    throw new Error("No auth token");
+  }
+
+  let res = await send(token);
+  if (res.status === 401) {
+    const refreshed = await apiClient.refreshSessionOnce();
+    const nextToken = refreshed?.accessToken ?? useAuthStore.getState().accessToken;
+    if (nextToken && nextToken !== token) {
+      res = await send(nextToken);
+    }
+  }
+  return res;
+}
+
 export function speakText(
   text: string,
   rate?: number,
@@ -183,18 +217,11 @@ export function speakText(
     return;
   }
 
-  void fetch(`${API_BASE}/reading/tts`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      text: clean,
-      voice: resolvedVoice,
-      rate: resolvedRate,
-      pitch,
-    }),
+  void fetchTtsWithAuthRetry({
+    text: clean,
+    voice: resolvedVoice,
+    rate: resolvedRate,
+    pitch,
   })
     .then(async (res) => {
       if (!res.ok) throw new Error("TTS failed");
@@ -242,13 +269,11 @@ export function speakSequence(
     const cached = audioBlobCache.get(cacheKey);
     if (cached) return cached;
     try {
-      const res = await fetch(`${API_BASE}/reading/tts`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ text: clean, voice, rate: resolvedRate, pitch }),
+      const res = await fetchTtsWithAuthRetry({
+        text: clean,
+        voice,
+        rate: resolvedRate,
+        pitch,
       });
       if (!res.ok) return null;
       const blob = await res.blob();

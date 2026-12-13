@@ -118,6 +118,8 @@ export interface ApiClientConfig {
   baseUrl: string;
   getAccessToken?: () => string | null;
   getCsrfToken?: () => string | null;
+  onSessionRefreshed?: (auth: AuthResponseDto) => void;
+  onAuthExpired?: () => void;
 }
 
 export class ApiError extends Error {
@@ -135,11 +137,61 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken?: () => string | null;
   private readonly getCsrfToken?: () => string | null;
+  private readonly onSessionRefreshed?: (auth: AuthResponseDto) => void;
+  private readonly onAuthExpired?: () => void;
+  private refreshInFlight: Promise<AuthResponseDto> | null = null;
+  private lastRefreshedAt = 0;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, "");
     this.getAccessToken = config.getAccessToken;
     this.getCsrfToken = config.getCsrfToken;
+    this.onSessionRefreshed = config.onSessionRefreshed;
+    this.onAuthExpired = config.onAuthExpired;
+  }
+
+  getLastRefreshedAt(): number {
+    return this.lastRefreshedAt;
+  }
+
+  /**
+   * Single-flight session refresh: concurrent callers share one HTTP /auth/refresh
+   * request so refresh-token rotation never trips reuse detection.
+   */
+  async refreshSessionOnce(): Promise<AuthResponseDto | null> {
+    try {
+      return await this.refresh();
+    } catch {
+      return null;
+    }
+  }
+
+  private async fetchWithAuthRetry(
+    url: string,
+    buildInit: (token: string | null) => RequestInit,
+    allowAuthRetry: boolean,
+  ): Promise<Response> {
+    const initialToken = this.getAccessToken?.() ?? null;
+    const response = await fetch(url, buildInit(initialToken));
+
+    if (response.status !== 401 || !allowAuthRetry) {
+      return response;
+    }
+
+    // If another concurrent request already rotated the access token while this
+    // request was in flight, retry immediately with the fresh token (no duplicate refresh).
+    const currentToken = this.getAccessToken?.() ?? null;
+    if (currentToken && currentToken !== initialToken) {
+      return fetch(url, buildInit(currentToken));
+    }
+
+    const refreshed = await this.refreshSessionOnce();
+    const nextToken = refreshed?.accessToken ?? this.getAccessToken?.() ?? null;
+    if (!nextToken || (nextToken === initialToken && !refreshed)) {
+      return response;
+    }
+
+    return fetch(url, buildInit(nextToken));
   }
 
   private async request<T>(
@@ -147,30 +199,34 @@ export class ApiClient {
     options: RequestInit & { schema?: SchemaParser<T>; includeCsrf?: boolean } = {},
   ): Promise<T> {
     const { schema, includeCsrf, headers: customHeaders, ...init } = options;
-    const headers = new Headers(customHeaders);
-    headers.set("Accept", "application/json");
-    if (init.body && !headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
-    }
+    const allowAuthRetry = !path.startsWith("/auth/");
 
-    const token = this.getAccessToken?.();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-
-    if (includeCsrf) {
-      const csrf = this.getCsrfToken?.();
-      if (csrf) {
-        headers.set("X-CSRF-Token", csrf);
-      }
-    }
-
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-      credentials: "include",
-      cache: "no-store",
-    });
+    const response = await this.fetchWithAuthRetry(
+      `${this.baseUrl}${path}`,
+      (token) => {
+        const headers = new Headers(customHeaders);
+        headers.set("Accept", "application/json");
+        if (init.body && !headers.has("Content-Type")) {
+          headers.set("Content-Type", "application/json");
+        }
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+        if (includeCsrf) {
+          const csrf = this.getCsrfToken?.();
+          if (csrf) {
+            headers.set("X-CSRF-Token", csrf);
+          }
+        }
+        return {
+          ...init,
+          headers,
+          credentials: "include",
+          cache: "no-store",
+        };
+      },
+      allowAuthRetry,
+    );
 
     if (!response.ok) {
       let errorBody: unknown;
@@ -228,11 +284,32 @@ export class ApiClient {
   }
 
   refresh(): Promise<AuthResponseDto> {
-    return this.request("/auth/refresh", {
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
+
+    const promise = this.request("/auth/refresh", {
       method: "POST",
       includeCsrf: true,
       schema: authResponseSchema,
-    });
+    })
+      .then((auth) => {
+        this.lastRefreshedAt = Date.now();
+        this.onSessionRefreshed?.(auth);
+        return auth;
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          this.onAuthExpired?.();
+        }
+        throw err;
+      })
+      .finally(() => {
+        this.refreshInFlight = null;
+      });
+
+    this.refreshInFlight = promise;
+    return promise;
   }
 
   logout(): Promise<void> {
@@ -349,18 +426,22 @@ export class ApiClient {
       formData.append("retainVideo", String(params.retainVideo));
     }
 
-    const headers = new Headers();
-    const token = this.getAccessToken?.();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-
-    const response = await fetch(`${this.baseUrl}/lessons/import/upload`, {
-      method: "POST",
-      headers,
-      body: formData,
-      credentials: "include",
-    });
+    const response = await this.fetchWithAuthRetry(
+      `${this.baseUrl}/lessons/import/upload`,
+      (token) => {
+        const headers = new Headers();
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+        return {
+          method: "POST",
+          headers,
+          body: formData,
+          credentials: "include",
+        };
+      },
+      true,
+    );
 
     if (!response.ok) {
       let message = `Upload failed with status ${response.status}`;
@@ -443,14 +524,16 @@ export class ApiClient {
   }
 
   async fetchLessonAudioBlobUrl(lessonId: string): Promise<string> {
-    const headers = new Headers();
-    const token = this.getAccessToken?.();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    const response = await fetch(
+    const response = await this.fetchWithAuthRetry(
       `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/audio`,
-      { headers, credentials: "include" },
+      (token) => {
+        const headers = new Headers();
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+        return { headers, credentials: "include" };
+      },
+      true,
     );
     if (!response.ok) {
       throw new ApiError(response.status, "Failed to load lesson audio");
@@ -816,14 +899,16 @@ export class ApiClient {
   }
 
   async fetchLessonVideoBlobUrl(lessonId: string): Promise<string> {
-    const headers = new Headers();
-    const token = this.getAccessToken?.();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    const response = await fetch(
+    const response = await this.fetchWithAuthRetry(
       `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/video`,
-      { headers, credentials: "include" },
+      (token) => {
+        const headers = new Headers();
+        if (token) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+        return { headers, credentials: "include" };
+      },
+      true,
     );
     if (!response.ok) {
       throw new ApiError(response.status, "Failed to load lesson video");

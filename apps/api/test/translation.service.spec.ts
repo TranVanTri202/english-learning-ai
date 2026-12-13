@@ -358,4 +358,39 @@ describe("TranslationService", () => {
       lastScore: null,
     });
   });
+
+  it("never calls AI in explicit exact gradingMode even when answer differs from reference", async () => {
+    const { service, openRouter } = createService();
+
+    const res = await service.evaluatePack(userId, {
+      packId: samplePack.id,
+      itemId: sampleItem.id,
+      userTranslation: "Something completely different from sample",
+      direction: "vi-en",
+      gradingMode: "exact",
+    });
+
+    expect(openRouter.generateStructuredJson).not.toHaveBeenCalled();
+    expect(res.isOfflineFallback).toBe(false);
+    expect(res.overallScore).toBeLessThan(100);
+    expect(res.correctedSentence).toBe(sampleItem.referenceEn);
+    expect(res.mistakes).toHaveLength(1);
+  });
+
+  it("grades EN->VI locally in exact gradingMode with 0 AI calls", async () => {
+    const { service, openRouter } = createService();
+
+    const res = await service.evaluatePack(userId, {
+      packId: samplePack.id,
+      itemId: sampleItem.id,
+      userTranslation: "Một câu dịch khác hoàn toàn với đáp án",
+      direction: "en-vi",
+      gradingMode: "exact",
+    });
+
+    expect(openRouter.generateStructuredJson).not.toHaveBeenCalled();
+    expect(res.isOfflineFallback).toBe(false);
+    expect(res.correctedSentence).toBe(sampleItem.viPrompt);
+    expect(res.originalEnglish).toBe(sampleItem.referenceEn);
+  });
 });

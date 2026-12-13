@@ -601,11 +601,15 @@ export type TranslationLessonSetDto = z.infer<typeof translationLessonSetSchema>
 export const translationDirectionSchema = z.enum(["vi-en", "en-vi"]);
 export type TranslationDirection = z.infer<typeof translationDirectionSchema>;
 
+export const translationGradingModeSchema = z.enum(["exact", "ai"]);
+export type TranslationGradingMode = z.infer<typeof translationGradingModeSchema>;
+
 export const evaluateTranslationSchema = z.object({
   lessonId: z.string(),
   sentenceId: z.string(),
   userTranslation: z.string().trim().min(1).max(2000),
   direction: translationDirectionSchema.optional(),
+  gradingMode: translationGradingModeSchema.optional(),
 });
 
 export type EvaluateTranslationDto = z.infer<typeof evaluateTranslationSchema>;
@@ -633,6 +637,7 @@ export const evaluatePackTranslationSchema = z.object({
   itemId: z.string(),
   userTranslation: z.string().trim().min(1).max(2000),
   direction: translationDirectionSchema.optional(),
+  gradingMode: translationGradingModeSchema.optional(),
 });
 
 export type EvaluatePackTranslationDto = z.infer<typeof evaluatePackTranslationSchema>;
@@ -682,6 +687,7 @@ export const evaluateTopicTranslationSchema = z.object({
   itemId: z.string().min(1),
   userTranslation: z.string().trim().min(1).max(4000),
   direction: translationDirectionSchema.optional(),
+  gradingMode: translationGradingModeSchema.optional(),
 });
 
 export type EvaluateTopicTranslationDto = z.infer<

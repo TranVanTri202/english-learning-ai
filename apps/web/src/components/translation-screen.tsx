@@ -14,7 +14,6 @@ import {
   Flame,
   Headphones,
   Keyboard,
-  Languages,
   Lightbulb,
   List,
   Loader2,
@@ -33,6 +32,7 @@ import type {
   TopicTranslationItemDto,
   TranslationDirection,
   TranslationEvaluationResultDto,
+  TranslationGradingMode,
   VocabularyLookupResponseDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
@@ -163,6 +163,38 @@ type DiffSegment = {
   text: string;
 };
 
+type ExactSlotCheck = {
+  status: "correct" | "wrong" | "missing";
+  displayText: string;
+  targetLen: number;
+};
+
+type ExactCheckFeedback = {
+  matched: boolean;
+  correctCount: number;
+  totalCount: number;
+  slots: ExactSlotCheck[];
+  extraWords: string[];
+};
+
+function normalizeForExactMatch(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\bwon['’]t\b/g, "will not")
+    .replace(/\bcan['’]t\b/g, "cannot")
+    .replace(/\bshan['’]t\b/g, "shall not")
+    .replace(/n['’]t\b/g, " not")
+    .replace(/['’]re\b/g, " are")
+    .replace(/['’]ve\b/g, " have")
+    .replace(/['’]ll\b/g, " will")
+    .replace(/['’]m\b/g, " am")
+    .replace(/\blet['’]s\b/g, "let us")
+    .replace(/\b(it|he|she|that|there|here|what|who|where)['’]s\b/g, "$1 is")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function normalizeTokenForDiff(word: string): string {
   return word
     .toLowerCase()
@@ -223,6 +255,104 @@ function computeWordDiff(userText: string, targetText: string): DiffSegment[] {
   return result;
 }
 
+function evaluateExactSlots(
+  userText: string,
+  targetText: string,
+): ExactCheckFeedback {
+  const normUser = normalizeForExactMatch(userText);
+  const normRef = normalizeForExactMatch(targetText);
+  const targetTokens = extractOrderedWordTokens(targetText);
+  const userTokens = extractOrderedWordTokens(userText);
+
+  if (normUser.length > 0 && normUser === normRef) {
+    return {
+      matched: true,
+      correctCount: targetTokens.length,
+      totalCount: targetTokens.length,
+      slots: targetTokens.map((tok) => ({
+        status: "correct",
+        displayText: tok,
+        targetLen: tok.length,
+      })),
+      extraWords: [],
+    };
+  }
+
+  // Align via LCS on normalized tokens so matched words light up green in place
+  // while wrong/missing slots stay hidden (learner fixes them until 100% right!)
+  const normU = userTokens.map((w) => normalizeForExactMatch(w));
+  const normT = targetTokens.map((w) => normalizeForExactMatch(w));
+  const m = normU.length;
+  const n = normT.length;
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(0),
+  );
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i]![j] =
+        normU[i] && normU[i] === normT[j]
+          ? dp[i + 1]![j + 1]! + 1
+          : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+    }
+  }
+
+  const matchedTargetIndices = new Set<number>();
+  const matchedUserIndices = new Set<number>();
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (normU[i] && normU[i] === normT[j]) {
+      matchedUserIndices.add(i);
+      matchedTargetIndices.add(j);
+      i++;
+      j++;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+
+  const unmatchedUserWords = userTokens.filter(
+    (_, idx) => !matchedUserIndices.has(idx),
+  );
+  let wrongPoolCursor = 0;
+
+  const slots: ExactSlotCheck[] = targetTokens.map((tok, idx) => {
+    if (matchedTargetIndices.has(idx)) {
+      return {
+        status: "correct",
+        displayText: tok,
+        targetLen: tok.length,
+      };
+    }
+    if (wrongPoolCursor < unmatchedUserWords.length) {
+      const wrongWord = unmatchedUserWords[wrongPoolCursor++]!;
+      return {
+        status: "wrong",
+        displayText: wrongWord,
+        targetLen: tok.length,
+      };
+    }
+    return {
+      status: "missing",
+      displayText: "",
+      targetLen: tok.length,
+    };
+  });
+
+  const extraWords = unmatchedUserWords.slice(wrongPoolCursor);
+
+  return {
+    matched: false,
+    correctCount: matchedTargetIndices.size,
+    totalCount: targetTokens.length,
+    slots,
+    extraWords,
+  };
+}
+
 function buildKeywordHints(
   targetText: string,
   direction: TranslationDirection,
@@ -244,11 +374,8 @@ function buildKeywordHints(
   }
 
   const pool = unique.length >= 2 ? unique : Array.from(new Set(rawWords));
-  // Pick 1-3 hardest (longest) content words (~35% of pool) so short sentences are not spoiled
   const maxHints = Math.min(3, Math.max(1, Math.round(pool.length * 0.35)));
-  return [...pool]
-    .sort((a, b) => b.length - a.length)
-    .slice(0, maxHints);
+  return [...pool].sort((a, b) => b.length - a.length).slice(0, maxHints);
 }
 
 function buildSkeletonHint(targetText: string): string {
@@ -328,7 +455,11 @@ export function TranslationScreen({
     initialLessonId ? "lesson" : "packs",
   );
   const [direction, setDirection] = useState<TranslationDirection>("vi-en");
-  const [inPractice, setInPractice] = useState<boolean>(Boolean(initialLessonId));
+  const [gradingMode, setGradingMode] =
+    useState<TranslationGradingMode>("exact");
+  const [inPractice, setInPractice] = useState<boolean>(
+    Boolean(initialLessonId),
+  );
   const [showQuestionJump, setShowQuestionJump] = useState(false);
 
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
@@ -351,8 +482,15 @@ export function TranslationScreen({
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2 | 3>(0);
   const [usedAnswerReveal, setUsedAnswerReveal] = useState(false);
   const [submittedText, setSubmittedText] = useState("");
-  const [evaluation, setEvaluation] =
+
+  // Exact mode feedback (no /100 score — retry until 100% right)
+  const [exactFeedback, setExactFeedback] = useState<ExactCheckFeedback | null>(
+    null,
+  );
+  // AI mode evaluation (score /100, 4-axis breakdown, mistakes & explanations)
+  const [aiEvaluation, setAiEvaluation] =
     useState<TranslationEvaluationResultDto | null>(null);
+
   const [sessionCombo, setSessionCombo] = useState(0);
   const [isListeningVoice, setIsListeningVoice] = useState(false);
 
@@ -390,7 +528,6 @@ export function TranslationScreen({
     packsQuery.data?.find((p) => p.cefrLevel === selectedLevel) ??
     packsQuery.data?.[0];
 
-  // Group AI topic items cleanly into separate clickable topic/paragraph sets
   const topicGroups = useMemo<TopicGroup[]>(() => {
     const raw = topicsQuery.data ?? [];
     const map = new Map<string, TopicGroup>();
@@ -416,7 +553,6 @@ export function TranslationScreen({
     }
     const groups = Array.from(map.values());
     for (const g of groups) {
-      // Keep story/creation chronological order inside each group
       g.items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     }
     groups.sort((a, b) => b.latestAt.localeCompare(a.latestAt));
@@ -492,7 +628,6 @@ export function TranslationScreen({
       ? filteredIndices[0]
       : null);
 
-  // Source prompt & expected target according to chosen direction
   const sourcePromptText = activeItem
     ? direction === "vi-en"
       ? activeItem.viPrompt
@@ -508,6 +643,11 @@ export function TranslationScreen({
     if (!targetReferenceText) return [];
     return extractOrderedWordTokens(targetReferenceText);
   }, [targetReferenceText]);
+
+  const typedWordCount = useMemo(
+    () => extractOrderedWordTokens(userInput).length,
+    [userInput],
+  );
 
   const wordBankTokens = useMemo(() => {
     if (!activeItem || !targetReferenceText) return [];
@@ -527,15 +667,21 @@ export function TranslationScreen({
     return buildSkeletonHint(targetReferenceText);
   }, [targetReferenceText]);
 
-  const diffSegments = useMemo(() => {
-    if (!evaluation || !submittedText.trim()) return [];
-    return computeWordDiff(submittedText, evaluation.correctedSentence);
-  }, [evaluation, submittedText]);
+  const aiDiffSegments = useMemo(() => {
+    if (!aiEvaluation || !submittedText.trim()) return [];
+    return computeWordDiff(submittedText, aiEvaluation.correctedSentence);
+  }, [aiEvaluation, submittedText]);
 
-  const hasDiffChanges = useMemo(
-    () => diffSegments.some((seg) => seg.type !== "equal"),
-    [diffSegments],
+  const hasAiDiffChanges = useMemo(
+    () => aiDiffSegments.some((seg) => seg.type !== "equal"),
+    [aiDiffSegments],
   );
+
+  const isPassedCurrent =
+    (exactFeedback?.matched === true && userInput.trim() === submittedText) ||
+    (aiEvaluation !== null &&
+      aiEvaluation.overallScore >= PASS_SCORE &&
+      userInput.trim() === submittedText);
 
   const stopVoiceInput = () => {
     if (recognitionRef.current) {
@@ -557,10 +703,10 @@ export function TranslationScreen({
     setHintLevel(0);
     setUsedAnswerReveal(false);
     setSubmittedText("");
-    setEvaluation(null);
+    setExactFeedback(null);
+    setAiEvaluation(null);
   };
 
-  // Sync if parent jumps directly to a specific listening lesson
   useEffect(() => {
     if (!initialLessonId) return;
     setSourceMode("lesson");
@@ -571,7 +717,6 @@ export function TranslationScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialLessonId]);
 
-  // Close vocabulary lookup popup on Escape
   useEffect(() => {
     if (!vocabModalOpen) return;
     const onEsc = (e: KeyboardEvent) => {
@@ -602,7 +747,8 @@ export function TranslationScreen({
     setHintLevel(0);
     setUsedAnswerReveal(false);
     setSubmittedText("");
-    setEvaluation(null);
+    setExactFeedback(null);
+    setAiEvaluation(null);
   }, [contextKey, items]);
 
   useEffect(() => {
@@ -614,7 +760,6 @@ export function TranslationScreen({
   const handleWordBankNextHint = () => {
     if (expectedBankWords.length === 0 || wordBankTokens.length === 0) return;
 
-    // Keep longest valid prefix already assembled by the learner
     let validPrefixLen = 0;
     while (
       validPrefixLen < selectedBankIds.length &&
@@ -665,7 +810,6 @@ export function TranslationScreen({
     }
   };
 
-  // Keyboard shortcut Ctrl+H / Alt+H for progressive hint
   useEffect(() => {
     if (!inPractice) return;
     const onKey = (e: KeyboardEvent) => {
@@ -687,31 +831,66 @@ export function TranslationScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inPractice, inputMode, selectedBankIds, expectedBankWords, wordBankTokens]);
 
+  const invalidateCurrentSource = () => {
+    if (sourceMode === "packs") {
+      void queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
+    } else if (sourceMode === "topics") {
+      void queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
+    } else {
+      void queryClient.invalidateQueries({
+        queryKey: ["translation-lesson", lessonId],
+      });
+    }
+  };
+
   const evaluateMutation = useMutation({
-    mutationFn: ({ itemId, text }: { itemId: string; text: string }) =>
-      sourceMode === "packs"
+    mutationFn: ({
+      itemId,
+      text,
+      modeOverride,
+    }: {
+      itemId: string;
+      text: string;
+      modeOverride?: TranslationGradingMode;
+      silentPersist?: boolean;
+    }) => {
+      const effectiveMode = modeOverride ?? gradingMode;
+      return sourceMode === "packs"
         ? apiClient.evaluatePackTranslation({
             packId: activePack?.id ?? "daily-life",
             itemId,
             userTranslation: text,
             direction,
+            gradingMode: effectiveMode,
           })
         : sourceMode === "topics"
           ? apiClient.evaluateTopicTranslation({
               itemId,
               userTranslation: text,
               direction,
+              gradingMode: effectiveMode,
             })
           : apiClient.evaluateTranslation({
               lessonId,
               sentenceId: itemId,
               userTranslation: text,
               direction,
-            }),
-    onSuccess: (res) => {
-      setEvaluation(res);
+              gradingMode: effectiveMode,
+            });
+    },
+    onSuccess: (res, variables) => {
+      invalidateCurrentSource();
+      // When silentPersist is true, exact-mode already rendered its green match UI immediately
+      if (variables.silentPersist) {
+        return;
+      }
+
+      setExactFeedback(null);
+      setAiEvaluation(res);
       if (res.overallScore >= PASS_SCORE) {
-        playSuccessSound(res.overallScore >= 95 && !usedAnswerReveal ? "big" : "normal");
+        playSuccessSound(
+          res.overallScore >= 95 && !usedAnswerReveal ? "big" : "normal",
+        );
         if (!usedAnswerReveal) {
           recordCorrect({ baseXp: res.overallScore >= 95 ? 20 : 15 });
           setSessionCombo((c) => c + 1);
@@ -722,31 +901,22 @@ export function TranslationScreen({
         setSessionCombo(0);
       }
 
-      // Gently reveal feedback card on mobile after grading
-      if (typeof window !== "undefined" && window.innerWidth < 1024) {
-        window.setTimeout(() => {
-          feedbackRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
-        }, 80);
-      }
-
-      if (sourceMode === "packs") {
-        void queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
-      } else if (sourceMode === "topics") {
-        void queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
-      } else {
-        void queryClient.invalidateQueries({
-          queryKey: ["translation-lesson", lessonId],
+      window.setTimeout(() => {
+        feedbackRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
         });
-      }
+      }, 60);
     },
-    onError: (err) => {
+    onError: (err, variables) => {
+      if (variables.silentPersist) return;
       onToast?.(
         err instanceof Error
           ? err.message
-          : t("Could not grade translation right now.", "Chưa chấm được câu này, bạn thử lại nhé."),
+          : t(
+              "Could not grade translation right now.",
+              "Chưa chấm được câu này, bạn thử lại nhé.",
+            ),
       );
     },
   });
@@ -756,7 +926,44 @@ export function TranslationScreen({
     if (!activeItem || !text || evaluateMutation.isPending) return;
     stopVoiceInput();
     setSubmittedText(text);
-    evaluateMutation.mutate({ itemId: activeItem.id, text });
+
+    // MODE 1: DỊCH SÁT MẪU — No /100 score, instant slot check until 100% right!
+    if (gradingMode === "exact" && targetReferenceText) {
+      setAiEvaluation(null);
+      const check = evaluateExactSlots(text, targetReferenceText);
+      setExactFeedback(check);
+
+      if (check.matched) {
+        playSuccessSound(!usedAnswerReveal ? "big" : "normal");
+        if (!usedAnswerReveal) {
+          recordCorrect({ baseXp: 15 });
+          setSessionCombo((c) => c + 1);
+        }
+        // Persist completion (100) silently in PostgreSQL DB
+        evaluateMutation.mutate({
+          itemId: activeItem.id,
+          text,
+          modeOverride: "exact",
+          silentPersist: true,
+        });
+      } else {
+        playErrorSound();
+        recordWrong();
+        setSessionCombo(0);
+      }
+
+      window.setTimeout(() => {
+        feedbackRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+        });
+      }, 40);
+      return;
+    }
+
+    // MODE 2: AI CHẤM TỰ DO — Full semantic grading + /100 score + Vietnamese explanations
+    setExactFeedback(null);
+    evaluateMutation.mutate({ itemId: activeItem.id, text, modeOverride: "ai" });
   };
 
   const handleToggleVoice = () => {
@@ -798,7 +1005,10 @@ export function TranslationScreen({
       rec.onerror = (event) => {
         setIsListeningVoice(false);
         recognitionRef.current = null;
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        if (
+          event.error === "not-allowed" ||
+          event.error === "service-not-allowed"
+        ) {
           onToast?.(
             t(
               "Microphone permission denied. Please allow mic access in browser settings.",
@@ -893,7 +1103,8 @@ export function TranslationScreen({
         mode: topicGenMode,
       }),
     onSuccess: async (res) => {
-      const createdTopic = res[0]?.topic ?? (topicInput.trim() || "Công việc & Văn phòng");
+      const createdTopic =
+        res[0]?.topic ?? (topicInput.trim() || "Công việc & Văn phòng");
       const targetKey = `${topicGenMode === "paragraph" ? "para" : "sent"}::${createdTopic}`;
       await queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
       setActiveTopicGroupKey(targetKey);
@@ -983,7 +1194,16 @@ export function TranslationScreen({
     setHintLevel(0);
     setUsedAnswerReveal(false);
     setSubmittedText("");
-    setEvaluation(null);
+    setExactFeedback(null);
+    setAiEvaluation(null);
+  };
+
+  const handleSwitchGradingMode = (mode: TranslationGradingMode) => {
+    if (mode === gradingMode) return;
+    setGradingMode(mode);
+    setExactFeedback(null);
+    setAiEvaluation(null);
+    setSubmittedText("");
   };
 
   const currentTitle =
@@ -994,104 +1214,49 @@ export function TranslationScreen({
         : (translationQuery.data?.lessonTitle ?? t("From lesson", "Từ bài nghe"));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-24 lg:pb-10 page-enter">
+    <div className="mx-auto max-w-4xl space-y-5 pb-24 lg:pb-10 page-enter">
       {/* ================================================================ */}
-      {/* VIEW 1: CLEAN HUB — CHỌN NGUỒN HỌC & CHIỀU DỊCH                 */}
+      {/* VIEW 1: CLEAN HUB — GỌN SẠCH, CHỌN BÀI LÀ VÀO HỌC NGAY           */}
       {/* ================================================================ */}
       {!inPractice ? (
         <>
-          {/* Header + Direction Switcher */}
+          {/* Friendly Header with 3D Illustration + Mascot */}
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-                  style={{
-                    backgroundColor: "var(--brand-primary-soft)",
-                    color: "var(--brand-primary-text)",
-                  }}
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
-                </span>
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-2xl shadow-md ring-2 ring-white/60 dark:ring-white/10">
+                <img
+                  src="/illustrations/translate-hero.jpg"
+                  alt={t("Translation Practice", "Luyện dịch")}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <h1 className="text-[22px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
-                {direction === "vi-en"
-                  ? t("Vietnamese → English Practice", "Luyện dịch Việt → Anh")
-                  : t("English → Vietnamese Practice", "Luyện dịch Anh → Việt")}
-              </h1>
-              <p
-                className="max-w-xl text-[13px] sm:text-[13.5px]"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                {t(
-                  "Translate naturally in your own words or tap Word Bank chips — AI understands every valid phrasing.",
-                  "Tự gõ câu theo ý bạn hoặc bật chế độ Ghép từ — chỉ 1 nút Kiểm tra, AI tự hiểu mọi cách dịch đúng.",
-                )}
-              </p>
+              <div className="space-y-1">
+                <h1 className="text-[22px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
+                  {t("Translation Practice", "Luyện dịch Tiếng Anh")}
+                </h1>
+                <p
+                  className="max-w-lg text-[13px] sm:text-[13.5px]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {t(
+                    "Pick a level, custom AI topic, or listening lesson to start practicing.",
+                    "Chọn trình độ, chủ đề AI hoặc bài nghe để bắt đầu luyện dịch ngay.",
+                  )}
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between lg:justify-end gap-3">
-              {/* Direction Segmented Control */}
-              <div
-                className="inline-flex items-center rounded-2xl p-1 border"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setDirection("vi-en")}
-                  className="px-3 py-1.5 rounded-xl text-[12px] font-bold transition"
-                  style={{
-                    backgroundColor:
-                      direction === "vi-en" ? "var(--bg-surface)" : "transparent",
-                    color:
-                      direction === "vi-en"
-                        ? "var(--brand-primary-text)"
-                        : "var(--text-muted)",
-                    boxShadow:
-                      direction === "vi-en"
-                        ? "0 1px 4px rgba(0,0,0,0.08)"
-                        : "none",
-                  }}
-                >
-                  {t("VI → EN", "Việt → Anh")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDirection("en-vi")}
-                  className="px-3 py-1.5 rounded-xl text-[12px] font-bold transition"
-                  style={{
-                    backgroundColor:
-                      direction === "en-vi" ? "var(--bg-surface)" : "transparent",
-                    color:
-                      direction === "en-vi"
-                        ? "var(--brand-primary-text)"
-                        : "var(--text-muted)",
-                    boxShadow:
-                      direction === "en-vi"
-                        ? "0 1px 4px rgba(0,0,0,0.08)"
-                        : "none",
-                  }}
-                >
-                  {t("EN → VI", "Anh → Việt")}
-                </button>
-              </div>
-
-              <div className="hidden lg:flex shrink-0 items-end -mb-4 pointer-events-none select-none">
-                <LumaRobotMascot variant="translation" className="h-28 w-48" />
-              </div>
+            <div className="hidden lg:flex shrink-0 items-end -mb-4 pointer-events-none select-none">
+              <LumaRobotMascot variant="translation" className="h-28 w-48" />
             </div>
           </div>
 
-          {/* 3 Clean Source Mode Tabs */}
+          {/* 3 Clean Source Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             <button
               type="button"
               onClick={() => setSourceMode("packs")}
-              className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+              className={`shrink-0 px-4 py-2 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition ${
                 sourceMode === "packs"
                   ? "btn-accent shadow-sm"
                   : "glass-pill hover:opacity-85"
@@ -1102,14 +1267,13 @@ export function TranslationScreen({
                   : { color: "var(--text-secondary)" }
               }
             >
-              <Languages className="w-3.5 h-3.5" />
               <span>{t("By Level (A1–C2)", "Theo trình độ")}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSourceMode("topics")}
-              className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+              className={`shrink-0 px-4 py-2 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition ${
                 sourceMode === "topics"
                   ? "btn-accent shadow-sm"
                   : "glass-pill hover:opacity-85"
@@ -1121,7 +1285,7 @@ export function TranslationScreen({
               }
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>{t("AI Topics", "Chủ đề AI")}</span>
+              <span>{t("AI Topic Creator", "AI tạo chủ đề")}</span>
               {topicGroups.length > 0 && (
                 <span className="ml-0.5 rounded-full bg-white/20 px-1.5 py-0.2 text-[10.5px]">
                   {topicGroups.length}
@@ -1132,7 +1296,7 @@ export function TranslationScreen({
             <button
               type="button"
               onClick={() => setSourceMode("lesson")}
-              className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition ${
+              className={`shrink-0 px-4 py-2 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition ${
                 sourceMode === "lesson"
                   ? "btn-accent shadow-sm"
                   : "glass-pill hover:opacity-85"
@@ -1239,7 +1403,6 @@ export function TranslationScreen({
             </div>
           ) : sourceMode === "topics" ? (
             <div className="space-y-4">
-              {/* Create Custom Topic Card */}
               <div className="luma-card p-4 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="space-y-0.5">
@@ -1255,17 +1418,16 @@ export function TranslationScreen({
                     >
                       {topicGenMode === "paragraph"
                         ? t(
-                            "AI creates a cohesive 5-sentence short story so you translate in full context.",
-                            "AI tạo 1 đoạn văn 5 câu liền mạch để bạn luyện dịch có ngữ cảnh.",
+                            "Creates a cohesive 5-sentence short story so you translate in full context.",
+                            "Tạo 1 đoạn văn 5 câu liền mạch để bạn luyện dịch có ngữ cảnh.",
                           )
                         : t(
-                            "AI generates 10 practical standalone sentences at your chosen CEFR level.",
-                            "AI tạo 10 câu giao tiếp thực tế đúng trình độ bạn chọn.",
+                            "Creates 10 practical standalone sentences at your chosen level.",
+                            "Tạo 10 câu giao tiếp thực tế đúng trình độ bạn chọn.",
                           )}
                     </p>
                   </div>
 
-                  {/* Mode Toggle: Sentences vs Cohesive Paragraph */}
                   <div
                     className="inline-flex shrink-0 items-center rounded-xl p-0.5 border self-start"
                     style={{
@@ -1310,7 +1472,6 @@ export function TranslationScreen({
                   </div>
                 </div>
 
-                {/* Quick Preset Chips */}
                 <div className="flex flex-wrap gap-1.5">
                   {PRESET_TOPICS.map((item) => {
                     const label = t(item.en, item.vi);
@@ -1397,12 +1558,11 @@ export function TranslationScreen({
                 </div>
               </div>
 
-              {/* Saved AI Topic Sets — Grouped Cleanly */}
               {topicGroups.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
                     <h2 className="text-[13.5px] font-extrabold">
-                      {t("Your saved AI topic sets", "Bộ chủ đề AI bạn đã tạo")}
+                      {t("Your saved AI topics", "Bộ bài AI đã tạo")}
                     </h2>
                     <span
                       className="text-[12px] font-semibold"
@@ -1479,7 +1639,7 @@ export function TranslationScreen({
                               style={{ color: "var(--text-muted)" }}
                             >
                               {done}/{group.items.length}{" "}
-                              {t("sentences done", "câu đã đạt")} ({pct}%)
+                              {t("sentences done", "câu đã xong")} ({pct}%)
                             </div>
                           </div>
                           <div
@@ -1562,10 +1722,10 @@ export function TranslationScreen({
         </>
       ) : (
         /* ================================================================ */
-        /* VIEW 2: STUDIO LUYỆN DỊCH (DESKTOP 2 CỘT / MOBILE 1 CỘT MƯỢT)   */
+        /* VIEW 2: PHÒNG LUYỆN DỊCH CĂN GIỮA TUYỆT ĐỐI (MAX-W-2XL)          */
         /* ================================================================ */
-        <div className="space-y-4">
-          {/* Compact Top Navigation Bar (Mobile-first 2-tier on narrow screens) */}
+        <div className="mx-auto max-w-2xl space-y-4">
+          {/* Compact Top Navigation Bar */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <button
@@ -1582,14 +1742,13 @@ export function TranslationScreen({
               </button>
 
               <span
-                className="hidden sm:block flex-1 truncate px-2 text-[14.5px] font-extrabold"
+                className="hidden sm:block flex-1 truncate px-2 text-center text-[14.5px] font-extrabold"
                 style={{ color: "var(--brand-primary-text)" }}
               >
                 {currentTitle}
               </span>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {/* Quick Direction Flip */}
                 <button
                   type="button"
                   onClick={handleToggleDirection}
@@ -1597,10 +1756,9 @@ export function TranslationScreen({
                   title={t("Switch translation direction", "Đảo chiều dịch")}
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5 opacity-80" />
-                  <span>{direction === "vi-en" ? "VI → EN" : "EN → VI"}</span>
+                  <span>{direction === "vi-en" ? "Việt → Anh" : "Anh → Việt"}</span>
                 </button>
 
-                {/* Question List Dropdown Toggle */}
                 <button
                   type="button"
                   onClick={() => setShowQuestionJump((v) => !v)}
@@ -1633,10 +1791,10 @@ export function TranslationScreen({
             </div>
           </div>
 
-          {/* Slim Overall Progress Bar */}
+          {/* Slim Progress Bar + Inline Combo Pill */}
           <div className="flex items-center gap-2.5">
             <div
-              className="h-1.5 flex-1 rounded-full overflow-hidden"
+              className="h-2 flex-1 rounded-full overflow-hidden"
               style={{ backgroundColor: "var(--bg-elevated)" }}
             >
               <div
@@ -1651,8 +1809,105 @@ export function TranslationScreen({
               className="text-[11.5px] font-bold shrink-0"
               style={{ color: "var(--text-muted)" }}
             >
-              {completedCount}/{items.length} {t("passed", "đạt")}
+              {completedCount}/{items.length}
             </span>
+            {sessionCombo >= 2 && (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                style={{
+                  backgroundColor: "var(--accent-warm-soft)",
+                  color: "var(--accent-warm-text)",
+                }}
+              >
+                <Flame className="h-3 w-3" />
+                <span>{sessionCombo}</span>
+              </span>
+            )}
+          </div>
+
+          {/* 2 Illustrated 3D Mode Cards (Exact Match vs AI Coach) */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleSwitchGradingMode("exact")}
+              className="rounded-2xl border p-2.5 sm:p-3 text-left flex items-center gap-2.5 sm:gap-3 transition"
+              style={{
+                backgroundColor:
+                  gradingMode === "exact"
+                    ? "var(--brand-primary-soft)"
+                    : "var(--bg-surface)",
+                borderColor:
+                  gradingMode === "exact"
+                    ? "var(--brand-primary-action)"
+                    : "var(--border-subtle)",
+              }}
+            >
+              <img
+                src="/illustrations/translate-exact.jpg"
+                alt={t("Exact Match", "Dịch sát mẫu")}
+                className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl object-cover shadow-xs"
+              />
+              <div className="min-w-0">
+                <div
+                  className="text-[12.5px] sm:text-[13.5px] font-extrabold leading-tight truncate"
+                  style={{
+                    color:
+                      gradingMode === "exact"
+                        ? "var(--brand-primary-text)"
+                        : "var(--text-primary)",
+                  }}
+                >
+                  {t("Exact Match", "Dịch sát mẫu")}
+                </div>
+                <div
+                  className="hidden sm:block text-[11px] mt-0.5 truncate"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {t("Check each word until right", "Luyện khớp từng từ đến khi đúng")}
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSwitchGradingMode("ai")}
+              className="rounded-2xl border p-2.5 sm:p-3 text-left flex items-center gap-2.5 sm:gap-3 transition"
+              style={{
+                backgroundColor:
+                  gradingMode === "ai"
+                    ? "var(--accent-lavender-soft)"
+                    : "var(--bg-surface)",
+                borderColor:
+                  gradingMode === "ai"
+                    ? "var(--accent-lavender-text)"
+                    : "var(--border-subtle)",
+              }}
+            >
+              <img
+                src="/illustrations/translate-ai.jpg"
+                alt={t("AI Grading", "AI chấm tự do")}
+                className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl object-cover shadow-xs"
+              />
+              <div className="min-w-0">
+                <div
+                  className="text-[12.5px] sm:text-[13.5px] font-extrabold leading-tight truncate"
+                  style={{
+                    color:
+                      gradingMode === "ai"
+                        ? "var(--accent-lavender-text)"
+                        : "var(--text-primary)",
+                  }}
+                >
+                  {t("AI Free Grade", "AI chấm tự do")}
+                </div>
+                <div
+                  className="hidden sm:block text-[11px] mt-0.5 truncate"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {t("Score & grammar feedback", "Chấm điểm & sửa ngữ pháp chi tiết")}
+                </div>
+              </div>
+            </button>
           </div>
 
           {/* Optional Collapsible Question Jump Drawer */}
@@ -1674,11 +1929,11 @@ export function TranslationScreen({
                       },
                       {
                         key: "todo",
-                        label: t(`To do (${todoCount})`, `Chưa đạt (${todoCount})`),
+                        label: t(`To do (${todoCount})`, `Chưa xong (${todoCount})`),
                       },
                       {
                         key: "done",
-                        label: t(`Done (${completedCount})`, `Đã đạt (${completedCount})`),
+                        label: t(`Done (${completedCount})`, `Đã xong (${completedCount})`),
                       },
                     ] as const
                   ).map((tab) => {
@@ -1762,7 +2017,7 @@ export function TranslationScreen({
                         "You have completed every sentence in this set!",
                         "Bạn đã hoàn thành hết tất cả câu ở bộ bài này!",
                       )
-                    : t("No passed sentences yet.", "Chưa có câu nào đạt (≥70đ).")}
+                    : t("No completed sentences yet.", "Chưa có câu nào hoàn thành.")}
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
@@ -1780,9 +2035,7 @@ export function TranslationScreen({
                           resetSentenceState(idx);
                           setShowQuestionJump(false);
                         }}
-                        title={`${idx + 1}. ${item?.viPrompt ?? ""}${
-                          score !== null ? ` (${score}/100)` : ""
-                        }`}
+                        title={`${idx + 1}. ${item?.viPrompt ?? ""}`}
                         className="h-8 min-w-[34px] px-2 rounded-lg text-[12px] font-bold border transition-colors"
                         style={{
                           backgroundColor: isCurrent
@@ -1815,7 +2068,59 @@ export function TranslationScreen({
             </div>
           )}
 
-          {/* Main Studio Body */}
+          {/* Paragraph Context Strip (only when practicing a cohesive paragraph) */}
+          {isParagraphMode && items.length > 1 && (
+            <div
+              className="luma-card p-3.5 sm:p-4 space-y-2"
+              style={{ backgroundColor: "var(--bg-surface)" }}
+            >
+              <div
+                className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {t("Paragraph Context", "Ngữ cảnh cả đoạn văn")}
+                </span>
+                <span>
+                  {t("Sentence", "Câu")} {sentenceIdx + 1}/{items.length}
+                </span>
+              </div>
+              <p className="text-[13px] sm:text-[13.5px] leading-relaxed">
+                {items.map((it, idx) => {
+                  const text =
+                    direction === "vi-en"
+                      ? it.viPrompt
+                      : (it.referenceEn ?? it.viPrompt);
+                  const isCur = idx === sentenceIdx;
+                  const isDone =
+                    it.lastScore !== null && it.lastScore >= PASS_SCORE;
+                  return (
+                    <span
+                      key={it.id}
+                      onClick={() => resetSentenceState(idx)}
+                      className="cursor-pointer rounded-md px-1 py-0.5 transition inline"
+                      style={{
+                        backgroundColor: isCur
+                          ? "var(--brand-primary-soft)"
+                          : "transparent",
+                        color: isCur
+                          ? "var(--brand-primary-text)"
+                          : isDone
+                            ? "var(--status-success-text)"
+                            : "var(--text-muted)",
+                        fontWeight: isCur ? 700 : 500,
+                      }}
+                    >
+                      {text}{" "}
+                    </span>
+                  );
+                })}
+              </p>
+            </div>
+          )}
+
+          {/* Main Centered Exercise Card */}
           {(sourceMode === "packs" && packsQuery.isLoading) ||
           (sourceMode === "topics" && topicsQuery.isLoading) ||
           (sourceMode === "lesson" && translationQuery.isLoading) ? (
@@ -1823,729 +2128,841 @@ export function TranslationScreen({
               {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
             </div>
           ) : activeItem ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              {/* ======================================================== */}
-              {/* LEFT COLUMN (7/12): FOCUS TRANSLATION WORKSPACE          */}
-              {/* ======================================================== */}
-              <div className="lg:col-span-7 space-y-3.5">
-                {/* Paragraph Context Strip (only when practicing a cohesive paragraph) */}
-                {isParagraphMode && items.length > 1 && (
-                  <div
-                    className="luma-card p-3.5 sm:p-4 space-y-2"
-                    style={{ backgroundColor: "var(--bg-surface)" }}
+            <div className="luma-card p-4 sm:p-6 space-y-4">
+              {/* Source Sentence Hero */}
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="text-[12px] font-bold"
+                    style={{ color: "var(--text-muted)" }}
                   >
-                    <div
-                      className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <BookOpen className="h-3.5 w-3.5" />
-                        {t("Paragraph Context", "Ngữ cảnh cả đoạn văn")}
-                      </span>
-                      <span>
-                        {t("Sentence", "Câu")} {sentenceIdx + 1}/{items.length}
-                      </span>
-                    </div>
-                    <p className="text-[13px] sm:text-[13.5px] leading-relaxed">
-                      {items.map((it, idx) => {
-                        const text =
-                          direction === "vi-en"
-                            ? it.viPrompt
-                            : (it.referenceEn ?? it.viPrompt);
-                        const isCur = idx === sentenceIdx;
-                        const isDone =
-                          it.lastScore !== null && it.lastScore >= PASS_SCORE;
-                        return (
-                          <span
-                            key={it.id}
-                            onClick={() => resetSentenceState(idx)}
-                            className="cursor-pointer rounded-md px-1 py-0.5 transition inline"
-                            style={{
-                              backgroundColor: isCur
-                                ? "var(--brand-primary-soft)"
-                                : "transparent",
-                              color: isCur
-                                ? "var(--brand-primary-text)"
-                                : isDone
-                                  ? "var(--status-success-text)"
-                                  : "var(--text-muted)",
-                              fontWeight: isCur ? 700 : 500,
-                            }}
-                          >
-                            {text}{" "}
-                          </span>
-                        );
-                      })}
-                    </p>
-                  </div>
-                )}
+                    {direction === "vi-en"
+                      ? t("Translate into English", "Dịch câu sau sang tiếng Anh")
+                      : t(
+                          "Translate into Vietnamese",
+                          "Dịch câu sau sang tiếng Việt",
+                        )}
+                  </span>
 
-                {/* Main Prompt + Input Card */}
-                <div className="luma-card p-4 sm:p-6 space-y-4">
-                  {/* Prompt Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold"
-                      style={{
-                        backgroundColor: "var(--brand-primary-soft)",
-                        color: "var(--brand-primary-text)",
-                      }}
-                    >
-                      <Languages className="h-3.5 w-3.5" />
-                      <span>
+                  <div className="flex items-center gap-2">
+                    {gradingMode === "exact" && expectedBankWords.length > 0 && (
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        {expectedBankWords.length}{" "}
                         {direction === "vi-en"
-                          ? t("Translate to English", "Dịch sang tiếng Anh")
-                          : t("Translate to Vietnamese", "Dịch sang tiếng Việt")}
+                          ? t("English words", "từ tiếng Anh")
+                          : t("Vietnamese words", "từ tiếng Việt")}
                       </span>
-                    </span>
+                    )}
+                    {direction === "en-vi" && activeItem.referenceEn && (
+                      <button
+                        type="button"
+                        onClick={() => speakText(activeItem.referenceEn!)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                        title={t("Listen", "Nghe phát âm tiếng Anh")}
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-                    <div className="flex items-center gap-2">
-                      {activeItem.lastScore !== null && (
+                <div
+                  className="rounded-2xl p-4 sm:p-5 border"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <div className="text-[18px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
+                    {direction === "en-vi" ? (
+                      <div className="flex flex-wrap gap-x-1.5 gap-y-0.5">
+                        {sourcePromptText.split(/\s+/).map((w, i) => (
+                          <span
+                            key={`${w}-${i}`}
+                            onClick={() => openVocabLookup(w, sourcePromptText)}
+                            className="cursor-pointer rounded px-0.5 hover:underline"
+                            title={t(
+                              "Tap word to look up & save",
+                              "Bấm từ để tra nghĩa & lưu",
+                            )}
+                          >
+                            {w}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      sourcePromptText
+                    )}
+                  </div>
+
+                  {/* Exact Mode Visual Word-Count Slots (Shows count & rhythm without spoiling letters) */}
+                  {gradingMode === "exact" &&
+                    expectedBankWords.length > 0 &&
+                    !exactFeedback && (
+                      <div className="mt-3 pt-3 border-t flex flex-wrap items-center gap-1.5" style={{ borderColor: "var(--border-subtle)" }}>
+                        {expectedBankWords.map((word, idx) => {
+                          const filled = idx < typedWordCount;
+                          const pillWidth = Math.min(
+                            Math.max(word.length * 7 + 12, 24),
+                            68,
+                          );
+                          return (
+                            <span
+                              key={idx}
+                              className="inline-block h-2 rounded-full transition-all duration-200"
+                              style={{
+                                width: `${pillWidth}px`,
+                                backgroundColor: filled
+                                  ? "var(--brand-primary-action)"
+                                  : "var(--border-subtle)",
+                                opacity: filled ? 0.9 : 0.75,
+                              }}
+                              title={`${t("Word", "Từ")} ${idx + 1}: ${word.length} ${t("letters", "ký tự")}`}
+                            />
+                          );
+                        })}
                         <span
-                          className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                          className="ml-auto text-[11px] font-bold"
                           style={{
-                            backgroundColor:
-                              activeItem.lastScore >= PASS_SCORE
-                                ? "var(--status-success-soft)"
-                                : "var(--accent-warm-soft)",
                             color:
-                              activeItem.lastScore >= PASS_SCORE
+                              typedWordCount === expectedBankWords.length
                                 ? "var(--status-success-text)"
-                                : "var(--accent-warm-text)",
+                                : "var(--text-muted)",
                           }}
                         >
-                          {t("Best/Last", "Gần nhất")}: {activeItem.lastScore}/100
+                          {typedWordCount}/{expectedBankWords.length}{" "}
+                          {t("words", "từ")}
+                        </span>
+                      </div>
+                    )}
+                </div>
+              </div>
+
+              {/* Progressive Hint + Input Mode Toolbar */}
+              {targetReferenceText && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {inputMode === "wordbank" ? (
+                      <button
+                        type="button"
+                        onClick={handleWordBankNextHint}
+                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
+                        style={{
+                          backgroundColor: "var(--accent-warm-soft)",
+                          borderColor: "var(--accent-warm-text)",
+                          color: "var(--accent-warm-text)",
+                        }}
+                      >
+                        <Lightbulb className="h-3.5 w-3.5" />
+                        <span>{t("Fill next word", "Điền giúp 1 từ")}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHintLevel((prev) => {
+                            const next =
+                              prev < 3 ? ((prev + 1) as 0 | 1 | 2 | 3) : 0;
+                            if (next === 3) setUsedAnswerReveal(true);
+                            return next;
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
+                        style={{
+                          backgroundColor:
+                            hintLevel > 0
+                              ? "var(--accent-warm-soft)"
+                              : "var(--bg-canvas)",
+                          borderColor:
+                            hintLevel > 0
+                              ? "var(--accent-warm-text)"
+                              : "var(--border-subtle)",
+                          color:
+                            hintLevel > 0
+                              ? "var(--accent-warm-text)"
+                              : "var(--text-secondary)",
+                        }}
+                      >
+                        {hintLevel === 3 ? (
+                          <Eye className="h-3.5 w-3.5" />
+                        ) : (
+                          <Lightbulb className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {hintLevel === 0
+                            ? t("Hint (Keywords)", "Gợi ý (Từ khóa)")
+                            : hintLevel === 1
+                              ? t("More hint (Frame)", "Gợi ý thêm (Khung câu)")
+                              : hintLevel === 2
+                                ? t("Show sample answer", "Xem đáp án mẫu")
+                                : t("Hide hints", "Ẩn gợi ý")}
+                        </span>
+                      </button>
+                    )}
+
+                    <div
+                      className="inline-flex items-center rounded-xl p-0.5 border"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setInputMode("typing")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition"
+                        style={{
+                          backgroundColor:
+                            inputMode === "typing"
+                              ? "var(--bg-surface)"
+                              : "transparent",
+                          color:
+                            inputMode === "typing"
+                              ? "var(--brand-primary-text)"
+                              : "var(--text-muted)",
+                        }}
+                      >
+                        <Keyboard className="h-3.5 w-3.5" />
+                        <span>{t("Type", "Gõ tự do")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (inputMode !== "wordbank") {
+                            setInputMode("wordbank");
+                            setHintLevel(0);
+                            setSelectedBankIds([]);
+                            setUserInput("");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition"
+                        style={{
+                          backgroundColor:
+                            inputMode === "wordbank"
+                              ? "var(--bg-surface)"
+                              : "transparent",
+                          color:
+                            inputMode === "wordbank"
+                              ? "var(--brand-primary-text)"
+                              : "var(--text-muted)",
+                        }}
+                      >
+                        <Puzzle className="h-3.5 w-3.5" />
+                        <span>{t("Word Bank", "Ghép từ")}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {inputMode === "typing" && hintLevel > 0 && (
+                    <div
+                      className="rounded-2xl border p-3 sm:p-3.5 space-y-2.5 text-[12.5px]"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <div className="space-y-1.5">
+                        <div
+                          className="text-[11px] font-bold uppercase tracking-wider"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {t(
+                            "Keywords (tap to insert)",
+                            "Từ khóa gợi ý (bấm để chèn)",
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {keywordHints.map((kw) => (
+                            <button
+                              key={kw}
+                              type="button"
+                              onClick={() => handleInsertKeyword(kw)}
+                              className="px-2.5 py-1 rounded-lg border text-[12px] font-bold transition hover:opacity-80"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              + {kw}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {hintLevel >= 2 && (
+                        <div
+                          className="pt-2 border-t space-y-1"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        >
+                          <div
+                            className="text-[11px] font-bold uppercase tracking-wider"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {t("Sentence frame", "Khung chữ cái đầu")}
+                          </div>
+                          <div
+                            className="font-mono text-[13px] font-semibold tracking-wide leading-relaxed"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {skeletonHint}
+                          </div>
+                        </div>
+                      )}
+
+                      {hintLevel >= 3 && (
+                        <div
+                          className="pt-2 border-t flex items-start justify-between gap-2"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        >
+                          <div className="space-y-0.5">
+                            <div
+                              className="text-[11px] font-bold uppercase tracking-wider"
+                              style={{ color: "var(--accent-warm-text)" }}
+                            >
+                              {t("Sample answer", "Đáp án mẫu")}
+                            </div>
+                            <div className="text-[13.5px] font-bold">
+                              {targetReferenceText}
+                            </div>
+                          </div>
+                          {activeItem.referenceEn && (
+                            <button
+                              type="button"
+                              onClick={() => speakText(activeItem.referenceEn!)}
+                              className="p-2 rounded-xl shrink-0 hover:opacity-80"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                              title={t("Listen", "Nghe mẫu")}
+                            >
+                              <Volume2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Input Area: Free Typing OR Word Bank */}
+              {inputMode === "typing" ? (
+                <div className="relative">
+                  <textarea
+                    ref={textareaRef}
+                    rows={3}
+                    maxLength={400}
+                    value={userInput}
+                    onChange={(e) => setUserInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        if (isPassedCurrent && nextTargetIdx !== null) {
+                          resetSentenceState(nextTargetIdx);
+                          return;
+                        }
+                        handleSubmitCheck();
+                      }
+                    }}
+                    placeholder={
+                      direction === "vi-en"
+                        ? t(
+                            "Type your English translation... (Press Enter to check)",
+                            "Nhập câu tiếng Anh của bạn... (Nhấn Enter để kiểm tra)",
+                          )
+                        : t(
+                            "Type your Vietnamese translation... (Press Enter to check)",
+                            "Nhập câu tiếng Việt của bạn... (Nhấn Enter để kiểm tra)",
+                          )
+                    }
+                    className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-11 text-[15.5px] leading-relaxed shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                    style={{
+                      borderColor: isPassedCurrent
+                        ? "var(--status-success-text)"
+                        : exactFeedback && !exactFeedback.matched
+                          ? "var(--status-error-text)"
+                          : aiEvaluation && aiEvaluation.overallScore < PASS_SCORE
+                            ? "var(--accent-warm-text)"
+                            : "var(--border-subtle)",
+                    }}
+                  />
+
+                  <div className="absolute bottom-2.5 left-3.5 right-3 flex items-center justify-between gap-2">
+                    <span
+                      className="text-[11.5px] font-semibold"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {gradingMode === "exact" && expectedBankWords.length > 0
+                        ? `${typedWordCount}/${expectedBankWords.length} ${t("words", "từ")}`
+                        : `${typedWordCount} ${t("words", "từ")}`}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleVoice}
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11.5px] font-bold transition ${
+                        isListeningVoice ? "animate-pulse" : "hover:opacity-85"
+                      }`}
+                      style={{
+                        backgroundColor: isListeningVoice
+                          ? "var(--status-error-soft)"
+                          : "var(--bg-elevated)",
+                        color: isListeningVoice
+                          ? "var(--status-error-text)"
+                          : "var(--text-secondary)",
+                      }}
+                    >
+                      {isListeningVoice ? (
+                        <>
+                          <MicOff className="h-3.5 w-3.5" />
+                          <span>{t("Listening...", "Đang nghe...")}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5" />
+                          <span>{t("Voice", "Nói")}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div
+                    className="min-h-[84px] rounded-2xl border-2 border-dashed p-3 flex flex-wrap items-start content-start gap-2 transition"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor:
+                        selectedBankIds.length > 0
+                          ? "var(--brand-primary)"
+                          : "var(--border-subtle)",
+                    }}
+                  >
+                    {selectedBankIds.length === 0 ? (
+                      <span
+                        className="text-[13px] py-2 px-1"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {t(
+                          "Tap words below in order to build your translation...",
+                          "Bấm lần lượt các từ bên dưới để ghép thành câu hoàn chỉnh...",
+                        )}
+                      </span>
+                    ) : (
+                      selectedBankIds.map((id) => {
+                        const tok = wordBankTokens.find((x) => x.id === id);
+                        if (!tok) return null;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => handleBankRemove(id)}
+                            className="px-3 py-1.5 rounded-xl text-[13.5px] font-bold border shadow-xs transition active:scale-95"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              borderColor: "var(--brand-primary)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            {tok.text}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {wordBankTokens.map((tok) => {
+                      const used = selectedBankIds.includes(tok.id);
+                      return (
+                        <button
+                          key={tok.id}
+                          type="button"
+                          disabled={used}
+                          onClick={() => handleBankPick(tok.id)}
+                          className="px-3 py-2 rounded-xl text-[13.5px] font-bold border transition active:scale-95 disabled:opacity-25 disabled:pointer-events-none"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          {tok.text}
+                        </button>
+                      );
+                    })}
+                    {selectedBankIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedBankIds([]);
+                          setUserInput("");
+                        }}
+                        className="px-2.5 py-2 rounded-xl text-[12px] font-bold inline-flex items-center gap-1"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{t("Clear", "Xóa hết")}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Single Clear Action Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div className="flex items-center gap-2 flex-1 sm:flex-none">
+                  {isPassedCurrent ? (
+                    <>
+                      {nextTargetIdx !== null ? (
+                        <button
+                          type="button"
+                          onClick={() => resetSentenceState(nextTargetIdx)}
+                          className="btn-accent flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-xl font-bold text-[14px] inline-flex items-center justify-center gap-1.5"
+                        >
+                          <span>{t("Next Sentence", "Qua câu tiếp")}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      ) : sourceMode === "packs" && activePack ? (
+                        <button
+                          type="button"
+                          disabled={generatePackMutation.isPending}
+                          onClick={() => generatePackMutation.mutate()}
+                          className="btn-accent flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        >
+                          {generatePackMutation.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-4 h-4" />
+                          )}
+                          <span>
+                            {generatePackMutation.isPending
+                              ? t("Generating...", "Đang tạo...")
+                              : t("+ 10 More AI Sentences", "+ Tạo thêm 10 câu AI")}
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopVoiceInput();
+                            setInPractice(false);
+                          }}
+                          className="btn-accent flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center justify-center gap-1.5"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>
+                            {t("Done! Pick Next Set", "Xong bộ bài · Chọn bài khác")}
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExactFeedback(null);
+                          setAiEvaluation(null);
+                          setSubmittedText("");
+                          setUserInput("");
+                          setSelectedBankIds([]);
+                          setHintLevel(0);
+                          setUsedAnswerReveal(false);
+                        }}
+                        className="glass-pill min-h-[44px] px-3.5 py-2.5 rounded-xl text-[12.5px] font-bold inline-flex items-center gap-1.5"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{t("Retry", "Dịch lại")}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!userInput.trim() || evaluateMutation.isPending}
+                      onClick={handleSubmitCheck}
+                      className="btn-accent flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-xl font-bold text-[14px] inline-flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+                    >
+                      {evaluateMutation.isPending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>{t("Checking...", "Đang chấm AI...")}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>
+                            {exactFeedback || aiEvaluation
+                              ? t("Check Again", "Kiểm tra lại")
+                              : t("Check", "Kiểm tra")}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={prevTargetIdx === null}
+                    onClick={() =>
+                      prevTargetIdx !== null && resetSentenceState(prevTargetIdx)
+                    }
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border disabled:opacity-35 transition hover:opacity-80"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    title={t("Previous sentence", "Câu trước")}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={nextTargetIdx === null}
+                    onClick={() =>
+                      nextTargetIdx !== null && resetSentenceState(nextTargetIdx)
+                    }
+                    className="min-h-[44px] px-3.5 rounded-xl border font-bold text-[12.5px] inline-flex items-center gap-1 disabled:opacity-35 transition hover:opacity-80"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-secondary)",
+                    }}
+                    title={t("Skip / Next sentence", "Qua câu sau")}
+                  >
+                    <span>{t("Skip", "Bỏ qua")}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* ========================================================== */}
+              {/* INLINE FEEDBACK AREA (APPEARS RIGHT BELOW ONLY AFTER CHECK) */}
+              {/* ========================================================== */}
+              <div ref={feedbackRef}>
+                {/* CASE A: DỊCH SÁT MẪU FEEDBACK (NO /100 SCORE — CHECK UNTIL RIGHT) */}
+                {exactFeedback && (
+                  <div
+                    className="rounded-2xl border-2 p-4 space-y-3"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: exactFeedback.matched
+                        ? "var(--status-success-text)"
+                        : "var(--status-error-text)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {exactFeedback.matched ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-extrabold"
+                          style={{
+                            backgroundColor: "var(--status-success-soft)",
+                            color: "var(--status-success-text)",
+                          }}
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>
+                            {t(
+                              "Exact match! Well done!",
+                              "Chính xác hoàn toàn!",
+                            )}
+                          </span>
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-extrabold"
+                          style={{
+                            backgroundColor: "var(--status-error-soft)",
+                            color: "var(--status-error-text)",
+                          }}
+                        >
+                          <X className="h-4 w-4" />
+                          <span>
+                            {t(
+                              `Matched ${exactFeedback.correctCount}/${exactFeedback.totalCount} words — fix the red slots & try again!`,
+                              `Đúng ${exactFeedback.correctCount}/${exactFeedback.totalCount} từ — sửa chỗ bôi đỏ rồi kiểm tra lại nhé!`,
+                            )}
+                          </span>
                         </span>
                       )}
-                      {direction === "en-vi" && activeItem.referenceEn && (
+
+                      {exactFeedback.matched && activeItem.referenceEn && (
                         <button
                           type="button"
                           onClick={() => speakText(activeItem.referenceEn!)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80"
+                          className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-bold transition hover:opacity-80"
                           style={{
                             backgroundColor: "var(--brand-primary-soft)",
                             color: "var(--brand-primary-text)",
                           }}
-                          title={t("Listen to English sentence", "Nghe câu tiếng Anh")}
                         >
-                          <Volume2 className="h-4 w-4" />
+                          <Volume2 className="h-3.5 w-3.5" />
+                          <span>{t("Listen", "Nghe câu")}</span>
                         </button>
                       )}
                     </div>
-                  </div>
 
-                  {/* Source Prompt Text (Hero Typography) */}
-                  <div
-                    className="rounded-2xl p-4 sm:p-5 border"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="text-[17px] sm:text-[20px] font-extrabold leading-snug tracking-tight">
-                      {direction === "en-vi" ? (
-                        <div className="flex flex-wrap gap-x-1.5 gap-y-0.5">
-                          {sourcePromptText.split(/\s+/).map((w, i) => (
-                            <span
-                              key={`${w}-${i}`}
-                              onClick={() =>
-                                openVocabLookup(w, sourcePromptText)
-                              }
-                              className="cursor-pointer rounded px-0.5 hover:underline"
-                              title={t(
-                                "Tap word to look up & save",
-                                "Bấm từ để tra nghĩa & lưu",
-                              )}
-                            >
-                              {w}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        sourcePromptText
-                      )}
-                    </div>
-                    {direction === "en-vi" && (
+                    {usedAnswerReveal && exactFeedback.matched && (
                       <div
-                        className="mt-2 text-[11px] font-medium"
+                        className="rounded-xl px-3 py-2 text-[12px] font-semibold flex items-center gap-2"
+                        style={{
+                          backgroundColor: "var(--accent-warm-soft)",
+                          color: "var(--accent-warm-text)",
+                        }}
+                      >
+                        <Eye className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {t(
+                            "Sample answer was viewed — tap Retry to type it from memory!",
+                            "Bạn đã xem đáp án mẫu — bấm Dịch lại để tự nhớ không cần gợi ý nhé!",
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Slot-by-slot progress chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[14px]">
+                      {exactFeedback.slots.map((slot, idx) =>
+                        slot.status === "correct" ? (
+                          <span
+                            key={idx}
+                            onClick={() =>
+                              exactFeedback.matched &&
+                              direction === "vi-en" &&
+                              openVocabLookup(
+                                slot.displayText,
+                                targetReferenceText,
+                              )
+                            }
+                            className={`rounded-lg px-2 py-1 font-bold ${
+                              exactFeedback.matched && direction === "vi-en"
+                                ? "cursor-pointer hover:underline"
+                                : ""
+                            }`}
+                            style={{
+                              backgroundColor: "var(--status-success-soft)",
+                              color: "var(--status-success-text)",
+                            }}
+                          >
+                            {slot.displayText}
+                          </span>
+                        ) : slot.status === "wrong" ? (
+                          <span
+                            key={idx}
+                            className="rounded-lg px-2 py-1 font-bold line-through"
+                            style={{
+                              backgroundColor: "var(--status-error-soft)",
+                              color: "var(--status-error-text)",
+                            }}
+                            title={t("Wrong word at this spot", "Từ này chưa khớp câu mẫu")}
+                          >
+                            {slot.displayText}
+                          </span>
+                        ) : (
+                          <span
+                            key={idx}
+                            className="rounded-lg border-2 border-dashed px-2.5 py-1 text-[12px] font-bold"
+                            style={{
+                              borderColor: "var(--status-error-text)",
+                              color: "var(--status-error-text)",
+                              opacity: 0.75,
+                            }}
+                            title={t("Missing word", "Còn thiếu 1 từ ở vị trí này")}
+                          >
+                            {"_".repeat(Math.min(Math.max(slot.targetLen, 2), 6))}
+                          </span>
+                        ),
+                      )}
+                      {exactFeedback.extraWords.map((extra, idx) => (
+                        <span
+                          key={`extra-${idx}`}
+                          className="rounded-lg px-2 py-1 text-[13px] font-bold line-through opacity-80"
+                          style={{
+                            backgroundColor: "var(--status-error-soft)",
+                            color: "var(--status-error-text)",
+                          }}
+                          title={t("Extra word", "Từ dư so với câu mẫu")}
+                        >
+                          {extra}
+                        </span>
+                      ))}
+                    </div>
+
+                    {exactFeedback.matched && direction === "vi-en" && (
+                      <div
+                        className="text-[11.5px]"
                         style={{ color: "var(--text-muted)" }}
                       >
                         {t(
-                          "Tip: Tap any English word above to see its meaning & save it.",
-                          "Mẹo: Bấm vào bất kỳ từ tiếng Anh nào ở trên để tra nghĩa & lưu nhanh.",
+                          "Tip: Tap any green English word above to look up & save it.",
+                          "Mẹo: Bấm vào bất kỳ từ tiếng Anh màu xanh nào ở trên để tra nghĩa & lưu vào Sổ tay.",
                         )}
                       </div>
                     )}
-                  </div>
 
-                  {/* Progressive 3-Tier Hint Strip (Typing) OR Next-Word Hint (Word Bank) */}
-                  {targetReferenceText && (
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {inputMode === "wordbank" ? (
-                          <button
-                            type="button"
-                            onClick={handleWordBankNextHint}
-                            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
-                            style={{
-                              backgroundColor: "var(--accent-warm-soft)",
-                              borderColor: "var(--accent-warm-text)",
-                              color: "var(--accent-warm-text)",
-                            }}
-                          >
-                            <Lightbulb className="h-3.5 w-3.5" />
-                            <span>
-                              {t("Fill next word", "Điền giúp 1 từ")}
-                            </span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setHintLevel((prev) => {
-                                const next =
-                                  prev < 3 ? ((prev + 1) as 0 | 1 | 2 | 3) : 0;
-                                if (next === 3) setUsedAnswerReveal(true);
-                                return next;
-                              })
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
-                            style={{
-                              backgroundColor:
-                                hintLevel > 0
-                                  ? "var(--accent-warm-soft)"
-                                  : "var(--bg-canvas)",
-                              borderColor:
-                                hintLevel > 0
-                                  ? "var(--accent-warm-text)"
-                                  : "var(--border-subtle)",
-                              color:
-                                hintLevel > 0
-                                  ? "var(--accent-warm-text)"
-                                  : "var(--text-secondary)",
-                            }}
-                          >
-                            {hintLevel === 3 ? (
-                              <Eye className="h-3.5 w-3.5" />
-                            ) : (
-                              <Lightbulb className="h-3.5 w-3.5" />
-                            )}
-                            <span>
-                              {hintLevel === 0
-                                ? t("Hint (1/3 · Keywords)", "Gợi ý (Từ khóa)")
-                                : hintLevel === 1
-                                  ? t("Hint (2/3 · Frame)", "Gợi ý thêm (Khung câu)")
-                                  : hintLevel === 2
-                                    ? t("Show answer (3/3)", "Xem đáp án mẫu")
-                                    : t("Hide hints", "Ẩn gợi ý")}
-                            </span>
-                          </button>
-                        )}
-
-                        {/* Input Mode Switcher: Free Typing <-> Word Bank */}
-                        <div
-                          className="inline-flex items-center rounded-xl p-0.5 border"
-                          style={{
-                            backgroundColor: "var(--bg-elevated)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setInputMode("typing")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition"
-                            style={{
-                              backgroundColor:
-                                inputMode === "typing"
-                                  ? "var(--bg-surface)"
-                                  : "transparent",
-                              color:
-                                inputMode === "typing"
-                                  ? "var(--brand-primary-text)"
-                                  : "var(--text-muted)",
-                            }}
-                          >
-                            <Keyboard className="h-3.5 w-3.5" />
-                            <span>{t("Type", "Gõ tự do")}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (inputMode !== "wordbank") {
-                                setInputMode("wordbank");
-                                setHintLevel(0);
-                                setSelectedBankIds([]);
-                                setUserInput("");
-                              }
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition"
-                            style={{
-                              backgroundColor:
-                                inputMode === "wordbank"
-                                  ? "var(--bg-surface)"
-                                  : "transparent",
-                              color:
-                                inputMode === "wordbank"
-                                  ? "var(--brand-primary-text)"
-                                  : "var(--text-muted)",
-                            }}
-                          >
-                            <Puzzle className="h-3.5 w-3.5" />
-                            <span>{t("Word Bank", "Ghép từ")}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Revealed Hint Box (Typing mode only) */}
-                      {inputMode === "typing" && hintLevel > 0 && (
-                        <div
-                          className="rounded-2xl border p-3 sm:p-3.5 space-y-2.5 text-[12.5px]"
-                          style={{
-                            backgroundColor: "var(--bg-elevated)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          {/* Tier 1: Clickable Keyword Chips */}
-                          <div className="space-y-1.5">
-                            <div
-                              className="text-[11px] font-bold uppercase tracking-wider"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {t(
-                                "Keywords (tap to insert)",
-                                "Từ khóa gợi ý (bấm để chèn vào ô gõ)",
-                              )}
-                            </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {keywordHints.map((kw) => (
-                                <button
-                                  key={kw}
-                                  type="button"
-                                  onClick={() => handleInsertKeyword(kw)}
-                                  className="px-2.5 py-1 rounded-lg border text-[12px] font-bold transition hover:opacity-80"
-                                  style={{
-                                    backgroundColor: "var(--bg-surface)",
-                                    borderColor: "var(--border-subtle)",
-                                    color: "var(--brand-primary-text)",
-                                  }}
-                                >
-                                  + {kw}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Tier 2: Letter Skeleton Structure */}
-                          {hintLevel >= 2 && (
-                            <div
-                              className="pt-2 border-t space-y-1"
-                              style={{ borderColor: "var(--border-subtle)" }}
-                            >
-                              <div
-                                className="text-[11px] font-bold uppercase tracking-wider"
-                                style={{ color: "var(--text-muted)" }}
-                              >
-                                {t("Sentence frame", "Khung chữ cái đầu")}
-                              </div>
-                              <div
-                                className="font-mono text-[13px] font-semibold tracking-wide leading-relaxed"
-                                style={{ color: "var(--text-primary)" }}
-                              >
-                                {skeletonHint}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Tier 3: Full Sample Answer */}
-                          {hintLevel >= 3 && (
-                            <div
-                              className="pt-2 border-t flex items-start justify-between gap-2"
-                              style={{ borderColor: "var(--border-subtle)" }}
-                            >
-                              <div className="space-y-0.5">
-                                <div
-                                  className="text-[11px] font-bold uppercase tracking-wider"
-                                  style={{ color: "var(--accent-warm-text)" }}
-                                >
-                                  {t("Sample answer", "Đáp án tham khảo")}
-                                </div>
-                                <div className="text-[13.5px] font-bold">
-                                  {targetReferenceText}
-                                </div>
-                              </div>
-                              {activeItem.referenceEn && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    speakText(activeItem.referenceEn!)
-                                  }
-                                  className="p-2 rounded-xl shrink-0 hover:opacity-80"
-                                  style={{
-                                    backgroundColor: "var(--bg-surface)",
-                                    color: "var(--brand-primary-text)",
-                                  }}
-                                  title={t("Listen", "Nghe mẫu")}
-                                >
-                                  <Volume2 className="h-4 w-4" />
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Input Area: Free Typing OR Word Bank */}
-                  {inputMode === "typing" ? (
-                    <div className="relative">
-                      <textarea
-                        ref={textareaRef}
-                        rows={3}
-                        maxLength={400}
-                        value={userInput}
-                        onChange={(e) => setUserInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            if (
-                              evaluation &&
-                              evaluation.overallScore >= PASS_SCORE &&
-                              userInput.trim() === submittedText &&
-                              nextTargetIdx !== null
-                            ) {
-                              resetSentenceState(nextTargetIdx);
-                              return;
-                            }
-                            handleSubmitCheck();
-                          }
-                        }}
-                        placeholder={
-                          direction === "vi-en"
-                            ? t(
-                                "Type your English translation here... (Press Enter to check)",
-                                "Nhập câu tiếng Anh theo cách hiểu của bạn... (Nhấn Enter để kiểm tra)",
-                              )
-                            : t(
-                                "Type your Vietnamese translation here... (Press Enter to check)",
-                                "Nhập bản dịch tiếng Việt tự nhiên của bạn... (Nhấn Enter để kiểm tra)",
-                              )
-                        }
-                        className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-11 text-[15px] leading-relaxed shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
-                        style={{
-                          borderColor: evaluation
-                            ? evaluation.overallScore >= PASS_SCORE
-                              ? "var(--status-success-text)"
-                              : "var(--accent-warm-text)"
-                            : "var(--border-subtle)",
-                        }}
-                      />
-
-                      {/* Bottom Footer Inside Textarea: Word count + Mic button */}
-                      <div className="absolute bottom-2.5 left-3.5 right-3 flex items-center justify-between gap-2">
+                    {/* Optional switch to AI if learner phrased it differently */}
+                    {!exactFeedback.matched && (
+                      <div
+                        className="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
                         <span
-                          className="text-[11.5px] font-semibold"
+                          className="text-[12px]"
                           style={{ color: "var(--text-muted)" }}
                         >
-                          {userInput.trim()
-                            ? userInput.trim().split(/\s+/).length
-                            : 0}{" "}
-                          {t("words", "từ")}
+                          {t(
+                            "Phrased it another valid way?",
+                            "Bạn dịch theo cách khác vẫn đúng nghĩa?",
+                          )}
                         </span>
-
                         <button
                           type="button"
-                          onClick={handleToggleVoice}
-                          className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11.5px] font-bold transition ${
-                            isListeningVoice ? "animate-pulse" : "hover:opacity-85"
-                          }`}
-                          style={{
-                            backgroundColor: isListeningVoice
-                              ? "var(--status-error-soft)"
-                              : "var(--bg-elevated)",
-                            color: isListeningVoice
-                              ? "var(--status-error-text)"
-                              : "var(--text-secondary)",
-                          }}
-                          title={t(
-                            "Speak to type your translation",
-                            "Nói để nhập nhanh bản dịch",
-                          )}
-                        >
-                          {isListeningVoice ? (
-                            <>
-                              <MicOff className="h-3.5 w-3.5" />
-                              <span>{t("Listening...", "Đang nghe...")}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Mic className="h-3.5 w-3.5" />
-                              <span>{t("Voice", "Nói")}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    /* Word Bank Mode (Duolingo-style tappable chips) */
-                    <div className="space-y-3">
-                      {/* Assembled Sentence Zone */}
-                      <div
-                        className="min-h-[84px] rounded-2xl border-2 border-dashed p-3 flex flex-wrap items-start content-start gap-2 transition"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor:
-                            selectedBankIds.length > 0
-                              ? "var(--brand-primary)"
-                              : "var(--border-subtle)",
-                        }}
-                      >
-                        {selectedBankIds.length === 0 ? (
-                          <span
-                            className="text-[13px] py-2 px-1"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            {t(
-                              "Tap words below in order to build your translation...",
-                              "Bấm lần lượt các từ bên dưới để ghép thành câu hoàn chỉnh...",
-                            )}
-                          </span>
-                        ) : (
-                          selectedBankIds.map((id) => {
-                            const tok = wordBankTokens.find((x) => x.id === id);
-                            if (!tok) return null;
-                            return (
-                              <button
-                                key={id}
-                                type="button"
-                                onClick={() => handleBankRemove(id)}
-                                className="px-3 py-1.5 rounded-xl text-[13.5px] font-bold border shadow-xs transition active:scale-95"
-                                style={{
-                                  backgroundColor: "var(--brand-primary-soft)",
-                                  borderColor: "var(--brand-primary)",
-                                  color: "var(--brand-primary-text)",
-                                }}
-                              >
-                                {tok.text}
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      {/* Available Word Chips */}
-                      <div className="flex flex-wrap gap-2">
-                        {wordBankTokens.map((tok) => {
-                          const used = selectedBankIds.includes(tok.id);
-                          return (
-                            <button
-                              key={tok.id}
-                              type="button"
-                              disabled={used}
-                              onClick={() => handleBankPick(tok.id)}
-                              className="px-3 py-2 rounded-xl text-[13.5px] font-bold border transition active:scale-95 disabled:opacity-25 disabled:pointer-events-none"
-                              style={{
-                                backgroundColor: "var(--bg-surface)",
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--text-primary)",
-                              }}
-                            >
-                              {tok.text}
-                            </button>
-                          );
-                        })}
-                        {selectedBankIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedBankIds([]);
-                              setUserInput("");
-                            }}
-                            className="px-2.5 py-2 rounded-xl text-[12px] font-bold inline-flex items-center gap-1"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>{t("Clear", "Xóa hết")}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Single Clear Action Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                    <div className="flex items-center gap-2 flex-1 sm:flex-none">
-                      {evaluation &&
-                      evaluation.overallScore >= PASS_SCORE &&
-                      userInput.trim() === submittedText ? (
-                        <>
-                          {nextTargetIdx !== null ? (
-                            <button
-                              type="button"
-                              onClick={() => resetSentenceState(nextTargetIdx)}
-                              className="btn-accent flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center justify-center gap-1.5"
-                            >
-                              <span>{t("Next Sentence", "Qua câu tiếp")}</span>
-                              <ArrowRight className="w-4 h-4" />
-                            </button>
-                          ) : sourceMode === "packs" && activePack ? (
-                            <button
-                              type="button"
-                              disabled={generatePackMutation.isPending}
-                              onClick={() => generatePackMutation.mutate()}
-                              className="btn-accent flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                            >
-                              {generatePackMutation.isPending ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                              ) : (
-                                <Sparkles className="w-4 h-4" />
-                              )}
-                              <span>
-                                {generatePackMutation.isPending
-                                  ? t("Generating...", "Đang tạo...")
-                                  : t("+ 10 More AI Sentences", "+ Tạo thêm 10 câu AI")}
-                              </span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                stopVoiceInput();
-                                setInPractice(false);
-                              }}
-                              className="btn-accent flex-1 sm:flex-none min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-[13.5px] inline-flex items-center justify-center gap-1.5"
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                              <span>{t("Choose Another Set", "Xong bộ bài · Chọn bài khác")}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEvaluation(null);
-                              setSubmittedText("");
-                              setUserInput("");
-                              setSelectedBankIds([]);
-                              setHintLevel(0);
-                              setUsedAnswerReveal(false);
-                            }}
-                            className="glass-pill min-h-[44px] px-3.5 py-2.5 rounded-xl text-[12.5px] font-bold inline-flex items-center gap-1.5"
-                          >
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>{t("Retry", "Dịch lại")}</span>
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={
-                            !userInput.trim() || evaluateMutation.isPending
+                          disabled={evaluateMutation.isPending}
+                          onClick={() =>
+                            evaluateMutation.mutate({
+                              itemId: activeItem.id,
+                              text: submittedText,
+                              modeOverride: "ai",
+                            })
                           }
-                          onClick={handleSubmitCheck}
-                          className="btn-accent flex-1 sm:flex-none min-h-[44px] px-6 py-2.5 rounded-xl font-bold text-[14px] inline-flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+                          className="px-3 py-1.5 rounded-xl text-[12px] font-bold inline-flex items-center gap-1.5 transition hover:opacity-90 disabled:opacity-50"
+                          style={{
+                            backgroundColor: "var(--accent-lavender-soft)",
+                            color: "var(--accent-lavender-text)",
+                          }}
                         >
-                          {evaluateMutation.isPending ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>{t("Grading...", "Đang chấm...")}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Check className="w-4 h-4" />
-                              <span>
-                                {evaluation
-                                  ? t("Check Again", "Kiểm tra lại")
-                                  : t("Check", "Kiểm tra")}
-                              </span>
-                            </>
-                          )}
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>{t("Ask AI to grade", "Nhờ AI chấm câu này")}</span>
                         </button>
-                      )}
-                    </div>
-
-                    {/* Prev / Next Navigation */}
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={prevTargetIdx === null}
-                        onClick={() =>
-                          prevTargetIdx !== null &&
-                          resetSentenceState(prevTargetIdx)
-                        }
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border disabled:opacity-35 transition hover:opacity-80"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                        title={t("Previous sentence", "Câu trước")}
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={nextTargetIdx === null}
-                        onClick={() =>
-                          nextTargetIdx !== null &&
-                          resetSentenceState(nextTargetIdx)
-                        }
-                        className="min-h-[44px] px-3.5 rounded-xl border font-bold text-[12.5px] inline-flex items-center gap-1 disabled:opacity-35 transition hover:opacity-80"
-                        style={{
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--text-secondary)",
-                        }}
-                        title={t("Skip / Next sentence", "Qua câu tiếp")}
-                      >
-                        <span>{t("Skip", "Câu sau")}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ======================================================== */}
-              {/* RIGHT COLUMN (5/12): LIVE AI FEEDBACK & DIFF PANEL       */}
-              {/* ======================================================== */}
-              <div ref={feedbackRef} className="lg:col-span-5 lg:sticky lg:top-4">
-                {evaluateMutation.isPending ? (
-                  <div className="luma-card p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[220px]">
-                    <div
-                      className="h-11 w-11 rounded-2xl flex items-center justify-center"
-                      style={{
-                        backgroundColor: "var(--brand-primary-soft)",
-                        color: "var(--brand-primary-text)",
-                      }}
-                    >
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    </div>
-                    <div className="space-y-1">
-                      <div className="text-[14.5px] font-extrabold">
-                        {t("Luma AI is reviewing...", "Luma AI đang chấm câu của bạn...")}
                       </div>
-                      <p
-                        className="text-[12.5px]"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {t(
-                          "Checking meaning, grammar & natural phrasing.",
-                          "Đang kiểm tra ngữ nghĩa, ngữ pháp và độ tự nhiên.",
-                        )}
-                      </p>
-                    </div>
+                    )}
                   </div>
-                ) : evaluation ? (
+                )}
+
+                {/* CASE B: AI CHẤM TỰ DO FEEDBACK (SCORE /100 + 4 AXES + EXPLANATION) */}
+                {aiEvaluation && (
                   <div
-                    className="luma-card p-4 sm:p-5 space-y-4 border-2"
+                    className="rounded-2xl border-2 p-4 sm:p-5 space-y-4"
                     style={{
+                      backgroundColor: "var(--bg-canvas)",
                       borderColor:
-                        evaluation.overallScore >= PASS_SCORE
+                        aiEvaluation.overallScore >= PASS_SCORE
                           ? "var(--status-success-text)"
                           : "var(--accent-warm-text)",
                     }}
                   >
-                    {/* Score Header */}
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-extrabold"
                         style={
-                          evaluation.overallScore >= PASS_SCORE
+                          aiEvaluation.overallScore >= PASS_SCORE
                             ? {
                                 backgroundColor: "var(--status-success-soft)",
                                 color: "var(--status-success-text)",
@@ -2556,11 +2973,11 @@ export function TranslationScreen({
                               }
                         }
                       >
-                        {evaluation.overallScore >= PASS_SCORE ? (
+                        {aiEvaluation.overallScore >= PASS_SCORE ? (
                           <>
                             <CheckCircle2 className="w-4 h-4" />
                             <span>
-                              {evaluation.overallScore >= 95
+                              {aiEvaluation.overallScore >= 95
                                 ? t("Excellent!", "Xuất sắc!")
                                 : t("Passed", "Đạt yêu cầu")}
                             </span>
@@ -2568,7 +2985,7 @@ export function TranslationScreen({
                         ) : (
                           <>
                             <Lightbulb className="w-4 h-4" />
-                            <span>{t("Almost there", "Cần chỉnh nhẹ")}</span>
+                            <span>{t("Needs revision", "Cần chỉnh nhẹ")}</span>
                           </>
                         )}
                       </span>
@@ -2578,12 +2995,12 @@ export function TranslationScreen({
                           className="text-[22px] font-black tracking-tight"
                           style={{
                             color:
-                              evaluation.overallScore >= PASS_SCORE
+                              aiEvaluation.overallScore >= PASS_SCORE
                                 ? "var(--status-success-text)"
                                 : "var(--accent-warm-text)",
                           }}
                         >
-                          {evaluation.overallScore}
+                          {aiEvaluation.overallScore}
                         </span>
                         <span
                           className="text-[12px] font-bold"
@@ -2605,19 +3022,19 @@ export function TranslationScreen({
                         <Eye className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {t(
-                            "Sample answer was viewed — not counted toward Combo. Try Retry without hints!",
-                            "Bạn đã xem đáp án mẫu (không cộng Combo). Bấm Dịch lại để tự gõ không cần gợi ý nhé!",
+                            "Sample answer was viewed — not counted toward Combo.",
+                            "Bạn đã xem đáp án mẫu (không cộng Combo).",
                           )}
                         </span>
                       </div>
                     )}
 
-                    {/* Inline Word Diff (DeepL-style visual comparison) */}
-                    {hasDiffChanges ? (
+                    {/* Inline Word Diff */}
+                    {hasAiDiffChanges && (
                       <div
                         className="rounded-xl p-3 border space-y-1.5"
                         style={{
-                          backgroundColor: "var(--bg-canvas)",
+                          backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
@@ -2625,10 +3042,10 @@ export function TranslationScreen({
                           className="text-[11px] font-bold uppercase tracking-wider"
                           style={{ color: "var(--text-muted)" }}
                         >
-                          {t("Quick Diff", "So sánh từng từ")}
+                          {t("Comparison", "So sánh từng từ")}
                         </div>
                         <div className="flex flex-wrap gap-x-1 gap-y-1 text-[13.5px] leading-relaxed">
-                          {diffSegments.map((seg, i) =>
+                          {aiDiffSegments.map((seg, i) =>
                             seg.type === "equal" ? (
                               <span key={i}>{seg.text}</span>
                             ) : seg.type === "removed" ? (
@@ -2657,43 +3074,27 @@ export function TranslationScreen({
                           )}
                         </div>
                       </div>
-                    ) : (
-                      <div
-                        className="rounded-xl px-3 py-2 text-[12.5px] font-bold flex items-center gap-2"
-                        style={{
-                          backgroundColor: "var(--status-success-soft)",
-                          color: "var(--status-success-text)",
-                        }}
-                      >
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        <span>
-                          {t(
-                            "Spot-on! Your translation matches naturally.",
-                            "Chuẩn từng từ! Câu dịch của bạn rất tự nhiên.",
-                          )}
-                        </span>
-                      </div>
                     )}
 
-                    {/* 4-Axis Mini Breakdown */}
-                    <div className="grid grid-cols-2 gap-2">
+                    {/* 4-Axis Score Breakdown */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {(
                         [
                           {
                             label: t("Meaning", "Ngữ nghĩa"),
-                            value: evaluation.dimensions.semantic,
+                            value: aiEvaluation.dimensions.semantic,
                           },
                           {
                             label: t("Grammar", "Ngữ pháp"),
-                            value: evaluation.dimensions.grammar,
+                            value: aiEvaluation.dimensions.grammar,
                           },
                           {
                             label: t("Vocabulary", "Từ vựng"),
-                            value: evaluation.dimensions.vocabulary,
+                            value: aiEvaluation.dimensions.vocabulary,
                           },
                           {
                             label: t("Naturalness", "Tự nhiên"),
-                            value: evaluation.dimensions.naturalness,
+                            value: aiEvaluation.dimensions.naturalness,
                           },
                         ] as const
                       ).map((axis) => (
@@ -2701,7 +3102,7 @@ export function TranslationScreen({
                           key={axis.label}
                           className="rounded-xl p-2.5 border space-y-1"
                           style={{
-                            backgroundColor: "var(--bg-canvas)",
+                            backgroundColor: "var(--bg-surface)",
                             borderColor: "var(--border-subtle)",
                           }}
                         >
@@ -2750,16 +3151,20 @@ export function TranslationScreen({
                                 "Natural English (tap word to save)",
                                 "Câu bản xứ gợi ý (bấm từ để lưu)",
                               )
-                            : t("Natural Vietnamese", "Bản dịch tiếng Việt tự nhiên")}
+                            : t(
+                                "Natural Vietnamese",
+                                "Bản dịch tiếng Việt tự nhiên",
+                              )}
                         </span>
-                        {(direction === "vi-en" || evaluation.originalEnglish) && (
+                        {(direction === "vi-en" ||
+                          aiEvaluation.originalEnglish) && (
                           <button
                             type="button"
                             onClick={() =>
                               speakText(
                                 direction === "vi-en"
-                                  ? evaluation.correctedSentence
-                                  : evaluation.originalEnglish,
+                                  ? aiEvaluation.correctedSentence
+                                  : aiEvaluation.originalEnglish,
                               )
                             }
                             className="p-1.5 rounded-lg hover:opacity-80"
@@ -2779,7 +3184,7 @@ export function TranslationScreen({
                           className="text-[14.5px] font-bold flex flex-wrap gap-x-1 gap-y-0.5 leading-relaxed"
                           style={{ color: "var(--brand-primary-text)" }}
                         >
-                          {evaluation.correctedSentence
+                          {aiEvaluation.correctedSentence
                             .split(/\s+/)
                             .map((word, idx) => (
                               <span
@@ -2787,7 +3192,7 @@ export function TranslationScreen({
                                 onClick={() =>
                                   openVocabLookup(
                                     word,
-                                    evaluation.correctedSentence,
+                                    aiEvaluation.correctedSentence,
                                   )
                                 }
                                 className="cursor-pointer rounded px-0.5 hover:underline"
@@ -2805,27 +3210,27 @@ export function TranslationScreen({
                           className="text-[14.5px] font-bold leading-relaxed"
                           style={{ color: "var(--brand-primary-text)" }}
                         >
-                          {evaluation.correctedSentence}
+                          {aiEvaluation.correctedSentence}
                         </div>
                       )}
                     </div>
 
                     {/* Mistakes & Explanations in Vietnamese */}
-                    {evaluation.mistakes.length > 0 && (
+                    {aiEvaluation.mistakes.length > 0 && (
                       <div className="space-y-2">
                         <div
                           className="text-[11.5px] font-bold uppercase tracking-wider"
                           style={{ color: "var(--text-muted)" }}
                         >
-                          {t("Why & How to improve", "Góp ý chi tiết")}
+                          {t("Detailed feedback", "Góp ý chi tiết")}
                         </div>
                         <div className="space-y-2">
-                          {evaluation.mistakes.map((m, i) => (
+                          {aiEvaluation.mistakes.map((m, i) => (
                             <div
                               key={i}
                               className="p-3 rounded-xl border space-y-1 text-[12.5px]"
                               style={{
-                                backgroundColor: "var(--bg-canvas)",
+                                backgroundColor: "var(--bg-surface)",
                                 borderColor: "var(--border-subtle)",
                               }}
                             >
@@ -2850,7 +3255,7 @@ export function TranslationScreen({
                     )}
 
                     {/* Useful Vocabulary Chips */}
-                    {evaluation.suggestedVocabulary.length > 0 && (
+                    {aiEvaluation.suggestedVocabulary.length > 0 && (
                       <div className="space-y-1.5">
                         <div
                           className="text-[11.5px] font-bold uppercase tracking-wider"
@@ -2859,7 +3264,7 @@ export function TranslationScreen({
                           {t("Save useful words", "Từ vựng hay (bấm để lưu)")}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {evaluation.suggestedVocabulary.map((term) => {
+                          {aiEvaluation.suggestedVocabulary.map((term) => {
                             const isSaved = savedTerms[term.toLowerCase()];
                             return (
                               <button
@@ -2868,15 +3273,15 @@ export function TranslationScreen({
                                 onClick={() =>
                                   openVocabLookup(
                                     term,
-                                    evaluation.originalEnglish ||
-                                      evaluation.correctedSentence,
+                                    aiEvaluation.originalEnglish ||
+                                      aiEvaluation.correctedSentence,
                                   )
                                 }
                                 className="px-2.5 py-1 rounded-full border text-[12px] font-bold inline-flex items-center gap-1 transition"
                                 style={{
                                   backgroundColor: isSaved
                                     ? "var(--status-success-soft)"
-                                    : "var(--bg-canvas)",
+                                    : "var(--bg-surface)",
                                   borderColor: isSaved
                                     ? "var(--status-success-text)"
                                     : "var(--border-subtle)",
@@ -2899,10 +3304,10 @@ export function TranslationScreen({
                     )}
 
                     {/* Alternative Natural Ways */}
-                    {evaluation.alternatives.filter(
+                    {aiEvaluation.alternatives.filter(
                       (a) =>
                         a.trim().toLowerCase() !==
-                        evaluation.correctedSentence.trim().toLowerCase(),
+                        aiEvaluation.correctedSentence.trim().toLowerCase(),
                     ).length > 0 && (
                       <div className="space-y-1 text-[12.5px]">
                         <div
@@ -2915,11 +3320,13 @@ export function TranslationScreen({
                           className="list-disc pl-4 space-y-0.5"
                           style={{ color: "var(--text-secondary)" }}
                         >
-                          {evaluation.alternatives
+                          {aiEvaluation.alternatives
                             .filter(
                               (a) =>
                                 a.trim().toLowerCase() !==
-                                evaluation.correctedSentence.trim().toLowerCase(),
+                                aiEvaluation.correctedSentence
+                                  .trim()
+                                  .toLowerCase(),
                             )
                             .slice(0, 2)
                             .map((alt, i) => (
@@ -2929,103 +3336,11 @@ export function TranslationScreen({
                       </div>
                     )}
                   </div>
-                ) : (
-                  /* Idle Right Panel (Clean & Calm — Keeps Studio Balanced) */
-                  <div className="luma-card p-5 space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="text-[12px] font-extrabold uppercase tracking-wider"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {t("Session Status", "Trạng thái phiên học")}
-                      </span>
-                      {sessionCombo >= 2 && (
-                        <span
-                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold"
-                          style={{
-                            backgroundColor: "var(--accent-warm-soft)",
-                            color: "var(--accent-warm-text)",
-                          }}
-                        >
-                          <Flame className="h-3.5 w-3.5" />
-                          <span>
-                            {sessionCombo} {t("in a row", "câu đúng liên tiếp")}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="space-y-2.5 text-[13px]">
-                      <div
-                        className="flex items-start gap-2.5 rounded-xl p-3 border"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        <Sparkles
-                          className="h-4 w-4 shrink-0 mt-0.5"
-                          style={{ color: "var(--brand-primary-text)" }}
-                        />
-                        <div style={{ color: "var(--text-secondary)" }}>
-                          {t(
-                            "Write naturally — AI accepts any valid translation and explains errors in Vietnamese.",
-                            "Cứ dịch tự nhiên theo ý bạn — AI chấm đúng mọi cách diễn đạt hợp lý và chỉ rõ chỗ cần sửa.",
-                          )}
-                        </div>
-                      </div>
-
-                      <div
-                        className="flex items-start gap-2.5 rounded-xl p-3 border"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        <Lightbulb
-                          className="h-4 w-4 shrink-0 mt-0.5"
-                          style={{ color: "var(--accent-warm-text)" }}
-                        />
-                        <div style={{ color: "var(--text-secondary)" }}>
-                          {t(
-                            "Stuck? Tap Hint for keywords, sentence frame, or switch to Word Bank.",
-                            "Bí từ? Bấm Gợi ý để xem từ khóa / khung câu, hoặc bật chế độ Ghép từ cho nhanh.",
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Desktop Keyboard Shortcuts */}
-                    <div
-                      className="hidden lg:flex items-center justify-between pt-2 border-t text-[11.5px] font-semibold"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      <span>
-                        <kbd className="rounded border px-1.5 py-0.5 text-[10.5px]">
-                          Enter
-                        </kbd>{" "}
-                        {t("Check / Next", "Kiểm tra / Câu tiếp")}
-                      </span>
-                      <span>
-                        <kbd className="rounded border px-1.5 py-0.5 text-[10.5px]">
-                          Ctrl+H
-                        </kbd>{" "}
-                        {t("Hint", "Gợi ý")}
-                      </span>
-                    </div>
-                  </div>
                 )}
               </div>
             </div>
           ) : (
             <div className="luma-card p-8 text-center space-y-2">
-              <Languages
-                className="w-8 h-8 mx-auto"
-                style={{ color: "var(--text-muted)" }}
-              />
               <div
                 className="text-[13.5px]"
                 style={{ color: "var(--text-muted)" }}

@@ -38,6 +38,7 @@ import { useGamificationStore } from "@/stores/gamification-store";
 import { VOICE_OPTIONS, useVoiceStore } from "@/stores/voice-store";
 import { LumaRobotMascot } from "@/components/luma-mascot";
 import { ClayIcon, type ClayIconName } from "@/components/luma-clay-icons";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 
 interface SpeakingScreenProps {
   t: (en: string, vi: string) => string;
@@ -476,6 +477,60 @@ function formatSessionDate(iso: string): string {
   }
 }
 
+function pickCustomScenarioImage(session: SpeakingSessionDto): string {
+  const haystack = `${session.scenarioTitleEn} ${session.scenarioTitleVi} ${session.aiRole} ${session.personaRole} ${session.scenarioMeta?.descEn ?? ""} ${session.scenarioMeta?.descVi ?? ""}`.toLowerCase();
+
+  if (/(coffee|caf[eé]|barista|cà phê|trà sữa|boba|drink|tea shop)/i.test(haystack)) {
+    return "/illustrations/speaking-coffee.jpg";
+  }
+  if (/(rent|apartment|house|landlord|roommate|flat|estate|thuê nhà|phòng trọ|chung cư|nhà trọ|bất động sản)/i.test(haystack)) {
+    return "/illustrations/speaking-housing.jpg";
+  }
+  if (/(doctor|hospital|clinic|dentist|sick|fever|pain|checkup|health|bác sĩ|bệnh viện|phòng khám|khám bệnh|ốm|đau)/i.test(haystack)) {
+    return "/illustrations/speaking-doctor.jpg";
+  }
+  if (/(pharmac|medicine|drugstore|pill|hiệu thuốc|nhà thuốc|mua thuốc)/i.test(haystack)) {
+    return "/illustrations/speaking-pharmacy.jpg";
+  }
+  if (/(restaurant|dinner|lunch|breakfast|waiter|menu|food|eat|table|nhà hàng|quán ăn|đặt bàn|đặt món|ăn tối)/i.test(haystack)) {
+    return "/illustrations/speaking-restaurant.jpg";
+  }
+  if (/(interview|recruit|resume|cv|hiring|job offer|salary|phỏng vấn|xin việc|tuyển dụng|lương)/i.test(haystack)) {
+    return "/illustrations/speaking-interview.jpg";
+  }
+  if (/(meeting|standup|client|project|deadline|negotiate|họp|dự án|khách hàng|đàm phán|bàn công việc)/i.test(haystack)) {
+    return "/illustrations/speaking-meeting.jpg";
+  }
+  if (/(present|report|pitch|slide|báo cáo|thuyết trình|trình bày)/i.test(haystack)) {
+    return "/illustrations/speaking-report.jpg";
+  }
+  if (/(colleague|coworker|office|boss|manager|đồng nghiệp|văn phòng|sếp|công ty)/i.test(haystack)) {
+    return "/illustrations/speaking-colleague.jpg";
+  }
+  if (/(airport|flight|plane|boarding|customs|immigration|passport|luggage|sân bay|máy bay|chuyến bay|hải quan|hành lý)/i.test(haystack)) {
+    return "/illustrations/speaking-airport.jpg";
+  }
+  if (/(hotel|resort|hostel|check-in|room service|khách sạn|đặt phòng|nhận phòng)/i.test(haystack)) {
+    return "/illustrations/speaking-hotel.jpg";
+  }
+  if (/(direction|street|map|lost|taxi|uber|bus|subway|hỏi đường|lạc đường|chỉ đường|xe buýt)/i.test(haystack)) {
+    return "/illustrations/speaking-directions.jpg";
+  }
+  if (/(ticket|train|concert|cinema|movie|museum|vé|rạp phim|tàu hỏa|xem phim)/i.test(haystack)) {
+    return "/illustrations/speaking-tickets.jpg";
+  }
+  if (/(shop|store|mall|cloth|shirt|shoes|buy|price|discount|return|refund|mua sắm|quần áo|cửa hàng|trả giá|đổi trả|giày)/i.test(haystack)) {
+    return "/illustrations/speaking-shopping.jpg";
+  }
+  if (/(school|university|college|study|class|teacher|professor|exam|ielts|toeic|library|trường|đại học|học tập|giáo viên|thư viện|du học)/i.test(haystack)) {
+    return "/illustrations/speaking-study.jpg";
+  }
+  if (/(friend|date|dating|party|weekend|hobby|hangout|travel buddy|bạn bè|hẹn hò|tiệc|cuối tuần|làm quen|trò chuyện)/i.test(haystack)) {
+    return "/illustrations/speaking-friends.jpg";
+  }
+  return "/illustrations/speaking-custom.jpg";
+}
+
 function sessionToScenario(session: SpeakingSessionDto): RoleplayScenario {
   const preset = SCENARIOS.find((s) => s.id === session.scenarioId);
   if (preset) {
@@ -499,7 +554,7 @@ function sessionToScenario(session: SpeakingSessionDto): RoleplayScenario {
     accentBg: meta?.accentBg ?? "rgba(20, 184, 166, 0.14)",
     accentColor: meta?.accentColor ?? "#0F766E",
     emoji: meta?.emoji ?? "✨",
-    image: meta?.image,
+    image: meta?.image ?? pickCustomScenarioImage(session),
     openingEn: session.messages[0]?.content ?? `Hi! Let's practice "${session.scenarioTitleEn}".`,
     openingVi: session.messages[0]?.replyVi ?? `Chào bạn! Cùng luyện tình huống "${session.scenarioTitleVi}" nhé.`,
     goalsVi: session.goalsVi,
@@ -520,6 +575,8 @@ export function SpeakingScreen({
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [customTopic, setCustomTopic] = useState("");
   const [activeSession, setActiveSession] = useState<SpeakingSessionDto | null>(null);
+  const [pendingDeleteSession, setPendingDeleteSession] =
+    useState<SpeakingSessionDto | null>(null);
   const [pendingUserBubble, setPendingUserBubble] = useState<SpeakingChatMessageDto | null>(null);
   const [inputText, setInputText] = useState("");
   const [isListening, setIsListening] = useState(false);
@@ -745,7 +802,8 @@ export function SpeakingScreen({
       stopSpeech();
       recognitionRef.current?.stop();
       setIsListening(false);
-      setActiveSession(null);
+      // Keep the finished conversation visible behind the summary modal until user chooses to exit
+      setActiveSession(completed);
       setMobilePopup(null);
       setSummarySession(completed);
       playSuccessSound("big");
@@ -997,7 +1055,7 @@ export function SpeakingScreen({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         onClick={() => setSummarySession(null)}
       >
         <div
@@ -1234,7 +1292,10 @@ export function SpeakingScreen({
             </button>
             <button
               type="button"
-              onClick={() => setSummarySession(null)}
+              onClick={() => {
+                setSummarySession(null);
+                setActiveSession(null);
+              }}
               className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
             >
               <span>{t("Back to Scenarios", "Về danh sách")}</span>
@@ -1249,7 +1310,7 @@ export function SpeakingScreen({
     if (!showHistoryModal) return null;
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
         onClick={() => setShowHistoryModal(false)}
       >
         <div
@@ -1320,7 +1381,7 @@ export function SpeakingScreen({
                     </span>
                     <button
                       type="button"
-                      onClick={() => deleteSessionMutation.mutate(sess.id)}
+                      onClick={() => setPendingDeleteSession(sess)}
                       className="rounded-lg p-1.5 opacity-60 hover:opacity-100"
                       style={{ color: "var(--status-error-text)" }}
                       title={t("Delete", "Xóa")}
@@ -1336,6 +1397,36 @@ export function SpeakingScreen({
       </div>
     );
   };
+
+  const renderDeleteConfirmModal = () => (
+    <ConfirmDialog
+      open={Boolean(pendingDeleteSession)}
+      title={t("Delete this conversation?", "Xóa phiên trò chuyện này?")}
+      description={
+        pendingDeleteSession
+          ? t(
+              `Delete "${t(pendingDeleteSession.scenarioTitleEn, pendingDeleteSession.scenarioTitleVi)}" permanently? This action cannot be undone.`,
+              `Bạn có chắc muốn xóa vĩnh viễn phiên "${t(pendingDeleteSession.scenarioTitleEn, pendingDeleteSession.scenarioTitleVi)}" không? Hành động này không thể hoàn tác.`,
+            )
+          : ""
+      }
+      confirmLabel={t("Delete", "Xóa phiên")}
+      cancelLabel={t("Cancel", "Hủy")}
+      loading={deleteSessionMutation.isPending}
+      onCancel={() => setPendingDeleteSession(null)}
+      onConfirm={() => {
+        if (!pendingDeleteSession) return;
+        const targetId = pendingDeleteSession.id;
+        deleteSessionMutation.mutate(targetId, {
+          onSuccess: () => {
+            if (activeSession?.id === targetId) setActiveSession(null);
+            if (summarySession?.id === targetId) setSummarySession(null);
+          },
+          onSettled: () => setPendingDeleteSession(null),
+        });
+      }}
+    />
+  );
 
   // =========================================================================
   // VIEW 1: SCENARIO PICKER (With DB Resume Badges & History)
@@ -1416,28 +1507,6 @@ export function SpeakingScreen({
                   "Phản xạ tự nhiên với đối tác AI. Mọi cuộc trò chuyện đều tự lưu vào tài khoản để học tiếp bất cứ lúc nào.",
                 )}
               </p>
-
-              {/* CEFR Selector */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[12px] font-semibold mr-1" style={{ color: "var(--text-muted)" }}>
-                  {t("Level:", "Trình độ:")}
-                </span>
-                {levels.map((lv) => {
-                  const active = selectedLevel === lv;
-                  return (
-                    <button
-                      key={lv}
-                      type="button"
-                      onClick={() => setSelectedLevel(lv)}
-                      className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
-                        active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
-                      }`}
-                    >
-                      {lv}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Cute AI Robot Mascot sitting flush above AI bar */}
@@ -1475,27 +1544,46 @@ export function SpeakingScreen({
                     borderColor: "var(--border-subtle)",
                   }}
                 />
-                <button
-                  type="button"
-                  disabled={
-                    customTopic.trim().length < 2 ||
-                    createCustomSessionMutation.isPending ||
-                    startSessionMutation.isPending
-                  }
-                  onClick={startCustomScenario}
-                  className="btn-accent inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
-                >
-                  {createCustomSessionMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-4 w-4" />
-                  )}
-                  <span>
-                    {createCustomSessionMutation.isPending
-                      ? t("Building scenario...", "AI đang dựng kịch bản...")
-                      : t("Create", "Tạo tình huống")}
-                  </span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={selectedLevel}
+                    onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
+                    aria-label={t("CEFR level", "Trình độ")}
+                    title={t("Select scenario level", "Chọn trình độ tình huống")}
+                    className="rounded-xl border px-3 py-2.5 text-[13px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
+                    style={{
+                      backgroundColor: "var(--bg-canvas)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    {levels.map((lv) => (
+                      <option key={lv} value={lv}>
+                        {lv}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={
+                      customTopic.trim().length < 2 ||
+                      createCustomSessionMutation.isPending ||
+                      startSessionMutation.isPending
+                    }
+                    onClick={startCustomScenario}
+                    className="btn-accent inline-flex flex-1 sm:flex-none shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold transition disabled:opacity-75"
+                  >
+                    {createCustomSessionMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    <span>
+                      {createCustomSessionMutation.isPending
+                        ? t("Building scenario...", "AI đang dựng kịch bản...")
+                        : t("Create", "Tạo tình huống")}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -1509,36 +1597,46 @@ export function SpeakingScreen({
               <span>{t("In-Progress Custom Conversations", "Tình huống tự tạo đang nói dở")}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {customInProgressSessions.map((sess) => (
+              {customInProgressSessions.map((sess) => {
+                const customImg =
+                  sess.scenarioMeta?.image ?? pickCustomScenarioImage(sess);
+                return (
                 <div
                   key={sess.id}
-                  className="luma-card flex items-center justify-between gap-2.5 p-3.5"
+                  className="luma-card flex items-center justify-between gap-3 p-3"
                 >
                   <button
                     type="button"
                     onClick={() => resumeExistingSession(sess)}
-                    className="min-w-0 flex-1 text-left space-y-1"
+                    className="min-w-0 flex-1 flex items-center gap-3 text-left"
                   >
-                    <div className="truncate text-[13.5px] font-extrabold">
-                      ✨ {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
-                    </div>
-                    <div className="flex items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                      <span
-                        className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold"
-                        style={{
-                          backgroundColor: "var(--accent-warm-soft)",
-                          color: "var(--accent-warm-text)",
-                        }}
-                      >
-                        ▶ {sess.turnCount} {t("turns", "lượt")}
-                      </span>
-                      <span>{sess.cefrLevel}</span>
-                      <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                    <img
+                      src={customImg}
+                      alt={t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-xs"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="truncate text-[13.5px] font-extrabold">
+                        {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
+                      </div>
+                      <div className="flex items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                        <span
+                          className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: "var(--accent-warm-soft)",
+                            color: "var(--accent-warm-text)",
+                          }}
+                        >
+                          ▶ {sess.turnCount} {t("turns", "lượt")}
+                        </span>
+                        <span>{sess.cefrLevel}</span>
+                        <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                      </div>
                     </div>
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteSessionMutation.mutate(sess.id)}
+                    onClick={() => setPendingDeleteSession(sess)}
                     className="rounded-lg p-1.5 opacity-60 hover:opacity-100"
                     style={{ color: "var(--status-error-text)" }}
                     title={t("Delete session", "Xóa phiên")}
@@ -1546,7 +1644,8 @@ export function SpeakingScreen({
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -1663,6 +1762,7 @@ export function SpeakingScreen({
 
         {renderSummaryModal()}
         {renderHistoryModal()}
+        {renderDeleteConfirmModal()}
       </div>
     );
   }
@@ -2211,7 +2311,34 @@ export function SpeakingScreen({
           className="shrink-0 border-t pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-0"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          {isListening ? (
+          {activeSession.status === "COMPLETED" ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-4 py-2.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
+              <div className="flex items-center gap-2 text-[12.5px] font-bold" style={{ color: "var(--status-success-text)" }}>
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{t("Conversation finished & graded", "Buổi giao tiếp đã kết thúc & chấm điểm")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSummarySession(activeSession)}
+                  className="glass-pill rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                  style={{ color: "var(--brand-primary-text)" }}
+                >
+                  {t("View Score", "Xem bảng điểm")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSummarySession(null);
+                    setActiveSession(null);
+                  }}
+                  className="btn-accent rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                >
+                  {t("Exit to Scenarios", "Thoát ra ngoài")}
+                </button>
+              </div>
+            </div>
+          ) : isListening ? (
             <div
               className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5"
               style={{
@@ -2293,7 +2420,7 @@ export function SpeakingScreen({
       {/* Restart Confirmation Modal */}
       {confirmRestart && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
           onClick={() => setConfirmRestart(false)}
         >
           <div
@@ -2337,7 +2464,7 @@ export function SpeakingScreen({
       {/* On-Demand Popup Modal for Goals / Feedback & Vocab (All Screen Sizes) */}
       {mobilePopup && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => setMobilePopup(null)}
         >
           <div
@@ -2489,6 +2616,7 @@ export function SpeakingScreen({
 
       {renderSummaryModal()}
       {renderHistoryModal()}
+      {renderDeleteConfirmModal()}
     </div>
   );
 }
