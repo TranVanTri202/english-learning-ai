@@ -6,12 +6,15 @@ import {
   evaluateTranslationSchema,
   generateTopicTranslationSchema,
   generateTranslationPackSchema,
+  quickTranslateSchema,
   type EvaluatePackTranslationDto,
   type EvaluateTopicTranslationDto,
   type EvaluateTranslationDto,
   type GenerateTopicTranslationDto,
   type GenerateTranslationPackDto,
   type GenerateTranslationPackResultDto,
+  type QuickTranslateDto,
+  type QuickTranslateResponseDto,
   type TopicTranslationItemDto,
   type TranslationEvaluationResultDto,
   type TranslationLessonSetDto,
@@ -103,5 +106,18 @@ export class TranslationController {
     dto: EvaluateTopicTranslationDto,
   ): Promise<TranslationEvaluationResultDto> {
     return this.translationService.evaluateTopicItem(user.id, dto);
+  }
+
+  @Post("quick-translate")
+  @ApiOperation({
+    summary:
+      "Lightweight single/batch translation fallback (used when browser Translator API is unavailable)",
+  })
+  quickTranslate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(quickTranslateSchema))
+    dto: QuickTranslateDto,
+  ): Promise<QuickTranslateResponseDto> {
+    return this.translationService.quickTranslate(user.id, dto);
   }
 }

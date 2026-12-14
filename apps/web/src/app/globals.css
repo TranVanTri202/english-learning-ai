@@ -658,3 +658,20 @@ body {
 .luma-speak-halo {
   animation: lumaSpeakHalo 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
+
+/* Adaptive hue tint for Luma 3D robot mascots so mint accents harmonize with every theme */
+.luma-robot-adaptive {
+  transition: filter 0.25s ease;
+}
+
+[data-accent="lavender"] .luma-robot-adaptive {
+  filter: hue-rotate(42deg) saturate(1.05);
+}
+
+[data-accent="noel"] .luma-robot-adaptive {
+  filter: hue-rotate(195deg) saturate(1.15);
+}
+
+[data-accent="tet"] .luma-robot-adaptive {
+  filter: hue-rotate(215deg) saturate(1.2);
+}

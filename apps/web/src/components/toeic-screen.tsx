@@ -23,10 +23,12 @@ import {
   FileText,
   Headphones,
   Image as ImageIcon,
+  Info,
   Loader2,
   MessageSquare,
   Mic,
   Pause,
+  Pencil,
   PenTool,
   Play,
   RotateCcw,
@@ -42,6 +44,7 @@ import { ClayIcon } from "@/components/luma-clay-icons";
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
+import { useAuthStore } from "@/stores/auth-store";
 import { useGamificationStore } from "@/stores/gamification-store";
 
 interface ToeicScreenProps {
@@ -89,6 +92,47 @@ function formatVoiceLabel(voice: string): string {
 }
 
 export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps) {
+  const authUser = useAuthStore((s) => s.user);
+  const setAuthUser = useAuthStore((s) => s.setUser);
+  const [targetScore, setTargetScore] = useState<number>(
+    authUser?.preference?.toeicTargetScore ?? 750,
+  );
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [savingTarget, setSavingTarget] = useState(false);
+
+  useEffect(() => {
+    if (typeof authUser?.preference?.toeicTargetScore === "number") {
+      setTargetScore(authUser.preference.toeicTargetScore);
+    }
+  }, [authUser?.preference?.toeicTargetScore]);
+
+  const handleSaveTargetScore = async (nextScore: number) => {
+    setTargetScore(nextScore);
+    setEditingTarget(false);
+    setSavingTarget(true);
+    try {
+      const updated = await apiClient.updateMyPreferences({
+        toeicTargetScore: nextScore,
+      });
+      const cur = useAuthStore.getState().user;
+      if (cur) {
+        setAuthUser({ ...cur, preference: updated });
+      }
+      onToast(
+        t(
+          `TOEIC target updated to ${nextScore}!`,
+          `Đã cập nhật mục tiêu TOEIC: ${nextScore} điểm!`,
+        ),
+      );
+    } catch {
+      onToast(
+        t("Could not save target score", "Không lưu được mục tiêu lúc này"),
+      );
+    } finally {
+      setSavingTarget(false);
+    }
+  };
+
   const [part, setPart] = useState<ToeicPartNum>(1);
   const [inPractice, setInPractice] = useState(false);
   const [showQuestionList, setShowQuestionList] = useState(false);
@@ -730,11 +774,48 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           }
         };
 
+        const partAcc = bank?.partAccuracy ?? {};
+        const listeningAccVals = ([1, 2, 3, 4] as const)
+          .map((p) => partAcc[String(p)])
+          .filter((v): v is number => typeof v === "number");
+        const readingAccVals = ([5, 6, 7] as const)
+          .map((p) => partAcc[String(p)])
+          .filter((v): v is number => typeof v === "number");
+        const listeningAvgAcc =
+          listeningAccVals.length > 0
+            ? Math.round(
+                listeningAccVals.reduce((s, v) => s + v, 0) /
+                  listeningAccVals.length,
+              )
+            : null;
+        const readingAvgAcc =
+          readingAccVals.length > 0
+            ? Math.round(
+                readingAccVals.reduce((s, v) => s + v, 0) /
+                  readingAccVals.length,
+              )
+            : null;
+
+        // Smart recommendation: pick lowest-accuracy attempted part, else Part 2 (or first unstarted)
+        const recPartId: ToeicPartNum = (() => {
+          const attempted = ([1, 2, 3, 4, 5, 6, 7] as ToeicPartNum[])
+            .filter((p) => typeof partAcc[String(p)] === "number")
+            .sort((a, b) => (partAcc[String(a)] ?? 100) - (partAcc[String(b)] ?? 100));
+          if (attempted.length > 0 && (partAcc[String(attempted[0])] ?? 100) < 85) {
+            return attempted[0]!;
+          }
+          const unstarted = ([2, 5, 1, 3, 4, 6, 7] as ToeicPartNum[]).find(
+            (p) => partItemsMap[p].every((it) => !completedIds[it.id]),
+          );
+          return unstarted ?? 2;
+        })();
+        const recTab = partTabs.find((x) => x.id === recPartId) ?? partTabs[1]!;
+
         return (
           <div className="space-y-5">
-            {/* Row 1: Hero + 3 Mini Stats + Theme-Adaptive Full TOEIC Banner */}
+            {/* Row 1: Hero + 4 Stat Pills + Recommendation Bar + Robot Full TOEIC Banner */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
-              <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+              <div className="lg:col-span-7 flex flex-col justify-between gap-3.5">
                 <div className="space-y-1.5">
                   <span
                     className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
@@ -757,38 +838,149 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </p>
                 </div>
 
-                {/* 3 Mini Stat Pills */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
-                    <ClayIcon name="target" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
-                    <div className="min-w-0 w-full">
-                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight whitespace-nowrap">{totalDone} / {allItems.length}</div>
-                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Completed", "Hoàn thành")}</div>
+                {/* 4 Compact Stat Pills (Completed · Progress · Est. Score · Editable Target) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                  <div className="luma-card p-3 flex items-center gap-2.5">
+                    <ClayIcon name="target" className="h-8 w-8 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-extrabold leading-tight whitespace-nowrap">
+                        {totalDone} / {allItems.length}
+                      </div>
+                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {t("Completed", "Đã hoàn thành")}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
-                    <ClayIcon name="chart" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
-                    <div className="min-w-0 w-full">
-                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight">{overallPct}%</div>
-                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Progress", "Tiến độ")}</div>
+                  <div className="luma-card p-3 flex items-center gap-2.5">
+                    <ClayIcon name="chart" className="h-8 w-8 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-extrabold leading-tight">{overallPct}%</div>
+                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {t("Progress", "Tiến độ tổng")}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="luma-card p-3 sm:px-4 sm:py-3 flex flex-col sm:flex-row items-start sm:items-center gap-1.5 sm:gap-3">
-                    <ClayIcon name="trophy" className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
-                    <div className="min-w-0 w-full">
-                      <div className="text-[14px] sm:text-[15px] font-extrabold leading-tight">{estimatedToeic}</div>
-                      <div className="text-[10.5px] sm:text-[11px] truncate" style={{ color: "var(--text-muted)" }}>{t("Est. Score", "Điểm dự kiến")}</div>
+                  <div
+                    className="luma-card p-3 flex items-center gap-2.5"
+                    title={t(
+                      "Estimated from your Listening & Reading accuracy (10–990 scale)",
+                      "Ước tính từ tỷ lệ làm đúng Listening & Reading (thang 10–990)",
+                    )}
+                  >
+                    <ClayIcon name="trophy" className="h-8 w-8 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[14px] font-extrabold leading-tight">{estimatedToeic}</div>
+                      <div
+                        className="text-[10.5px] inline-flex items-center gap-0.5 truncate"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        <span>{t("Est. Score", "Điểm dự kiến")}</span>
+                        <Info className="h-2.5 w-2.5 shrink-0 opacity-70" />
+                      </div>
                     </div>
                   </div>
+
+                  <div className="luma-card p-3 flex items-center justify-between gap-1.5 relative">
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {t("Target", "Mục tiêu")}
+                      </div>
+                      <div
+                        className="text-[14px] font-extrabold leading-tight whitespace-nowrap"
+                        style={{ color: "var(--brand-primary-text)" }}
+                      >
+                        {targetScore} {t("pts", "điểm")}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingTarget}
+                      onClick={() => setEditingTarget((v) => !v)}
+                      className="rounded-lg p-1.5 transition hover:opacity-80 shrink-0"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                      title={t("Edit target score", "Đổi mục tiêu điểm TOEIC")}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+
+                    {editingTarget && (
+                      <div
+                        className="absolute right-0 top-full mt-2 z-30 w-48 rounded-2xl border p-2.5 shadow-xl space-y-2"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      >
+                        <div className="text-[11px] font-extrabold px-1" style={{ color: "var(--text-muted)" }}>
+                          {t("Select TOEIC target", "Chọn mục tiêu TOEIC")}
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[450, 550, 650, 750, 850, 900].map((sc) => (
+                            <button
+                              key={sc}
+                              type="button"
+                              onClick={() => void handleSaveTargetScore(sc)}
+                              className="rounded-lg py-1.5 text-[12px] font-extrabold transition"
+                              style={{
+                                backgroundColor:
+                                  targetScore === sc
+                                    ? "var(--brand-primary-action)"
+                                    : "var(--bg-canvas)",
+                                color:
+                                  targetScore === sc
+                                    ? "#FFFFFF"
+                                    : "var(--text-primary)",
+                              }}
+                            >
+                              {sc}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Smart Today's Recommendation Strip */}
+                <div className="luma-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[12.5px] min-w-0">
+                    <Sparkles
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: "var(--brand-primary-text)" }}
+                    />
+                    <span className="truncate">
+                      <strong style={{ color: "var(--text-primary)" }}>
+                        {t("Today's suggestion:", "Đề xuất hôm nay:")}
+                      </strong>{" "}
+                      <span style={{ color: "var(--text-secondary)" }}>
+                        {t(
+                          `Practice ${recTab.title} – ${recTab.subtitle} to boost your score.`,
+                          `Luyện ${recTab.title} – ${recTab.subtitle} để cải thiện điểm nhanh nhất.`,
+                        )}
+                      </span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectPart(recPartId)}
+                    className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-extrabold transition hover:opacity-80"
+                    style={{ color: "var(--brand-primary-text)" }}
+                  >
+                    <span>{t("Start now", "Bắt đầu ngay")}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
 
-              {/* Theme-Adaptive Full TOEIC Gradient Banner */}
+              {/* Theme-Adaptive Full TOEIC Gradient Banner with 3D Robot Mascot */}
               <div className="lg:col-span-5">
                 <div
-                  className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-lg flex items-center justify-between gap-4"
+                  className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3"
                   style={{
                     background: "linear-gradient(135deg, var(--brand-primary-action) 0%, var(--brand-primary) 100%)",
                   }}
@@ -798,7 +990,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                   <div className="relative z-10 space-y-4">
                     <div className="space-y-1">
-                      <div className="text-[21px] font-extrabold tracking-tight leading-tight">
+                      <div className="text-[20px] sm:text-[22px] font-extrabold tracking-tight leading-tight">
                         {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
                       </div>
                       <div className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/90">
@@ -814,7 +1006,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         stopSpeech();
                         setMiniTestMode(true);
                       }}
-                      className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-[13px] font-extrabold shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 disabled:opacity-70"
+                      className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-[13px] font-extrabold shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 disabled:opacity-70"
                       style={{ color: "var(--brand-primary-action)" }}
                     >
                       <span>
@@ -826,28 +1018,11 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     </button>
                   </div>
 
-                  {/* Sleek 3D-Shaded Exam Sheet + Headphones Illustration */}
-                  <svg viewBox="0 0 124 104" className="relative z-10 h-24 w-32 shrink-0 drop-shadow-md" fill="none" aria-hidden="true">
-                    <g transform="rotate(7 74 52)">
-                      <rect x="44" y="10" width="66" height="82" rx="12" fill="#FFFFFF" fillOpacity="0.96" />
-                      <text x="58" y="30" fill="#0F172A" fontSize="11.5" fontWeight="800" fontFamily="sans-serif">TOEIC</text>
-                      <rect x="52" y="40" width="9" height="9" rx="3" fill="var(--brand-primary)" />
-                      <path d="M54.5 44.5L56 46L59 43" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                      <rect x="66" y="43" width="32" height="3.5" rx="1.7" fill="#CBD5E1" />
-                      <rect x="52" y="54" width="9" height="9" rx="3" fill="var(--brand-primary)" />
-                      <path d="M54.5 58.5L56 60L59 57" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                      <rect x="66" y="57" width="26" height="3.5" rx="1.7" fill="#CBD5E1" />
-                      <rect x="52" y="68" width="9" height="9" rx="3" fill="var(--brand-primary)" />
-                      <path d="M54.5 72.5L56 74L59 71" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                      <rect x="66" y="71" width="22" height="3.5" rx="1.7" fill="#CBD5E1" />
-                    </g>
-                    <path d="M16 68V56C16 42.7 26.7 32 40 32C53.3 32 64 42.7 64 56V68" stroke="#0F172A" strokeWidth="6.5" strokeLinecap="round" />
-                    <path d="M16 68V56C16 42.7 26.7 32 40 32C53.3 32 64 42.7 64 56V68" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="2" strokeLinecap="round" />
-                    <rect x="8" y="58" width="14" height="26" rx="7" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-                    <rect x="11.5" y="63" width="4" height="14" rx="2" fill="var(--brand-primary)" fillOpacity="0.7" />
-                    <rect x="58" y="58" width="14" height="26" rx="7" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
-                    <rect x="61.5" y="63" width="4" height="14" rx="2" fill="var(--brand-primary)" fillOpacity="0.7" />
-                  </svg>
+                  <img
+                    src="/illustrations/robots/robot-toeic.png"
+                    alt={t("Luma TOEIC Robot", "Robot Luma thi thử TOEIC")}
+                    className="luma-robot-adaptive relative z-10 h-28 sm:h-32 w-auto shrink-0 object-contain drop-shadow-lg select-none pointer-events-none"
+                  />
                 </div>
               </div>
             </div>
@@ -862,12 +1037,15 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
-                    {listeningTotal} {t("items", "bài")} · {listeningPct}%
+                    {listeningTotal} {t("items", "bài")}
+                    {listeningAvgAcc !== null
+                      ? ` · ${t("Accuracy", "Tỷ lệ đúng")} ${listeningAvgAcc}%`
+                      : ` · ${listeningPct}%`}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                    {t("Speed:", "Tốc độ:")}
+                    {t("Listening speed (Practice):", "Tốc độ nghe (Luyện tập):")}
                   </span>
                   {[0.85, 1.0].map((spd) => {
                     const active = rate === spd;
@@ -892,6 +1070,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   const items = partItemsMap[tab.id];
                   const done = items.filter((it) => Boolean(completedIds[it.id])).length;
                   const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
+                  const acc = partAcc[String(tab.id)];
                   const desc = partDescMap[tab.id];
                   return (
                     <div
@@ -919,7 +1098,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         <div className="space-y-1.5">
                           <div className="flex justify-between text-[11.5px] font-bold">
                             <span>{done} / {tab.count} {t("items", "bài")}</span>
-                            <span style={{ color: "var(--brand-primary-text)" }}>{pct}%</span>
+                            <span style={{ color: "var(--brand-primary-text)" }}>
+                              {pct}%{typeof acc === "number" ? ` · ${t("Acc", "Đúng")} ${acc}%` : ""}
+                            </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
@@ -961,7 +1142,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
-                    {readingTotal} {t("items", "bài")} · {readingPct}%
+                    {readingTotal} {t("items", "bài")}
+                    {readingAvgAcc !== null
+                      ? ` · ${t("Accuracy", "Tỷ lệ đúng")} ${readingAvgAcc}%`
+                      : ` · ${readingPct}%`}
                   </span>
                 </div>
                 <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
@@ -974,6 +1158,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   const items = partItemsMap[tab.id];
                   const done = items.filter((it) => Boolean(completedIds[it.id])).length;
                   const pct = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
+                  const acc = partAcc[String(tab.id)];
                   const desc = partDescMap[tab.id];
                   return (
                     <div
@@ -1001,7 +1186,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         <div className="space-y-1.5">
                           <div className="flex justify-between text-[11.5px] font-bold">
                             <span>{done} / {tab.count} {t("items", "bài")}</span>
-                            <span style={{ color: "var(--brand-primary-text)" }}>{pct}%</span>
+                            <span style={{ color: "var(--brand-primary-text)" }}>
+                              {pct}%{typeof acc === "number" ? ` · ${t("Acc", "Đúng")} ${acc}%` : ""}
+                            </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />

@@ -13,6 +13,7 @@ import {
   paginatedVocabularySchema,
   processingJobSchema,
   quickAddVocabularyResultSchema,
+  quickTranslateResponseSchema,
   readingStorySchema,
   roleplayTurnResponseSchema,
   sendSpeakingTurnResponseSchema,
@@ -56,6 +57,8 @@ import {
   type GenerateTopicTranslationDto,
   type GenerateTranslationPackDto,
   type GenerateTranslationPackResultDto,
+  type QuickTranslateDto,
+  type QuickTranslateResponseDto,
   type TopicTranslationItemDto,
   type GenerateReadingStoryDto,
   type ReadingStoryDto,
@@ -737,6 +740,14 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: translationEvaluationResultSchema,
+    });
+  }
+
+  quickTranslate(dto: QuickTranslateDto): Promise<QuickTranslateResponseDto> {
+    return this.request("/translation/quick-translate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: quickTranslateResponseSchema,
     });
   }
 

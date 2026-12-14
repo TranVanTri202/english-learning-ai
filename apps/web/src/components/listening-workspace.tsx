@@ -32,6 +32,7 @@ import { apiClient } from "@/lib/api";
 import { ShadowingButton } from "@/components/shadowing-button";
 import { playErrorSound, playSuccessSound, playWordOkSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
+import { translationService } from "@/lib/translation-service";
 import { useAuthStore } from "@/stores/auth-store";
 import { useGamificationStore } from "@/stores/gamification-store";
 
@@ -100,6 +101,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   }, [lessonId, currentIdx, setAuthUser]);
   const [showEnTranscript, setShowEnTranscript] = useState(true);
   const [showViTranslation, setShowViTranslation] = useState(true);
+  const [autoViTranslations, setAutoViTranslations] = useState<Record<string, string>>({});
+  const requestedViIdsRef = useRef<Set<string>>(new Set());
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [loopSentence, setLoopSentence] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1.0);
@@ -222,6 +225,84 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   );
   const activeSentence =
     sentences[Math.min(currentIdx, Math.max(0, sentences.length - 1))];
+
+  // Reset auto-translated subtitle cache when switching lessons
+  useEffect(() => {
+    setAutoViTranslations({});
+    requestedViIdsRef.current = new Set();
+  }, [lessonId]);
+
+  // Continuous YouTube / video subtitle translation with lookahead prefetch
+  // Priority: IndexedDB Cache -> Chrome Translator API -> Backend quick-translate batch
+  useEffect(() => {
+    if (!showViTranslation || sentences.length === 0) return;
+
+    const extractEnText = (s: (typeof sentences)[number]) =>
+      s.tokens
+        .map((tok) => tok.display ?? "")
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
+    const windowStart = Math.max(0, currentIdx - 2);
+    const windowEnd = Math.min(sentences.length, currentIdx + 12);
+    const missing = sentences
+      .slice(windowStart, windowEnd)
+      .map((s) => ({ s, enText: extractEnText(s) }))
+      .filter(
+        ({ s, enText }) =>
+          !s.viText &&
+          enText.length > 0 &&
+          !requestedViIdsRef.current.has(s.sentenceId),
+      );
+
+    if (missing.length > 0) {
+      for (const { s } of missing) {
+        requestedViIdsRef.current.add(s.sentenceId);
+      }
+
+      let cancelled = false;
+      void translationService
+        .translateBatch(
+          missing.map(({ enText }) => enText),
+          { sourceLang: "en", targetLang: "vi" },
+        )
+        .then((translatedList) => {
+          if (cancelled) return;
+          setAutoViTranslations((prev) => {
+            const next = { ...prev };
+            missing.forEach(({ s }, i) => {
+              const vi = translatedList[i]?.trim();
+              if (vi) next[s.sentenceId] = vi;
+            });
+            return next;
+          });
+        })
+        .catch(() => {
+          for (const { s } of missing) {
+            requestedViIdsRef.current.delete(s.sentenceId);
+          }
+        });
+
+      // Prefetch upcoming 10 subtitle lines in background to reduce latency
+      const prefetchSlice = sentences
+        .slice(windowEnd, Math.min(sentences.length, windowEnd + 10))
+        .map((s) => ({ s, enText: extractEnText(s) }))
+        .filter(({ s, enText }) => !s.viText && enText.length > 0);
+      if (prefetchSlice.length > 0) {
+        translationService.prefetch(
+          prefetchSlice.map(({ enText }) => enText),
+          { sourceLang: "en", targetLang: "vi" },
+        );
+      }
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    return undefined;
+  }, [showViTranslation, sentences, currentIdx]);
 
   const resetInteraction = useCallback(() => {
     setBlankAnswers({});
@@ -1091,12 +1172,12 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                               </span>
                             ))}
                           </div>
-                          {showViTranslation && s.viText && (
+                          {showViTranslation && (s.viText || autoViTranslations[s.sentenceId]) && (
                             <div
                               className="text-[13px] leading-snug"
                               style={{ color: "var(--text-muted)" }}
                             >
-                              {s.viText}
+                              {s.viText || autoViTranslations[s.sentenceId]}
                             </div>
                           )}
                         </div>
@@ -1449,12 +1530,12 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           </span>
                         ))}
                       </div>
-                      {showViTranslation && s.viText && (
+                      {showViTranslation && (s.viText || autoViTranslations[s.sentenceId]) && (
                         <div
                           className="text-[12.5px] leading-snug"
                           style={{ color: "var(--text-muted)" }}
                         >
-                          {s.viText}
+                          {s.viText || autoViTranslations[s.sentenceId]}
                         </div>
                       )}
                     </div>

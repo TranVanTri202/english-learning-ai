@@ -60,6 +60,7 @@ export const userPreferenceSchema = z.object({
   ttsUseCharacterVoices: z.boolean().optional().default(true),
   cefrLevel: cefrLevelSchema,
   dailyGoalMinutes: z.number().int().min(5).max(480),
+  toeicTargetScore: z.number().int().min(300).max(990).optional().default(750),
 });
 
 export type UserPreferenceDto = z.infer<typeof userPreferenceSchema>;
@@ -120,6 +121,7 @@ export const updatePreferencesSchema = z.object({
   ttsUseCharacterVoices: z.boolean().optional(),
   cefrLevel: cefrLevelSchema.optional(),
   dailyGoalMinutes: z.number().int().min(5).max(480).optional(),
+  toeicTargetScore: z.number().int().min(300).max(990).optional(),
 });
 
 export type UpdatePreferencesDto = z.infer<typeof updatePreferencesSchema>;
@@ -663,7 +665,7 @@ export const generateTopicTranslationSchema = z.object({
   topic: z.string().trim().min(2).max(120),
   cefrLevel: cefrLevelSchema.default("B1"),
   count: z.number().int().min(1).max(15).default(10),
-  mode: z.enum(["sentences", "paragraph"]).optional(),
+  mode: z.enum(["sentences", "paragraph", "dialogue"]).optional(),
 });
 
 export type GenerateTopicTranslationDto = z.infer<
@@ -692,6 +694,26 @@ export const evaluateTopicTranslationSchema = z.object({
 
 export type EvaluateTopicTranslationDto = z.infer<
   typeof evaluateTopicTranslationSchema
+>;
+
+export const quickTranslateLanguageSchema = z.enum(["en", "vi"]);
+export type QuickTranslateLanguage = z.infer<typeof quickTranslateLanguageSchema>;
+
+export const quickTranslateSchema = z.object({
+  texts: z.array(z.string().trim().min(1).max(2000)).min(1).max(25),
+  sourceLang: quickTranslateLanguageSchema.default("en"),
+  targetLang: quickTranslateLanguageSchema.default("vi"),
+});
+
+export type QuickTranslateDto = z.infer<typeof quickTranslateSchema>;
+
+export const quickTranslateResponseSchema = z.object({
+  translations: z.array(z.string()),
+  cachedCount: z.number().int().min(0),
+});
+
+export type QuickTranslateResponseDto = z.infer<
+  typeof quickTranslateResponseSchema
 >;
 
 export const readingParagraphSchema = z.object({

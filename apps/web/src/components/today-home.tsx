@@ -450,14 +450,7 @@ export function TodayHome({
           </div>
 
           {/* Mission 3: Flashcard */}
-          <div
-            className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4"
-            style={
-              hasDueWarning
-                ? { borderColor: "rgba(245, 158, 11, 0.45)" }
-                : undefined
-            }
-          >
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
                 <div className="flex items-center gap-2 min-w-0">
@@ -467,17 +460,24 @@ export function TodayHome({
                   </span>
                 </div>
                 {hasDueWarning && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-600 dark:text-amber-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full animate-pulse"
+                      style={{ backgroundColor: "var(--brand-primary)" }}
+                    />
                     {dueReviewCount} {t("due", "đến hạn")}
                   </span>
                 )}
               </div>
               <p
                 className="truncate text-[12.5px] font-medium"
-                style={{
-                  color: hasDueWarning ? "#D97706" : "var(--text-secondary)",
-                }}
+                style={{ color: "var(--text-secondary)" }}
               >
                 {hasDueWarning
                   ? `${dueReviewCount} ${t("words waiting for FSRS review today", "từ đang đến hạn ôn tập hôm nay")}`
@@ -488,11 +488,7 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
-                  hasDueWarning
-                    ? "bg-amber-500 text-white shadow-sm hover:bg-amber-600"
-                    : "btn-primary"
-                }`}
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
@@ -635,7 +631,13 @@ export function TodayHome({
                 {t("Vocabulary Review", "Ôn tập từ vựng")}
               </div>
               {hasDueWarning ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-600 dark:text-amber-400">
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
                   <AlertCircle className="h-3 w-3" />
                   <span>{t("Action needed", "Cần ôn ngay")}</span>
                 </span>
@@ -660,16 +662,14 @@ export function TodayHome({
               <div
                 className="text-3xl font-black tracking-tight"
                 style={{
-                  color: hasDueWarning ? "#F59E0B" : "var(--status-success-text)",
+                  color: hasDueWarning ? "var(--brand-primary-text)" : "var(--status-success-text)",
                 }}
               >
                 {dueReviewCount} <span className="text-lg font-bold">{t("words", "từ")}</span>
               </div>
               <div
                 className="mt-0.5 text-[12px] font-medium"
-                style={{
-                  color: hasDueWarning ? "#D97706" : "var(--text-secondary)",
-                }}
+                style={{ color: "var(--text-secondary)" }}
               >
                 {hasDueWarning
                   ? t("due for review today", "đến hạn ôn tập hôm nay")
@@ -683,11 +683,6 @@ export function TodayHome({
                   <div
                     key={item.id}
                     className="glass-pill flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold"
-                    style={
-                      hasDueWarning
-                        ? { borderColor: "rgba(245, 158, 11, 0.35)" }
-                        : undefined
-                    }
                   >
                     <span className="truncate">{item.word}</span>
                     <span className="inline-flex shrink-0 items-center gap-0.5">
@@ -698,9 +693,7 @@ export function TodayHome({
                           style={{
                             backgroundColor:
                               b < item.bars
-                                ? hasDueWarning
-                                  ? "#F59E0B"
-                                  : "var(--brand-primary)"
+                                ? "var(--brand-primary)"
                                 : "rgba(148,163,184,0.3)",
                           }}
                         />
@@ -726,11 +719,7 @@ export function TodayHome({
             <button
               type="button"
               onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-bold transition ${
-                hasDueWarning
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/20 hover:brightness-105"
-                  : "btn-accent"
-              }`}
+              className="btn-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-bold transition"
             >
               <span>
                 {hasDueWarning

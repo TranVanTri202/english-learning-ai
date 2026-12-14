@@ -93,6 +93,10 @@ function toPreferenceDto(pref: UserPreference): UserPreferenceDto {
         : true,
     cefrLevel: pref.cefrLevel,
     dailyGoalMinutes: pref.dailyGoalMinutes,
+    toeicTargetScore:
+      typeof pref.toeicTargetScore === "number" && Number.isFinite(pref.toeicTargetScore)
+        ? Math.max(300, Math.min(990, pref.toeicTargetScore))
+        : 750,
   };
 }
 
@@ -176,6 +180,9 @@ export class UsersService {
         ...(dto.dailyGoalMinutes !== undefined
           ? { dailyGoalMinutes: dto.dailyGoalMinutes }
           : {}),
+        ...(dto.toeicTargetScore !== undefined
+          ? { toeicTargetScore: dto.toeicTargetScore }
+          : {}),
       },
       create: {
         userId,
@@ -192,6 +199,7 @@ export class UsersService {
         ttsUseCharacterVoices: dto.ttsUseCharacterVoices ?? true,
         cefrLevel: (dto.cefrLevel as CefrLevel | undefined) ?? "B1",
         dailyGoalMinutes: dto.dailyGoalMinutes ?? 30,
+        toeicTargetScore: dto.toeicTargetScore ?? 750,
       },
     });
 
