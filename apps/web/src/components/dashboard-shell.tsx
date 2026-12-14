@@ -1747,8 +1747,6 @@ export function DashboardShell() {
             ) : activeTab === "translation" ? (
               <TranslationScreen
                 t={t}
-                lessons={lessonsQuery.data?.items ?? []}
-                initialLessonId={selectedLessonId}
                 defaultLevel={user.preference?.cefrLevel ?? "A2"}
                 onToast={showToast}
               />

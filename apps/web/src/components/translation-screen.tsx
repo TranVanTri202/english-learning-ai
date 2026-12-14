@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  ArrowLeftRight,
   ArrowRight,
   BookOpen,
   Bookmark,
@@ -12,7 +11,6 @@ import {
   CheckCircle2,
   Eye,
   Flame,
-  Headphones,
   Keyboard,
   Lightbulb,
   List,
@@ -28,9 +26,7 @@ import {
 } from "lucide-react";
 import type {
   CefrLevel,
-  LessonDto,
   TopicTranslationItemDto,
-  TranslationDirection,
   TranslationEvaluationResultDto,
   TranslationGradingMode,
   VocabularyLookupResponseDto,
@@ -43,8 +39,6 @@ import { useGamificationStore } from "@/stores/gamification-store";
 
 interface TranslationScreenProps {
   t: (en: string, vi: string) => string;
-  lessons: LessonDto[];
-  initialLessonId?: string | null;
   defaultLevel?: CefrLevel;
   onToast?: (msg: string) => void;
 }
@@ -132,30 +126,6 @@ const EN_STOP_WORDS = new Set([
   "this",
   "that",
   "with",
-]);
-
-const VI_STOP_WORDS = new Set([
-  "tôi",
-  "bạn",
-  "của",
-  "và",
-  "là",
-  "ở",
-  "có",
-  "một",
-  "các",
-  "những",
-  "để",
-  "cho",
-  "trong",
-  "này",
-  "đó",
-  "khi",
-  "thì",
-  "rất",
-  "đã",
-  "đang",
-  "sẽ",
 ]);
 
 type DiffSegment = {
@@ -353,16 +323,13 @@ function evaluateExactSlots(
   };
 }
 
-function buildKeywordHints(
-  targetText: string,
-  direction: TranslationDirection,
-): string[] {
+function buildKeywordHints(targetText: string): string[] {
   const rawWords = targetText
     .trim()
     .split(/\s+/)
     .map((w) => w.replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, ""))
     .filter((w) => w.length >= 2 && /[\p{L}\p{N}]/u.test(w));
-  const stopSet = direction === "vi-en" ? EN_STOP_WORDS : VI_STOP_WORDS;
+  const stopSet = EN_STOP_WORDS;
   const unique: string[] = [];
   const seen = new Set<string>();
 
@@ -397,7 +364,7 @@ function extractOrderedWordTokens(targetText: string): string[] {
   return targetText
     .trim()
     .split(/\s+/)
-    .map((w) => w.replace(/^["""'‘’(\[]+|["""'‘’)\],.?!;:]+$/g, ""))
+    .map((w) => w.replace(/^["""'‘’([]+|["""'‘’)\],.?!;:]+$/g, ""))
     .filter((w) => /[\p{L}\p{N}]/u.test(w));
 }
 
@@ -441,25 +408,17 @@ type TopicGroup = {
 
 export function TranslationScreen({
   t,
-  lessons,
-  initialLessonId,
   defaultLevel = "A2",
   onToast,
 }: TranslationScreenProps) {
   const queryClient = useQueryClient();
   const recordCorrect = useGamificationStore((s) => s.recordCorrect);
   const recordWrong = useGamificationStore((s) => s.recordWrong);
-  const readyLessons = lessons.filter((l) => l.status === "READY");
 
-  const [sourceMode, setSourceMode] = useState<"packs" | "topics" | "lesson">(
-    initialLessonId ? "lesson" : "packs",
-  );
-  const [direction, setDirection] = useState<TranslationDirection>("vi-en");
+  const [sourceMode, setSourceMode] = useState<"packs" | "topics">("packs");
   const [gradingMode, setGradingMode] =
     useState<TranslationGradingMode>("exact");
-  const [inPractice, setInPractice] = useState<boolean>(
-    Boolean(initialLessonId),
-  );
+  const [inPractice, setInPractice] = useState<boolean>(false);
   const [showQuestionJump, setShowQuestionJump] = useState(false);
 
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
@@ -469,9 +428,6 @@ export function TranslationScreen({
   );
   const [activeTopicGroupKey, setActiveTopicGroupKey] = useState<string | null>(
     null,
-  );
-  const [lessonId, setLessonId] = useState<string>(
-    initialLessonId ?? readyLessons[0]?.id ?? "",
   );
 
   const [sentenceIdx, setSentenceIdx] = useState(0);
@@ -516,12 +472,6 @@ export function TranslationScreen({
   const topicsQuery = useQuery({
     queryKey: ["translation-topics"],
     queryFn: () => apiClient.listTopicTranslationItems(),
-  });
-
-  const translationQuery = useQuery({
-    queryKey: ["translation-lesson", lessonId],
-    queryFn: () => apiClient.getTranslationLesson(lessonId),
-    enabled: sourceMode === "lesson" && Boolean(lessonId),
   });
 
   const activePack =
@@ -579,24 +529,15 @@ export function TranslationScreen({
         lastScore: i.lastScore,
       }));
     }
-    if (sourceMode === "topics") {
-      return (activeTopicGroup?.items ?? []).map((i) => ({
-        id: i.id,
-        viPrompt: i.viPrompt,
-        referenceEn: i.referenceEn,
-        cefrLevel: i.cefrLevel,
-        lastScore: i.lastScore,
-        topicLabel: i.topic,
-      }));
-    }
-    return (translationQuery.data?.items ?? []).map((i) => ({
-      id: i.sentenceId,
+    return (activeTopicGroup?.items ?? []).map((i) => ({
+      id: i.id,
       viPrompt: i.viPrompt,
       referenceEn: i.referenceEn,
       cefrLevel: i.cefrLevel,
       lastScore: i.lastScore,
+      topicLabel: i.topic,
     }));
-  }, [sourceMode, activePack, activeTopicGroup, translationQuery.data]);
+  }, [sourceMode, activePack, activeTopicGroup]);
 
   const isParagraphMode =
     sourceMode === "topics" && Boolean(activeTopicGroup?.isParagraph);
@@ -628,16 +569,8 @@ export function TranslationScreen({
       ? filteredIndices[0]
       : null);
 
-  const sourcePromptText = activeItem
-    ? direction === "vi-en"
-      ? activeItem.viPrompt
-      : (activeItem.referenceEn ?? activeItem.viPrompt)
-    : "";
-  const targetReferenceText = activeItem
-    ? direction === "vi-en"
-      ? (activeItem.referenceEn ?? "")
-      : activeItem.viPrompt
-    : "";
+  const sourcePromptText = activeItem ? activeItem.viPrompt : "";
+  const targetReferenceText = activeItem ? (activeItem.referenceEn ?? "") : "";
 
   const expectedBankWords = useMemo(() => {
     if (!targetReferenceText) return [];
@@ -651,16 +584,13 @@ export function TranslationScreen({
 
   const wordBankTokens = useMemo(() => {
     if (!activeItem || !targetReferenceText) return [];
-    return buildShuffledWordBank(
-      targetReferenceText,
-      `${activeItem.id}:${direction}`,
-    );
-  }, [activeItem, targetReferenceText, direction]);
+    return buildShuffledWordBank(targetReferenceText, `${activeItem.id}:vi-en`);
+  }, [activeItem, targetReferenceText]);
 
   const keywordHints = useMemo(() => {
     if (!targetReferenceText) return [];
-    return buildKeywordHints(targetReferenceText, direction);
-  }, [targetReferenceText, direction]);
+    return buildKeywordHints(targetReferenceText);
+  }, [targetReferenceText]);
 
   const skeletonHint = useMemo(() => {
     if (!targetReferenceText) return "";
@@ -708,16 +638,6 @@ export function TranslationScreen({
   };
 
   useEffect(() => {
-    if (!initialLessonId) return;
-    setSourceMode("lesson");
-    setLessonId(initialLessonId);
-    lastResumedContextRef.current = null;
-    resetSentenceState(0);
-    setInPractice(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLessonId]);
-
-  useEffect(() => {
     if (!vocabModalOpen) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setVocabModalOpen(false);
@@ -729,9 +649,7 @@ export function TranslationScreen({
   const contextKey = `${sourceMode}:${
     sourceMode === "packs"
       ? selectedLevel
-      : sourceMode === "lesson"
-        ? lessonId
-        : (activeTopicGroup?.key ?? "topics")
+      : (activeTopicGroup?.key ?? "topics")
   }`;
 
   useEffect(() => {
@@ -828,18 +746,13 @@ export function TranslationScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inPractice, inputMode, selectedBankIds, expectedBankWords, wordBankTokens]);
 
   const invalidateCurrentSource = () => {
     if (sourceMode === "packs") {
       void queryClient.invalidateQueries({ queryKey: ["translation-packs"] });
-    } else if (sourceMode === "topics") {
-      void queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
     } else {
-      void queryClient.invalidateQueries({
-        queryKey: ["translation-lesson", lessonId],
-      });
+      void queryClient.invalidateQueries({ queryKey: ["translation-topics"] });
     }
   };
 
@@ -860,23 +773,15 @@ export function TranslationScreen({
             packId: activePack?.id ?? "daily-life",
             itemId,
             userTranslation: text,
-            direction,
+            direction: "vi-en",
             gradingMode: effectiveMode,
           })
-        : sourceMode === "topics"
-          ? apiClient.evaluateTopicTranslation({
-              itemId,
-              userTranslation: text,
-              direction,
-              gradingMode: effectiveMode,
-            })
-          : apiClient.evaluateTranslation({
-              lessonId,
-              sentenceId: itemId,
-              userTranslation: text,
-              direction,
-              gradingMode: effectiveMode,
-            });
+        : apiClient.evaluateTopicTranslation({
+            itemId,
+            userTranslation: text,
+            direction: "vi-en",
+            gradingMode: effectiveMode,
+          });
     },
     onSuccess: (res, variables) => {
       invalidateCurrentSource();
@@ -988,7 +893,7 @@ export function TranslationScreen({
     }
     try {
       const rec = new Ctor();
-      rec.lang = direction === "vi-en" ? "en-US" : "vi-VN";
+      rec.lang = "en-US";
       rec.continuous = false;
       rec.interimResults = true;
       rec.onresult = (event) => {
@@ -1143,7 +1048,6 @@ export function TranslationScreen({
     }) =>
       apiClient.lookupVocabulary({
         term,
-        lessonId: sourceMode === "lesson" && lessonId ? lessonId : undefined,
         originalSentence: contextSentence,
       }),
     onSuccess: (res) => {
@@ -1184,20 +1088,6 @@ export function TranslationScreen({
     lookupVocabMutation.mutate({ term: cleaned, contextSentence });
   };
 
-  const handleToggleDirection = () => {
-    const nextDir: TranslationDirection =
-      direction === "vi-en" ? "en-vi" : "vi-en";
-    setDirection(nextDir);
-    stopVoiceInput();
-    setUserInput("");
-    setSelectedBankIds([]);
-    setHintLevel(0);
-    setUsedAnswerReveal(false);
-    setSubmittedText("");
-    setExactFeedback(null);
-    setAiEvaluation(null);
-  };
-
   const handleSwitchGradingMode = (mode: TranslationGradingMode) => {
     if (mode === gradingMode) return;
     setGradingMode(mode);
@@ -1209,9 +1099,9 @@ export function TranslationScreen({
   const currentTitle =
     sourceMode === "packs" && activePack
       ? `${activePack.cefrLevel} · ${activePack.titleVi}`
-      : sourceMode === "topics" && activeTopicGroup
+      : activeTopicGroup
         ? `${activeTopicGroup.cefrLevel} · ${activeTopicGroup.topic}`
-        : (translationQuery.data?.lessonTitle ?? t("From lesson", "Từ bài nghe"));
+        : t("AI Topic Creator", "AI tạo chủ đề");
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-24 lg:pb-10 page-enter">
@@ -1239,8 +1129,8 @@ export function TranslationScreen({
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {t(
-                    "Pick a level, custom AI topic, or listening lesson to start practicing.",
-                    "Chọn trình độ, chủ đề AI hoặc bài nghe để bắt đầu luyện dịch ngay.",
+                    "Pick a level or custom AI topic to start practicing.",
+                    "Chọn trình độ hoặc chủ đề AI để bắt đầu luyện dịch ngay.",
                   )}
                 </p>
               </div>
@@ -1251,7 +1141,7 @@ export function TranslationScreen({
             </div>
           </div>
 
-          {/* 3 Clean Source Tabs */}
+          {/* 2 Clean Source Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             <button
               type="button"
@@ -1291,24 +1181,6 @@ export function TranslationScreen({
                   {topicGroups.length}
                 </span>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSourceMode("lesson")}
-              className={`shrink-0 px-4 py-2 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition ${
-                sourceMode === "lesson"
-                  ? "btn-accent shadow-sm"
-                  : "glass-pill hover:opacity-85"
-              }`}
-              style={
-                sourceMode === "lesson"
-                  ? undefined
-                  : { color: "var(--text-secondary)" }
-              }
-            >
-              <Headphones className="w-3.5 h-3.5" />
-              <span>{t("From Listening", "Từ bài nghe")}</span>
             </button>
           </div>
 
@@ -1401,7 +1273,7 @@ export function TranslationScreen({
                 );
               })}
             </div>
-          ) : sourceMode === "topics" ? (
+          ) : (
             <div className="space-y-4">
               <div className="luma-card p-4 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1661,63 +1533,6 @@ export function TranslationScreen({
                 </div>
               )}
             </div>
-          ) : readyLessons.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {readyLessons.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => {
-                    setLessonId(l.id);
-                    lastResumedContextRef.current = null;
-                    resetSentenceState(0);
-                    setItemFilter("all");
-                    setShowQuestionJump(false);
-                    setInPractice(true);
-                  }}
-                  className="luma-card luma-card-interactive p-4 text-left flex items-center justify-between gap-3 group"
-                >
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-extrabold truncate">
-                      {l.title}
-                    </div>
-                    <div
-                      className="text-[11.5px] mt-0.5"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {l.cefrLevel ?? "B1"} ·{" "}
-                      {t(
-                        "Translate lines from this listening lesson",
-                        "Dịch lại các câu trong bài nghe này",
-                      )}
-                    </div>
-                  </div>
-                  <ArrowRight
-                    className="h-4 w-4 shrink-0 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition"
-                    style={{ color: "var(--brand-primary-text)" }}
-                  />
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="luma-card p-8 text-center space-y-2">
-              <Headphones
-                className="w-8 h-8 mx-auto"
-                style={{ color: "var(--text-muted)" }}
-              />
-              <div className="text-[14px] font-bold">
-                {t("No listening lessons yet", "Chưa có bài nghe nào sẵn sàng")}
-              </div>
-              <p
-                className="text-[12.5px] max-w-md mx-auto"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {t(
-                  "Add a YouTube video or audio in the Listening tab to practice translating its transcript here.",
-                  "Hãy mở hoặc thêm 1 bài nghe ở tab Luyện nghe để có thể luyện dịch lại từng câu ngay tại đây.",
-                )}
-              </p>
-            </div>
           )}
         </>
       ) : (
@@ -1749,16 +1564,6 @@ export function TranslationScreen({
               </span>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleToggleDirection}
-                  className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-[11.5px] font-bold transition hover:opacity-85"
-                  title={t("Switch translation direction", "Đảo chiều dịch")}
-                >
-                  <ArrowLeftRight className="h-3.5 w-3.5 opacity-80" />
-                  <span>{direction === "vi-en" ? "Việt → Anh" : "Anh → Việt"}</span>
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setShowQuestionJump((v) => !v)}
@@ -2088,10 +1893,7 @@ export function TranslationScreen({
               </div>
               <p className="text-[13px] sm:text-[13.5px] leading-relaxed">
                 {items.map((it, idx) => {
-                  const text =
-                    direction === "vi-en"
-                      ? it.viPrompt
-                      : (it.referenceEn ?? it.viPrompt);
+                  const text = it.viPrompt;
                   const isCur = idx === sentenceIdx;
                   const isDone =
                     it.lastScore !== null && it.lastScore >= PASS_SCORE;
@@ -2122,8 +1924,7 @@ export function TranslationScreen({
 
           {/* Main Centered Exercise Card */}
           {(sourceMode === "packs" && packsQuery.isLoading) ||
-          (sourceMode === "topics" && topicsQuery.isLoading) ||
-          (sourceMode === "lesson" && translationQuery.isLoading) ? (
+          (sourceMode === "topics" && topicsQuery.isLoading) ? (
             <div className="luma-card p-8 text-center text-[14px]">
               {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
             </div>
@@ -2136,12 +1937,7 @@ export function TranslationScreen({
                     className="text-[12px] font-bold"
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {direction === "vi-en"
-                      ? t("Translate into English", "Dịch câu sau sang tiếng Anh")
-                      : t(
-                          "Translate into Vietnamese",
-                          "Dịch câu sau sang tiếng Việt",
-                        )}
+                    {t("Translate into English", "Dịch câu sau sang tiếng Anh")}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -2154,24 +1950,8 @@ export function TranslationScreen({
                         }}
                       >
                         {expectedBankWords.length}{" "}
-                        {direction === "vi-en"
-                          ? t("English words", "từ tiếng Anh")
-                          : t("Vietnamese words", "từ tiếng Việt")}
+                        {t("English words", "từ tiếng Anh")}
                       </span>
-                    )}
-                    {direction === "en-vi" && activeItem.referenceEn && (
-                      <button
-                        type="button"
-                        onClick={() => speakText(activeItem.referenceEn!)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-80"
-                        style={{
-                          backgroundColor: "var(--brand-primary-soft)",
-                          color: "var(--brand-primary-text)",
-                        }}
-                        title={t("Listen", "Nghe phát âm tiếng Anh")}
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
                     )}
                   </div>
                 </div>
@@ -2184,25 +1964,7 @@ export function TranslationScreen({
                   }}
                 >
                   <div className="text-[18px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
-                    {direction === "en-vi" ? (
-                      <div className="flex flex-wrap gap-x-1.5 gap-y-0.5">
-                        {sourcePromptText.split(/\s+/).map((w, i) => (
-                          <span
-                            key={`${w}-${i}`}
-                            onClick={() => openVocabLookup(w, sourcePromptText)}
-                            className="cursor-pointer rounded px-0.5 hover:underline"
-                            title={t(
-                              "Tap word to look up & save",
-                              "Bấm từ để tra nghĩa & lưu",
-                            )}
-                          >
-                            {w}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      sourcePromptText
-                    )}
+                    {sourcePromptText}
                   </div>
 
                   {/* Exact Mode Visual Word-Count Slots (Shows count & rhythm without spoiling letters) */}
@@ -2476,17 +2238,10 @@ export function TranslationScreen({
                         handleSubmitCheck();
                       }
                     }}
-                    placeholder={
-                      direction === "vi-en"
-                        ? t(
-                            "Type your English translation... (Press Enter to check)",
-                            "Nhập câu tiếng Anh của bạn... (Nhấn Enter để kiểm tra)",
-                          )
-                        : t(
-                            "Type your Vietnamese translation... (Press Enter to check)",
-                            "Nhập câu tiếng Việt của bạn... (Nhấn Enter để kiểm tra)",
-                          )
-                    }
+                    placeholder={t(
+                      "Type your English translation... (Press Enter to check)",
+                      "Nhập câu tiếng Anh của bạn... (Nhấn Enter để kiểm tra)",
+                    )}
                     className="w-full rounded-2xl border bg-white/95 dark:bg-slate-900/60 p-4 pb-11 text-[15.5px] leading-relaxed shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
                     style={{
                       borderColor: isPassedCurrent
@@ -2835,14 +2590,13 @@ export function TranslationScreen({
                             key={idx}
                             onClick={() =>
                               exactFeedback.matched &&
-                              direction === "vi-en" &&
                               openVocabLookup(
                                 slot.displayText,
                                 targetReferenceText,
                               )
                             }
                             className={`rounded-lg px-2 py-1 font-bold ${
-                              exactFeedback.matched && direction === "vi-en"
+                              exactFeedback.matched
                                 ? "cursor-pointer hover:underline"
                                 : ""
                             }`}
@@ -2895,7 +2649,7 @@ export function TranslationScreen({
                       ))}
                     </div>
 
-                    {exactFeedback.matched && direction === "vi-en" && (
+                    {exactFeedback.matched && (
                       <div
                         className="text-[11.5px]"
                         style={{ color: "var(--text-muted)" }}
@@ -3146,73 +2900,50 @@ export function TranslationScreen({
                           className="text-[11px] font-bold uppercase tracking-wider"
                           style={{ color: "var(--text-muted)" }}
                         >
-                          {direction === "vi-en"
-                            ? t(
-                                "Natural English (tap word to save)",
-                                "Câu bản xứ gợi ý (bấm từ để lưu)",
-                              )
-                            : t(
-                                "Natural Vietnamese",
-                                "Bản dịch tiếng Việt tự nhiên",
-                              )}
+                          {t(
+                            "Natural English (tap word to save)",
+                            "Câu bản xứ gợi ý (bấm từ để lưu)",
+                          )}
                         </span>
-                        {(direction === "vi-en" ||
-                          aiEvaluation.originalEnglish) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              speakText(
-                                direction === "vi-en"
-                                  ? aiEvaluation.correctedSentence
-                                  : aiEvaluation.originalEnglish,
-                              )
-                            }
-                            className="p-1.5 rounded-lg hover:opacity-80"
-                            style={{
-                              backgroundColor: "var(--bg-surface)",
-                              color: "var(--brand-primary-text)",
-                            }}
-                            title={t("Listen", "Nghe phát âm tiếng Anh")}
-                          >
-                            <Volume2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => speakText(aiEvaluation.correctedSentence)}
+                          className="p-1.5 rounded-lg hover:opacity-80"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                          title={t("Listen", "Nghe phát âm tiếng Anh")}
+                        >
+                          <Volume2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
 
-                      {direction === "vi-en" ? (
-                        <div
-                          className="text-[14.5px] font-bold flex flex-wrap gap-x-1 gap-y-0.5 leading-relaxed"
-                          style={{ color: "var(--brand-primary-text)" }}
-                        >
-                          {aiEvaluation.correctedSentence
-                            .split(/\s+/)
-                            .map((word, idx) => (
-                              <span
-                                key={`${word}-${idx}`}
-                                onClick={() =>
-                                  openVocabLookup(
-                                    word,
-                                    aiEvaluation.correctedSentence,
-                                  )
-                                }
-                                className="cursor-pointer rounded px-0.5 hover:underline"
-                                title={t(
-                                  "Click to look up & save",
-                                  "Bấm để tra nghĩa & lưu từ",
-                                )}
-                              >
-                                {word}
-                              </span>
-                            ))}
-                        </div>
-                      ) : (
-                        <div
-                          className="text-[14.5px] font-bold leading-relaxed"
-                          style={{ color: "var(--brand-primary-text)" }}
-                        >
-                          {aiEvaluation.correctedSentence}
-                        </div>
-                      )}
+                      <div
+                        className="text-[14.5px] font-bold flex flex-wrap gap-x-1 gap-y-0.5 leading-relaxed"
+                        style={{ color: "var(--brand-primary-text)" }}
+                      >
+                        {aiEvaluation.correctedSentence
+                          .split(/\s+/)
+                          .map((word, idx) => (
+                            <span
+                              key={`${word}-${idx}`}
+                              onClick={() =>
+                                openVocabLookup(
+                                  word,
+                                  aiEvaluation.correctedSentence,
+                                )
+                              }
+                              className="cursor-pointer rounded px-0.5 hover:underline"
+                              title={t(
+                                "Click to look up & save",
+                                "Bấm để tra nghĩa & lưu từ",
+                              )}
+                            >
+                              {word}
+                            </span>
+                          ))}
+                      </div>
                     </div>
 
                     {/* Mistakes & Explanations in Vietnamese */}

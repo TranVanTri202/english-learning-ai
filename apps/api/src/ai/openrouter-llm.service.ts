@@ -51,7 +51,7 @@ export class OpenRouterLlmService {
     const maxRetries = Math.max(1, params.maxRetries ?? 1);
     const configuredModel = this.configService.get<string>("OPENROUTER_MODEL")?.trim();
     let model = configuredModel || this.freeModels[0];
-    let maxTokens = params.maxTokens ?? 1100;
+    const maxTokens = params.maxTokens ?? 1100;
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -89,13 +89,10 @@ export class OpenRouterLlmService {
 
         if (!response.ok) {
           const errText = await response.text();
-          // On 402 (low/no credits): clamp max_tokens if affordable, else auto-fallback to 0-cost openrouter/free
+          // On 402 (low/no credits): immediately auto-fallback to 0-cost openrouter/free with full maxTokens
+          // (clamping maxTokens down truncates structured JSON responses mid-string)
           if (response.status === 402) {
-            const match = errText.match(/can only afford\s+(\d+)/i);
-            const affordable = match ? Number(match[1]) : 0;
-            if (affordable >= 400 && affordable < maxTokens && attempt === 0) {
-              maxTokens = Math.max(350, Math.floor(affordable * 0.85));
-            } else if (model !== this.freeModels[0]) {
+            if (model !== this.freeModels[0]) {
               this.logger.warn(
                 `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
               );
@@ -171,6 +168,84 @@ export class OpenRouterLlmService {
       }
     }
 
+    const groqApiKey = this.configService.get<string>("GROQ_API_KEY")?.trim();
+    if (groqApiKey) {
+      const groqModel =
+        this.configService.get<string>("GROQ_LLM_MODEL")?.trim() ||
+        "llama-3.3-70b-versatile";
+      const started = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 20_000);
+      try {
+        this.logger.warn(
+          `OpenRouter exhausted for ${params.task}; falling back to Groq (${groqModel})`,
+        );
+        const response = await fetch(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              Authorization: `Bearer ${groqApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: groqModel,
+              temperature: params.temperature ?? 0.2,
+              max_tokens: maxTokens,
+              response_format: { type: "json_object" },
+              messages: [
+                { role: "system", content: params.systemPrompt },
+                { role: "user", content: params.userPrompt },
+              ],
+            }),
+          },
+        );
+        const latencyMs = Date.now() - started;
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`Groq HTTP ${response.status}: ${errText.slice(0, 250)}`);
+        }
+        const payload = (await response.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        const rawContent = payload.choices?.[0]?.message?.content ?? "";
+        const cleanedJson = rawContent
+          .replace(/^```json\s*/i, "")
+          .replace(/```$/i, "")
+          .trim();
+        let rawObj: unknown = JSON.parse(cleanedJson);
+        if (Array.isArray(rawObj) && params.task === "lesson_translation_analysis") {
+          rawObj = { cefrLevel: "B1", sentences: rawObj };
+        }
+        const parsed = params.schema.parse(rawObj);
+        await this.prisma.aIRequestLog.create({
+          data: {
+            userId: params.context.userId,
+            lessonId: params.context.lessonId,
+            task: params.task,
+            provider: "groq",
+            model: groqModel,
+            status: "success",
+            latencyMs,
+            promptTokens: payload.usage?.prompt_tokens ?? null,
+            completionTokens: payload.usage?.completion_tokens ?? null,
+          },
+        });
+        return parsed;
+      } catch (groqErr) {
+        const groqError =
+          groqErr instanceof Error ? groqErr : new Error(String(groqErr));
+        this.logger.warn(
+          `Groq fallback failed for ${params.task}: ${groqError.message}`,
+        );
+        lastError = groqError;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     throw new ServiceUnavailableException(
       lastError?.message ?? "OpenRouter structured generation failed",
     );
@@ -194,7 +269,7 @@ export class OpenRouterLlmService {
 
     const configuredModel = this.configService.get<string>("OPENROUTER_MODEL")?.trim();
     let model = configuredModel || this.freeModels[0];
-    let maxTokens = params.maxTokens ?? 500;
+    const maxTokens = params.maxTokens ?? 500;
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt <= 1; attempt++) {
@@ -228,11 +303,7 @@ export class OpenRouterLlmService {
         if (!response.ok) {
           const errText = await response.text();
           if (response.status === 402 && attempt === 0) {
-            const match = errText.match(/can only afford\s+(\d+)/i);
-            const affordable = match ? Number(match[1]) : 0;
-            if (affordable >= 350 && affordable < maxTokens) {
-              maxTokens = Math.max(300, Math.floor(affordable * 0.85));
-            } else if (model !== this.freeModels[0]) {
+            if (model !== this.freeModels[0]) {
               this.logger.warn(
                 `OpenRouter 402 on ${model}; falling back to free model ${this.freeModels[0]}`,
               );
