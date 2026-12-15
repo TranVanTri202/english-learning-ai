@@ -5,22 +5,27 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   BookOpen,
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronDown,
   Eye,
   Flame,
   Keyboard,
+  Languages,
   Lightbulb,
   List,
   Loader2,
   Mic,
   MicOff,
+  Play,
   Plus,
   Puzzle,
   RotateCcw,
   Sparkles,
+  Trophy,
   Volume2,
   X,
 } from "lucide-react";
@@ -489,6 +494,7 @@ export function TranslationScreen({
     "sentences" | "paragraph" | "dialogue"
   >("sentences");
   const [topicGenCount, setTopicGenCount] = useState<5 | 10 | 15>(10);
+  const [mobileAiOpen, setMobileAiOpen] = useState(false);
   const [activeTopicGroupKey, setActiveTopicGroupKey] = useState<string | null>(
     null,
   );
@@ -872,7 +878,7 @@ export function TranslationScreen({
       window.setTimeout(() => {
         feedbackRef.current?.scrollIntoView({
           behavior: "smooth",
-          block: "nearest",
+          block: "center",
         });
       }, 60);
     },
@@ -923,7 +929,7 @@ export function TranslationScreen({
       window.setTimeout(() => {
         feedbackRef.current?.scrollIntoView({
           behavior: "smooth",
-          block: "nearest",
+          block: "center",
         });
       }, 40);
       return;
@@ -1175,249 +1181,652 @@ export function TranslationScreen({
         : t("AI Topic Creator", "AI tạo chủ đề");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 pb-24 lg:pb-10 page-enter">
+    <div className="w-full space-y-5 pb-24 lg:pb-10 page-enter">
       {/* ================================================================ */}
       {/* VIEW 1: MÀN HÌNH CHÍNH — CHỌN 1 TRONG 2 LUỒNG LUYỆN DỊCH         */}
       {/* ================================================================ */}
       {view === "hub" ? (
-        <>
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-2xl shadow-md ring-2 ring-white/60 dark:ring-white/10">
-                <img
-                  src="/illustrations/translate-hero.jpg"
-                  alt={t("Translation Practice", "Luyện dịch")}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="space-y-1">
-                <h1 className="text-[22px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
-                  {t("Translation Practice", "Luyện dịch Tiếng Anh")}
-                </h1>
-                <p
-                  className="max-w-lg text-[13px] sm:text-[13.5px]"
-                  style={{ color: "var(--text-secondary)" }}
+        (() => {
+          const allPackItems = (packsQuery.data ?? []).flatMap((p) => p.items);
+          const allTopicItems = topicsQuery.data ?? [];
+          const allTransItems = [...allPackItems, ...allTopicItems];
+          const passedTransCount = allTransItems.filter(
+            (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
+          ).length;
+          const totalTransCount = allTransItems.length;
+          const overallTransPct =
+            totalTransCount > 0
+              ? Math.round((passedTransCount / totalTransCount) * 100)
+              : 0;
+          const scoredTransItems = allTransItems.filter((i) => i.lastScore !== null);
+          const avgTransScore =
+            scoredTransItems.length > 0
+              ? Math.round(
+                  scoredTransItems.reduce((acc, i) => acc + (i.lastScore ?? 0), 0) /
+                    scoredTransItems.length,
+                )
+              : 0;
+          const totalSetsCount = (packsQuery.data?.length ?? 6) + topicGroups.length;
+
+          const openLevelPack = (level: CefrLevel) => {
+            const pack = packsQuery.data?.find((p) => p.cefrLevel === level);
+            setSourceMode("packs");
+            setGradingMode("exact");
+            setSelectedLevel(level);
+            const firstTodo =
+              pack?.items.findIndex(
+                (i) => i.lastScore === null || i.lastScore < PASS_SCORE,
+              ) ?? 0;
+            lastResumedContextRef.current = `packs:${level}`;
+            resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
+            setItemFilter("all");
+            setShowQuestionJump(false);
+            setView("practice");
+          };
+
+          const activeLevelMeta =
+            CEFR_LEVELS.find((c) => c.level === (activePack?.cefrLevel ?? selectedLevel)) ??
+            CEFR_LEVELS[0]!;
+          const activePackTotal = activePack?.items.length ?? 0;
+          const activePackDone =
+            activePack?.items.filter(
+              (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
+            ).length ?? 0;
+          const activePackPct =
+            activePackTotal > 0
+              ? Math.round((activePackDone / activePackTotal) * 100)
+              : 0;
+
+          return (
+            <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+              {/* Row 1: Hero Banner (8 cols) + Translation Progress Card (4 cols) */}
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+                {/* Hero Banner Card */}
+                <section
+                  className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                  }}
                 >
-                  {t(
-                    "Choose the practice method that matches your learning goal today.",
-                    "Chọn phương pháp luyện dịch phù hợp với mục tiêu học tập của bạn hôm nay.",
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="hidden lg:flex shrink-0 items-center pointer-events-none select-none">
-              <img
-                src="/illustrations/robots/robot-translate-method.png"
-                alt={t("Luma Translation Robot", "Robot Luma luyện dịch")}
-                className="luma-robot-adaptive h-28 w-auto object-contain drop-shadow-md"
-              />
-            </div>
-          </div>
-
-          {/* 2 Big Method Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {/* Flow 1: Luyện dịch theo mẫu */}
-            <button
-              type="button"
-              onClick={() => {
-                setSourceMode("packs");
-                setGradingMode("exact");
-                setView("pattern-levels");
-              }}
-              className="luma-card luma-card-interactive p-5 sm:p-6 text-left flex flex-col justify-between gap-5 group"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src="/illustrations/translate-exact.jpg"
-                    alt={t("Pattern Translation", "Luyện dịch theo mẫu")}
-                    className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-black/5"
-                  />
-                  <div>
+                  <div className="relative z-10 max-w-lg space-y-3">
                     <span
-                      className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold mb-1"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                       style={{
-                        backgroundColor: "var(--brand-primary-soft)",
+                        backgroundColor: "var(--bg-surface-strong)",
                         color: "var(--brand-primary-text)",
+                        border: "1px solid var(--border-subtle)",
                       }}
                     >
-                      {t("Build Foundation • A1 – C2", "Xây dựng nền tảng • A1 – C2")}
+                      <Languages className="h-3.5 w-3.5" />
+                      <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
                     </span>
-                    <h2 className="text-[19px] sm:text-[21px] font-extrabold leading-tight">
-                      {t("Pattern Translation", "Luyện dịch theo mẫu")}
-                    </h2>
+
+                    <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                      {t(
+                        "Translate Naturally from Vietnamese to English",
+                        "Luyện dịch Việt → Anh chuẩn tự nhiên",
+                      )}
+                    </h1>
+
+                    <p
+                      className="text-[13px] sm:text-[13.5px] leading-relaxed"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {t(
+                        "Build core sentence reflexes from A1 to C2 or practice free topics with instant AI scoring and native phrasing tips.",
+                        "Rèn phản xạ đặt câu chuẩn từ A1–C2 hoặc luyện chủ đề tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
+                      )}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openLevelPack(activeLevelMeta.level)}
+                        className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>
+                          {t(
+                            `Continue ${activeLevelMeta.level}`,
+                            `Tiếp tục luyện ${activeLevelMeta.level}`,
+                          )}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSourceMode("topics");
+                          setGradingMode("ai");
+                          setView("ai-setup");
+                        }}
+                        className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                        style={{
+                          backgroundColor: "var(--bg-surface-strong)",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        <Sparkles className="h-4 w-4" style={{ color: "var(--accent-lavender)" }} />
+                        <span>{t("AI Advanced Setup", "Tùy chỉnh AI nâng cao")}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <p
-                  className="text-[13.5px] leading-relaxed"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {t(
-                    "Master core vocabulary and sentence structures through curated lessons from A1 to C2.",
-                    "Nắm vững từ vựng và cấu trúc câu chuẩn qua hệ thống bài học biên soạn sẵn từ A1 đến C2.",
-                  )}
-                </p>
-
-                <ul
-                  className="space-y-2.5 text-[13px]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  <li className="flex items-center gap-2.5">
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Structured roadmap organized by CEFR level",
-                        "Bài học có lộ trình rõ ràng theo trình độ",
-                      )}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Practice vocabulary, grammar & model structures",
-                        "Luyện từ vựng, ngữ pháp và cấu trúc câu mẫu",
-                      )}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Detailed explanations, keyword hints & word-bank",
-                        "Có giải thích chi tiết và ví dụ minh họa",
-                      )}
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              <div
-                className="inline-flex items-center justify-between rounded-full px-5 py-3 text-[13.5px] font-extrabold text-white shadow-sm transition group-hover:shadow-md"
-                style={{
-                  backgroundColor: "var(--brand-primary-action)",
-                }}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <span>▶</span>
-                  <span>{t("Start Practicing", "Bắt đầu luyện tập")}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* Flow 2: Luyện dịch cùng AI */}
-            <button
-              type="button"
-              onClick={() => {
-                setSourceMode("topics");
-                setGradingMode("ai");
-                setView("ai-setup");
-              }}
-              className="luma-card luma-card-interactive p-5 sm:p-6 text-left flex flex-col justify-between gap-5 group"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center gap-3.5">
-                  <img
-                    src="/illustrations/translate-ai.jpg"
-                    alt={t("Practice with AI", "Luyện dịch cùng AI")}
-                    className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-sm ring-1 ring-black/5"
-                  />
-                  <div>
-                    <span
-                      className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold mb-1"
+                  {/* Right 3D Translation Robot + Speech Bubble */}
+                  <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                    <div
+                      className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
                       style={{
-                        backgroundColor: "var(--accent-lavender-soft)",
-                        color: "var(--accent-lavender-text)",
+                        backgroundColor: "var(--bg-surface-strong)",
+                        color: "var(--text-primary)",
+                        border: "1px solid var(--border-subtle)",
                       }}
                     >
-                      {t("Natural Expression • Any Topic", "Rèn luyện tự nhiên • Mọi chủ đề")}
-                    </span>
-                    <h2 className="text-[19px] sm:text-[21px] font-extrabold leading-tight">
-                      ✨ {t("Practice with AI", "Luyện dịch cùng AI")}
-                    </h2>
+                      VI ⇄ EN naturally! ✨
+                    </div>
+                    <img
+                      src="/illustrations/robots/robot-translate.png"
+                      alt={t("Luma Translation Robot", "Robot Luma luyện dịch")}
+                      className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                    />
                   </div>
+                </section>
+
+                {/* Translation Progress Card */}
+                <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                        <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                        <span>{t("Translation Progress", "Tiến độ luyện dịch")}</span>
+                      </div>
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        {selectedLevel}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div className="text-[13.5px]">
+                          <span className="text-[16px] font-extrabold" style={{ color: "var(--text-primary)" }}>
+                            {passedTransCount}/{totalTransCount}
+                          </span>{" "}
+                          <span style={{ color: "var(--text-secondary)" }}>
+                            {t("sentences", "câu đã đạt")}
+                          </span>
+                        </div>
+                        <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                          {overallTransPct}%
+                        </span>
+                      </div>
+
+                      <div
+                        className="h-2.5 w-full overflow-hidden rounded-full"
+                        style={{ backgroundColor: "var(--bg-elevated)" }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${overallTransPct}%`,
+                            backgroundColor: "var(--brand-primary)",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      <div
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                        style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="text-[13px] font-extrabold leading-tight">
+                        {passedTransCount}
+                      </div>
+                      <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Mastered", "Đã dịch")}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      <div
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                        style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="text-[13px] font-extrabold leading-tight">
+                        {totalSetsCount}
+                      </div>
+                      <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Sets", "Bộ bài")}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                      <div
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                        style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                      >
+                        <Trophy className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="text-[13px] font-extrabold leading-tight">
+                        {avgTransScore > 0 ? `${avgTransScore}%` : "—"}
+                      </div>
+                      <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Avg. Score", "Điểm TB")}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Row 2: Continue Practicing (5 cols) + Inline AI Topic Generator (7 cols) */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                {/* Continue Practicing Card */}
+                <section className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full"
+                        style={{ backgroundColor: "var(--brand-primary)", color: "#ffffff" }}
+                      >
+                        <Play className="h-3 w-3 fill-current ml-0.5" />
+                      </span>
+                      <span>{t("Continue Practicing", "Tiếp tục luyện dịch")}</span>
+                    </div>
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                      style={{
+                        backgroundColor: activeLevelMeta.badgeBg,
+                        color: activeLevelMeta.badgeColor,
+                      }}
+                    >
+                      {activeLevelMeta.level}
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-3.5 rounded-2xl border p-3"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <img
+                      src={activeLevelMeta.icon}
+                      alt={activeLevelMeta.level}
+                      className="h-14 w-16 shrink-0 rounded-xl object-cover shadow-xs"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="truncate text-[13.5px] font-extrabold leading-snug">
+                        {activeLevelMeta.level} • {t(activeLevelMeta.nameEn, activeLevelMeta.nameVi)}
+                      </div>
+                      <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                        {activePackDone}/{activePackTotal} {t("sentences completed", "câu hoàn thành")}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-1.5 flex-1 overflow-hidden rounded-full"
+                          style={{ backgroundColor: "var(--bg-surface-strong)" }}
+                        >
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${Math.max(6, activePackPct)}%`,
+                              backgroundColor: "var(--brand-primary)",
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-extrabold shrink-0" style={{ color: "var(--brand-primary-text)" }}>
+                          {activePackPct}%
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openLevelPack(activeLevelMeta.level)}
+                      className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:scale-105"
+                      title={t("Continue", "Tiếp tục")}
+                    >
+                      <Play className="h-4 w-4 fill-current ml-0.5" />
+                    </button>
+                  </div>
+                </section>
+
+                {/* Inline AI Topic Generator Card (collapsible dropdown on mobile) */}
+                <section className="luma-card lg:col-span-7 p-3.5 sm:p-5 sm:space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => setMobileAiOpen((v) => !v)}
+                    className="w-full flex items-center sm:items-start justify-between gap-2.5 text-left sm:pointer-events-none"
+                    aria-expanded={mobileAiOpen}
+                  >
+                    <div className="flex items-center sm:items-start gap-2.5 min-w-0">
+                      <Sparkles className="h-5 w-5 shrink-0 sm:mt-0.5" style={{ color: "var(--accent-lavender)" }} />
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-extrabold leading-tight truncate">
+                          {t("Create Custom AI Translation", "Luyện dịch theo chủ đề với AI")}
+                        </div>
+                        <div
+                          className={`${mobileAiOpen ? "block" : "hidden"} sm:block text-[12px] mt-0.5`}
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {t(
+                            "Enter any topic and level — AI generates sentences & grades naturalness.",
+                            "Nhập chủ đề bạn muốn luyện — AI tự tạo bộ câu dịch và chấm độ tự nhiên.",
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold btn-ai-magic"
+                    >
+                      <span>{mobileAiOpen ? t("Hide", "Thu gọn") : t("Create", "Tạo AI")}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiOpen ? "rotate-180" : ""}`}
+                      />
+                    </span>
+                  </button>
+
+                  <div className={`${mobileAiOpen ? "block pt-3" : "hidden"} sm:block sm:pt-0 space-y-3`}>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={topicInput}
+                      onChange={(e) => setTopicInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !generateTopicMutation.isPending) {
+                          setGradingMode("ai");
+                          generateTopicMutation.mutate();
+                        }
+                      }}
+                      placeholder={t("Enter topic (e.g. Job interview, Travel)...", "Nhập chủ đề (vd: Phỏng vấn, Du lịch, Công nghệ)...")}
+                      className="w-full sm:flex-1 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={selectedLevel}
+                        onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
+                        aria-label={t("CEFR level", "Trình độ")}
+                        className="rounded-xl border px-3 py-2.5 text-[13px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
+                        style={{
+                          backgroundColor: "var(--bg-surface-strong)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      >
+                        {CEFR_LEVELS.map((c) => (
+                          <option key={c.level} value={c.level}>
+                            {c.level}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={generateTopicMutation.isPending || topicInput.trim().length < 2}
+                        onClick={() => {
+                          setGradingMode("ai");
+                          generateTopicMutation.mutate();
+                        }}
+                        className="btn-ai-magic inline-flex flex-1 sm:flex-none shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
+                      >
+                        {generateTopicMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4" />
+                        )}
+                        <span>
+                          {generateTopicMutation.isPending
+                            ? t("Generating...", "Đang tạo...")
+                            : t("Generate & Start", "Tạo & Luyện ngay")}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Format (Câu đơn / Đoạn văn / Hội thoại) + Question Count (5 / 10 / 15) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Format:", "Dạng bài:")}
+                      </span>
+                      {(
+                        [
+                          { id: "sentences", labelVi: "Câu đơn", labelEn: "Sentences" },
+                          { id: "paragraph", labelVi: "Đoạn văn", labelEn: "Paragraph" },
+                          { id: "dialogue", labelVi: "Hội thoại", labelEn: "Dialogue" },
+                        ] as const
+                      ).map((m) => {
+                        const active = topicGenMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setTopicGenMode(m.id)}
+                            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
+                            style={
+                              active
+                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                            }
+                          >
+                            {t(m.labelEn, m.labelVi)}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Count:", "Số câu:")}
+                      </span>
+                      {([5, 10, 15] as const).map((cnt) => {
+                        const active = topicGenCount === cnt;
+                        return (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => setTopicGenCount(cnt)}
+                            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
+                            style={
+                              active
+                                ? { backgroundColor: "var(--accent-lavender-action)", color: "#ffffff" }
+                                : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                            }
+                          >
+                            {cnt} {t("qs", "câu")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Quick Topic Chips */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[11.5px] font-semibold mr-1" style={{ color: "var(--text-muted)" }}>
+                      {t("Quick topics:", "Gợi ý nhanh:")}
+                    </span>
+                    {PRESET_TOPICS.map((item) => {
+                      const label = t(item.en, item.vi);
+                      return (
+                        <button
+                          key={item.en}
+                          type="button"
+                          onClick={() => setTopicInput(label)}
+                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-90"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          <span>{item.emoji}</span>
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Row 3: 6 CEFR Level Roadmap Cards (Direct 1-Click Launch) */}
+              <section className="space-y-3 pt-1">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <h2 className="text-[16.5px] font-extrabold tracking-tight">
+                    {t("Pattern Translation Roadmap (A1 – C2)", "Lộ trình luyện dịch theo mẫu (A1 – C2)")}
+                  </h2>
                 </div>
 
-                <p
-                  className="text-[13.5px] leading-relaxed"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {t(
-                    "Practice natural English expression on any topic. AI scores, explains mistakes, and suggests improvements.",
-                    "Rèn luyện khả năng diễn đạt tiếng Anh tự nhiên theo chủ đề bạn thích. AI chấm điểm, phân tích lỗi và gợi ý cải thiện.",
-                  )}
-                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                  {CEFR_LEVELS.map(({ level, nameVi, nameEn, descVi, descEn, icon, badgeBg, badgeColor }) => {
+                    const pack = packsQuery.data?.find((p) => p.cefrLevel === level);
+                    const total = pack?.items.length ?? 0;
+                    const done =
+                      pack?.items.filter(
+                        (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
+                      ).length ?? 0;
+                    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-                <ul
-                  className="space-y-2.5 text-[13px]"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  <li className="flex items-center gap-2.5">
-                    <Sparkles
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--accent-lavender-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Detailed scoring: meaning, grammar, vocab, naturalness",
-                        "Chấm điểm chi tiết: ngữ nghĩa, ngữ pháp, từ vựng, độ tự nhiên",
-                      )}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Sparkles
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--accent-lavender-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Customize level, topic & format (sentences, paragraph, dialogue)",
-                        "Tùy chỉnh trình độ, chủ đề, dạng bài (câu đơn, đoạn văn, hội thoại)",
-                      )}
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Sparkles
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--accent-lavender-text)" }}
-                    />
-                    <span>
-                      {t(
-                        "Suggests more natural, native-like expressions",
-                        "Gợi ý cách diễn đạt hay và tự nhiên hơn",
-                      )}
-                    </span>
-                  </li>
-                </ul>
-              </div>
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        onClick={() => openLevelPack(level)}
+                        className="luma-card luma-card-interactive p-4 text-left flex flex-col justify-between gap-3.5 group"
+                      >
+                        <div className="flex items-start gap-3">
+                          <img
+                            src={icon}
+                            alt={level}
+                            className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-xs transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
+                                style={{ backgroundColor: badgeBg, color: badgeColor }}
+                              >
+                                {level}
+                              </span>
+                              <span className="text-[11px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                                {done}/{total} · {pct}%
+                              </span>
+                            </div>
+                            <div className="text-[14.5px] font-extrabold leading-snug">
+                              {t(nameEn, nameVi)}
+                            </div>
+                            <p
+                              className="text-[12px] leading-snug line-clamp-1"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {t(descEn, descVi)}
+                            </p>
+                          </div>
+                        </div>
 
-              <div
-                className="inline-flex items-center justify-between rounded-full px-5 py-3 text-[13.5px] font-extrabold text-white shadow-sm transition group-hover:shadow-md"
-                style={{
-                  background: "linear-gradient(135deg, #6366F1 0%, #7C3AED 100%)",
-                }}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Sparkles className="h-4 w-4" />
-                  <span>{t("Practice with AI", "Luyện cùng AI")}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-          </div>
-        </>
+                        <div className="space-y-2">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[12px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                            <span className="inline-flex items-center gap-1">
+                              <Play className="h-3 w-3 fill-current" />
+                              <span>{done > 0 ? t("Continue", "Học tiếp") : t("Practice now", "Luyện ngay")}</span>
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Row 4: Saved AI Topics (if any) */}
+              {topicGroups.length > 0 && (
+                <section className="space-y-3 pt-1">
+                  <h2 className="text-[16.5px] font-extrabold tracking-tight px-0.5">
+                    {t("Your AI Translation Topics", "Chủ đề AI bạn đã tạo")}
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {topicGroups.slice(0, 6).map((group) => {
+                      const gDone = group.items.filter(
+                        (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
+                      ).length;
+                      const gPct =
+                        group.items.length > 0
+                          ? Math.round((gDone / group.items.length) * 100)
+                          : 0;
+                      return (
+                        <button
+                          key={group.key}
+                          type="button"
+                          onClick={() => {
+                            setSourceMode("topics");
+                            setGradingMode("ai");
+                            setActiveTopicGroupKey(group.key);
+                            const firstTodo = group.items.findIndex(
+                              (i) => i.lastScore === null || i.lastScore < PASS_SCORE,
+                            );
+                            resetSentenceState(firstTodo >= 0 ? firstTodo : 0);
+                            setItemFilter("all");
+                            setShowQuestionJump(false);
+                            setView("practice");
+                          }}
+                          className="luma-card luma-card-interactive p-4 text-left flex items-center justify-between gap-3 group"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className="rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold"
+                                style={{
+                                  backgroundColor: "var(--accent-lavender-soft)",
+                                  color: "var(--accent-lavender-text)",
+                                }}
+                              >
+                                {group.cefrLevel}
+                              </span>
+                              <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                                {gDone}/{group.items.length} ({gPct}%)
+                              </span>
+                            </div>
+                            <div className="truncate text-[14px] font-extrabold">
+                              {group.topic}
+                            </div>
+                          </div>
+                          <span
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-bold"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                            <span>{t("Open", "Luyện")}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+          );
+        })()
       ) : view === "pattern-levels" ? (
         /* ================================================================ */
         /* LUỒNG 1: LUYỆN DỊCH THEO MẪU — CHỌN TRÌNH ĐỘ A1–C2               */
@@ -1451,9 +1860,9 @@ export function TranslationScreen({
 
             <div className="hidden lg:flex items-center gap-4 shrink-0">
               <img
-                src="/illustrations/robots/robot-translate-levels.png"
+                src="/illustrations/robots/robot-translate.png"
                 alt={t("Luma Translation Robot", "Robot Luma chọn trình độ")}
-                className="luma-robot-adaptive h-28 w-auto object-contain drop-shadow-md select-none pointer-events-none"
+                className="h-28 w-auto object-contain drop-shadow-md select-none pointer-events-none"
               />
               <div className="max-w-[220px] space-y-1.5">
                 <span
@@ -1625,7 +2034,7 @@ export function TranslationScreen({
               </div>
               <div className="hidden sm:block shrink-0 pointer-events-none select-none">
                 <img
-                  src="/illustrations/robots/robot-translate-ai-setup.png"
+                  src="/illustrations/robots/robot-translate.png"
                   alt={t("Luma AI Setup Robot", "Robot Luma thiết lập AI")}
                   className="luma-robot-adaptive h-24 w-auto object-contain drop-shadow-md"
                 />
@@ -1923,18 +2332,18 @@ export function TranslationScreen({
         /* ================================================================ */
         /* VIEW 2: PHÒNG LUYỆN DỊCH TẬP TRUNG (DÙNG CHUNG CHO CẢ 2 LUỒNG)   */
         /* ================================================================ */
-        <div className="mx-auto max-w-2xl space-y-4">
-          {/* Compact Top Navigation Bar */}
-          <div className="space-y-2">
+        <div className="mx-auto max-w-5xl space-y-4">
+          {/* Upgraded Unified Focus Studio Top Bar */}
+          <div className="luma-card px-4 py-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {
                   stopVoiceInput();
-                  setView(sourceMode === "packs" ? "pattern-levels" : "ai-setup");
+                  setView("hub");
                   setShowQuestionJump(false);
                 }}
-                className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition hover:opacity-80"
+                className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-80"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>{t("Back", "Đổi bài")}</span>
@@ -1949,7 +2358,7 @@ export function TranslationScreen({
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <span
-                  className="hidden sm:inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold"
+                  className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold"
                   style={{
                     backgroundColor:
                       gradingMode === "exact"
@@ -1968,7 +2377,7 @@ export function TranslationScreen({
                 <button
                   type="button"
                   onClick={() => setShowQuestionJump((v) => !v)}
-                  className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition hover:opacity-85"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
                   style={{
                     color: showQuestionJump
                       ? "var(--brand-primary-text)"
@@ -1995,40 +2404,40 @@ export function TranslationScreen({
             >
               {currentTitle}
             </div>
-          </div>
 
-          {/* Slim Progress Bar + Inline Combo Pill */}
-          <div className="flex items-center gap-2.5">
-            <div
-              className="h-2 flex-1 rounded-full overflow-hidden"
-              style={{ backgroundColor: "var(--bg-elevated)" }}
-            >
+            {/* Slim Progress Bar + Inline Combo Pill */}
+            <div className="flex items-center gap-2.5">
               <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${progressPct}%`,
-                  backgroundColor: "var(--brand-primary-action)",
-                }}
-              />
-            </div>
-            <span
-              className="text-[11.5px] font-bold shrink-0"
-              style={{ color: "var(--text-muted)" }}
-            >
-              {completedCount}/{items.length}
-            </span>
-            {sessionCombo >= 2 && (
-              <span
-                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                style={{
-                  backgroundColor: "var(--accent-warm-soft)",
-                  color: "var(--accent-warm-text)",
-                }}
+                className="h-1.5 flex-1 rounded-full overflow-hidden"
+                style={{ backgroundColor: "var(--bg-elevated)" }}
               >
-                <Flame className="h-3 w-3" />
-                <span>{sessionCombo}</span>
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${progressPct}%`,
+                    backgroundColor: "var(--brand-primary)",
+                  }}
+                />
+              </div>
+              <span
+                className="text-[11.5px] font-extrabold shrink-0"
+                style={{ color: "var(--brand-primary-text)" }}
+              >
+                {completedCount}/{items.length} ({progressPct}%)
               </span>
-            )}
+              {sessionCombo >= 2 && (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                  style={{
+                    backgroundColor: "var(--accent-warm-soft)",
+                    color: "var(--accent-warm-text)",
+                  }}
+                >
+                  <Flame className="h-3 w-3" />
+                  <span>{sessionCombo}</span>
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Optional Collapsible Question Jump Drawer */}

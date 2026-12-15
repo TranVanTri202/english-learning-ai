@@ -65,6 +65,29 @@ export class VocabularyController {
     return this.vocabularyService.saveForUser(user.id, dto);
   }
 
+  @Get("catalog/tracks")
+  @ApiOperation({ summary: "List curated vocabulary tracks and topics from database" })
+  listCatalogTracks() {
+    return this.vocabularyService.listCatalogTracks();
+  }
+
+  @Get("catalog/topics/:topicSlug/words")
+  @ApiOperation({ summary: "List paginated vocabulary words for a curated topic from database" })
+  listCatalogTopicWords(
+    @Param("topicSlug") topicSlug: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("search") search?: string,
+    @Query("cefr") cefr?: string,
+  ) {
+    return this.vocabularyService.listCatalogTopicWords(topicSlug, {
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      search,
+      cefr,
+    });
+  }
+
   @Get("core")
   @ApiOperation({ summary: "List curated common conversational vocabulary with saved status" })
   listCore(

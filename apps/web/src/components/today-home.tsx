@@ -164,8 +164,64 @@ export function TodayHome({
     return { id: item.id, word: item.term, bars };
   });
 
+  const pausedToeicDraft = (() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem("luma_toeic_mock_draft_v1");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as {
+        examMode?: "mini" | "full";
+        activePart?: number;
+        answers?: Record<string, number>;
+      };
+      if (!parsed || typeof parsed !== "object") return null;
+      return {
+        examMode: parsed.examMode === "full" ? "Full Test" : "Mini Test",
+        activePart: parsed.activePart ?? 1,
+        answered: Object.keys(parsed.answers ?? {}).length,
+      };
+    } catch {
+      return null;
+    }
+  })();
+
   return (
-    <div className="mx-auto max-w-[1160px] space-y-5 pb-10 page-enter">
+    <div className="w-full space-y-3.5 sm:space-y-5 pb-10 page-enter">
+      {/* Paused TOEIC Exam Quick-Resume Banner (if any) */}
+      {pausedToeicDraft && (
+        <button
+          type="button"
+          onClick={() => onNavigate("toeic")}
+          className="w-full luma-card p-3.5 sm:p-4 flex items-center justify-between gap-3 border text-left transition hover:opacity-95"
+          style={{
+            backgroundColor: "var(--accent-warm-soft)",
+            borderColor: "var(--accent-warm)",
+          }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/illustrations/icons/icon-clock.png"
+              alt=""
+              className="h-8 w-8 object-contain shrink-0"
+            />
+            <div className="min-w-0">
+              <div
+                className="text-[11px] font-extrabold uppercase tracking-wider"
+                style={{ color: "var(--accent-warm-text)" }}
+              >
+                {t("Paused TOEIC Exam", "Bài thi TOEIC đang tạm dừng")}
+              </div>
+              <div className="text-[13.5px] font-extrabold truncate">
+                TOEIC {pausedToeicDraft.examMode} · Part {pausedToeicDraft.activePart} ({pausedToeicDraft.answered}{" "}
+                {t("answered", "câu đã làm")})
+              </div>
+            </div>
+          </div>
+          <span className="btn-accent shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-extrabold">
+            {t("Resume", "Làm tiếp")} →
+          </span>
+        </button>
+      )}
       {/* ================================================================ */}
       {/* ROW 1: SLIM GREETING + 3-METRIC GLASS BAR                        */}
       {/* ================================================================ */}
@@ -233,13 +289,11 @@ export function TodayHome({
               <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
                 {t("Streak", "Chuỗi học")}
               </div>
-              <div className="text-[14px] sm:text-[15.5px] font-extrabold inline-flex items-center gap-1">
-                <Flame
-                  className="h-4 w-4 shrink-0"
-                  style={{
-                    color: streakDays > 0 ? "#F97316" : "var(--text-muted)",
-                    fill: streakDays > 0 ? "rgba(249, 115, 22, 0.25)" : "none",
-                  }}
+              <div className="text-[14px] sm:text-[15.5px] font-extrabold inline-flex items-center gap-1.5">
+                <img
+                  src="/illustrations/icons/icon-streak.png"
+                  alt=""
+                  className="h-5 w-4 object-contain shrink-0"
                 />
                 <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
                   {streakDays} {t("days", "ngày")}

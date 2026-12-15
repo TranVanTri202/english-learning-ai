@@ -623,6 +623,81 @@ export class ApiClient {
     });
   }
 
+  getVocabCatalogTracks(): Promise<{
+    tracks: Array<{
+      id: string;
+      badge: string;
+      titleVi: string;
+      titleEn: string;
+      descriptionVi: string;
+      descriptionEn: string;
+      accentColor: string;
+      softBg: string;
+      wordCount: number;
+      topics: Array<{
+        id: string;
+        titleVi: string;
+        titleEn: string;
+        subtitleVi: string;
+        subtitleEn: string;
+        illustration: string;
+        wordCount: number;
+        terms: string[];
+      }>;
+    }>;
+  }> {
+    return this.request("/vocabulary/catalog/tracks", {
+      method: "GET",
+    });
+  }
+
+  getVocabCatalogTopicWords(
+    topicSlug: string,
+    params?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      cefr?: string;
+    },
+  ): Promise<{
+    topic: {
+      id: string;
+      trackId: string;
+      titleVi: string;
+      titleEn: string;
+      subtitleVi: string;
+      subtitleEn: string;
+      illustration: string;
+    };
+    items: Array<{
+      id: string;
+      term: string;
+      ipa: string;
+      pos: string;
+      cefr: "A1" | "A2" | "B1" | "B2" | "C1";
+      meaningVi: string;
+      exampleEn: string;
+      exampleVi: string;
+    }>;
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.search) query.set("search", params.search);
+    if (params?.cefr) query.set("cefr", params.cefr);
+    const qs = query.toString();
+    return this.request(
+      `/vocabulary/catalog/topics/${encodeURIComponent(topicSlug)}/words${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+      },
+    );
+  }
+
   getDueReviews(): Promise<UserVocabularyItemDto[]> {
     return this.request("/review/due", {
       method: "GET",

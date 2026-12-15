@@ -5,12 +5,14 @@ import {
   ArrowLeft,
   Bookmark,
   Clock,
+  Delete,
   Flame,
   Gamepad2,
+  Headphones,
   Heart,
-  Rocket,
+  Lightbulb,
+  Puzzle,
   RotateCcw,
-  Shield,
   Sparkles,
   Star,
   Swords,
@@ -35,7 +37,7 @@ export interface GameVocabWord {
   exampleEn?: string | null;
 }
 
-export type VocabGameId = "boss" | "match" | "meteor";
+export type VocabGameId = "boss" | "scramble" | "audio" | "match";
 
 interface VocabGameArcadeProps {
   t: (en: string, vi: string) => string;
@@ -161,8 +163,8 @@ export function VocabGameArcade({
         </h3>
         <p className="text-[13px] max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>
           {t(
-            "Save a few more words to your Notebook or choose a topic from the Library to unlock all 4 games.",
-            "Hãy lưu thêm vài từ vào Sổ tay hoặc chọn một chủ đề trong Kho từ vựng để chơi trọn bộ 4 game nhé.",
+            "Save a few more words to your Notebook or choose a topic from the Library to unlock all 3 games.",
+            "Hãy lưu thêm vài từ vào Sổ tay hoặc chọn một chủ đề trong Kho từ vựng để chơi trọn bộ 3 game nhé.",
           )}
         </p>
         <button
@@ -184,7 +186,7 @@ export function VocabGameArcade({
       (summary.correctCount / Math.max(1, summary.correctCount + summary.wrongCount)) * 100,
     );
     return (
-      <div className="mx-auto max-w-2xl space-y-4 page-enter">
+      <div className="mx-auto max-w-3xl space-y-4 page-enter">
         <div className="luma-card p-6 sm:p-8 text-center space-y-5 relative overflow-hidden">
           <div className="flex justify-center">
             <LumaAnimatedAvatar
@@ -233,7 +235,7 @@ export function VocabGameArcade({
             </div>
             <div className="rounded-2xl border p-3.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
               <div className="text-2xl font-extrabold text-orange-500 flex items-center justify-center gap-1">
-                <Flame className="h-5 w-5 fill-current" />
+                <img src="/illustrations/icons/icon-streak.png" alt="" className="h-5 w-5 object-contain shrink-0" />
                 {summary.maxCombo}
               </div>
               <div className="text-[11px] font-bold mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -322,7 +324,7 @@ export function VocabGameArcade({
               }}
               className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
             >
-              <Gamepad2 className="h-4 w-4" />
+              <img src="/illustrations/icons/icon-game.png" alt="" className="h-5 w-5 object-contain shrink-0" />
               <span>{t("Switch Game", "Đổi trò chơi")}</span>
             </button>
             <button
@@ -358,43 +360,55 @@ export function VocabGameArcade({
       {
         id: "boss",
         icon: Swords,
-        titleVi: "Đấu Boss Từ vựng 1v1",
+        titleVi: "Đấu Boss 1v1",
         titleEn: "Vocab Boss Battle",
-        descVi: "Trả lời nhanh để tung đòn chí mạng hạ Boss 100 HP! Combo càng cao sát thương càng khủng.",
-        descEn: "Answer fast to unleash critical hits on the 100 HP Boss! Higher combos deal massive damage.",
-        badgeVi: "⚔️ Cực cuốn",
+        descVi: "Trả lời nhanh tung chưởng hạ Boss 100 HP! Combo x3 bắn chí mạng cực đã (hỗ trợ phím 1–4).",
+        descEn: "Unleash plasma strikes on the 100 HP Boss! Hit 3x Combo for CRIT bursts (keys 1–4).",
+        badgeVi: "⚔️ Hành động",
         badgeEn: "⚔️ Action RPG",
         gradient: "linear-gradient(135deg, rgba(239, 68, 68, 0.16) 0%, rgba(168, 85, 247, 0.16) 100%)",
         accent: "#F43F5E",
       },
       {
+        id: "scramble",
+        icon: Puzzle,
+        titleVi: "Xếp chữ Thần tốc",
+        titleEn: "Word Scramble",
+        descVi: "Bấm hoặc gõ phím ghép các chữ cái thành từ tiếng Anh chuẩn xác — luyện nhớ chính tả cực sâu!",
+        descEn: "Tap tiles or type on your keyboard to build the English word from its meaning — deep spelling mastery!",
+        badgeVi: "🧩 Nhớ chính tả",
+        badgeEn: "🧩 Spelling",
+        gradient: "linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(168, 85, 247, 0.14) 100%)",
+        accent: "#6366F1",
+      },
+      {
+        id: "audio",
+        icon: Headphones,
+        titleVi: "Nghe & Bắt từ",
+        titleEn: "Audio Rush",
+        descVi: "Chỉ nghe phát âm (không hiện chữ!) và chọn nghĩa thật nhanh để luyện phản xạ tai nghe.",
+        descEn: "Listen to the spoken word (no text!) and pick the right meaning fast to train ear-to-meaning reflex.",
+        badgeVi: "🎧 Phản xạ nghe",
+        badgeEn: "🎧 Listening",
+        gradient: "linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(249, 115, 22, 0.14) 100%)",
+        accent: "#F59E0B",
+      },
+      {
         id: "match",
         icon: Zap,
-        titleVi: "Ghép đôi siêu tốc 60s",
-        titleEn: "60s Word Match Sprint",
+        titleVi: "Ghép đôi 60s",
+        titleEn: "60s Word Match",
         descVi: "Nối nhanh 5 cặp Anh – Việt trước khi hết giờ. Mỗi cặp đúng cộng +2 giây và nhân Combo!",
-        descEn: "Connect 5 EN–VI pairs fast before the timer runs out. Every match adds +2s & builds Combo!",
-        badgeVi: "⚡ Phản xạ",
+        descEn: "Connect 5 EN–VI pairs fast before time runs out. Every match adds +2s & builds Combo!",
+        badgeVi: "⚡ Tốc độ",
         badgeEn: "⚡ Speed",
         gradient: "linear-gradient(135deg, rgba(20, 184, 166, 0.18) 0%, rgba(56, 189, 248, 0.14) 100%)",
         accent: "#14B8A6",
       },
-      {
-        id: "meteor",
-        icon: Rocket,
-        titleVi: "Thiên thạch Từ vựng",
-        titleEn: "Word Meteor Defense",
-        descVi: "Phá hủy các thiên thạch tiếng Anh đang rơi xuống trước khi chạm khiên bảo vệ (3 khiên 🛡️)!",
-        descEn: "Blast falling English meteors with the right meaning before they breach your 3 shields!",
-        badgeVi: "🚀 Arcade Vũ trụ",
-        badgeEn: "🚀 Space Arcade",
-        gradient: "linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(59, 130, 246, 0.16) 100%)",
-        accent: "#F59E0B",
-      },
     ];
 
     return (
-      <div className="mx-auto max-w-4xl space-y-5 page-enter">
+      <div className="w-full space-y-5 page-enter">
         {/* Arcade Header Banner with 3D Animated Luma */}
         <div
           className="luma-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border"
@@ -408,7 +422,7 @@ export function VocabGameArcade({
             <LumaAnimatedAvatar mood="hyped" className="h-16 w-16 sm:h-20 sm:w-20" rounded="rounded-3xl" />
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
-                <Gamepad2 className="h-4 w-4" />
+                <img src="/illustrations/icons/icon-game.png" alt="" className="h-5 w-5 object-contain shrink-0" />
                 <span>{t("Luma Vocab Arcade", "Đấu trường Trò chơi Từ vựng")}</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">{title}</h2>
@@ -436,8 +450,8 @@ export function VocabGameArcade({
           extraLabel={t("Pick a mini-game to start your Combo streak!", "Chọn 1 trò chơi bên dưới để phá kỷ lục Combo nào!")}
         />
 
-        {/* 3 Game Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {/* 4 Distinct Game Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {games.map((g) => {
             const Icon = g.icon;
             const best = bestScores[`vocab_${g.id}`] ?? 0;
@@ -519,11 +533,42 @@ export function VocabGameArcade({
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 page-enter">
+    <div className="mx-auto max-w-4xl space-y-4 page-enter">
       {activeGame === "boss" && (
         <>
-          {renderGameHeader(t("⚔️ Vocab Boss Battle", "⚔️ Đấu Boss Từ vựng"))}
+          {renderGameHeader(t("⚔️ Vocab Boss Battle", "⚔️ Đấu Boss 1v1"))}
           <BossBattleGame
+            key={sessionSeed}
+            t={t}
+            words={playableWords}
+            fullPool={fullPool}
+            soundEnabled={soundEnabled}
+            onWordResult={onWordResult}
+            onCorrect={recordCorrect}
+            onWrong={recordWrong}
+            onFinish={finishGame}
+          />
+        </>
+      )}
+      {activeGame === "scramble" && (
+        <>
+          {renderGameHeader(t("🧩 Word Scramble", "🧩 Xếp chữ Thần tốc"))}
+          <WordScrambleGame
+            key={sessionSeed}
+            t={t}
+            words={playableWords}
+            soundEnabled={soundEnabled}
+            onWordResult={onWordResult}
+            onCorrect={recordCorrect}
+            onWrong={recordWrong}
+            onFinish={finishGame}
+          />
+        </>
+      )}
+      {activeGame === "audio" && (
+        <>
+          {renderGameHeader(t("🎧 Audio Rush", "🎧 Nghe & Bắt từ"))}
+          <AudioRushGame
             key={sessionSeed}
             t={t}
             words={playableWords}
@@ -538,27 +583,11 @@ export function VocabGameArcade({
       )}
       {activeGame === "match" && (
         <>
-          {renderGameHeader(t("⚡ 60s Word Match", "⚡ Ghép đôi siêu tốc 60s"))}
+          {renderGameHeader(t("⚡ 60s Word Match", "⚡ Ghép đôi 60s"))}
           <WordMatchSprintGame
             key={sessionSeed}
             t={t}
             words={playableWords}
-            soundEnabled={soundEnabled}
-            onWordResult={onWordResult}
-            onCorrect={recordCorrect}
-            onWrong={recordWrong}
-            onFinish={finishGame}
-          />
-        </>
-      )}
-      {activeGame === "meteor" && (
-        <>
-          {renderGameHeader(t("🚀 Word Meteor Defense", "🚀 Thiên thạch Từ vựng"))}
-          <WordMeteorGame
-            key={sessionSeed}
-            t={t}
-            words={playableWords}
-            fullPool={fullPool}
             soundEnabled={soundEnabled}
             onWordResult={onWordResult}
             onCorrect={recordCorrect}
@@ -604,6 +633,8 @@ function BossBattleGame({
   const [wrongCount, setWrongCount] = useState(0);
   const [missedWords, setMissedWords] = useState<GameVocabWord[]>([]);
   const [animState, setAnimState] = useState<"idle" | "lumaAttack" | "bossAttack">("idle");
+  const [attackKey, setAttackKey] = useState(0);
+  const [isCritHit, setIsCritHit] = useState(false);
   const [dmgPopup, setDmgPopup] = useState<{ target: "boss" | "luma"; text: string; key: number } | null>(null);
   const [lockedOption, setLockedOption] = useState<{ term: string; ok: boolean } | null>(null);
 
@@ -614,7 +645,7 @@ function BossBattleGame({
     if (soundEnabled) speakText(currentWord.term, 0.96);
   }, [currentWord, soundEnabled]);
 
-  const handleChoose = (opt: GameVocabWord) => {
+  const handleChoose = useCallback((opt: GameVocabWord) => {
     if (lockedOption) return;
     const isRight = opt.term.toLowerCase() === currentWord.term.toLowerCase();
     setLockedOption({ term: opt.term, ok: isRight });
@@ -632,10 +663,12 @@ function BossBattleGame({
       setCorrectCount((c) => c + 1);
       setScore((s) => s + pts);
       setBossHp(nextBossHp);
+      setIsCritHit(isCrit);
+      setAttackKey((k) => k + 1);
       setAnimState("lumaAttack");
       setDmgPopup({
         target: "boss",
-        text: isCrit ? `-${dmg} CRIT! 🔥` : `-${dmg}`,
+        text: isCrit ? `-${dmg} CRIT! ⚡` : `-${dmg} 💥`,
         key: Date.now(),
       });
       if (soundEnabled) playWordOkSound();
@@ -658,7 +691,7 @@ function BossBattleGame({
         } else {
           setQIdx((i) => i + 1);
         }
-      }, 620);
+      }, 680);
     } else {
       const dmg = 20;
       const nextLumaHp = Math.max(0, lumaHp - dmg);
@@ -666,6 +699,8 @@ function BossBattleGame({
       setWrongCount((w) => w + 1);
       setMissedWords((prev) => [...prev, currentWord]);
       setLumaHp(nextLumaHp);
+      setIsCritHit(false);
+      setAttackKey((k) => k + 1);
       setAnimState("bossAttack");
       setDmgPopup({ target: "luma", text: `-${dmg} HP`, key: Date.now() });
       if (soundEnabled) playErrorSound();
@@ -690,7 +725,37 @@ function BossBattleGame({
         }
       }, 780);
     }
-  };
+  }, [
+    lockedOption,
+    currentWord,
+    onWordResult,
+    combo,
+    bossHp,
+    soundEnabled,
+    onCorrect,
+    onFinish,
+    score,
+    lumaHp,
+    maxCombo,
+    correctCount,
+    wrongCount,
+    missedWords,
+    onWrong,
+  ]);
+
+  // Keyboard 1 / 2 / 3 / 4 rapid-fire shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (lockedOption) return;
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1 && options[idx]) {
+        e.preventDefault();
+        handleChoose(options[idx]!);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lockedOption, options, handleChoose]);
 
   const lumaMood =
     animState === "bossAttack"
@@ -710,33 +775,71 @@ function BossBattleGame({
           borderColor: "var(--border-subtle)",
         }}
       >
-        {/* Top Score / Combo Pill */}
-        <div className="flex items-center justify-between text-[12px] font-extrabold mb-4">
-          <span className="inline-flex items-center gap-1 rounded-full px-3 py-1" style={{ backgroundColor: "var(--bg-elevated)" }}>
+        {/* Top Score / Combo Pill (fixed min-h to prevent layout shift) */}
+        <div className="flex min-h-[32px] items-center justify-between text-[12px] font-extrabold mb-4">
+          <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 tabular-nums" style={{ backgroundColor: "var(--bg-elevated)" }}>
             <Zap className="h-3.5 w-3.5 text-amber-400" />
             {score} {t("pts", "điểm")}
           </span>
-          {combo >= 2 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-white luma-combo-pulse">
-              <Flame className="h-3.5 w-3.5 fill-current" />
-              Combo x{combo} {combo >= 3 ? "· CRIT!" : ""}
-            </span>
-          )}
+          <span
+            className={`inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-white transition-opacity duration-200 ${
+              combo >= 2 ? "opacity-100 luma-combo-pulse" : "opacity-0 pointer-events-none"
+            }`}
+          >
+            <img src="/illustrations/icons/icon-streak.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+            Combo x{Math.max(2, combo)} {combo >= 3 ? "· CRIT!" : ""}
+          </span>
         </div>
 
-        {/* Fighters Row */}
-        <div className="grid grid-cols-2 gap-4 items-center">
+        {/* Fighters Row with Real Flying Projectiles & Impact Explosions */}
+        <div className="relative grid grid-cols-2 gap-4 items-center">
+          {/* Flying Energy Projectile (Luma -> Boss OR Boss -> Luma) */}
+          {animState === "lumaAttack" && (
+            <div
+              key={`proj-r-${attackKey}`}
+              className="luma-projectile-right pointer-events-none absolute top-[40%] z-30 flex items-center"
+            >
+              <div
+                className={`h-6 w-14 rounded-full blur-[1px] flex items-center justify-end pr-1.5 text-sm shadow-lg ${
+                  isCritHit
+                    ? "bg-gradient-to-r from-amber-400/20 via-orange-400 to-yellow-200 shadow-amber-400/80"
+                    : "bg-gradient-to-r from-teal-400/20 via-cyan-400 to-white shadow-cyan-400/80"
+                }`}
+              >
+                <span>{isCritHit ? "⚡" : "🔥"}</span>
+              </div>
+            </div>
+          )}
+          {animState === "bossAttack" && (
+            <div
+              key={`proj-l-${attackKey}`}
+              className="luma-projectile-left pointer-events-none absolute top-[40%] z-30 flex items-center"
+            >
+              <div className="h-6 w-14 rounded-full bg-gradient-to-l from-rose-600/20 via-rose-500 to-fuchsia-300 shadow-lg shadow-rose-500/80 flex items-center justify-start pl-1.5 text-sm">
+                <span>☄️</span>
+              </div>
+            </div>
+          )}
+
           {/* Player: Luma */}
           <div className="flex flex-col items-center gap-2 relative">
             {dmgPopup?.target === "luma" && (
               <span
                 key={dmgPopup.key}
-                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-20 whitespace-nowrap text-lg font-black text-rose-500 drop-shadow"
+                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap text-lg font-black text-rose-500 drop-shadow"
               >
                 {dmgPopup.text}
               </span>
             )}
-            <div className={animState === "lumaAttack" ? "luma-attack-right" : animState === "bossAttack" ? "luma-shake" : ""}>
+            {animState === "bossAttack" && (
+              <span
+                key={`burst-l-${attackKey}`}
+                className="luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex h-20 w-20 items-center justify-center rounded-full border-4 border-rose-400 bg-rose-500/25 text-3xl"
+              >
+                💥
+              </span>
+            )}
+            <div className={animState === "lumaAttack" ? "luma-attack-right" : animState === "bossAttack" ? "luma-hit-knockback" : ""}>
               <LumaAnimatedAvatar mood={lumaMood} className="h-20 w-20 sm:h-24 sm:w-24" rounded="rounded-3xl" />
             </div>
             <div className="w-full max-w-[170px] space-y-1">
@@ -758,9 +861,21 @@ function BossBattleGame({
             {dmgPopup?.target === "boss" && (
               <span
                 key={dmgPopup.key}
-                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-20 whitespace-nowrap text-lg font-black text-amber-400 drop-shadow"
+                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap text-lg font-black text-amber-400 drop-shadow"
               >
                 {dmgPopup.text}
+              </span>
+            )}
+            {animState === "lumaAttack" && (
+              <span
+                key={`burst-b-${attackKey}`}
+                className={`luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex h-24 w-24 items-center justify-center rounded-full border-4 text-3xl ${
+                  isCritHit
+                    ? "border-amber-300 bg-amber-400/30"
+                    : "border-cyan-300 bg-cyan-400/25"
+                }`}
+              >
+                {isCritHit ? "⚡" : "💥"}
               </span>
             )}
             <div
@@ -768,7 +883,7 @@ function BossBattleGame({
                 animState === "bossAttack"
                   ? "luma-attack-left"
                   : animState === "lumaAttack"
-                    ? "luma-shake brightness-125"
+                    ? "luma-hit-knockback"
                     : "luma-float"
               }`}
             >
@@ -813,15 +928,13 @@ function BossBattleGame({
               <Volume2 className="h-4 w-4" />
             </button>
           </div>
-          {currentWord.ipa && (
-            <div className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
-              {currentWord.ipa}
-            </div>
-          )}
+          <div className="min-h-[20px] text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+            {currentWord.ipa ?? "\u00A0"}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {options.map((opt) => {
+          {options.map((opt, idx) => {
             const isPicked = lockedOption?.term === opt.term;
             const isActualCorrect =
               lockedOption && opt.term.toLowerCase() === currentWord.term.toLowerCase();
@@ -831,24 +944,30 @@ function BossBattleGame({
                 type="button"
                 disabled={Boolean(lockedOption)}
                 onClick={() => handleChoose(opt)}
-                className={`rounded-2xl border p-3.5 text-[14px] font-bold transition-all hover:scale-[1.01] ${
+                className={`relative min-h-[64px] flex items-center justify-center rounded-2xl border px-10 py-3 text-[14px] font-bold leading-snug transition-colors duration-150 ${
                   isPicked && !lockedOption?.ok ? "luma-shake" : ""
                 }`}
                 style={{
                   backgroundColor: isActualCorrect
-                    ? "rgba(16, 185, 129, 0.22)"
+                    ? "var(--status-success-soft)"
                     : isPicked && !lockedOption?.ok
-                      ? "rgba(244, 63, 94, 0.22)"
+                      ? "var(--status-error-soft)"
                       : "var(--bg-elevated)",
                   borderColor: isActualCorrect
-                    ? "#10B981"
+                    ? "var(--status-success)"
                     : isPicked && !lockedOption?.ok
-                      ? "#F43F5E"
+                      ? "var(--status-error)"
                       : "var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
               >
-                {opt.meaningVi}
+                <span
+                  className="hidden sm:inline-flex absolute left-3 h-6 w-6 items-center justify-center rounded-lg text-[11px] font-extrabold opacity-65"
+                  style={{ backgroundColor: "var(--bg-surface-strong)" }}
+                >
+                  {idx + 1}
+                </span>
+                <span className="line-clamp-2">{opt.meaningVi}</span>
               </button>
             );
           })}
@@ -1006,7 +1125,7 @@ function WordMatchSprintGame({
             </div>
             {combo >= 2 && (
               <div className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-orange-500">
-                <Flame className="h-3.5 w-3.5 fill-current" />
+                <img src="/illustrations/icons/icon-streak.png" alt="" className="h-4 w-4 object-contain shrink-0" />
                 Combo x{combo}
               </div>
             )}
@@ -1023,12 +1142,12 @@ function WordMatchSprintGame({
               : undefined
           }
         >
-          <Clock className="h-4 w-4" />
+          <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain shrink-0" />
           <span>{timeLeft}s</span>
         </div>
       </div>
 
-      {/* 2-Column Match Board */}
+      {/* 2-Column Match Board (Uniform fixed height so rows stay perfectly aligned) */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2.5">
           {wave.left.map((w) => {
@@ -1041,28 +1160,26 @@ function WordMatchSprintGame({
                 type="button"
                 disabled={isDone}
                 onClick={() => handleSelectLeft(w.term)}
-                className={`w-full rounded-2xl border p-3.5 text-left transition-all ${
-                  isDone ? "opacity-20 scale-95 pointer-events-none" : "hover:scale-[1.015]"
+                className={`w-full h-[68px] rounded-2xl border px-3.5 py-2 text-left flex flex-col justify-center transition-all duration-200 ${
+                  isDone ? "opacity-25 pointer-events-none" : ""
                 } ${isErr ? "luma-shake" : ""}`}
                 style={{
                   backgroundColor: isErr
-                    ? "rgba(244, 63, 94, 0.2)"
+                    ? "var(--status-error-soft)"
                     : isSel
                       ? "var(--brand-primary-soft)"
                       : "var(--bg-surface)",
                   borderColor: isErr
-                    ? "#F43F5E"
+                    ? "var(--status-error)"
                     : isSel
                       ? "var(--brand-primary)"
                       : "var(--border-subtle)",
                 }}
               >
-                <div className="text-[15px] font-extrabold truncate">{w.term}</div>
-                {w.ipa && (
-                  <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
-                    {w.ipa}
-                  </div>
-                )}
+                <div className="text-[14.5px] font-extrabold truncate leading-tight">{w.term}</div>
+                <div className="text-[11px] truncate mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {w.ipa ?? "\u00A0"}
+                </div>
               </button>
             );
           })}
@@ -1079,17 +1196,17 @@ function WordMatchSprintGame({
                 type="button"
                 disabled={isDone}
                 onClick={() => handleSelectRight(w.term)}
-                className={`w-full min-h-[62px] rounded-2xl border p-3.5 text-left flex items-center transition-all ${
-                  isDone ? "opacity-20 scale-95 pointer-events-none" : "hover:scale-[1.015]"
+                className={`w-full h-[68px] rounded-2xl border px-3.5 py-2 text-left flex items-center transition-all duration-200 ${
+                  isDone ? "opacity-25 pointer-events-none" : ""
                 } ${isErr ? "luma-shake" : ""}`}
                 style={{
                   backgroundColor: isErr
-                    ? "rgba(244, 63, 94, 0.2)"
+                    ? "var(--status-error-soft)"
                     : isSel
                       ? "var(--brand-primary-soft)"
                       : "var(--bg-surface)",
                   borderColor: isErr
-                    ? "#F43F5E"
+                    ? "var(--status-error)"
                     : isSel
                       ? "var(--brand-primary)"
                       : "var(--border-subtle)",
@@ -1108,9 +1225,359 @@ function WordMatchSprintGame({
 }
 
 // =============================================================================
-// GAME 3: 🚀 WORD METEOR DEFENSE (FALLING SPACE METEORS + 3 SHIELDS + LASER!)
+// GAME 3: 🧩 WORD SCRAMBLE (TACTILE LETTER TILES + KEYBOARD TYPING + HINT!)
 // =============================================================================
-function WordMeteorGame({
+function WordScrambleGame({
+  t,
+  words,
+  soundEnabled,
+  onWordResult,
+  onCorrect,
+  onWrong,
+  onFinish,
+}: {
+  t: (en: string, vi: string) => string;
+  words: GameVocabWord[];
+  soundEnabled: boolean;
+  onWordResult?: (term: string, isCorrect: boolean) => void;
+  onCorrect: ReturnType<typeof useGamificationStore.getState>["recordCorrect"];
+  onWrong: ReturnType<typeof useGamificationStore.getState>["recordWrong"];
+  onFinish: (r: Omit<GameSummary, "isNewBest">) => void;
+}) {
+  const totalRounds = Math.min(8, Math.max(5, words.length));
+  const [queue] = useState(() => {
+    // Prefer single-word or short-phrase terms that are fun to scramble
+    const clean = words.filter((w) => w.term.replace(/[^a-zA-Z]/g, "").length >= 3);
+    const base = shuffle(clean.length >= 3 ? clean : words);
+    const out: GameVocabWord[] = [];
+    while (out.length < totalRounds) out.push(...shuffle(base));
+    return out.slice(0, totalRounds);
+  });
+
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [missedWords, setMissedWords] = useState<GameVocabWord[]>([]);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [status, setStatus] = useState<"playing" | "correct" | "wrong">("playing");
+
+  const currentWord = queue[roundIdx]!;
+  // Strip spaces/punctuation into pure letters for clean tile play
+  const targetLetters = useMemo(
+    () => currentWord.term.replace(/[^a-zA-Z]/g, "").toLowerCase().split(""),
+    [currentWord],
+  );
+
+  const [tiles, setTiles] = useState<Array<{ id: number; ch: string; used: boolean }>>([]);
+  const [pickedIds, setPickedIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    const raw = targetLetters.map((ch, idx) => ({ id: idx, ch, used: false }));
+    let scrambled = shuffle(raw);
+    if (scrambled.length > 2 && scrambled.map((x) => x.ch).join("") === targetLetters.join("")) {
+      scrambled = [...scrambled.slice(1), scrambled[0]!];
+    }
+    setTiles(scrambled);
+    setPickedIds([]);
+    setHintsUsed(0);
+    setStatus("playing");
+  }, [roundIdx, targetLetters]);
+
+  const advanceRound = useCallback(
+    (nextScore: number, nextMaxCombo: number, nextCorrect: number, nextWrong: number, nextMissed: GameVocabWord[]) => {
+      if (roundIdx + 1 >= totalRounds) {
+        const acc = nextCorrect / Math.max(1, nextCorrect + nextWrong);
+        onFinish({
+          gameId: "scramble",
+          won: acc >= 0.5,
+          score: nextScore,
+          maxCombo: nextMaxCombo,
+          correctCount: nextCorrect,
+          wrongCount: nextWrong,
+          stars: acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.5 ? 1 : 0,
+          missedWords: nextMissed,
+        });
+      } else {
+        setRoundIdx((i) => i + 1);
+      }
+    },
+    [roundIdx, totalRounds, onFinish],
+  );
+
+  const evaluateAttempt = useCallback(
+    (nextPickedIds: number[], currentTiles: Array<{ id: number; ch: string; used: boolean }>) => {
+      if (nextPickedIds.length !== targetLetters.length) return;
+      const built = nextPickedIds
+        .map((id) => currentTiles.find((x) => x.id === id)?.ch ?? "")
+        .join("");
+      const expected = targetLetters.join("");
+      const isRight = built === expected;
+
+      if (isRight) {
+        const nextCombo = combo + 1;
+        const pts = Math.max(10, 30 - hintsUsed * 5 + nextCombo * 3);
+        const nextScore = score + pts;
+        const nextMax = Math.max(maxCombo, nextCombo);
+        const nextCorrect = correctCount + 1;
+
+        setStatus("correct");
+        setScore(nextScore);
+        setCombo(nextCombo);
+        setMaxCombo(nextMax);
+        setCorrectCount(nextCorrect);
+        onWordResult?.(currentWord.term, true);
+        if (soundEnabled) {
+          playWordOkSound();
+          speakText(currentWord.term, 0.96);
+        }
+        onCorrect({ baseXp: 12, silent: true });
+
+        window.setTimeout(() => {
+          advanceRound(nextScore, nextMax, nextCorrect, wrongCount, missedWords);
+        }, 720);
+      } else {
+        setStatus("wrong");
+        setCombo(0);
+        setWrongCount((w) => w + 1);
+        setMissedWords((prev) => [...prev, currentWord]);
+        onWordResult?.(currentWord.term, false);
+        if (soundEnabled) playErrorSound();
+        onWrong({ silent: true });
+
+        window.setTimeout(() => {
+          setTiles((prev) => prev.map((x) => ({ ...x, used: false })));
+          setPickedIds([]);
+          setStatus("playing");
+        }, 520);
+      }
+    },
+    [
+      targetLetters,
+      combo,
+      hintsUsed,
+      score,
+      maxCombo,
+      correctCount,
+      wrongCount,
+      missedWords,
+      currentWord,
+      soundEnabled,
+      onWordResult,
+      onCorrect,
+      onWrong,
+      advanceRound,
+    ],
+  );
+
+  const handlePickTile = useCallback(
+    (tileId: number) => {
+      if (status !== "playing") return;
+      const target = tiles.find((x) => x.id === tileId);
+      if (!target || target.used) return;
+      const nextTiles = tiles.map((x) => (x.id === tileId ? { ...x, used: true } : x));
+      const nextPicked = [...pickedIds, tileId];
+      setTiles(nextTiles);
+      setPickedIds(nextPicked);
+      evaluateAttempt(nextPicked, nextTiles);
+    },
+    [status, tiles, pickedIds, evaluateAttempt],
+  );
+
+  const handleRemoveLast = useCallback(() => {
+    if (status !== "playing" || pickedIds.length === 0) return;
+    const lastId = pickedIds[pickedIds.length - 1]!;
+    setPickedIds((prev) => prev.slice(0, -1));
+    setTiles((prev) => prev.map((x) => (x.id === lastId ? { ...x, used: false } : x)));
+  }, [status, pickedIds]);
+
+  const handleHint = () => {
+    if (status !== "playing" || pickedIds.length >= targetLetters.length) return;
+    const nextExpectedChar = targetLetters[pickedIds.length]!;
+    const matchingTile = tiles.find((x) => !x.used && x.ch === nextExpectedChar);
+    if (!matchingTile) return;
+    setHintsUsed((h) => h + 1);
+    handlePickTile(matchingTile.id);
+  };
+
+  // Support direct keyboard typing + Backspace!
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (status !== "playing") return;
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        handleRemoveLast();
+        return;
+      }
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        const ch = e.key.toLowerCase();
+        const avail = tiles.find((x) => !x.used && x.ch === ch);
+        if (avail) {
+          e.preventDefault();
+          handlePickTile(avail.id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [status, tiles, handlePickTile, handleRemoveLast]);
+
+  return (
+    <div className="space-y-4">
+      {/* HUD */}
+      <div className="luma-card px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 text-[13px] font-extrabold">
+          <span className="rounded-full px-3 py-1" style={{ backgroundColor: "var(--bg-elevated)" }}>
+            {roundIdx + 1} / {totalRounds}
+          </span>
+          <span className="inline-flex items-center gap-1 tabular-nums" style={{ color: "var(--brand-primary-text)" }}>
+            <Zap className="h-4 w-4" />
+            {score} {t("pts", "điểm")}
+          </span>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-[12px] font-extrabold text-white transition-opacity ${
+            combo >= 2 ? "opacity-100 luma-combo-pulse" : "opacity-0 pointer-events-none"
+          }`}
+        >
+          <img src="/illustrations/icons/icon-streak.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+          Combo x{Math.max(2, combo)}
+        </span>
+      </div>
+
+      {/* Main Scramble Board */}
+      <div className="luma-card p-6 sm:p-8 space-y-6 text-center">
+        <div className="space-y-2">
+          <div className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+            {t("Build the English word (click tiles or type)", "Ghép từ tiếng Anh (bấm chữ hoặc gõ bàn phím)")}
+          </div>
+          <div className="text-xl sm:text-2xl font-extrabold leading-snug">
+            {currentWord.meaningVi}
+          </div>
+          <div className="flex items-center justify-center gap-2 min-h-[28px]">
+            {currentWord.ipa && (
+              <span className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                {currentWord.ipa}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => speakText(currentWord.term, 0.92)}
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold transition hover:opacity-85"
+              style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              <span>{t("Listen", "Nghe gợi ý")}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Target Letter Slots */}
+        <div className={`flex flex-wrap items-center justify-center gap-2 min-h-[56px] ${status === "wrong" ? "luma-shake" : ""}`}>
+          {targetLetters.map((_, slotIdx) => {
+            const tileId = pickedIds[slotIdx];
+            const tile = tileId !== undefined ? tiles.find((x) => x.id === tileId) : null;
+            return (
+              <button
+                key={slotIdx}
+                type="button"
+                disabled={!tile || status !== "playing"}
+                onClick={() => {
+                  if (tileId === undefined || status !== "playing") return;
+                  setPickedIds((prev) => prev.filter((id) => id !== tileId));
+                  setTiles((prev) => prev.map((x) => (x.id === tileId ? { ...x, used: false } : x)));
+                }}
+                className={`h-12 w-11 sm:h-13 sm:w-12 rounded-2xl border-2 text-lg font-extrabold uppercase flex items-center justify-center transition-all ${
+                  tile ? "luma-tile-pop shadow-sm" : ""
+                }`}
+                style={{
+                  backgroundColor:
+                    status === "correct"
+                      ? "var(--status-success-soft)"
+                      : status === "wrong"
+                        ? "var(--status-error-soft)"
+                        : tile
+                          ? "var(--brand-primary-soft)"
+                          : "var(--bg-elevated)",
+                  borderColor:
+                    status === "correct"
+                      ? "var(--status-success)"
+                      : status === "wrong"
+                        ? "var(--status-error)"
+                        : tile
+                          ? "var(--brand-primary)"
+                          : "var(--border-subtle)",
+                  color:
+                    status === "correct"
+                      ? "var(--status-success-text)"
+                      : status === "wrong"
+                        ? "var(--status-error-text)"
+                        : "var(--text-primary)",
+                }}
+              >
+                {tile ? tile.ch : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Scrambled Letter Bank */}
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          {tiles.map((tile) => (
+            <button
+              key={tile.id}
+              type="button"
+              disabled={tile.used || status !== "playing"}
+              onClick={() => handlePickTile(tile.id)}
+              className={`h-12 w-11 sm:h-12 sm:w-12 rounded-2xl border text-lg font-extrabold uppercase transition-all ${
+                tile.used
+                  ? "opacity-20 scale-90 pointer-events-none"
+                  : "hover:-translate-y-0.5 hover:border-[var(--brand-primary)] active:scale-95 shadow-xs"
+              }`}
+              style={{
+                backgroundColor: "var(--bg-surface-strong)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
+              {tile.ch}
+            </button>
+          ))}
+        </div>
+
+        {/* Controls: Hint + Backspace + Skip */}
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <button
+            type="button"
+            disabled={status !== "playing" || pickedIds.length >= targetLetters.length}
+            onClick={handleHint}
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold transition hover:opacity-85 disabled:opacity-45"
+            style={{ color: "var(--accent-warm-text)" }}
+          >
+            <Lightbulb className="h-3.5 w-3.5" />
+            <span>{t("Hint 1 letter", "Gợi ý 1 chữ")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={status !== "playing" || pickedIds.length === 0}
+            onClick={handleRemoveLast}
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold transition hover:opacity-85 disabled:opacity-45"
+          >
+            <Delete className="h-3.5 w-3.5" />
+            <span>{t("Undo", "Xóa chữ")}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =============================================================================
+// GAME 4: 🎧 AUDIO RUSH (PURE LISTENING REFLEX — NO ENGLISH TEXT SHOWN!)
+// =============================================================================
+function AudioRushGame({
   t,
   words,
   fullPool,
@@ -1129,257 +1596,273 @@ function WordMeteorGame({
   onWrong: ReturnType<typeof useGamificationStore.getState>["recordWrong"];
   onFinish: (r: Omit<GameSummary, "isNewBest">) => void;
 }) {
-  const totalWaves = Math.min(10, Math.max(6, words.length));
+  const totalRounds = Math.min(10, Math.max(6, words.length));
   const [queue] = useState(() => {
     const base = shuffle(words);
     const out: GameVocabWord[] = [];
-    while (out.length < totalWaves) out.push(...shuffle(base));
-    return out.slice(0, totalWaves);
+    while (out.length < totalRounds) out.push(...shuffle(base));
+    return out.slice(0, totalRounds);
   });
 
-  const [waveIdx, setWaveIdx] = useState(0);
-  const [shields, setShields] = useState(3);
-  const [fallPct, setFallPct] = useState(0); // 0 -> 100%
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [lives, setLives] = useState(3);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [wrongCount, setWrongCount] = useState(0);
   const [missedWords, setMissedWords] = useState<GameVocabWord[]>([]);
-  const [blastEffect, setBlastEffect] = useState<"hit" | "miss" | null>(null);
-  const finishedRef = useRef(false);
+  const [locked, setLocked] = useState<{ term: string; ok: boolean } | null>(null);
+  const [isReplaying, setIsReplaying] = useState(false);
 
-  const currentWord = queue[waveIdx]!;
+  const currentWord = queue[roundIdx]!;
   const options = useMemo(() => buildOptions(currentWord, fullPool, 4), [currentWord, fullPool]);
 
-  const stateRef = useRef({
-    waveIdx,
-    shields,
-    score,
-    combo,
-    maxCombo,
-    correctCount,
-    wrongCount,
-    missedWords,
-    currentWord,
-  });
-  stateRef.current = {
-    waveIdx,
-    shields,
-    score,
-    combo,
-    maxCombo,
-    correctCount,
-    wrongCount,
-    missedWords,
-    currentWord,
-  };
-
-  useEffect(() => {
-    if (soundEnabled && currentWord) speakText(currentWord.term, 1.0);
-  }, [currentWord, soundEnabled]);
-
-  const advanceOrEnd = useCallback(
-    (nextShields: number, nextWave: number, overrides: Partial<typeof stateRef.current>) => {
-      if (finishedRef.current) return;
-      const st = { ...stateRef.current, ...overrides };
-      if (nextShields <= 0 || nextWave >= totalWaves) {
-        finishedRef.current = true;
-        onFinish({
-          gameId: "meteor",
-          won: nextShields > 0,
-          score: st.score,
-          maxCombo: st.maxCombo,
-          correctCount: st.correctCount,
-          wrongCount: st.wrongCount,
-          stars: nextShields === 3 ? 3 : nextShields === 2 ? 2 : nextShields === 1 ? 1 : 0,
-          missedWords: st.missedWords,
-        });
-      } else {
-        setWaveIdx(nextWave);
-        setFallPct(0);
-      }
+  const playCurrentAudio = useCallback(
+    (rate = 0.96) => {
+      setIsReplaying(true);
+      speakText(currentWord.term, rate);
+      window.setTimeout(() => setIsReplaying(false), 900);
     },
-    [onFinish, totalWaves],
+    [currentWord],
   );
 
-  // Falling meteor loop (accelerates gently each wave)
   useEffect(() => {
-    if (blastEffect) return;
-    const stepPerTick = 1.15 + waveIdx * 0.14;
-    const timer = window.setInterval(() => {
-      setFallPct((prev) => {
-        const next = prev + stepPerTick;
-        if (next >= 100) {
-          window.clearInterval(timer);
-          const st = stateRef.current;
-          const nextShields = st.shields - 1;
-          const nextWrong = st.wrongCount + 1;
-          const nextMissed = [...st.missedWords, st.currentWord];
-          setShields(nextShields);
-          setCombo(0);
-          setWrongCount(nextWrong);
-          setMissedWords(nextMissed);
-          setBlastEffect("miss");
-          onWordResult?.(st.currentWord.term, false);
-          if (soundEnabled) playErrorSound();
-          onWrong({ silent: true });
+    if (soundEnabled) playCurrentAudio(0.96);
+  }, [currentWord, soundEnabled, playCurrentAudio]);
 
-          window.setTimeout(() => {
-            setBlastEffect(null);
-            advanceOrEnd(nextShields, st.waveIdx + 1, {
-              shields: nextShields,
+  const handlePick = useCallback(
+    (opt: GameVocabWord) => {
+      if (locked) return;
+      const isRight = opt.term.toLowerCase() === currentWord.term.toLowerCase();
+      setLocked({ term: opt.term, ok: isRight });
+      onWordResult?.(currentWord.term, isRight);
+
+      if (isRight) {
+        const nextCombo = combo + 1;
+        const nextScore = score + 25 + nextCombo * 4;
+        const nextMax = Math.max(maxCombo, nextCombo);
+        const nextCorrect = correctCount + 1;
+        setScore(nextScore);
+        setCombo(nextCombo);
+        setMaxCombo(nextMax);
+        setCorrectCount(nextCorrect);
+        if (soundEnabled) playWordOkSound();
+        onCorrect({ baseXp: 12, silent: true });
+
+        window.setTimeout(() => {
+          setLocked(null);
+          if (roundIdx + 1 >= totalRounds) {
+            onFinish({
+              gameId: "audio",
+              won: true,
+              score: nextScore,
+              maxCombo: nextMax,
+              correctCount: nextCorrect,
+              wrongCount,
+              stars: lives === 3 ? 3 : lives === 2 ? 2 : 1,
+              missedWords,
+            });
+          } else {
+            setRoundIdx((i) => i + 1);
+          }
+        }, 700);
+      } else {
+        const nextLives = lives - 1;
+        const nextWrong = wrongCount + 1;
+        const nextMissed = [...missedWords, currentWord];
+        setLives(nextLives);
+        setCombo(0);
+        setWrongCount(nextWrong);
+        setMissedWords(nextMissed);
+        if (soundEnabled) playErrorSound();
+        onWrong({ silent: true });
+
+        window.setTimeout(() => {
+          setLocked(null);
+          if (nextLives <= 0 || roundIdx + 1 >= totalRounds) {
+            onFinish({
+              gameId: "audio",
+              won: nextLives > 0,
+              score,
+              maxCombo,
+              correctCount,
               wrongCount: nextWrong,
+              stars: nextLives === 3 ? 3 : nextLives === 2 ? 2 : nextLives === 1 ? 1 : 0,
               missedWords: nextMissed,
             });
-          }, 550);
-          return 100;
-        }
-        return next;
-      });
-    }, 80);
-    return () => window.clearInterval(timer);
-  }, [waveIdx, blastEffect, soundEnabled, onWordResult, onWrong, advanceOrEnd]);
+          } else {
+            setRoundIdx((i) => i + 1);
+          }
+        }, 900);
+      }
+    },
+    [
+      locked,
+      currentWord,
+      onWordResult,
+      combo,
+      score,
+      maxCombo,
+      correctCount,
+      wrongCount,
+      lives,
+      missedWords,
+      soundEnabled,
+      onCorrect,
+      onWrong,
+      roundIdx,
+      totalRounds,
+      onFinish,
+    ],
+  );
 
-  const handleFireLaser = (opt: GameVocabWord) => {
-    if (blastEffect || finishedRef.current) return;
-    const isRight = opt.term.toLowerCase() === currentWord.term.toLowerCase();
-    onWordResult?.(currentWord.term, isRight);
-
-    if (isRight) {
-      const speedBonus = Math.round(((100 - fallPct) / 100) * 15);
-      const nextCombo = combo + 1;
-      const nextScore = score + 20 + speedBonus + nextCombo * 2;
-      const nextMax = Math.max(maxCombo, nextCombo);
-      const nextCorrect = correctCount + 1;
-
-      setScore(nextScore);
-      setCombo(nextCombo);
-      setMaxCombo(nextMax);
-      setCorrectCount(nextCorrect);
-      setBlastEffect("hit");
-      if (soundEnabled) playWordOkSound();
-      onCorrect({ baseXp: 10, silent: true });
-
-      window.setTimeout(() => {
-        setBlastEffect(null);
-        advanceOrEnd(shields, waveIdx + 1, {
-          score: nextScore,
-          maxCombo: nextMax,
-          correctCount: nextCorrect,
-        });
-      }, 360);
-    } else {
-      const nextShields = shields - 1;
-      const nextWrong = wrongCount + 1;
-      const nextMissed = [...missedWords, currentWord];
-      setShields(nextShields);
-      setCombo(0);
-      setWrongCount(nextWrong);
-      setMissedWords(nextMissed);
-      setBlastEffect("miss");
-      if (soundEnabled) playErrorSound();
-      onWrong({ silent: true });
-
-      window.setTimeout(() => {
-        setBlastEffect(null);
-        advanceOrEnd(nextShields, waveIdx + 1, {
-          shields: nextShields,
-          wrongCount: nextWrong,
-          missedWords: nextMissed,
-        });
-      }, 520);
-    }
-  };
+  // Keyboard shortcuts: 1-4 to pick, Space/R to replay audio
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (locked) return;
+      if (e.key === " " || e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        playCurrentAudio(0.95);
+        return;
+      }
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1 && options[idx]) {
+        e.preventDefault();
+        handlePick(options[idx]!);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [locked, options, handlePick, playCurrentAudio]);
 
   return (
     <div className="space-y-4">
-      {/* Space Arena */}
-      <div
-        className={`relative h-64 sm:h-72 overflow-hidden rounded-3xl border-2 p-4 flex flex-col justify-between ${
-          blastEffect === "miss" ? "luma-shake border-rose-500" : "border-indigo-500/40"
-        }`}
-        style={{
-          background:
-            "radial-gradient(ellipse at top, #1e1b4b 0%, #0f172a 60%, #020617 100%)",
-        }}
-      >
-        {/* Top Space HUD */}
-        <div className="relative z-10 flex items-center justify-between text-white text-[12px] font-extrabold">
-          <div className="flex items-center gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <Heart
-                key={i}
-                className={`h-5 w-5 transition-all ${
-                  i < shields ? "fill-rose-500 text-rose-500 scale-100" : "text-slate-600 scale-75"
-                }`}
-              />
-            ))}
-          </div>
-          <span className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">
-            Wave {waveIdx + 1}/{totalWaves} · {score} {t("pts", "đ")}
-          </span>
-          {combo >= 2 ? (
-            <span className="rounded-full bg-orange-500 px-2.5 py-0.5 luma-combo-pulse">
-              🔥 x{combo}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 opacity-75">
-              <Shield className="h-3.5 w-3.5 text-cyan-400" />
-              {shields}
-            </span>
-          )}
+      {/* HUD */}
+      <div className="luma-card px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <Heart
+              key={i}
+              className={`h-5 w-5 transition-all ${
+                i < lives ? "fill-rose-500 text-rose-500 scale-100" : "text-slate-500/40 scale-75"
+              }`}
+            />
+          ))}
         </div>
-
-        {/* Falling Meteor */}
-        <div
-          className="absolute left-1/2 -translate-x-1/2 transition-all duration-75 z-10"
-          style={{ top: `${Math.min(72, 14 + fallPct * 0.58)}%` }}
+        <span className="rounded-full px-3 py-1 text-[12.5px] font-extrabold tabular-nums" style={{ backgroundColor: "var(--bg-elevated)" }}>
+          {roundIdx + 1}/{totalRounds} · {score} {t("pts", "điểm")}
+        </span>
+        <span
+          className={`inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-[12px] font-extrabold text-white transition-opacity ${
+            combo >= 2 ? "opacity-100 luma-combo-pulse" : "opacity-0 pointer-events-none"
+          }`}
         >
-          <div
-            className={`px-5 py-2.5 rounded-full border-2 font-extrabold text-white shadow-[0_0_25px_rgba(245,158,11,0.55)] flex items-center gap-2 whitespace-nowrap ${
-              blastEffect === "hit"
-                ? "scale-125 bg-emerald-500 border-emerald-200 opacity-0 transition-all duration-300"
-                : blastEffect === "miss"
-                  ? "bg-rose-600 border-rose-300"
-                  : "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 border-amber-200"
-            }`}
-          >
-            <Rocket className="h-4 w-4 rotate-135" />
-            <span className="text-[16px] sm:text-[18px]">{currentWord.term}</span>
-          </div>
-        </div>
-
-        {/* Bottom Defense Shield Line + Luma Defender */}
-        <div className="relative z-10 flex items-center justify-center gap-2 pt-2 border-t border-cyan-400/35">
-          <LumaAnimatedAvatar
-            mood={blastEffect === "miss" ? "encourage" : combo >= 3 ? "hyped" : "happy"}
-            className="h-10 w-10"
-            rounded="rounded-xl"
-          />
-          <span className="text-[11.5px] font-bold text-cyan-300">
-            {blastEffect === "hit"
-              ? t("💥 DIRECT HIT!", "💥 PHÁ HỦY THÀNH CÔNG!")
-              : blastEffect === "miss"
-                ? t("🛡️ Shield took damage!", "🛡️ Khiên vừa bị trúng đòn!")
-                : t("Tap the matching meaning to fire laser!", "Bấm đúng nghĩa bên dưới để bắn tia laser!")}
-          </span>
-        </div>
+          <img src="/illustrations/icons/icon-streak.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+          x{Math.max(2, combo)}
+        </span>
       </div>
 
-      {/* 4 Laser Target Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {options.map((opt) => (
+      {/* Audio Pulse Stage */}
+      <div
+        className="luma-card p-6 sm:p-8 text-center space-y-5"
+        style={{
+          background:
+            "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+        }}
+      >
+        <div className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+          {t("Listen carefully & pick the matching meaning", "Lắng nghe phát âm & chọn nhanh nghĩa đúng")}
+        </div>
+
+        <div className="flex flex-col items-center gap-3">
           <button
-            key={opt.term}
             type="button"
-            disabled={Boolean(blastEffect)}
-            onClick={() => handleFireLaser(opt)}
-            className="luma-card p-3.5 text-[14px] font-bold text-center transition hover:border-[var(--brand-primary)] hover:scale-[1.01] active:scale-95"
+            onClick={() => playCurrentAudio(0.95)}
+            className="btn-accent relative flex h-20 w-20 items-center justify-center rounded-full shadow-lg transition hover:scale-105 active:scale-95"
+            title={t("Replay audio (Space)", "Nghe lại (Space)")}
           >
-            {opt.meaningVi}
+            {isReplaying && (
+              <span
+                className="luma-speak-halo pointer-events-none absolute inset-0 rounded-full border-4"
+                style={{ borderColor: "var(--brand-primary)" }}
+              />
+            )}
+            <Volume2 className="h-9 w-9" />
           </button>
-        ))}
+
+          {/* Animated Equalizer Bars OR Revealed Word after Answer */}
+          <div className="min-h-[34px] flex items-center justify-center">
+            {locked ? (
+              <div className="text-xl font-extrabold tracking-tight" style={{ color: "var(--brand-primary-text)" }}>
+                {currentWord.term} {currentWord.ipa ? <span className="text-xs font-semibold opacity-70">{currentWord.ipa}</span> : null}
+              </div>
+            ) : (
+              <div className="flex items-end gap-1.5 h-6">
+                {[0, 1, 2, 3, 4].map((b) => (
+                  <span
+                    key={b}
+                    className={`w-1.5 rounded-full ${isReplaying ? "luma-eq-bar h-6" : "h-2.5 opacity-55"}`}
+                    style={{
+                      backgroundColor: "var(--brand-primary)",
+                      animationDelay: `${b * 110}ms`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => playCurrentAudio(0.72)}
+            className="glass-pill rounded-full px-3.5 py-1 text-[11.5px] font-bold transition hover:opacity-85"
+            style={{ color: "var(--brand-primary-text)" }}
+          >
+            🐢 {t("Slow 0.7x", "Nghe chậm 0.7x")}
+          </button>
+        </div>
+
+        {/* 4 Meaning Choices (Uniform height + 1-4 hotkeys) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+          {options.map((opt, idx) => {
+            const isPicked = locked?.term === opt.term;
+            const isActualCorrect =
+              locked && opt.term.toLowerCase() === currentWord.term.toLowerCase();
+            return (
+              <button
+                key={opt.term}
+                type="button"
+                disabled={Boolean(locked)}
+                onClick={() => handlePick(opt)}
+                className={`relative min-h-[64px] flex items-center justify-center rounded-2xl border px-10 py-3 text-[14px] font-bold leading-snug transition-colors duration-150 ${
+                  isPicked && !locked?.ok ? "luma-shake" : ""
+                }`}
+                style={{
+                  backgroundColor: isActualCorrect
+                    ? "var(--status-success-soft)"
+                    : isPicked && !locked?.ok
+                      ? "var(--status-error-soft)"
+                      : "var(--bg-surface-strong)",
+                  borderColor: isActualCorrect
+                    ? "var(--status-success)"
+                    : isPicked && !locked?.ok
+                      ? "var(--status-error)"
+                      : "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <span
+                  className="hidden sm:inline-flex absolute left-3 h-6 w-6 items-center justify-center rounded-lg text-[11px] font-extrabold opacity-65"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  {idx + 1}
+                </span>
+                <span className="line-clamp-2">{opt.meaningVi}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

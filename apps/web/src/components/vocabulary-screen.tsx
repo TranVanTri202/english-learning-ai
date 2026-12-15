@@ -4,23 +4,28 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  BarChart3,
   BookMarked,
   BookOpen,
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
   Gamepad2,
   Layers,
   Loader2,
+  Play,
   Plus,
   RotateCcw,
   Search,
   Sparkles,
   Trash2,
+  Trophy,
   Volume2,
 } from "lucide-react";
 import type { UserVocabularyItemDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
 import { useAuthStore } from "@/stores/auth-store";
 import { useGamificationStore } from "@/stores/gamification-store";
@@ -40,6 +45,158 @@ interface VocabularyScreenProps {
   onToast: (msg: string) => void;
 }
 
+type FlashcardCheckVerdict = "exact" | "close" | "wrong";
+
+function normalizeGuessText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/['’`]/g, "")
+    .replace(/[-–—_,.;:!?()[\]"]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function stripViAccents(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  const curr = new Array<number>(b.length + 1);
+  for (let i = 1; i <= a.length; i += 1) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost);
+    }
+    for (let j = 0; j <= b.length; j += 1) prev[j] = curr[j]!;
+  }
+  return prev[b.length]!;
+}
+
+function evaluateFlashcardGuess(
+  guess: string,
+  term: string,
+  meaningVi: string,
+  direction: "en-vi" | "vi-en",
+): { verdict: FlashcardCheckVerdict; noteVi: string; noteEn: string } {
+  const normGuess = normalizeGuessText(guess);
+  if (!normGuess) {
+    return { verdict: "wrong", noteVi: "Chưa nhập đáp án", noteEn: "No answer entered" };
+  }
+
+  if (direction === "vi-en") {
+    const candidates = term
+      .split("/")
+      .map((s) => normalizeGuessText(s))
+      .filter(Boolean);
+
+    for (const cand of candidates) {
+      if (normGuess === cand) {
+        return { verdict: "exact", noteVi: "Chính xác tuyệt đối!", noteEn: "Exact match!" };
+      }
+    }
+
+    let bestDist = Infinity;
+    let bestLen = 1;
+    for (const cand of candidates) {
+      const d = levenshteinDistance(normGuess, cand);
+      if (d < bestDist) {
+        bestDist = d;
+        bestLen = cand.length;
+      }
+    }
+
+    const closeThreshold = bestLen >= 9 ? 2 : bestLen >= 4 ? 1 : 0;
+    if (bestDist <= closeThreshold) {
+      return {
+        verdict: "close",
+        noteVi: "Gần đúng — lệch nhẹ lỗi chính tả!",
+        noteEn: "Almost right — tiny typo!",
+      };
+    }
+
+    return {
+      verdict: "wrong",
+      noteVi: "Chưa đúng — đối chiếu từ chuẩn bên dưới nhé",
+      noteEn: "Not quite — check the correct term below",
+    };
+  }
+
+  // Direction: en-vi (Vietnamese meaning check — supports multi-sense & accent-tolerant matching)
+  const cleanMeaning = meaningVi.replace(/\([^)]*\)/g, " ");
+  const senses = cleanMeaning
+    .split(/[,/;]+/)
+    .map((s) => normalizeGuessText(s))
+    .filter((s) => s.length >= 2);
+  const fullNorm = normalizeGuessText(cleanMeaning);
+  const allTargets = [...new Set([fullNorm, ...senses])].filter(Boolean);
+
+  const guessNoAcc = stripViAccents(normGuess);
+  const guessTokens = guessNoAcc.split(" ").filter(Boolean);
+
+  // 1) Exact match (with accents) against any sense
+  for (const target of allTargets) {
+    if (normGuess === target) {
+      return { verdict: "exact", noteVi: "Chính xác!", noteEn: "Correct!" };
+    }
+  }
+
+  // 2) Accent-insensitive exact match OR strong keyword overlap with any sense
+  let bestScore = 0;
+  for (const target of allTargets) {
+    const targetNoAcc = stripViAccents(target);
+    if (guessNoAcc === targetNoAcc) {
+      return {
+        verdict: "exact",
+        noteVi: "Chính xác! (khớp nghĩa không phân biệt dấu)",
+        noteEn: "Correct!",
+      };
+    }
+    const targetTokens = targetNoAcc.split(" ").filter(Boolean);
+    const matched = guessTokens.filter((tok) => targetTokens.includes(tok)).length;
+    if (matched > 0) {
+      const precision = matched / Math.max(1, guessTokens.length);
+      const recall = matched / Math.max(1, targetTokens.length);
+      const f1 = (2 * precision * recall) / Math.max(0.001, precision + recall);
+      if (f1 > bestScore) bestScore = f1;
+    }
+  }
+
+  if (bestScore >= 0.72) {
+    return { verdict: "exact", noteVi: "Chính xác!", noteEn: "Correct!" };
+  }
+  if (bestScore >= 0.45) {
+    return {
+      verdict: "close",
+      noteVi: "Gần đúng ý — xem nghĩa đầy đủ bên dưới nhé",
+      noteEn: "Close meaning — check the full definition below",
+    };
+  }
+  return {
+    verdict: "wrong",
+    noteVi: "Chưa khớp nghĩa — xem lại đáp án nhé",
+    noteEn: "Not quite — review the meaning below",
+  };
+}
+
+function buildLetterHint(term: string): string {
+  return term
+    .split(" ")
+    .map((w) => {
+      if (w.length <= 2) return w;
+      return `${w[0]}${"_".repeat(Math.min(6, w.length - 2))}${w[w.length - 1]}`;
+    })
+    .join("   ");
+}
+
 export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -53,16 +210,22 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   // Library navigation state
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [topicPage, setTopicPage] = useState(1);
+  const [topicSearch, setTopicSearch] = useState("");
+  const [topicCefrFilter, setTopicCefrFilter] = useState<string>("ALL");
+  const TOPIC_PAGE_SIZE = 12;
   const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
   const [libraryDueGameOpen, setLibraryDueGameOpen] = useState(false);
   const [libraryDueQueue, setLibraryDueQueue] = useState<
     (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
   >([]);
   const [topicViewMode, setTopicViewMode] = useState<"cards" | "flashcard" | "game">("flashcard");
+  const [topicWordFilter, setTopicWordFilter] = useState<"all" | "unlearned" | "learned" | "saved">("all");
   const [studyDirection, setStudyDirection] = useState<"en-vi" | "vi-en">("en-vi");
   const [topicCardIdx, setTopicCardIdx] = useState(0);
   const [topicCardFlipped, setTopicCardFlipped] = useState(false);
   const [meaningGuess, setMeaningGuess] = useState("");
+  const [showLetterHint, setShowLetterHint] = useState(false);
   const [wordRatings, setWordRatings] = useState<
     Record<string, "1" | "2" | "3" | "4" | { rating: "1" | "2" | "3" | "4"; nextReviewAt: string; reps: number }>
   >({});
@@ -214,15 +377,111 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     };
   };
 
+  const catalogTracksQuery = useQuery({
+    queryKey: ["vocabulary", "catalog", "tracks"],
+    queryFn: () => apiClient.getVocabCatalogTracks(),
+    staleTime: 5 * 60_000,
+  });
+
+  // Build tracks from PostgreSQL catalog (with static fallback only before first DB response)
+  const catalogTracks: VocabTrack[] = useMemo(() => {
+    const dbTracks = catalogTracksQuery.data?.tracks;
+    if (!dbTracks || dbTracks.length === 0) return VOCAB_TRACKS;
+    const staticTopicMap = new Map(
+      VOCAB_TRACKS.flatMap((tr) => tr.topics.map((tp) => [tp.id, tp] as const)),
+    );
+    return dbTracks.map((tr) => ({
+      id: tr.id as VocabTrack["id"],
+      badge: tr.badge,
+      titleVi: tr.titleVi,
+      titleEn: tr.titleEn,
+      descriptionVi: tr.descriptionVi,
+      descriptionEn: tr.descriptionEn,
+      accentColor: tr.accentColor,
+      softBg: tr.softBg,
+      topics: tr.topics.map((tp) => {
+        const fallbackTopic = staticTopicMap.get(tp.id);
+        const placeholderWords: CuratedVocabWord[] = tp.terms.map((term) => ({
+          term,
+          ipa: "",
+          pos: "",
+          cefr: "B1",
+          meaningVi: "",
+          exampleEn: "",
+          exampleVi: "",
+        }));
+        return {
+          id: tp.id,
+          titleVi: tp.titleVi,
+          titleEn: tp.titleEn,
+          subtitleVi: tp.subtitleVi,
+          subtitleEn: tp.subtitleEn,
+          illustration: tp.illustration as VocabTopic["illustration"],
+          words:
+            fallbackTopic && fallbackTopic.words.length === tp.wordCount
+              ? fallbackTopic.words
+              : placeholderWords,
+        };
+      }),
+    }));
+  }, [catalogTracksQuery.data]);
+
+  const topicAllWordsQuery = useQuery({
+    queryKey: ["vocabulary", "catalog", "topic-all", selectedTopicId],
+    queryFn: () =>
+      apiClient.getVocabCatalogTopicWords(selectedTopicId!, {
+        page: 1,
+        limit: 200,
+      }),
+    enabled: Boolean(selectedTopicId),
+    staleTime: 5 * 60_000,
+  });
+
+  const topicPageWordsQuery = useQuery({
+    queryKey: [
+      "vocabulary",
+      "catalog",
+      "topic-page",
+      selectedTopicId,
+      topicPage,
+      topicSearch.trim(),
+      topicCefrFilter,
+    ],
+    queryFn: () =>
+      apiClient.getVocabCatalogTopicWords(selectedTopicId!, {
+        page: topicPage,
+        limit: TOPIC_PAGE_SIZE,
+        search: topicSearch.trim() || undefined,
+        cefr: topicCefrFilter !== "ALL" ? topicCefrFilter : undefined,
+      }),
+    enabled: Boolean(selectedTopicId) && topicViewMode === "cards" && topicWordFilter === "all",
+    placeholderData: (prev) => prev,
+  });
+
+  useEffect(() => {
+    setTopicPage(1);
+    setTopicSearch("");
+    setTopicCefrFilter("ALL");
+  }, [selectedTopicId]);
+
+  useEffect(() => {
+    setShowLetterHint(false);
+  }, [topicCardIdx, studyDirection, selectedTopicId]);
+
   const selectedTrack: VocabTrack | null = useMemo(
-    () => VOCAB_TRACKS.find((tr) => tr.id === selectedTrackId) ?? null,
-    [selectedTrackId],
+    () => catalogTracks.find((tr) => tr.id === selectedTrackId) ?? null,
+    [catalogTracks, selectedTrackId],
   );
 
-  const selectedTopic: VocabTopic | null = useMemo(
-    () => selectedTrack?.topics.find((tp) => tp.id === selectedTopicId) ?? null,
-    [selectedTrack, selectedTopicId],
-  );
+  const selectedTopic: VocabTopic | null = useMemo(() => {
+    const baseTopic = selectedTrack?.topics.find((tp) => tp.id === selectedTopicId) ?? null;
+    if (!baseTopic) return null;
+    const dbWords = topicAllWordsQuery.data?.items;
+    if (dbWords && dbWords.length > 0 && topicAllWordsQuery.data?.topic.id === baseTopic.id) {
+      return { ...baseTopic, words: dbWords };
+    }
+    return baseTopic;
+  }, [selectedTrack, selectedTopicId, topicAllWordsQuery.data]);
 
   const invalidateVocab = () => {
     void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
@@ -375,6 +634,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     );
     setSelectedTopicId(topicId);
     setTopicViewMode(hasStudied ? "flashcard" : "cards");
+    setTopicWordFilter("all");
     setTopicCardIdx(0);
     setTopicCardFlipped(false);
     setMeaningGuess("");
@@ -479,8 +739,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   }, [space, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
 
   const isFocusStudying =
-    (space === "library" && Boolean(selectedTrack && selectedTopic)) ||
-    (space === "notebook" && notebookMode === "review");
+    (space === "library" && (Boolean(selectedTrack) || libraryDueReviewOpen || libraryDueGameOpen)) ||
+    (space === "notebook" && (notebookMode === "review" || notebookMode === "game"));
 
   const TRACK_IMAGE_MAP: Record<string, string> = {
     toeic: "/illustrations/vocab-toeic.jpg",
@@ -489,85 +749,243 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     communication: "/illustrations/vocab-comm.jpg",
   };
 
+  const totalLibraryMastered = allLibraryWords.filter((w) => isWordMastered(w.term)).length;
+  const libraryMasteredPct =
+    allLibraryWords.length > 0
+      ? Math.round((totalLibraryMastered / allLibraryWords.length) * 100)
+      : 0;
+
   return (
-    <div className="space-y-6 pb-8">
-      {/* Top Editorial Header + Clean Floating 2-Space Switcher (hidden during Focus Study) */}
+    <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+      {/* Unified Row 1: Hero Banner (8 cols) + Vocabulary Progress Card (4 cols) */}
       {!isFocusStudying && (
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="space-y-1">
-          <span
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-            style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>{space === "library" ? t("Vocabulary Studio", "Từ vựng & Lộ trình") : t("Personal Notebook", "Sổ tay cá nhân")}</span>
-          </span>
-          <h1 className="font-display text-[21px] font-extrabold tracking-tight sm:text-[28px] leading-tight">
-            {space === "library"
-              ? t("Vocabulary Library", "Kho từ vựng")
-              : t("My Vocabulary Notebook", "Sổ tay từ vựng")}
-          </h1>
-          <p className="hidden sm:block max-w-xl text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
-            {space === "library"
-              ? t(
-                  "Pick a goal track, practice 2-way Flashcards, and save key words to your notebook.",
-                  "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều Anh–Việt và lưu từ cần nhớ.",
-                )
-              : t(
-                  "Review your saved words with Flashcards, Games, and FSRS spaced repetition.",
-                  "Ôn lại các từ bạn đã lưu bằng Flashcard, Trò chơi và lịch nhắc lại FSRS tự động.",
-                )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Sleek Floating Pill Switcher: Kho từ vựng vs Sổ tay */}
-          <div
-            className="inline-flex shrink-0 self-start rounded-full border bg-white/70 dark:bg-white/5 p-1 shadow-[0_2px_10px_rgba(15,23,42,0.03)] lg:self-auto"
-            style={{ borderColor: "var(--border-glass)" }}
-          >
-          <button
-            type="button"
-            onClick={() => setSpace("library")}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold transition-all ${
-              space === "library" ? "btn-accent shadow-sm" : "hover:bg-white/60 dark:hover:bg-white/5"
-            }`}
-            style={space === "library" ? undefined : { color: "var(--text-secondary)" }}
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>{t("Library", "Kho từ vựng")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSpace("notebook");
-              setNotebookMode("list");
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+          {/* Hero Banner Card */}
+          <section
+            className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
             }}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold transition-all ${
-              space === "notebook" ? "btn-accent shadow-sm" : "hover:bg-white/60 dark:hover:bg-white/5"
-            }`}
-            style={space === "notebook" ? undefined : { color: "var(--text-secondary)" }}
           >
-            <BookMarked className="h-4 w-4" />
-            <span>{t("My Notebook", "Sổ tay")}</span>
-            <span
-              className="rounded-full px-2 py-0.5 text-[11px] font-extrabold"
-              style={
-                space === "notebook"
-                  ? { backgroundColor: "rgba(255,255,255,0.22)", color: "#ffffff" }
-                  : {
-                      backgroundColor: "var(--brand-primary-soft)",
-                      color: "var(--brand-primary-text)",
+            <div className="relative z-10 max-w-lg space-y-3">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                style={{
+                  backgroundColor: "var(--bg-surface-strong)",
+                  color: "var(--brand-primary-text)",
+                  border: "1px solid var(--border-subtle)",
+                }}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>{t("Vocabulary Studio", "Từ vựng & FSRS")}</span>
+              </span>
+
+              <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                {space === "library"
+                  ? t("Master English Vocabulary", "Học & ghi nhớ từ vựng thông minh")
+                  : t("My Vocabulary Notebook", "Sổ tay từ vựng cá nhân")}
+              </h1>
+
+              <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {space === "library"
+                  ? t(
+                      "Pick a goal track, practice 2-way Flashcards & mini-games, and save key words to your personal notebook.",
+                      "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều, chơi game ôn từ và lưu từ quan trọng vào sổ tay FSRS.",
+                    )
+                  : t(
+                      "Review your saved words with Flashcards, interactive games, and smart FSRS spaced repetition.",
+                      "Ôn tập các từ bạn đã lưu bằng Flashcard, trò chơi tương tác và lịch nhắc tự động FSRS.",
+                    )}
+              </p>
+
+              {/* Integrated 2-Space Pill Switcher */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpace("library");
+                    setSelectedTrackId(null);
+                    setSelectedTopicId(null);
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-extrabold transition ${
+                    space === "library" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
+                  }`}
+                  style={
+                    space === "library"
+                      ? undefined
+                      : { backgroundColor: "var(--bg-surface-strong)", color: "var(--text-primary)" }
+                  }
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>{t("Vocabulary Library", "Kho từ vựng")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpace("notebook");
+                    setNotebookMode("list");
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-extrabold transition ${
+                    space === "notebook" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
+                  }`}
+                  style={
+                    space === "notebook"
+                      ? undefined
+                      : { backgroundColor: "var(--bg-surface-strong)", color: "var(--text-primary)" }
+                  }
+                >
+                  <BookMarked className="h-4 w-4" />
+                  <span>{t("My Notebook", "Sổ tay cá nhân")}</span>
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
+                    style={
+                      space === "notebook"
+                        ? { backgroundColor: "rgba(255,255,255,0.22)", color: "#ffffff" }
+                        : {
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }
                     }
-              }
-            >
-              {allNotebookItems.length}
-            </span>
-          </button>
+                  >
+                    {allNotebookItems.length}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right 3D Vocabulary Robot + Speech Bubble */}
+            <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+              <div
+                className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--bg-surface-strong)",
+                  color: "var(--text-primary)",
+                  border: "1px solid var(--border-subtle)",
+                }}
+              >
+                A–Z every day! 📚
+              </div>
+              <img
+                src="/illustrations/robots/robot-vocab.png"
+                alt="Luma AI Vocabulary Coach"
+                className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+          </section>
+
+          {/* Vocabulary Progress Card */}
+          <section className="luma-card lg:col-span-4 p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                  <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                  <span>{t("Vocabulary Progress", "Tiến độ từ vựng")}</span>
+                </div>
+                {dueLibraryWords.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpace("library");
+                      setLibraryDueQueue([...dueLibraryWords]);
+                      setTopicCardIdx(0);
+                      setTopicCardFlipped(false);
+                      setMeaningGuess("");
+                      setLibraryDueReviewOpen(true);
+                    }}
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition hover:opacity-85"
+                    style={{
+                      backgroundColor: "var(--accent-warm-soft)",
+                      color: "var(--accent-warm-text)",
+                    }}
+                  >
+                    {dueLibraryWords.length} {t("due", "cần ôn")}
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="text-[13.5px]">
+                    <span className="text-[16px] font-extrabold" style={{ color: "var(--text-primary)" }}>
+                      {totalLibraryMastered}/{allLibraryWords.length}
+                    </span>{" "}
+                    <span style={{ color: "var(--text-secondary)" }}>
+                      {t("words", "từ đã học")}
+                    </span>
+                  </div>
+                  <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                    {libraryMasteredPct}%
+                  </span>
+                </div>
+
+                <div
+                  className="h-2.5 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: "var(--bg-elevated)" }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${libraryMasteredPct}%`,
+                      backgroundColor: "var(--brand-primary)",
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                <div
+                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                >
+                  <BookMarked className="h-3.5 w-3.5" />
+                </div>
+                <div className="text-[13px] font-extrabold leading-tight">
+                  {allNotebookItems.length}
+                </div>
+                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {t("Notebook", "Sổ tay")}
+                </div>
+              </div>
+
+              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                <div
+                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
+                >
+                  <Trophy className="h-3.5 w-3.5" />
+                </div>
+                <div className="text-[13px] font-extrabold leading-tight">
+                  {masteredCount}
+                </div>
+                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {t("Mastered", "Đã thuộc")}
+                </div>
+              </div>
+
+              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                <div
+                  className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "var(--accent-warm-soft)" }}
+                >
+                  <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain" />
+                </div>
+                <div className="text-[13px] font-extrabold leading-tight">
+                  {dueLibraryWords.length}
+                </div>
+                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {t("Due", "Đến hạn")}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
-        </div>
-      </div>
       )}
 
       {/* ================================================================= */}
@@ -579,19 +997,62 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
           {!selectedTrack && !libraryDueReviewOpen && !libraryDueGameOpen && (
             <div className="space-y-4 page-enter">
               {dueLibraryWords.length > 0 && (
-                <div className="luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wide" style={{ color: "var(--brand-primary-text)" }}>
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>{t("Spaced Repetition Due", "Đến hạn ôn tập Kho từ vựng")}</span>
+                <div
+                  className="luma-card relative overflow-hidden p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--accent-warm-soft) 0%, var(--bg-surface-strong) 100%)",
+                    borderColor: "var(--accent-warm)",
+                    boxShadow: "0 8px 28px color-mix(in srgb, var(--accent-warm) 18%, transparent)",
+                  }}
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div
+                      className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        border: "1px solid var(--accent-warm)",
+                      }}
+                    >
+                      <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5">
+                        <span
+                          className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+                          style={{ backgroundColor: "var(--status-error)" }}
+                        />
+                        <span
+                          className="relative inline-flex h-3.5 w-3.5 rounded-full"
+                          style={{ backgroundColor: "var(--status-error)" }}
+                        />
+                      </span>
+                      <img src="/illustrations/icons/icon-clock.png" alt="" className="h-9 w-9 object-contain" />
                     </div>
-                    <div className="text-[15.5px] sm:text-[17px] font-extrabold">
-                      {dueLibraryWords.length} {t("words ready to review now", "từ đã đến giờ ôn lại")}
-                    </div>
-                    <div className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                      {t("Review forgotten or scheduled words from your 4 tracks (separate from Notebook).", "Ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn trong 4 lộ trình (tách riêng với Sổ tay).")}
+
+                    <div className="space-y-0.5 min-w-0">
+                      <div
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider"
+                        style={{
+                          backgroundColor: "var(--accent-warm-soft)",
+                          color: "var(--accent-warm-text)",
+                          border: "1px solid var(--accent-warm)",
+                        }}
+                      >
+                        <span>⚠️ {t("Review Due Now", "Cảnh báo · Đến hạn ôn tập")}</span>
+                      </div>
+                      <div className="text-[16px] sm:text-[18px] font-extrabold leading-snug">
+                        <span style={{ color: "var(--accent-warm-text)" }}>
+                          {dueLibraryWords.length} {t("words", "từ")}
+                        </span>{" "}
+                        {t("are due for review before you forget!", "đã đến giờ ôn lại kẻo quên!")}
+                      </div>
+                      <div className="hidden sm:block text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                        {t(
+                          "Review forgotten or scheduled words from your 4 tracks right now to lock them into long-term memory.",
+                          "Ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn trong 4 lộ trình để ghi nhớ dài hạn.",
+                        )}
+                      </div>
                     </div>
                   </div>
+
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
@@ -602,7 +1063,8 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         setMeaningGuess("");
                         setLibraryDueReviewOpen(true);
                       }}
-                      className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-extrabold text-white shadow-md transition hover:opacity-95"
+                      style={{ backgroundColor: "var(--accent-warm)" }}
                     >
                       <RotateCcw className="h-4 w-4" />
                       <span>{t("Review Now", "Ôn ngay")} ({dueLibraryWords.length})</span>
@@ -613,18 +1075,21 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         setLibraryDueQueue([...dueLibraryWords]);
                         setLibraryDueGameOpen(true);
                       }}
-                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85"
-                      style={{ color: "var(--brand-primary-text)" }}
+                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        color: "var(--accent-warm-text)",
+                      }}
                     >
-                      <Gamepad2 className="h-4 w-4" />
+                      <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain shrink-0" />
                       <span>{t("Play Game", "Ôn bằng game")}</span>
                     </button>
                   </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {VOCAB_TRACKS.map((track) => {
+              <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2">
+              {catalogTracks.map((track) => {
                 const totalWords = track.topics.reduce((acc, tp) => acc + tp.words.length, 0);
                 const savedInTrack = track.topics.reduce(
                   (acc, tp) =>
@@ -640,45 +1105,46 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                       setSelectedTrackId(track.id);
                       setSelectedTopicId(null);
                     }}
-                    className="luma-card luma-card-interactive group cursor-pointer p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5"
+                    className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
                   >
-                    {/* Left Large 3D Clay Illustration Box */}
-                    <div
-                      className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
-                      style={{ backgroundColor: track.softBg }}
-                    >
-                      <img
-                        src={TRACK_IMAGE_MAP[track.id]}
-                        alt={t(track.titleEn, track.titleVi)}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-
-                    {/* Right Info + Progress + CTA */}
-                    <div className="min-w-0 flex-1 space-y-2.5 w-full">
-                      <span
-                        className="inline-block rounded-full px-3 py-0.5 text-[11px] font-bold tracking-wide"
-                        style={{
-                          backgroundColor: track.softBg,
-                          color: track.accentColor,
-                        }}
+                    {/* Top Row: Thumbnail + Title side-by-side even on mobile (no wasted right void!) */}
+                    <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
+                      <div
+                        className="flex h-16 w-16 sm:h-24 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                        style={{ backgroundColor: track.softBg }}
                       >
-                        {track.badge}
-                      </span>
+                        <img
+                          src={TRACK_IMAGE_MAP[track.id]}
+                          alt={t(track.titleEn, track.titleVi)}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
 
-                      <div>
-                        <h2 className="text-[18px] font-extrabold tracking-tight">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <span
+                          className="inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
+                          style={{
+                            backgroundColor: track.softBg,
+                            color: track.accentColor,
+                          }}
+                        >
+                          {track.badge}
+                        </span>
+                        <h2 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight leading-snug">
                           {t(track.titleEn, track.titleVi)}
                         </h2>
                         <p
-                          className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed"
+                          className="line-clamp-2 text-[12px] leading-relaxed"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {t(track.descriptionEn, track.descriptionVi)}
                         </p>
                       </div>
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {/* Bottom Row: Stats + Full-Width Progress Bar + Right-Aligned CTA */}
+                    <div className="space-y-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
                         <span className="inline-flex items-center gap-1">
                           <BookOpen className="h-3.5 w-3.5" />
                           {totalWords} {t("words", "từ")}
@@ -689,7 +1155,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3 pt-1">
+                      <div className="flex items-center gap-3">
                         <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                           <div
                             className="h-full rounded-full transition-all"
@@ -706,7 +1172,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             setSelectedTrackId(track.id);
                             setSelectedTopicId(null);
                           }}
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition ${
                             savedInTrack > 0 ? "btn-accent" : "glass-pill hover:opacity-85"
                           }`}
                         >
@@ -735,7 +1201,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               "4": computeNextInterval("4", prevReps),
             };
             return (
-              <div className="mx-auto max-w-2xl space-y-4 page-enter">
+              <div className="mx-auto max-w-5xl space-y-4 page-enter">
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
@@ -968,36 +1434,34 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   </button>
 
                   {/* Track Header + Progress Bar */}
-                  <div className="luma-card p-6 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <div
-                          className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
-                          style={{ backgroundColor: selectedTrack.softBg }}
-                        >
-                          <img
-                            src={TRACK_IMAGE_MAP[selectedTrack.id]}
-                            alt={t(selectedTrack.titleEn, selectedTrack.titleVi)}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <h2 className="text-xl font-extrabold tracking-tight">
-                            {t(selectedTrack.titleEn, selectedTrack.titleVi)}
-                          </h2>
-                          <p className="max-w-xl text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                            {t(selectedTrack.descriptionEn, selectedTrack.descriptionVi)}
-                          </p>
-                        </div>
+                  <div className="luma-card p-4 sm:p-6 space-y-3 sm:space-y-4">
+                    <div className="flex items-center gap-3.5 sm:gap-4">
+                      <div
+                        className="flex h-14 w-14 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+                        style={{ backgroundColor: selectedTrack.softBg }}
+                      >
+                        <img
+                          src={TRACK_IMAGE_MAP[selectedTrack.id]}
+                          alt={t(selectedTrack.titleEn, selectedTrack.titleVi)}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+                        <h2 className="text-[17px] sm:text-xl font-extrabold tracking-tight leading-snug">
+                          {t(selectedTrack.titleEn, selectedTrack.titleVi)}
+                        </h2>
+                        <p className="max-w-xl text-[12px] sm:text-[13px] line-clamp-2" style={{ color: "var(--text-secondary)" }}>
+                          {t(selectedTrack.descriptionEn, selectedTrack.descriptionVi)}
+                        </p>
                       </div>
                     </div>
 
                     <div
-                      className="flex items-center gap-4 rounded-2xl px-4 py-3"
+                      className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3"
                       style={{ backgroundColor: "var(--bg-elevated)" }}
                     >
-                      <span className="text-[12.5px] font-bold shrink-0">
-                        {t("Overall Progress", "Tiến độ tổng quan")}
+                      <span className="text-[12px] font-bold shrink-0">
+                        {t("Progress", "Tiến độ")}
                       </span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                         <div
@@ -1005,19 +1469,19 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           style={{ width: `${Math.max(trackPct, savedInTrack > 0 ? 8 : 0)}%`, backgroundColor: "var(--brand-primary)" }}
                         />
                       </div>
-                      <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
-                        {savedInTrack} / {totalWords} {t("words", "từ")} ({trackPct}%)
+                      <span className="text-[11.5px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                        {savedInTrack}/{totalWords} ({trackPct}%)
                       </span>
                     </div>
                   </div>
 
                   {/* Horizontal Topic Rows */}
-                  <div className="space-y-3">
-                    <h3 className="text-[15.5px] font-extrabold">
+                  <div className="space-y-2.5 sm:space-y-3">
+                    <h3 className="text-[15px] sm:text-[15.5px] font-extrabold">
                       {t("Topic List", "Danh sách chủ đề")} ({selectedTrack.topics.length})
                     </h3>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5 sm:space-y-3">
                       {selectedTrack.topics.map((topic) => {
                         const savedCount = topic.words.filter((w) =>
                           isWordMastered(w.term),
@@ -1028,25 +1492,25 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                           <div
                             key={topic.id}
                             onClick={() => openTopic(topic.id)}
-                            className="luma-card luma-card-interactive group cursor-pointer p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                            className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                           >
-                            <div className="flex items-center gap-4 min-w-0 flex-1">
+                            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
                               <div className="shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                <TopicIllustration id={topic.illustration} className="h-14 w-14" />
+                                <TopicIllustration id={topic.illustration} className="h-11 w-11 sm:h-14 sm:w-14" />
                               </div>
                               <div className="min-w-0 flex-1 space-y-0.5">
-                                <h4 className="truncate text-[15.5px] font-extrabold">
+                                <h4 className="truncate text-[14.5px] sm:text-[15.5px] font-extrabold">
                                   {t(topic.titleEn, topic.titleVi)}
                                 </h4>
-                                <p className="line-clamp-1 text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                                <p className="line-clamp-1 text-[12px] sm:text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
                                   {t(topic.subtitleEn, topic.subtitleVi)}
                                 </p>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-5 shrink-0">
-                              <div className="w-36 space-y-1">
-                                <div className="flex justify-between text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                            <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-3 sm:gap-5 shrink-0">
+                              <div className="flex-1 sm:flex-none sm:w-36 space-y-1">
+                                <div className="flex justify-between text-[11px] sm:text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
                                   <span>{savedCount} / {topic.words.length} {t("words", "từ")}</span>
                                   <span>{topicPct}%</span>
                                 </div>
@@ -1064,7 +1528,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                                   e.stopPropagation();
                                   openTopic(topic.id);
                                 }}
-                                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition ${
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 sm:px-4 sm:py-2 text-[12px] sm:text-[12.5px] font-bold transition ${
                                   savedCount > 0 ? "btn-accent" : "glass-pill hover:opacity-85"
                                 }`}
                               >
@@ -1089,9 +1553,9 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
             const progressPct = Math.round((ratedCount / Math.max(1, total)) * 100);
 
             return (
-            <div className="mx-auto max-w-3xl space-y-4 page-enter">
-              {/* Single Slim Focus Top Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="w-full space-y-4 page-enter">
+              {/* Upgraded Focus Study Top Bar */}
+              <div className="luma-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
@@ -1117,23 +1581,26 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                 >
                   {(
                     [
-                      { id: "flashcard" as const, label: "Flashcard" },
-                      { id: "cards" as const, label: t("List", "Danh sách") },
-                      { id: "game" as const, label: t("🎮 Game", "🎮 Chơi game") },
+                      { id: "flashcard" as const, label: "Flashcard", icon: false },
+                      { id: "cards" as const, label: t("List", "Danh sách"), icon: false },
+                      { id: "game" as const, label: t("Game", "Chơi game"), icon: true },
                     ] as const
                   ).map((mode) => (
                     <button
                       key={mode.id}
                       type="button"
                       onClick={() => setTopicViewMode(mode.id)}
-                      className="rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors whitespace-nowrap"
                       style={
                         topicViewMode === mode.id
                           ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
                           : { color: "var(--text-secondary)" }
                       }
                     >
-                      {mode.label}
+                      {mode.icon && (
+                        <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain" />
+                      )}
+                      <span>{mode.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1189,16 +1656,216 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                   />
                 </div>
                 <span className="text-[12px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
-                  {topicCardIdx + 1} / {total}
+                  {topicViewMode === "cards"
+                    ? `${ratedCount} / ${total} ${t("studied", "đã học")}`
+                    : `${topicCardIdx + 1} / ${total}`}
                 </span>
               </div>
               )}
 
-              {/* Mode A: Compact Word List */}
+              {/* Mode A: Compact Word List + Clear Study CTAs */}
               {topicViewMode === "cards" && (
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-                  {selectedTopic.words.map((word) => {
+                <div className="space-y-4">
+                  {/* Guided Step Banner so first-time learners immediately know how to start */}
+                  <div
+                    className="luma-card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                    }}
+                  >
+                    <div className="space-y-0.5">
+                      <div className="text-[13.5px] font-extrabold">
+                        {t("Step 1: Preview & listen to the new words", "Bước 1: Xem qua từ mới & nghe phát âm")}
+                      </div>
+                      <div className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                        {t(
+                          "Once familiar, jump into Flashcard or Game to test recall & save your FSRS progress.",
+                          "Xem lướt qua rồi bấm Luyện Flashcard hoặc Chơi game để kiểm tra trí nhớ & lưu tiến độ ôn tập.",
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTopicCardIdx(0);
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                          setTopicViewMode("flashcard");
+                        }}
+                        className="btn-accent inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-extrabold shadow-sm transition hover:opacity-95"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>{t("Start Flashcards", "Bắt đầu luyện Flashcard")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTopicViewMode("game")}
+                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95"
+                        style={{ backgroundColor: "var(--accent-lavender-action)" }}
+                      >
+                        <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+                        <span>{t("Play Game", "Chơi game")}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Filter Pills + Search + CEFR + Server-Side DB Pagination */}
+                  {(() => {
+                    const learnedWordsCount = selectedTopic.words.filter((w) => isWordMastered(w.term)).length;
+                    const unlearnedWordsCount = selectedTopic.words.length - learnedWordsCount;
+                    const savedWordsCount = selectedTopic.words.filter((w) =>
+                      savedTermsSet.has(w.term.toLowerCase()),
+                    ).length;
+
+                    const useServerPagination =
+                      topicWordFilter === "all" &&
+                      Boolean(topicPageWordsQuery.data) &&
+                      topicPageWordsQuery.data?.topic.id === selectedTopic.id;
+
+                    const qLower = topicSearch.trim().toLowerCase();
+                    const localFiltered = selectedTopic.words.filter((w) => {
+                      const mastered = isWordMastered(w.term);
+                      const saved = savedTermsSet.has(w.term.toLowerCase());
+                      if (topicWordFilter === "unlearned" && mastered) return false;
+                      if (topicWordFilter === "learned" && !mastered) return false;
+                      if (topicWordFilter === "saved" && !saved) return false;
+                      if (topicCefrFilter !== "ALL" && w.cefr !== topicCefrFilter) return false;
+                      if (
+                        qLower &&
+                        !w.term.toLowerCase().includes(qLower) &&
+                        !w.meaningVi.toLowerCase().includes(qLower)
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    });
+
+                    const totalFiltered = useServerPagination
+                      ? (topicPageWordsQuery.data?.total ?? 0)
+                      : localFiltered.length;
+                    const totalPages = useServerPagination
+                      ? (topicPageWordsQuery.data?.totalPages ?? 1)
+                      : Math.max(1, Math.ceil(localFiltered.length / TOPIC_PAGE_SIZE));
+                    const safePage = Math.min(topicPage, totalPages);
+                    const displayedWords: CuratedVocabWord[] = useServerPagination
+                      ? (topicPageWordsQuery.data?.items ?? [])
+                      : localFiltered.slice(
+                          (safePage - 1) * TOPIC_PAGE_SIZE,
+                          safePage * TOPIC_PAGE_SIZE,
+                        );
+                    const startIdx = totalFiltered === 0 ? 0 : (safePage - 1) * TOPIC_PAGE_SIZE + 1;
+                    const endIdx = Math.min(totalFiltered, safePage * TOPIC_PAGE_SIZE);
+
+                    return (
+                      <>
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              [
+                                { id: "all", label: `${t("All", "Tất cả")} (${selectedTopic.words.length})` },
+                                { id: "unlearned", label: `${t("Not Learned", "Chưa học")} (${unlearnedWordsCount})` },
+                                { id: "learned", label: `${t("Learned", "Đã học")} (${learnedWordsCount})` },
+                                { id: "saved", label: `${t("Saved", "Đã lưu")} (${savedWordsCount})` },
+                              ] as const
+                            ).map((tab) => {
+                              const active = topicWordFilter === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setTopicWordFilter(tab.id);
+                                    setTopicPage(1);
+                                  }}
+                                  className="rounded-full px-3 py-1.5 text-[12px] font-bold transition"
+                                  style={
+                                    active
+                                      ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                      : {
+                                          backgroundColor: "var(--bg-surface)",
+                                          color: "var(--text-secondary)",
+                                          border: "1px solid var(--border-subtle)",
+                                        }
+                                  }
+                                >
+                                  {tab.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Search + CEFR filter */}
+                          <div className="flex items-center gap-2">
+                            <div className="relative flex-1 sm:w-48">
+                              <Search
+                                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                                style={{ color: "var(--text-muted)" }}
+                              />
+                              <input
+                                type="text"
+                                value={topicSearch}
+                                onChange={(e) => {
+                                  setTopicSearch(e.target.value);
+                                  setTopicPage(1);
+                                }}
+                                placeholder={t("Search word...", "Tìm từ hoặc nghĩa...")}
+                                className="w-full rounded-full border py-1.5 pl-8 pr-3 text-[12px] outline-none transition focus:border-[var(--brand-primary)]"
+                                style={{
+                                  backgroundColor: "var(--bg-surface)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                              />
+                            </div>
+                            <select
+                              value={topicCefrFilter}
+                              onChange={(e) => {
+                                setTopicCefrFilter(e.target.value);
+                                setTopicPage(1);
+                              }}
+                              aria-label="CEFR filter"
+                              className="rounded-full border px-3 py-1.5 text-[12px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                            >
+                              <option value="ALL">{t("All CEFR", "Mọi bậc")}</option>
+                              <option value="A1">A1</option>
+                              <option value="A2">A2</option>
+                              <option value="B1">B1</option>
+                              <option value="B2">B2</option>
+                              <option value="C1">C1</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {displayedWords.length === 0 ? (
+                          <div className="luma-card p-6 text-center space-y-2">
+                            <div className="text-[13.5px] font-bold">
+                              {t("No words in this filter", "Không có từ nào phù hợp bộ lọc")}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTopicWordFilter("all");
+                                setTopicSearch("");
+                                setTopicCefrFilter("ALL");
+                                setTopicPage(1);
+                              }}
+                              className="glass-pill rounded-full px-3.5 py-1.5 text-[12px] font-bold"
+                              style={{ color: "var(--brand-primary-text)" }}
+                            >
+                              {t("Show all words", "Hiện tất cả từ")}
+                            </button>
+                          </div>
+                        ) : (
+                        <>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {displayedWords.map((word) => {
                     const isSaved = savedTermsSet.has(word.term.toLowerCase());
+                    const isMastered = isWordMastered(word.term);
                     const isSavingThis =
                       saveWordMutation.isPending &&
                       saveWordMutation.variables?.term === word.term;
@@ -1206,15 +1873,15 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                     return (
                       <div
                         key={word.term}
-                        className="luma-card flex flex-col justify-between p-4.5"
+                        className="luma-card flex flex-col justify-between gap-2.5 p-4"
                       >
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[16.5px] font-extrabold">{word.term}</span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[15.5px] font-extrabold leading-tight">{word.term}</span>
                                 <span
-                                  className="rounded-md px-1.5 py-0.5 text-[10.5px] font-bold uppercase"
+                                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase"
                                   style={{
                                     backgroundColor: "var(--brand-primary-soft)",
                                     color: "var(--brand-primary-text)",
@@ -1222,70 +1889,177 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                                 >
                                   {word.pos} · {word.cefr}
                                 </span>
+                                {isMastered && (
+                                  <span
+                                    className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                    style={{
+                                      backgroundColor: "var(--status-success-soft)",
+                                      color: "var(--status-success-text)",
+                                    }}
+                                  >
+                                    <Check className="h-2.5 w-2.5" />
+                                    {t("Learned", "Đã học")}
+                                  </span>
+                                )}
                               </div>
-                              <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                              <div className="mt-0.5 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
                                 {word.ipa}
                               </div>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => speakText(word.term)}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition hover:opacity-80"
-                              style={{
-                                backgroundColor: "var(--brand-primary-soft)",
-                                color: "var(--brand-primary-text)",
-                              }}
-                              title={t("Listen", "Nghe phát âm")}
-                            >
-                              <Volume2 className="h-4 w-4" />
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => speakText(word.term)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg transition hover:opacity-80"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                                title={t("Listen", "Nghe phát âm")}
+                              >
+                                <Volume2 className="h-3.5 w-3.5" />
+                              </button>
+                              {isSaved ? (
+                                <span
+                                  className="flex h-7 w-7 items-center justify-center rounded-lg"
+                                  style={{
+                                    backgroundColor: "var(--status-success-soft)",
+                                    color: "var(--status-success-text)",
+                                  }}
+                                  title={t("Saved in Notebook", "Đã lưu vào Sổ tay")}
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isSavingThis}
+                                  onClick={() => saveWordMutation.mutate(word)}
+                                  className="glass-pill flex h-7 w-7 items-center justify-center rounded-lg transition hover:opacity-85 disabled:opacity-60"
+                                  title={t("Save to Notebook", "Lưu vào Sổ tay")}
+                                >
+                                  {isSavingThis ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <BookMarked className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                              )}
+                            </div>
                           </div>
 
-                          <div className="text-[14px] font-bold">{word.meaningVi}</div>
+                          <div className="text-[13.5px] font-bold leading-snug">{word.meaningVi}</div>
 
                           <div
-                            className="rounded-xl p-2.5 text-[12px] leading-relaxed"
+                            className="rounded-xl p-2.5 text-[11.5px] leading-relaxed"
                             style={{ backgroundColor: "var(--bg-elevated)" }}
                           >
-                            <div className="font-medium">&ldquo;{word.exampleEn}&rdquo;</div>
-                            <div className="mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            <div className="font-medium line-clamp-2">&ldquo;{word.exampleEn}&rdquo;</div>
+                            <div className="mt-0.5 line-clamp-2" style={{ color: "var(--text-muted)" }}>
                               {word.exampleVi}
                             </div>
                           </div>
                         </div>
-
-                        <div className="mt-3 flex justify-end">
-                          {isSaved ? (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold"
-                              style={{
-                                backgroundColor: "var(--brand-primary-soft)",
-                                color: "var(--brand-primary-text)",
-                              }}
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              {t("Saved", "Đã lưu Sổ tay")}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isSavingThis}
-                              onClick={() => saveWordMutation.mutate(word)}
-                              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85 disabled:opacity-60"
-                            >
-                              {isSavingThis ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <BookMarked className="h-3.5 w-3.5" />
-                              )}
-                              <span>{t("Save to Notebook", "Lưu vào Sổ tay")}</span>
-                            </button>
-                          )}
-                        </div>
                       </div>
                     );
                   })}
+                  </div>
+                  {totalPages > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                      <span className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                        {t(
+                          `Showing ${startIdx}–${endIdx} of ${totalFiltered} words`,
+                          `Hiển thị ${startIdx}–${endIdx} / ${totalFiltered} từ`,
+                        )}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => {
+                            setTopicPage((p) => Math.max(1, p - 1));
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className="glass-pill rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85 disabled:opacity-40"
+                        >
+                          ← {t("Prev", "Trước")}
+                        </button>
+                        {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => {
+                              setTopicPage(pageNum);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                            className="h-8 min-w-[32px] rounded-full px-2 text-[12px] font-extrabold transition"
+                            style={
+                              pageNum === safePage
+                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                : {
+                                    backgroundColor: "var(--bg-surface)",
+                                    color: "var(--text-secondary)",
+                                    border: "1px solid var(--border-subtle)",
+                                  }
+                            }
+                          >
+                            {pageNum}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => {
+                            setTopicPage((p) => Math.min(totalPages, p + 1));
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                          className="glass-pill rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85 disabled:opacity-40"
+                        >
+                          {t("Next", "Sau")} →
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                        </>
+                        )}
+                      </>
+                    );
+                  })()}
+
+                  {/* Bottom CTA after finishing reading the list */}
+                  <div className="luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-[13.5px] font-extrabold">
+                      {t(
+                        `Ready to practice all ${total} words?`,
+                        `Đã xem xong ${total} từ — sẵn sàng luyện nhớ ngay chưa?`,
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTopicCardIdx(0);
+                          setTopicCardFlipped(false);
+                          setMeaningGuess("");
+                          setTopicViewMode("flashcard");
+                        }}
+                        className="btn-accent inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>{t("Practice Flashcards", "Luyện Flashcard ngay")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTopicViewMode("game")}
+                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:opacity-95"
+                        style={{ backgroundColor: "var(--accent-lavender-action)" }}
+                      >
+                        <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+                        <span>{t("Challenge in Game", "Thử thách Game")}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -1293,10 +2067,28 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               {topicViewMode === "flashcard" && selectedTopic.words[topicCardIdx] && (() => {
                 const word = selectedTopic.words[topicCardIdx];
                 const isSaved = savedTermsSet.has(word.term.toLowerCase());
+                const guessResult = meaningGuess.trim()
+                  ? evaluateFlashcardGuess(meaningGuess, word.term, word.meaningVi, studyDirection)
+                  : null;
 
                 const handleCheckMeaning = (e: FormEvent) => {
                   e.preventDefault();
+                  if (meaningGuess.trim()) {
+                    const res = evaluateFlashcardGuess(
+                      meaningGuess,
+                      word.term,
+                      word.meaningVi,
+                      studyDirection,
+                    );
+                    if (res.verdict === "exact") {
+                      playSuccessSound("normal");
+                      if (studyDirection === "vi-en") speakText(word.term);
+                    } else if (res.verdict === "wrong") {
+                      playErrorSound();
+                    }
+                  }
                   setTopicCardFlipped(true);
+                  setShowLetterHint(false);
                 };
 
                 return (
@@ -1418,40 +2210,84 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                               {t("Check", "Kiểm tra")}
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setTopicCardFlipped(true)}
-                            className="text-[12.5px] font-semibold transition hover:underline"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            {t("Show answer", "Quên rồi, xem đáp án")}
-                          </button>
+                          <div className="flex flex-wrap items-center justify-center gap-3">
+                            {studyDirection === "vi-en" && !showLetterHint && (
+                              <button
+                                type="button"
+                                onClick={() => setShowLetterHint(true)}
+                                className="text-[12.5px] font-semibold transition hover:underline"
+                                style={{ color: "var(--brand-primary-text)" }}
+                              >
+                                {t("Letter hint", "Gợi ý chữ cái")}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTopicCardFlipped(true);
+                                setShowLetterHint(false);
+                              }}
+                              className="text-[12.5px] font-semibold transition hover:underline"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {t("Show answer", "Quên rồi, xem đáp án")}
+                            </button>
+                          </div>
+                          {studyDirection === "vi-en" && showLetterHint && (
+                            <div
+                              className="inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 font-mono text-[13px] font-bold tracking-wider"
+                              style={{
+                                backgroundColor: "var(--bg-elevated)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              <span>{buildLetterHint(word.term)}</span>
+                              <span className="text-[11px] font-sans font-semibold opacity-70">
+                                ({word.term.length} {t("chars", "ký tự")})
+                              </span>
+                            </div>
+                          )}
                         </form>
                       ) : (
                         /* STEP 2: Revealed Answer + 1 / 2 / 3 / 4 Rating */
                         <div className="mx-auto max-w-lg space-y-4 pt-1">
-                          {meaningGuess.trim() && (() => {
-                            const exactEnMatch =
-                              studyDirection === "vi-en" &&
-                              meaningGuess.trim().toLowerCase() === word.term.trim().toLowerCase();
-                            return (
-                              <div
-                                className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
-                                style={
-                                  exactEnMatch
-                                    ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
-                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                                }
-                              >
-                                {exactEnMatch ? "✓ " : ""}
-                                {t("Your answer:", "Bạn nhập:")}{" "}
-                                <span className="font-bold" style={{ color: exactEnMatch ? "inherit" : "var(--text-primary)" }}>
-                                  {meaningGuess.trim()}
-                                </span>
-                                {exactEnMatch ? ` — ${t("Exact match!", "Chính xác!")}` : ""}
-                              </div>
-                            );
-                          })()}
+                          {guessResult && (
+                            <div
+                              className="rounded-xl border px-3.5 py-2.5 text-[12.5px] font-medium"
+                              style={
+                                guessResult.verdict === "exact"
+                                  ? {
+                                      backgroundColor: "var(--status-success-soft)",
+                                      borderColor: "var(--status-success)",
+                                      color: "var(--status-success-text)",
+                                    }
+                                  : guessResult.verdict === "close"
+                                    ? {
+                                        backgroundColor: "var(--accent-warm-soft)",
+                                        borderColor: "var(--accent-warm)",
+                                        color: "var(--accent-warm-text)",
+                                      }
+                                    : {
+                                        backgroundColor: "var(--status-error-soft)",
+                                        borderColor: "var(--status-error)",
+                                        color: "var(--status-error-text)",
+                                      }
+                              }
+                            >
+                              <span className="font-extrabold">
+                                {guessResult.verdict === "exact"
+                                  ? "✓ "
+                                  : guessResult.verdict === "close"
+                                    ? "~ "
+                                    : "✗ "}
+                              </span>
+                              {t("Your answer:", "Bạn nhập:")}{" "}
+                              <span className="font-extrabold">{meaningGuess.trim()}</span>
+                              {" — "}
+                              <span className="font-bold">{t(guessResult.noteEn, guessResult.noteVi)}</span>
+                            </div>
+                          )}
 
                           {studyDirection === "en-vi" ? (
                             <div
@@ -1577,124 +2413,114 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* SPACE 2: MY NOTEBOOK (Completely Separated + Notebook Review)     */}
       {/* ================================================================= */}
       {space === "notebook" && notebookMode === "list" && (
-        <div className="space-y-5">
-          {/* Notebook Action Banner */}
-          <div className="luma-card flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <div className="text-[11.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
-                {t("Personal Notebook", "Sổ tay cá nhân")}
+        <div className="space-y-4">
+          {/* Compact Notebook Toolbar: Quick Add + Search + Actions */}
+          <div className="luma-card p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "all", label: `${t("All", "Tất cả")} (${allNotebookItems.length})` },
+                    { id: "learning", label: `${t("Learning", "Đang học")} (${learningCount})` },
+                    { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${masteredCount})` },
+                  ] as const
+                ).map((tab) => {
+                  const active = notebookStatusFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setNotebookStatusFilter(tab.id)}
+                      className="rounded-full px-3.5 py-1.5 text-[12px] font-bold transition"
+                      style={
+                        active
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : {
+                              backgroundColor: "var(--bg-elevated)",
+                              color: "var(--text-secondary)",
+                            }
+                      }
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
-              <h2 className="text-xl font-extrabold tracking-tight">
-                {allNotebookItems.length} {t("saved words", "từ đã lưu")}
-                {allNotebookItems.length > 0 && (
-                  <span className="ml-2 text-[13px] font-bold" style={{ color: "var(--text-muted)" }}>
-                    ({learningCount} {t("learning", "đang học")} · {masteredCount} {t("mastered", "đã thuộc")})
-                  </span>
-                )}
-              </h2>
-              <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                {t(
-                  "Practice with Flashcards or Games — mastered words stay saved and auto-schedule with FSRS.",
-                  "Luyện bằng Flashcard hoặc Trò chơi — từ đã thuộc vẫn được giữ lại và tự động lên lịch nhắc FSRS.",
-                )}
-              </p>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={startNotebookReview}
+                  disabled={allNotebookItems.length === 0}
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-50"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>{t("Flashcard Review", "Ôn Flashcard")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setNotebookMode("game")}
+                  disabled={allNotebookItems.length < 1}
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-45"
+                  style={{ backgroundColor: "var(--accent-lavender-action)" }}
+                  title={
+                    allNotebookItems.length < 1
+                      ? t("Save at least 1 word to play games", "Lưu ít nhất 1 từ vào sổ tay để chơi game")
+                      : undefined
+                  }
+                >
+                  <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain shrink-0" />
+                  <span>{t("Play Games", "Ôn bằng Game")}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={startNotebookReview}
-                disabled={allNotebookItems.length === 0}
-                className="btn-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold shadow-sm transition disabled:opacity-50"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{t("Flashcard Review", "Ôn Flashcard")}</span>
-              </button>
+            {/* Quick Add + Search Row */}
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              <form onSubmit={handleQuickAdd} className="flex gap-2">
+                <input
+                  type="text"
+                  value={quickTerm}
+                  onChange={(e) => setQuickTerm(e.target.value)}
+                  placeholder={t("Quick add a new English word...", "Thêm nhanh từ tiếng Anh mới...")}
+                  className="flex-1 rounded-xl border px-3.5 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-surface-strong)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={quickAddMutation.isPending || !quickTerm.trim()}
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-60"
+                >
+                  {quickAddMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  <span>{t("Add", "Thêm")}</span>
+                </button>
+              </form>
 
-              <button
-                type="button"
-                onClick={() => setNotebookMode("game")}
-                disabled={allNotebookItems.length < 1}
-                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-85 disabled:opacity-45"
-                style={{ color: "var(--brand-primary-text)" }}
-                title={
-                  allNotebookItems.length < 1
-                    ? t("Save at least 1 word to play games", "Lưu ít nhất 1 từ vào sổ tay để chơi game")
-                    : undefined
-                }
-              >
-                <Gamepad2 className="h-4 w-4" />
-                <span>{t("Play Games", "Ôn bằng Game")}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Status Filter Pills */}
-          {allNotebookItems.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: "all", label: `${t("All", "Tất cả")} (${allNotebookItems.length})` },
-                  { id: "learning", label: `${t("Learning", "Đang học")} (${learningCount})` },
-                  { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${masteredCount})` },
-                ] as const
-              ).map((tab) => {
-                const active = notebookStatusFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setNotebookStatusFilter(tab.id)}
-                    className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold transition ${
-                      active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
-                    }`}
-                    style={active ? undefined : { color: "var(--text-secondary)" }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Quick Add + Search Row */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <form onSubmit={handleQuickAdd} className="flex gap-2">
-              <input
-                type="text"
-                value={quickTerm}
-                onChange={(e) => setQuickTerm(e.target.value)}
-                placeholder={t("Quick add a new English word...", "Thêm nhanh từ tiếng Anh mới...")}
-                className="flex-1 rounded-xl border bg-white/90 dark:bg-slate-900/60 px-4 py-2.5 text-[13.5px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
-                style={{ borderColor: "var(--border-subtle)" }}
-              />
-              <button
-                type="submit"
-                disabled={quickAddMutation.isPending || !quickTerm.trim()}
-                className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
-              >
-                {quickAddMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
-                <span>{t("Add", "Thêm")}</span>
-              </button>
-            </form>
-
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
-                style={{ color: "var(--text-muted)" }}
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("Search in your notebook...", "Tìm từ trong sổ tay...")}
-                className="w-full rounded-xl border bg-white/90 dark:bg-slate-900/60 py-2.5 pl-10 pr-4 text-[13.5px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
-                style={{ borderColor: "var(--border-subtle)" }}
-              />
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t("Search in your notebook...", "Tìm từ trong sổ tay...")}
+                  className="w-full rounded-xl border py-2 pl-10 pr-4 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-surface-strong)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+              </div>
             </div>
           </div>
 
@@ -1759,11 +2585,11 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filteredNotebookItems.map((item) => (
                 <div
                   key={item.id}
-                  className="luma-card luma-card-interactive flex flex-col justify-between p-5"
+                  className="luma-card luma-card-interactive flex flex-col justify-between p-4"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -1942,7 +2768,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
       {/* SPACE 2B: DEDICATED NOTEBOOK REVIEW (Type Meaning -> Keep / Delete) */}
       {/* ================================================================= */}
       {space === "notebook" && notebookMode === "review" && (
-        <div className="mx-auto max-w-2xl space-y-4 page-enter">
+        <div className="mx-auto max-w-5xl space-y-4 page-enter">
           {/* Compact Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5">

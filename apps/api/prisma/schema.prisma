@@ -586,6 +586,67 @@ model SpeakingSession {
   @@index([userId, scenarioId, status])
 }
 
+model VocabTrackCatalog {
+  id            String              @id @default(cuid())
+  slug          String              @unique
+  badge         String
+  titleVi       String
+  titleEn       String
+  descriptionVi String
+  descriptionEn String
+  accentColor   String
+  softBg        String
+  sortOrder     Int                 @default(0)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  topics VocabTopicCatalog[]
+
+  @@index([sortOrder])
+}
+
+model VocabTopicCatalog {
+  id           String             @id @default(cuid())
+  slug         String             @unique
+  trackId      String
+  titleVi      String
+  titleEn      String
+  subtitleVi   String
+  subtitleEn   String
+  illustration String
+  sortOrder    Int                @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  track VocabTrackCatalog  @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  words VocabWordCatalog[]
+
+  @@index([trackId, sortOrder])
+}
+
+model VocabWordCatalog {
+  id             String            @id @default(cuid())
+  topicId        String
+  term           String
+  normalizedTerm String
+  ipa            String
+  pos            String
+  cefr           String
+  meaningVi      String
+  exampleEn      String
+  exampleVi      String
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  topic VocabTopicCatalog @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([topicId, normalizedTerm])
+  @@index([topicId, sortOrder])
+  @@index([topicId, cefr])
+  @@index([normalizedTerm])
+}
+
 
 
 

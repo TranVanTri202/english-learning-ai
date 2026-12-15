@@ -12,6 +12,8 @@ import {
   BookOpen,
   RotateCcw,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   User,
   Bookmark,
   Flame,
@@ -109,6 +111,7 @@ export function DashboardShell() {
   const [activeTab, setActiveTab] = useState<NavTabId>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [mobileHeaderHidden, setMobileHeaderHidden] = useState(false);
   const [lessonSearch, setLessonSearch] = useState("");
   const [lessonScope, setLessonScope] = useState<"mine" | "community">("mine");
   const [lessonTypeFilter, setLessonTypeFilter] = useState<
@@ -118,6 +121,8 @@ export function DashboardShell() {
 
   // Create Lesson form state
   const [importMode, setImportMode] = useState<"youtube" | "url">("youtube");
+  const [inlinePlatform, setInlinePlatform] = useState<"youtube" | "tiktok" | "facebook">("youtube");
+  const [mobileAiLessonOpen, setMobileAiLessonOpen] = useState(false);
   const [newSourceUrl, setNewSourceUrl] = useState("");
   const [newSubtitleText, setNewSubtitleText] = useState("");
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
@@ -142,6 +147,37 @@ export function DashboardShell() {
       ),
     );
   };
+
+  // Auto-hide top header on mobile when scrolling down, smoothly reveal on scroll up
+  useEffect(() => {
+    setMobileHeaderHidden(false);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (mobileMenuOpen || userMenuOpen) {
+      setMobileHeaderHidden(false);
+      return;
+    }
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const curY = window.scrollY;
+      if (curY <= 36) {
+        setMobileHeaderHidden(false);
+        lastY = curY;
+        return;
+      }
+      const delta = curY - lastY;
+      if (delta > 10 && curY > 72) {
+        setMobileHeaderHidden(true);
+        lastY = curY;
+      } else if (delta < -8) {
+        setMobileHeaderHidden(false);
+        lastY = curY;
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [mobileMenuOpen, userMenuOpen]);
 
   const handleOpenAiCoachFromMenu = () => {
     setUserMenuOpen(false);
@@ -373,6 +409,16 @@ export function DashboardShell() {
     },
   });
 
+  const myLessonsStatsQuery = useQuery({
+    queryKey: ["lessons", "mine-stats"],
+    queryFn: () =>
+      apiClient.listLessons({
+        limit: 50,
+        scope: "mine",
+      }),
+    enabled: Boolean(user),
+  });
+
   const progressQuery = useQuery({
     queryKey: ["progress-summary"],
     queryFn: () => apiClient.getProgressSummary(),
@@ -381,14 +427,25 @@ export function DashboardShell() {
 
   const createLessonMutation = useMutation({
     mutationFn: async () => {
-      if (importMode === "youtube") {
+      const trimmed = newSourceUrl.trim();
+      const isYt =
+        importMode === "youtube" ||
+        (() => {
+          try {
+            const h = new URL(trimmed).hostname.toLowerCase();
+            return h === "youtu.be" || h === "youtube.com" || h.endsWith(".youtube.com");
+          } catch {
+            return false;
+          }
+        })();
+      if (isYt) {
         return apiClient.importYouTubeLesson({
-          youtubeUrl: newSourceUrl.trim(),
+          youtubeUrl: trimmed,
           subtitleText: newSubtitleText.trim() || undefined,
         });
       }
       return apiClient.importLessonFromUrl({
-        sourceUrl: newSourceUrl.trim(),
+        sourceUrl: trimmed,
         retainVideo: false,
       });
     },
@@ -644,6 +701,71 @@ export function DashboardShell() {
     createLessonMutation.mutate();
   };
 
+  const handleInlineCreateLesson = (e?: FormEvent) => {
+    e?.preventDefault();
+    setCreateUrlError(null);
+    const trimmed = newSourceUrl.trim();
+    if (!trimmed) {
+      setCreateUrlError(t("Please paste a video link.", "Vui lòng dán link video."));
+      return;
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      setCreateUrlError(
+        t(
+          "Invalid URL format. Please paste a full https:// link.",
+          "Đường dẫn không hợp lệ. Vui lòng dán đầy đủ link bắt đầu bằng https://.",
+        ),
+      );
+      return;
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      setCreateUrlError(
+        t("Only http:// or https:// links are supported.", "Chỉ hỗ trợ đường dẫn http:// hoặc https://."),
+      );
+      return;
+    }
+    const host = parsed.hostname.toLowerCase();
+    const isYouTubeHost = host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
+    const isTikTokHost = host === "tiktok.com" || host.endsWith(".tiktok.com");
+    const isFacebookHost =
+      host === "fb.watch" || host === "facebook.com" || host.endsWith(".facebook.com");
+
+    if (inlinePlatform === "youtube" && !isYouTubeHost) {
+      setCreateUrlError(
+        t(
+          "Please paste a valid YouTube link or switch platform.",
+          "Link không phải YouTube — hãy dán link YouTube hoặc chọn đúng nguồn bên dưới.",
+        ),
+      );
+      return;
+    }
+    if (inlinePlatform === "tiktok" && !isTikTokHost) {
+      setCreateUrlError(
+        t(
+          "Please paste a valid TikTok link or switch platform.",
+          "Link không phải TikTok — hãy dán link TikTok hoặc chọn đúng nguồn bên dưới.",
+        ),
+      );
+      return;
+    }
+    if (inlinePlatform === "facebook" && !isFacebookHost) {
+      setCreateUrlError(
+        t(
+          "Please paste a valid Facebook link or switch platform.",
+          "Link không phải Facebook — hãy dán link Facebook hoặc chọn đúng nguồn bên dưới.",
+        ),
+      );
+      return;
+    }
+
+    setLessonScope("mine");
+    setImportMode(inlinePlatform === "youtube" ? "youtube" : "url");
+    createLessonMutation.mutate();
+  };
+
   const handleSaveSettingsSubmit = (e: FormEvent) => {
     e.preventDefault();
     saveSettingsMutation.mutate();
@@ -696,14 +818,16 @@ export function DashboardShell() {
   return (
     <div className={darkMode ? "dark" : ""} data-accent={accent}>
       <div
-        className="luma-aurora-bg relative min-h-screen flex flex-col transition-colors duration-300"
+        className="luma-aurora-bg relative min-h-screen flex flex-col overflow-x-clip transition-colors duration-300"
         style={{ color: "var(--text-primary)" }}
       >
         <ThemeAmbientBg accent={accent} darkMode={darkMode} />
         {/* Nordic Frosted Glass Sticky Top Navigation */}
         {user && !isListeningFocus && (
         <header
-          className={`glass-nav h-16 sticky top-0 z-40 transition-colors ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
+          className={`glass-nav h-16 sticky top-0 z-40 transition-transform duration-300 ease-out will-change-transform ${
+            mobileHeaderHidden ? "-translate-y-full lg:translate-y-0" : "translate-y-0"
+          } ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
         >
           <div className="max-w-[1380px] h-full mx-auto px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
             {/* Brand */}
@@ -784,7 +908,11 @@ export function DashboardShell() {
                   }}
                   title={t("Study streak", "Chuỗi ngày học")}
                 >
-                  <Flame className="w-3.5 h-3.5" />
+                  <img
+                    src="/illustrations/icons/icon-streak.png"
+                    alt="Streak"
+                    className="h-4 w-4 object-contain shrink-0"
+                  />
                   <span>
                     {progressQuery.data?.studyStreakDays ?? 0} {t("d", "ngày")}
                   </span>
@@ -996,7 +1124,7 @@ export function DashboardShell() {
               </span>
             </div>
           ) : !user ? (
-            <div className="py-6">
+            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-2 sm:py-6">
               <AuthCard
                 onSuccess={(mode) =>
                   showToast(
@@ -1206,195 +1334,237 @@ export function DashboardShell() {
               ) : (
                 (() => {
                 const allLessons = lessonsQuery.data?.items ?? [];
+                const myLessons = myLessonsStatsQuery.data?.items ?? (lessonScope === "mine" ? allLessons : []);
                 const filteredLessons =
                   lessonTypeFilter === "ALL"
                     ? [...allLessons].sort((a, b) => a.sourceType.localeCompare(b.sourceType))
                     : allLessons.filter((l) => l.sourceType === lessonTypeFilter);
 
+                const completedLessonsCount = myLessons.filter((l) => l.progressPercent >= 100).length;
+                const listeningGoal = 5;
+                const listeningGoalCount = Math.min(
+                  listeningGoal,
+                  Math.max(
+                    completedLessonsCount,
+                    myLessons.filter((l) => l.progressPercent > 0).length,
+                  ),
+                );
+                const listeningGoalPct = Math.min(
+                  100,
+                  Math.round((listeningGoalCount / listeningGoal) * 100),
+                );
+                const avgListeningProgress =
+                  myLessons.length > 0
+                    ? Math.round(
+                        myLessons.reduce((acc, l) => acc + (l.progressPercent ?? 0), 0) /
+                          myLessons.length,
+                      )
+                    : 0;
+
                 return (
-                  <section className="space-y-5 page-enter">
-                    {/* 1 & 2. Hero + AI Create Bar Stacked Tightly (Exact Match) */}
-                    <div>
-                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                        <div className="space-y-1.5 pb-4">
+                  <section className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+                    {/* ROW 1: HERO BANNER (8 cols) + LISTENING PROGRESS CARD (4 cols) */}
+                    <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+                      {/* Hero Banner Card */}
+                      <div
+                        className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                        }}
+                      >
+                        <div className="relative z-10 max-w-lg space-y-3">
                           <span
                             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                             style={{
-                              backgroundColor: "var(--brand-primary-soft)",
+                              backgroundColor: "var(--bg-surface-strong)",
                               color: "var(--brand-primary-text)",
+                              border: "1px solid var(--border-subtle)",
                             }}
                           >
                             <Headphones className="w-3.5 h-3.5" />
                             <span>{t("AI Listening Studio", "Luyện nghe AI")}</span>
                           </span>
-                          <h1 className="text-[21px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
-                            {t("Learn English through Videos", "Luyện nghe qua video")}
+
+                          <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                            {t("Practice Listening with Real Videos", "Luyện nghe tiếng Anh qua video")}
                           </h1>
-                          <p className="hidden sm:block text-[13.5px] max-w-xl" style={{ color: "var(--text-secondary)" }}>
+
+                          <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                             {t(
-                              "Paste any YouTube, TikTok, or video link — AI generates transcripts & dictation exercises.",
-                              "Dán link YouTube, TikTok hoặc URL bất kỳ — AI tự tạo phụ đề song ngữ và bài nghe chép.",
+                              "Paste any YouTube, TikTok, or audio/video link — AI generates bilingual subtitles, dictation exercises, and smart vocabulary.",
+                              "Dán link YouTube, TikTok hoặc tải audio/video lên — AI tự tạo phụ đề song ngữ, bài nghe chép chính tả và lưu từ vựng.",
                             )}
                           </p>
-                        </div>
-                        <div className="hidden lg:flex shrink-0 items-end -mb-3 pointer-events-none select-none">
-                          <LumaRobotMascot variant="listening" className="h-36 w-68" />
-                        </div>
-                      </div>
 
-                      {/* Inline "Tạo bài học bằng AI" Bar */}
-                      <div className="luma-card relative z-10 p-3.5 sm:px-5 sm:py-4">
-                        <div className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-center">
-                          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                            <div
-                              className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl shrink-0"
-                              style={{
-                                backgroundColor: "var(--brand-primary-soft)",
-                                color: "var(--brand-primary-text)",
-                              }}
-                            >
-                              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </div>
-                            <div>
-                              <div className="text-[13.5px] sm:text-[14px] font-extrabold">
-                                {t("Create Lesson with AI", "Tạo bài học bằng AI")}
-                              </div>
-                              <div className="hidden sm:block text-[11.5px] max-w-md" style={{ color: "var(--text-muted)" }}>
-                                {t(
-                                  "Paste a YouTube, TikTok, or Facebook link to auto-generate subtitles & exercises.",
-                                  "Dán link video YouTube, TikTok hoặc URL bất kỳ, Luma AI sẽ tự động phân tích, tạo phụ đề & bài tập.",
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row flex-1 gap-2.5">
-                            <div className="relative flex-1">
-                              <Link2
-                                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                                style={{ color: "var(--text-muted)" }}
-                              />
-                              <input
-                                type="url"
-                                value={newSourceUrl}
-                                onChange={(e) => setNewSourceUrl(e.target.value)}
-                                placeholder={t(
-                                  "Paste YouTube, TikTok, or video URL...",
-                                  "Dán link YouTube, TikTok hoặc URL video...",
-                                )}
-                                className="w-full rounded-xl border bg-white/95 dark:bg-slate-900/60 pl-10 pr-4 py-2.5 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-                                style={{ borderColor: "var(--border-subtle)" }}
-                              />
-                            </div>
+                          <div className="flex flex-wrap items-center gap-2.5 pt-1">
                             <button
                               type="button"
-                              onClick={() => setActiveTab("create")}
-                              className="btn-accent inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
+                              onClick={() => {
+                                if (latestReadyLesson) {
+                                  setSelectedLessonId(latestReadyLesson.id);
+                                } else {
+                                  document.getElementById("inline-listening-url-input")?.focus();
+                                }
+                              }}
+                              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
                             >
-                              <Sparkles className="h-4 w-4" />
-                              <span>{t("Create Lesson", "Tạo bài học")}</span>
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                              <span>
+                                {latestReadyLesson
+                                  ? t("Continue Listening", "Tiếp tục luyện nghe")
+                                  : t("Start Listening", "Bắt đầu luyện nghe")}
+                              </span>
                             </button>
                           </div>
                         </div>
-                      </div>
-                    </div>
 
-                    {/* 3. Single Unified Filter & Search Row (Exact Match) */}
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                          {
-                            [
-                              { id: "mine", label: t("My Lessons", "Bài của tôi"), icon: User },
-                              { id: "community", label: t("Community Library", "Thư viện chung"), icon: BookOpen },
-                            ].map((scopeTab) => {
-                              const ScopeIcon = scopeTab.icon;
-                              const active = lessonScope === scopeTab.id;
-                              return (
-                                <button
-                                  key={scopeTab.id}
-                                  onClick={() => setLessonScope(scopeTab.id as "mine" | "community")}
-                                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-bold transition-colors ${active ? "btn-accent" : "glass-pill"}`}
-                                >
-                                  <ScopeIcon className="w-4 h-4 shrink-0" />
-                                  <span>{scopeTab.label}</span>
-                                </button>
-                              );
-                            })
-                          }
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 flex-1 lg:justify-end">
-                        <div className="flex items-center gap-1.5">
-                          {(
-                            [
-                              { id: "ALL", label: t("All sources", "Nguồn: Tất cả") },
-                              { id: "YOUTUBE_EMBED", label: "YouTube" },
-                              { id: "DIRECT_URL", label: "TikTok / URL" },
-                            ] as const
-                          ).map((tab) => {
-                            const active = lessonTypeFilter === tab.id;
-                            return (
-                              <button
-                                key={tab.id}
-                                onClick={() => setLessonTypeFilter(tab.id)}
-                                className="px-3 py-2 rounded-xl border text-[12px] font-semibold transition-colors"
-                                style={{
-                                  backgroundColor: active ? "var(--brand-primary-soft)" : "var(--bg-surface)",
-                                  borderColor: active ? "var(--brand-primary)" : "var(--border-subtle)",
-                                  color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
-                                }}
-                              >
-                                {tab.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="relative w-full sm:w-64">
-                          <Search
-                            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
-                            style={{ color: "var(--text-muted)" }}
-                          />
-                          <input
-                            type="text"
-                            value={lessonSearch}
-                            onChange={(e) => setLessonSearch(e.target.value)}
-                            placeholder={t("Search lessons...", "Tìm kiếm bài học...")}
-                            className="w-full pl-9 pr-3.5 py-2 rounded-xl border text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                        {/* Right 3D Listening Robot + Speech Bubble */}
+                        <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                          <div
+                            className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
                             style={{
-                              backgroundColor: "var(--bg-surface)",
-                              borderColor: "var(--border-subtle)",
+                              backgroundColor: "var(--bg-surface-strong)",
+                              color: "var(--text-primary)",
+                              border: "1px solid var(--border-subtle)",
+                            }}
+                          >
+                            Let&apos;s listen &amp; shadow! 🎧
+                          </div>
+                          <img
+                            src="/illustrations/robots/robot-listening.png?v=2"
+                            alt="Luma AI Listening Coach"
+                            className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
                             }}
                           />
                         </div>
                       </div>
+
+                      {/* Listening Progress Card */}
+                      <div className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                            <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                            <span>{t("Listening Progress", "Tiến độ luyện nghe")}</span>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div className="text-[13.5px]">
+                                <span className="text-[16px] font-extrabold" style={{ color: "var(--text-primary)" }}>
+                                  {listeningGoalCount}/{listeningGoal}
+                                </span>{" "}
+                                <span style={{ color: "var(--text-secondary)" }}>
+                                  {t("lessons", "bài nghe")}
+                                </span>
+                              </div>
+                              <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                                {listeningGoalPct}%
+                              </span>
+                            </div>
+
+                            <div
+                              className="h-2.5 w-full overflow-hidden rounded-full"
+                              style={{ backgroundColor: "var(--bg-elevated)" }}
+                            >
+                              <div
+                                className="h-full rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${listeningGoalPct}%`,
+                                  backgroundColor: "var(--brand-primary)",
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            <div
+                              className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
+                              style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                            </div>
+                            <div className="text-[13px] font-extrabold leading-tight">
+                              {completedLessonsCount}
+                            </div>
+                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                              {t("Completed", "Đã xong")}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            <div
+                              className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
+                              style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                            >
+                              <Headphones className="h-4 w-4" />
+                            </div>
+                            <div className="text-[13px] font-extrabold leading-tight">
+                              {myLessons.length}
+                            </div>
+                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                              {t("My Lessons", "Bài của tôi")}
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            <div
+                              className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                              style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                            >
+                              <Award className="h-3.5 w-3.5" />
+                            </div>
+                            <div className="text-[13px] font-extrabold leading-tight">
+                              {avgListeningProgress > 0 ? `${avgListeningProgress}%` : "—"}
+                            </div>
+                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                              {t("Avg. Progress", "Hoàn thành TB")}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
-                    {/* 4. Continue Lesson Horizontal Spotlight Card */}
-                    {latestReadyLesson && lessonScope === "mine" && (
-                      <div className="space-y-2.5">
+                    {/* ROW 2: CONTINUE LESSON (5 cols) + CREATE LESSON WITH AI (7 cols) */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      {/* Continue Lesson Card */}
+                      <div className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between gap-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <ClayIcon name="play" className="h-8 w-8 shrink-0" />
-                            <h2 className="text-[15.5px] font-extrabold">
-                              {t("Continue Learning", "Tiếp tục bài học")}
-                            </h2>
-                            <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
-                              {t("Pick up right where you left off", "Những bài học bạn đang học dở, tiếp tục để duy trì tiến độ nhé!")}
+                          <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                            <span
+                              className="flex h-6 w-6 items-center justify-center rounded-full"
+                              style={{ backgroundColor: "var(--brand-primary)", color: "#ffffff" }}
+                            >
+                              <Play className="h-3 w-3 fill-current ml-0.5" />
                             </span>
+                            <span>{t("Continue Lesson", "Tiếp tục bài học")}</span>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setLessonTypeFilter("ALL")}
-                            className="text-[12.5px] font-bold hover:underline shrink-0"
-                            style={{ color: "var(--brand-primary)" }}
-                          >
-                            {t("View all →", "Xem tất cả →")}
-                          </button>
+                          {completedLessonsCount > 0 && (
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                              style={{
+                                backgroundColor: "var(--status-success-soft)",
+                                color: "var(--status-success-text)",
+                              }}
+                            >
+                              {completedLessonsCount} {t("done", "đã xong")}
+                            </span>
+                          )}
                         </div>
-                        <div className="luma-card luma-card-interactive p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                            <div className="relative aspect-video w-full sm:aspect-auto sm:h-20 sm:w-36 shrink-0 overflow-hidden rounded-xl bg-black/80">
+
+                        {latestReadyLesson ? (
+                          <div
+                            className="flex items-center gap-3.5 rounded-2xl border p-3"
+                            style={{
+                              backgroundColor: "var(--bg-elevated)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          >
+                            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-black/80 shadow-xs">
                               {latestReadyLesson.sourceType === "YOUTUBE_EMBED" && latestReadyLesson.youtubeVideoId ? (
                                 <img
                                   src={`https://i.ytimg.com/vi/${latestReadyLesson.youtubeVideoId}/hqdefault.jpg`}
@@ -1411,78 +1581,320 @@ export function DashboardShell() {
                                   className="h-full w-full object-cover"
                                 />
                               )}
-                              <span
-                                className="absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                style={{ backgroundColor: "rgba(15,118,110,0.92)", color: "#ffffff" }}
-                              >
-                                {latestReadyLesson.cefrLevel ?? "B1"}
-                              </span>
                             </div>
 
                             <div className="min-w-0 flex-1 space-y-1.5">
-                              <h3 className="truncate text-[15px] font-extrabold">
+                              <div className="truncate text-[13.5px] font-extrabold leading-snug">
                                 {latestReadyLesson.title}
-                              </h3>
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]" style={{ color: "var(--text-muted)" }}>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
                                 <span
-                                  className="rounded px-1.5 py-0.5 text-[10.5px] font-bold"
-                                  style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-primary)" }}
+                                  className="rounded-md px-1.5 py-0.5 font-bold"
+                                  style={{
+                                    backgroundColor: "var(--brand-primary-soft)",
+                                    color: "var(--brand-primary-text)",
+                                  }}
                                 >
                                   {latestReadyLesson.cefrLevel ?? "B1"}
                                 </span>
-                                {latestReadyLesson.sourceType === "YOUTUBE_EMBED" ? (
-                                  <span className="inline-flex items-center gap-1 font-medium">
-                                    <svg viewBox="0 0 24 17" className="w-4 h-3 shrink-0" aria-hidden="true">
-                                      <rect width="24" height="17" rx="4" fill="#FF0000" />
-                                      <polygon points="9.5,4.5 9.5,12.5 16.5,8.5" fill="#FFFFFF" />
-                                    </svg>
-                                    <span>YouTube</span>
-                                  </span>
-                                ) : (
-                                  <span>Video URL</span>
-                                )}
-                                <span>·</span>
-                                <span>{latestReadyLesson.progressPercent}% {t("completed", "hoàn thành")}</span>
+                                <span>
+                                  {latestReadyLesson.sourceType === "YOUTUBE_EMBED" ? "YouTube" : "Video / Audio"}
+                                </span>
                               </div>
-                              <div className="h-1.5 max-w-md overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                              <div className="flex items-center gap-2">
                                 <div
-                                  className="h-full rounded-full"
-                                  style={{
-                                    width: `${Math.max(8, latestReadyLesson.progressPercent)}%`,
-                                    backgroundColor: "var(--brand-primary)",
-                                  }}
-                                />
+                                  className="h-1.5 flex-1 overflow-hidden rounded-full"
+                                  style={{ backgroundColor: "var(--bg-surface-strong)" }}
+                                >
+                                  <div
+                                    className="h-full rounded-full transition-all"
+                                    style={{
+                                      width: `${Math.max(8, latestReadyLesson.progressPercent)}%`,
+                                      backgroundColor: "var(--brand-primary)",
+                                    }}
+                                  />
+                                </div>
+                                <span className="text-[11px] font-extrabold shrink-0" style={{ color: "var(--brand-primary-text)" }}>
+                                  {latestReadyLesson.progressPercent}%
+                                </span>
                               </div>
                             </div>
-                          </div>
 
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLessonId(latestReadyLesson.id)}
+                              className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:scale-105"
+                              title={t("Continue lesson", "Tiếp tục học")}
+                            >
+                              <Play className="h-4 w-4 fill-current ml-0.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div
+                            className="flex items-center justify-between gap-3 rounded-2xl border p-3.5"
+                            style={{
+                              backgroundColor: "var(--bg-elevated)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          >
+                            <div className="space-y-0.5">
+                              <div className="text-[13px] font-extrabold">
+                                {t("No lesson in progress yet", "Chưa có bài nghe nào đang học")}
+                              </div>
+                              <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                                {t("Create one from a video link or pick from Community Library.", "Dán link video bên cạnh hoặc chọn bài từ Thư viện chung.")}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setLessonScope("community")}
+                              className="btn-accent shrink-0 rounded-full px-3.5 py-2 text-[12px] font-bold"
+                            >
+                              {t("Explore", "Khám phá")}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Create Lesson with AI Card (Inline — Collapsible dropdown on mobile) */}
+                      <form
+                        onSubmit={handleInlineCreateLesson}
+                        className="luma-card lg:col-span-7 p-3.5 sm:p-5 sm:space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <button
                             type="button"
-                            onClick={() => setSelectedLessonId(latestReadyLesson.id)}
-                            className="btn-accent inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
+                            onClick={() => setMobileAiLessonOpen((v) => !v)}
+                            className="w-full sm:w-auto flex items-center sm:items-start justify-between gap-2.5 text-left sm:pointer-events-none"
+                            aria-expanded={mobileAiLessonOpen}
                           >
-                            <Play className="h-3.5 w-3.5" />
-                            <span>{t("Continue", "Tiếp tục học")}</span>
+                            <div className="flex items-center sm:items-start gap-2.5 min-w-0">
+                              <Sparkles className="h-5 w-5 shrink-0 sm:mt-0.5" style={{ color: "var(--accent-lavender)" }} />
+                              <div className="min-w-0">
+                                <div className="text-[14.5px] font-extrabold leading-tight truncate">
+                                  {t("Create Lesson with AI", "Tạo bài học bằng AI")}
+                                </div>
+                                <div
+                                  className={`${mobileAiLessonOpen ? "block" : "hidden"} sm:block text-[12px] mt-0.5`}
+                                  style={{ color: "var(--text-muted)" }}
+                                >
+                                  {t(
+                                    "Choose source, paste link, and generate directly here.",
+                                    "Chọn nguồn, dán link và tạo bài nghe trực tiếp ngay tại đây.",
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold btn-ai-magic">
+                              <span>{mobileAiLessonOpen ? t("Hide", "Thu gọn") : t("Create", "Tạo AI")}</span>
+                              <ChevronDown
+                                className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiLessonOpen ? "rotate-180" : ""}`}
+                              />
+                            </span>
+                          </button>
+
+                          {/* Platform Selector Pills: YouTube / TikTok / Facebook */}
+                          <div className={`${mobileAiLessonOpen ? "flex pt-2" : "hidden"} sm:flex sm:pt-0 items-center gap-1.5`}>
+                            {(
+                              [
+                                { id: "youtube", label: "YouTube" },
+                                { id: "tiktok", label: "TikTok" },
+                                { id: "facebook", label: "Facebook" },
+                              ] as const
+                            ).map((plat) => {
+                              const active = inlinePlatform === plat.id;
+                              return (
+                                <button
+                                  key={plat.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setInlinePlatform(plat.id);
+                                    setImportMode(plat.id === "youtube" ? "youtube" : "url");
+                                    if (createUrlError) setCreateUrlError(null);
+                                  }}
+                                  className="rounded-full px-3 py-1 text-[11.5px] font-bold transition"
+                                  style={
+                                    active
+                                      ? {
+                                          backgroundColor: "var(--brand-primary-action)",
+                                          color: "#ffffff",
+                                        }
+                                      : {
+                                          backgroundColor: "var(--bg-elevated)",
+                                          color: "var(--text-secondary)",
+                                        }
+                                  }
+                                >
+                                  {plat.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div className={`${mobileAiLessonOpen ? "flex pt-2.5" : "hidden"} sm:flex sm:pt-0 flex-col sm:flex-row gap-2`}>
+                          <div className="relative flex-1">
+                            <Link2
+                              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                              style={{ color: "var(--text-muted)" }}
+                            />
+                            <input
+                              id="inline-listening-url-input"
+                              type="url"
+                              value={newSourceUrl}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setNewSourceUrl(val);
+                                if (createUrlError) setCreateUrlError(null);
+                                // Auto-detect platform when user pastes a link
+                                const lower = val.toLowerCase();
+                                if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
+                                  setInlinePlatform("youtube");
+                                  setImportMode("youtube");
+                                } else if (lower.includes("tiktok.com")) {
+                                  setInlinePlatform("tiktok");
+                                  setImportMode("url");
+                                } else if (lower.includes("facebook.com") || lower.includes("fb.watch")) {
+                                  setInlinePlatform("facebook");
+                                  setImportMode("url");
+                                }
+                              }}
+                              placeholder={
+                                inlinePlatform === "youtube"
+                                  ? t("Paste YouTube link (youtube.com/watch?v=...)", "Dán link YouTube (youtube.com/watch?v=...)")
+                                  : inlinePlatform === "tiktok"
+                                    ? t("Paste TikTok link (tiktok.com/@.../video/...)", "Dán link TikTok (tiktok.com/@.../video/...)")
+                                    : t("Paste Facebook video/reel link...", "Dán link video / reel Facebook...")
+                              }
+                              className="w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                              style={{
+                                backgroundColor: "var(--bg-surface-strong)",
+                                borderColor: createUrlError ? "var(--status-error)" : "var(--border-subtle)",
+                              }}
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={createLessonMutation.isPending || !newSourceUrl.trim()}
+                            className="btn-ai-magic inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
+                          >
+                            {createLessonMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-4 w-4" />
+                            )}
+                            <span>
+                              {createLessonMutation.isPending
+                                ? t("Creating...", "Đang tạo...")
+                                : t("Create Lesson", "Tạo bài học")}
+                            </span>
                           </button>
                         </div>
-                      </div>
-                    )}
 
-                    {/* 5. My Lessons Section Heading + 4-Column Polished Grid */}
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2.5">
-                        <ClayIcon name="book" className="h-8 w-8 shrink-0" />
-                        <h2 className="text-[15.5px] font-extrabold">
+                        {createUrlError && (
+                          <div className="text-[12px] font-semibold" style={{ color: "var(--status-error-text)" }}>
+                            {createUrlError}
+                          </div>
+                        )}
+                      </form>
+                    </div>
+
+                    {/* ROW 3: EXPLORE TOOLBAR (Scope + Source Filters + Search) */}
+                    <div className="flex flex-col gap-3 pt-1 xl:flex-row xl:items-center xl:justify-between">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-[17px] font-extrabold tracking-tight mr-2">
                           {lessonScope === "mine"
                             ? t("My Lessons", "Bài học của tôi")
                             : t("Community Library", "Thư viện chung")}
                         </h2>
-                        <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
-                          {lessonScope === "mine"
-                            ? t("List of listening lessons you created and studied.", "Danh sách các bài nghe bạn đã tạo và đang học.")
-                            : t("Shared community listening lessons ready to practice.", "Khám phá các bài nghe cộng đồng được chia sẻ sẵn để luyện ngay.")}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { id: "mine", label: t("My Lessons", "Bài của tôi"), icon: User },
+                            { id: "community", label: t("Community", "Thư viện chung"), icon: BookOpen },
+                          ].map((scopeTab) => {
+                            const ScopeIcon = scopeTab.icon;
+                            const active = lessonScope === scopeTab.id;
+                            return (
+                              <button
+                                key={scopeTab.id}
+                                type="button"
+                                onClick={() => setLessonScope(scopeTab.id as "mine" | "community")}
+                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition"
+                                style={
+                                  active
+                                    ? {
+                                        backgroundColor: "var(--brand-primary-action)",
+                                        color: "#ffffff",
+                                      }
+                                    : {
+                                        backgroundColor: "var(--bg-surface)",
+                                        color: "var(--text-secondary)",
+                                        border: "1px solid var(--border-subtle)",
+                                      }
+                                }
+                              >
+                                <ScopeIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{scopeTab.label}</span>
+                              </button>
+                            );
+                          })}
+
+                          {(
+                            [
+                              { id: "ALL", label: t("All", "Tất cả") },
+                              { id: "YOUTUBE_EMBED", label: "YouTube" },
+                              { id: "DIRECT_URL", label: "TikTok / URL" },
+                            ] as const
+                          ).map((tab) => {
+                            const active = lessonTypeFilter === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setLessonTypeFilter(tab.id)}
+                                className="rounded-full px-3 py-1.5 text-[12px] font-bold transition"
+                                style={
+                                  active
+                                    ? {
+                                        backgroundColor: "var(--brand-primary-soft)",
+                                        color: "var(--brand-primary-text)",
+                                        border: "1px solid var(--brand-primary)",
+                                      }
+                                    : {
+                                        backgroundColor: "var(--bg-surface)",
+                                        color: "var(--text-secondary)",
+                                        border: "1px solid var(--border-subtle)",
+                                      }
+                                }
+                              >
+                                {tab.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
+
+                      <div className="relative w-full sm:w-60 shrink-0">
+                        <Search
+                          className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: "var(--text-muted)" }}
+                        />
+                        <input
+                          type="text"
+                          value={lessonSearch}
+                          onChange={(e) => setLessonSearch(e.target.value)}
+                          placeholder={t("Search lessons...", "Tìm kiếm bài học...")}
+                          className="w-full pl-9 pr-3.5 py-1.5 rounded-full border text-[12.5px] outline-none transition focus:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-surface-strong)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* ROW 4: 4-COLUMN POLISHED LESSON GRID */}
+                    <div className="space-y-3">
 
                       {lessonsQuery.isLoading ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

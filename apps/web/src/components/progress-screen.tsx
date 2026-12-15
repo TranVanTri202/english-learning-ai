@@ -47,14 +47,18 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
   const maxActivity = Math.max(1, ...data.weeklyActivity.map((d) => d.attemptsCount));
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className="luma-card p-4 sm:p-5 space-y-1">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
+        <div className="luma-card p-3.5 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t("Study Streak", "Chuỗi ngày học")}
           </div>
           <div className="text-2xl font-bold flex items-center gap-2">
-            <Flame className="w-5 h-5" style={{ color: "var(--accent-warm-text)" }} />
+            <img
+              src="/illustrations/icons/icon-streak.png"
+              alt=""
+              className="h-6 w-5 object-contain shrink-0"
+            />
             <span>
               {data.studyStreakDays} {t("days", "ngày")}
             </span>

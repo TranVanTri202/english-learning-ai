@@ -505,4 +505,122 @@ export class VocabularyService {
     });
     return { item: saved, alreadyExisted: false };
   }
+
+  async listCatalogTracks() {
+    const tracks = await this.prisma.vocabTrackCatalog.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: {
+        topics: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            _count: { select: { words: true } },
+            words: {
+              select: { term: true },
+              orderBy: { sortOrder: "asc" },
+            },
+          },
+        },
+      },
+    });
+
+    return {
+      tracks: tracks.map((track) => ({
+        id: track.slug,
+        badge: track.badge,
+        titleVi: track.titleVi,
+        titleEn: track.titleEn,
+        descriptionVi: track.descriptionVi,
+        descriptionEn: track.descriptionEn,
+        accentColor: track.accentColor,
+        softBg: track.softBg,
+        wordCount: track.topics.reduce((sum, tp) => sum + tp._count.words, 0),
+        topics: track.topics.map((tp) => ({
+          id: tp.slug,
+          titleVi: tp.titleVi,
+          titleEn: tp.titleEn,
+          subtitleVi: tp.subtitleVi,
+          subtitleEn: tp.subtitleEn,
+          illustration: tp.illustration,
+          wordCount: tp._count.words,
+          terms: tp.words.map((w) => w.term),
+        })),
+      })),
+    };
+  }
+
+  async listCatalogTopicWords(
+    topicSlug: string,
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      cefr?: string;
+    },
+  ) {
+    const topic = await this.prisma.vocabTopicCatalog.findUnique({
+      where: { slug: topicSlug },
+      include: { track: { select: { slug: true } } },
+    });
+
+    if (!topic) {
+      throw new NotFoundException(`Vocabulary topic "${topicSlug}" not found`);
+    }
+
+    const page = Math.max(1, Number.isFinite(params.page) ? Math.floor(params.page!) : 1);
+    const limit = Math.min(
+      200,
+      Math.max(1, Number.isFinite(params.limit) ? Math.floor(params.limit!) : 12),
+    );
+    const search = params.search?.trim();
+    const cefr = params.cefr?.trim().toUpperCase();
+
+    const where = {
+      topicId: topic.id,
+      ...(cefr && cefr !== "ALL" ? { cefr } : {}),
+      ...(search
+        ? {
+            OR: [
+              { term: { contains: search, mode: "insensitive" as const } },
+              { meaningVi: { contains: search, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.vocabWordCatalog.count({ where }),
+      this.prisma.vocabWordCatalog.findMany({
+        where,
+        orderBy: { sortOrder: "asc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      topic: {
+        id: topic.slug,
+        trackId: topic.track.slug,
+        titleVi: topic.titleVi,
+        titleEn: topic.titleEn,
+        subtitleVi: topic.subtitleVi,
+        subtitleEn: topic.subtitleEn,
+        illustration: topic.illustration,
+      },
+      items: rows.map((w) => ({
+        id: w.id,
+        term: w.term,
+        ipa: w.ipa,
+        pos: w.pos,
+        cefr: w.cefr,
+        meaningVi: w.meaningVi,
+        exampleEn: w.exampleEn,
+        exampleVi: w.exampleVi,
+      })),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
+  }
 }

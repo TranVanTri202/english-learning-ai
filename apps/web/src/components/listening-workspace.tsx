@@ -66,6 +66,10 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   };
   const [difficulty, setDifficulty] = useState<ListeningDifficultyApi>("NORMAL");
   const subtitleRowRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const subtitleContainerRef = useRef<HTMLDivElement | null>(null);
+  const isUserScrollingRef = useRef(false);
+  const programmaticScrollUntilRef = useRef(0);
+  const [userScrolledAway, setUserScrolledAway] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(() => {
     const saved = savedListeningPositions?.[lessonId];
     return typeof saved === "number" && saved >= 0 ? saved : 0;
@@ -420,13 +424,63 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
     }
   }, [currentTimeMs, isPlaying, mode, loopSentence, sentences, currentIdx]);
 
-  // Smooth auto-scroll active subtitle into view
-  useEffect(() => {
+  const scrollToCenterActive = useCallback(
+    (behavior: ScrollBehavior = "smooth") => {
+      const el = subtitleRowRefs.current[currentIdx];
+      const container = subtitleContainerRef.current ?? el?.parentElement;
+      if (!el || !container) return;
+      const containerRect = container.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const elTopInContainer = elRect.top - containerRect.top + container.scrollTop;
+      // Place active lyric right around the middle (~42% from top) so upcoming lines glide up naturally
+      const targetScrollTop = Math.max(
+        0,
+        elTopInContainer - container.clientHeight * 0.42 + elRect.height * 0.5,
+      );
+      programmaticScrollUntilRef.current = Date.now() + 650;
+      container.scrollTo({
+        top: targetScrollTop,
+        behavior,
+      });
+    },
+    [currentIdx],
+  );
+
+  const handleSubtitleScroll = useCallback(() => {
+    if (Date.now() < programmaticScrollUntilRef.current) return;
     const el = subtitleRowRefs.current[currentIdx];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const container = subtitleContainerRef.current;
+    if (!el || !container) return;
+
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const relTop = eRect.top - cRect.top;
+    const relBottom = eRect.bottom - cRect.top;
+    // Active line is considered "back in center zone" if comfortably visible inside 12%..86% of container
+    const inComfortZone = relTop >= cRect.height * 0.12 && relBottom <= cRect.height * 0.86;
+
+    if (inComfortZone) {
+      if (isUserScrollingRef.current) {
+        isUserScrollingRef.current = false;
+        setUserScrolledAway(false);
+      }
+    } else {
+      if (!isUserScrollingRef.current) {
+        isUserScrollingRef.current = true;
+        setUserScrolledAway(true);
+      }
     }
-  }, [currentIdx, mode]);
+  }, [currentIdx]);
+
+  // Smooth Spotify/Apple-Music style auto-center when active subtitle changes
+  // Respects manual user scrolling; automatically resumes when user scrolls back or taps focus bar
+  useEffect(() => {
+    if (isUserScrollingRef.current) return;
+    const frameId = window.requestAnimationFrame(() => {
+      scrollToCenterActive("smooth");
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [currentIdx, mode, subtitleLayout, scrollToCenterActive]);
 
   useEffect(() => {
     if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
@@ -1123,7 +1177,47 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                {/* Pinned Active Subtitle Focus Bar when user scrolls away */}
+                {userScrolledAway && activeSentence && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      isUserScrollingRef.current = false;
+                      setUserScrolledAway(false);
+                      scrollToCenterActive("smooth");
+                    }}
+                    className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      borderColor: "var(--brand-primary)",
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0 animate-pulse"
+                        style={{ backgroundColor: "var(--brand-primary-action)" }}
+                      />
+                      <span className="text-[12.5px] font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                        {activeSentence.tokens.map((tok) => tok.display ?? "").join(" ")}
+                      </span>
+                    </div>
+                    <span
+                      className="text-[11px] font-extrabold shrink-0 rounded-full px-2 py-0.5"
+                      style={{
+                        backgroundColor: "var(--brand-primary-action)",
+                        color: "#ffffff",
+                      }}
+                    >
+                      {t("Center", "Về giữa")}
+                    </span>
+                  </button>
+                )}
+
+                <div
+                  ref={subtitleContainerRef}
+                  onScroll={handleSubtitleScroll}
+                  className="max-h-[46vh] sm:max-h-[52vh] overflow-y-auto luma-lyrics-scroll space-y-1.5 pt-6 pb-28 pr-1"
+                >
                   {sentences.map((s, idx) => {
                     const isCurrent = idx === currentIdx;
                     const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
@@ -1135,8 +1229,14 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                         ref={(el) => {
                           subtitleRowRefs.current[idx] = el;
                         }}
-                        onClick={() => jumpToSentence(idx, true)}
-                        className="flex gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer transition-all"
+                        onClick={() => {
+                          isUserScrollingRef.current = false;
+                          setUserScrolledAway(false);
+                          jumpToSentence(idx, true);
+                        }}
+                        className={`flex gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer transition-all duration-300 ${
+                          isCurrent ? "opacity-100 shadow-sm" : "opacity-60 hover:opacity-100"
+                        }`}
                         style={{
                           backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "transparent",
                           borderColor: isCurrent ? "var(--brand-primary)" : "transparent",
@@ -1446,7 +1546,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
+          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[52vh] sm:h-[58vh] lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
             <div className="flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
@@ -1481,7 +1581,47 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+            {/* Pinned Active Subtitle Focus Bar when user scrolls away */}
+            {userScrolledAway && activeSentence && (
+              <button
+                type="button"
+                onClick={() => {
+                  isUserScrollingRef.current = false;
+                  setUserScrolledAway(false);
+                  scrollToCenterActive("smooth");
+                }}
+                className="w-full shrink-0 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  borderColor: "var(--brand-primary)",
+                }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0 animate-pulse"
+                    style={{ backgroundColor: "var(--brand-primary-action)" }}
+                  />
+                  <span className="text-[12.5px] font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                    {activeSentence.tokens.map((tok) => tok.display ?? "").join(" ")}
+                  </span>
+                </div>
+                <span
+                  className="text-[11px] font-extrabold shrink-0 rounded-full px-2 py-0.5"
+                  style={{
+                    backgroundColor: "var(--brand-primary-action)",
+                    color: "#ffffff",
+                  }}
+                >
+                  {t("Center", "Về giữa")}
+                </span>
+              </button>
+            )}
+
+            <div
+              ref={subtitleContainerRef}
+              onScroll={handleSubtitleScroll}
+              className="flex-1 min-h-0 overflow-y-auto luma-lyrics-scroll space-y-2 pt-6 pb-28 pr-1"
+            >
               {sentences.map((s, idx) => {
                 const isCurrent = idx === currentIdx;
                 const mm = s.startMs !== null ? Math.floor(s.startMs / 60000) : 0;
@@ -1493,8 +1633,14 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                     ref={(el) => {
                       subtitleRowRefs.current[idx] = el;
                     }}
-                    onClick={() => jumpToSentence(idx, true)}
-                    className="flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all"
+                    onClick={() => {
+                      isUserScrollingRef.current = false;
+                      setUserScrolledAway(false);
+                      jumpToSentence(idx, true);
+                    }}
+                    className={`flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all duration-300 ${
+                      isCurrent ? "opacity-100 shadow-sm" : "opacity-60 hover:opacity-100"
+                    }`}
                     style={{
                       backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
                       borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
@@ -1595,7 +1741,11 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+          <div
+            ref={subtitleContainerRef}
+            onScroll={handleSubtitleScroll}
+            className="flex-1 max-h-[45vh] lg:max-h-none overflow-y-auto luma-lyrics-scroll space-y-2 pr-1 pb-24"
+          >
             {sentences.map((s, idx) => {
               const isCurrent = idx === currentIdx;
               const isSolved = Boolean(completedSentences[s.sentenceId]);
@@ -1607,6 +1757,9 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               return (
                 <div
                   key={s.sentenceId}
+                  ref={(el) => {
+                    subtitleRowRefs.current[idx] = el;
+                  }}
                   onClick={() => jumpToSentence(idx, true)}
                   className="w-full text-left p-3 rounded-xl border transition-colors space-y-1 cursor-pointer"
                   style={{
@@ -1680,16 +1833,17 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         )}
       </div>
 
-      {/* Vocabulary Lookup Popup Modal */}
+      {/* Vocabulary Lookup Popup Modal (Native Bottom Sheet on mobile, centered card on desktop) */}
       {lookupModalOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm"
           onClick={() => setLookupModalOpen(false)}
         >
           <div
-            className="luma-card w-full max-w-md p-6 space-y-4 shadow-2xl"
+            className="luma-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-4 pb-6 sm:p-6 max-h-[78vh] overflow-y-auto space-y-3.5 sm:space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mx-auto h-1 w-10 rounded-full sm:hidden" style={{ backgroundColor: "var(--border-subtle)" }} />
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2">
                 <div

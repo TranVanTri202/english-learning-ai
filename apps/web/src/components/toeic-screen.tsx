@@ -290,6 +290,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setShowTranscript(false);
     setP5Choice(null);
     setP5Checked(false);
+    if (typeof window !== "undefined" && window.scrollY > 120) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const handleSelectPart = (nextPart: ToeicPartNum) => {
@@ -812,192 +815,42 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         const recTab = partTabs.find((x) => x.id === recPartId) ?? partTabs[1]!;
 
         return (
-          <div className="space-y-5">
-            {/* Row 1: Hero + 4 Stat Pills + Recommendation Bar + Robot Full TOEIC Banner */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
-              <div className="lg:col-span-7 flex flex-col justify-between gap-3.5">
-                <div className="space-y-1.5">
+          <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+            {/* Row 1: Hero Banner (8 cols) + TOEIC Progress Card (4 cols) */}
+            <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+              {/* Hero Banner Card */}
+              <section
+                className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                }}
+              >
+                <div className="relative z-10 max-w-lg space-y-3">
                   <span
-                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                     style={{
-                      backgroundColor: "var(--brand-primary-soft)",
+                      backgroundColor: "var(--bg-surface-strong)",
                       color: "var(--brand-primary-text)",
+                      border: "1px solid var(--border-subtle)",
                     }}
                   >
                     <Target className="h-3.5 w-3.5" />
                     <span>{t("TOEIC Studio", "Luyện thi TOEIC")}</span>
                   </span>
-                  <h1 className="text-[21px] sm:text-[28px] font-extrabold tracking-tight leading-tight">
-                    {t("TOEIC Listening & Reading", "TOEIC Listening & Reading")}
+
+                  <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                    {t("TOEIC Listening & Reading", "Chinh phục TOEIC 990")}
                   </h1>
-                  <p className="hidden sm:block text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+
+                  <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {t(
-                      "All 7 authentic exam parts with explanations & 200-question full mock tests.",
-                      "Đủ 7 Part bám sát đề thật kèm giải thích chi tiết và thi thử 200 câu.",
+                      "Practice all 7 authentic ETS parts with detailed explanations and 200-question full mock exams.",
+                      "Luyện đủ 7 Part bám sát cấu trúc đề thật ETS kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
                     )}
                   </p>
-                </div>
 
-                {/* 4 Compact Stat Pills (Completed · Progress · Est. Score · Editable Target) */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-                  <div className="luma-card p-3 flex items-center gap-2.5">
-                    <ClayIcon name="target" className="h-8 w-8 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-extrabold leading-tight whitespace-nowrap">
-                        {totalDone} / {allItems.length}
-                      </div>
-                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
-                        {t("Completed", "Đã hoàn thành")}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="luma-card p-3 flex items-center gap-2.5">
-                    <ClayIcon name="chart" className="h-8 w-8 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-extrabold leading-tight">{overallPct}%</div>
-                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
-                        {t("Progress", "Tiến độ tổng")}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className="luma-card p-3 flex items-center gap-2.5"
-                    title={t(
-                      "Estimated from your Listening & Reading accuracy (10–990 scale)",
-                      "Ước tính từ tỷ lệ làm đúng Listening & Reading (thang 10–990)",
-                    )}
-                  >
-                    <ClayIcon name="trophy" className="h-8 w-8 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-[14px] font-extrabold leading-tight">{estimatedToeic}</div>
-                      <div
-                        className="text-[10.5px] inline-flex items-center gap-0.5 truncate"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        <span>{t("Est. Score", "Điểm dự kiến")}</span>
-                        <Info className="h-2.5 w-2.5 shrink-0 opacity-70" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="luma-card p-3 flex items-center justify-between gap-1.5 relative">
-                    <div className="min-w-0">
-                      <div className="text-[10.5px] truncate" style={{ color: "var(--text-muted)" }}>
-                        {t("Target", "Mục tiêu")}
-                      </div>
-                      <div
-                        className="text-[14px] font-extrabold leading-tight whitespace-nowrap"
-                        style={{ color: "var(--brand-primary-text)" }}
-                      >
-                        {targetScore} {t("pts", "điểm")}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={savingTarget}
-                      onClick={() => setEditingTarget((v) => !v)}
-                      className="rounded-lg p-1.5 transition hover:opacity-80 shrink-0"
-                      style={{
-                        backgroundColor: "var(--brand-primary-soft)",
-                        color: "var(--brand-primary-text)",
-                      }}
-                      title={t("Edit target score", "Đổi mục tiêu điểm TOEIC")}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-
-                    {editingTarget && (
-                      <div
-                        className="absolute right-0 top-full mt-2 z-30 w-48 rounded-2xl border p-2.5 shadow-xl space-y-2"
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        <div className="text-[11px] font-extrabold px-1" style={{ color: "var(--text-muted)" }}>
-                          {t("Select TOEIC target", "Chọn mục tiêu TOEIC")}
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {[450, 550, 650, 750, 850, 900].map((sc) => (
-                            <button
-                              key={sc}
-                              type="button"
-                              onClick={() => void handleSaveTargetScore(sc)}
-                              className="rounded-lg py-1.5 text-[12px] font-extrabold transition"
-                              style={{
-                                backgroundColor:
-                                  targetScore === sc
-                                    ? "var(--brand-primary-action)"
-                                    : "var(--bg-canvas)",
-                                color:
-                                  targetScore === sc
-                                    ? "#FFFFFF"
-                                    : "var(--text-primary)",
-                              }}
-                            >
-                              {sc}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Smart Today's Recommendation Strip */}
-                <div className="luma-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[12.5px] min-w-0">
-                    <Sparkles
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    />
-                    <span className="truncate">
-                      <strong style={{ color: "var(--text-primary)" }}>
-                        {t("Today's suggestion:", "Đề xuất hôm nay:")}
-                      </strong>{" "}
-                      <span style={{ color: "var(--text-secondary)" }}>
-                        {t(
-                          `Practice ${recTab.title} – ${recTab.subtitle} to boost your score.`,
-                          `Luyện ${recTab.title} – ${recTab.subtitle} để cải thiện điểm nhanh nhất.`,
-                        )}
-                      </span>
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPart(recPartId)}
-                    className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-extrabold transition hover:opacity-80"
-                    style={{ color: "var(--brand-primary-text)" }}
-                  >
-                    <span>{t("Start now", "Bắt đầu ngay")}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Theme-Adaptive Full TOEIC Gradient Banner with 3D Robot Mascot */}
-              <div className="lg:col-span-5">
-                <div
-                  className="relative h-full overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3"
-                  style={{
-                    background: "linear-gradient(135deg, var(--brand-primary-action) 0%, var(--brand-primary) 100%)",
-                  }}
-                >
-                  <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
-                  <div className="pointer-events-none absolute -bottom-10 left-10 h-28 w-28 rounded-full bg-white/10 blur-xl" />
-
-                  <div className="relative z-10 space-y-4">
-                    <div className="space-y-1">
-                      <div className="text-[20px] sm:text-[22px] font-extrabold tracking-tight leading-tight">
-                        {t("Full TOEIC Mock Exam", "Thi thử Full TOEIC")}
-                      </div>
-                      <div className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white/90">
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>{t("200 questions · 2 hours", "200 câu · 2 giờ")}</span>
-                      </div>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
                       type="button"
                       disabled={!bank}
@@ -1006,25 +859,201 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         stopSpeech();
                         setMiniTestMode(true);
                       }}
-                      className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-[13px] font-extrabold shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 disabled:opacity-70"
-                      style={{ color: "var(--brand-primary-action)" }}
+                      className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-70"
                     >
+                      <Play className="h-3.5 w-3.5 fill-current" />
                       <span>
                         {!bank
                           ? t("Loading exam...", "Đang tải đề...")
-                          : t("Start Mock Exam", "Bắt đầu thi thử")}
+                          : t("Start Full Mock Exam", "Thi thử Full TOEIC")}
                       </span>
-                      {bank && <ArrowRight className="h-4 w-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPart(recPartId)}
+                      className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <Sparkles className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                      <span>
+                        {t(`Practice ${recTab.title}`, `Luyện đề xuất: ${recTab.title}`)}
+                      </span>
                     </button>
                   </div>
+                </div>
 
+                {/* Right 3D TOEIC Robot + Speech Bubble */}
+                <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                  <div
+                    className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
+                    style={{
+                      backgroundColor: "var(--bg-surface-strong)",
+                      color: "var(--text-primary)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    {t(`Target: ${targetScore}+ pts! 🎯`, `Mục tiêu: ${targetScore}+ điểm! 🎯`)}
+                  </div>
                   <img
-                    src="/illustrations/robots/robot-toeic.png"
-                    alt={t("Luma TOEIC Robot", "Robot Luma thi thử TOEIC")}
-                    className="luma-robot-adaptive relative z-10 h-28 sm:h-32 w-auto shrink-0 object-contain drop-shadow-lg select-none pointer-events-none"
+                    src="/illustrations/robots/robot-toeic.png?v=2"
+                    alt={t("Luma TOEIC Robot", "Robot Luma luyện thi TOEIC")}
+                    className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
                   />
                 </div>
-              </div>
+              </section>
+
+              {/* TOEIC Progress & Target Score Card */}
+              <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 relative">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                      <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                      <span>{t("TOEIC Progress", "Tiến độ TOEIC")}</span>
+                    </div>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        disabled={savingTarget}
+                        onClick={() => setEditingTarget((v) => !v)}
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-extrabold transition hover:opacity-85"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                        title={t("Edit target score", "Đổi mục tiêu điểm TOEIC")}
+                      >
+                        <span>{t("Goal", "Mục tiêu")}: {targetScore}</span>
+                        <Pencil className="h-3 w-3" />
+                      </button>
+
+                      {editingTarget && (
+                        <div
+                          className="absolute right-0 top-full mt-2 z-30 w-48 rounded-2xl border p-2.5 shadow-xl space-y-2"
+                          style={{
+                            backgroundColor: "var(--bg-surface-strong)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="text-[11px] font-extrabold px-1" style={{ color: "var(--text-muted)" }}>
+                            {t("Select TOEIC target", "Chọn mục tiêu TOEIC")}
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {[450, 550, 650, 750, 850, 900].map((sc) => (
+                              <button
+                                key={sc}
+                                type="button"
+                                onClick={() => void handleSaveTargetScore(sc)}
+                                className="rounded-lg py-1.5 text-[12px] font-extrabold transition"
+                                style={{
+                                  backgroundColor:
+                                    targetScore === sc
+                                      ? "var(--brand-primary-action)"
+                                      : "var(--bg-elevated)",
+                                  color:
+                                    targetScore === sc
+                                      ? "#FFFFFF"
+                                      : "var(--text-primary)",
+                                }}
+                              >
+                                {sc}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="text-[13.5px]">
+                        <span className="text-[16px] font-extrabold" style={{ color: "var(--text-primary)" }}>
+                          {totalDone}/{allItems.length}
+                        </span>{" "}
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          {t("items", "bài tập")}
+                        </span>
+                      </div>
+                      <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                        {overallPct}%
+                      </span>
+                    </div>
+
+                    <div
+                      className="h-2.5 w-full overflow-hidden rounded-full"
+                      style={{ backgroundColor: "var(--bg-elevated)" }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{
+                          width: `${overallPct}%`,
+                          backgroundColor: "var(--brand-primary)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                  <div
+                    className="rounded-xl p-2 text-center"
+                    style={{ backgroundColor: "var(--bg-elevated)" }}
+                    title={t(
+                      "Estimated from your Listening & Reading accuracy (10–990 scale)",
+                      "Ước tính từ tỷ lệ làm đúng Listening & Reading (thang 10–990)",
+                    )}
+                  >
+                    <div
+                      className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                      style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                    >
+                      <Trophy className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="text-[13px] font-extrabold leading-tight">
+                      {estimatedToeic}
+                    </div>
+                    <div className="text-[10.5px] mt-0.5 inline-flex items-center justify-center gap-0.5" style={{ color: "var(--text-muted)" }}>
+                      <span>{t("Est. Score", "Dự kiến")}</span>
+                      <Info className="h-2.5 w-2.5 opacity-70" />
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                    <div
+                      className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                      style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
+                    >
+                      <Headphones className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="text-[13px] font-extrabold leading-tight">
+                      {listeningAvgAcc !== null ? `${listeningAvgAcc}%` : `${listeningPct}%`}
+                    </div>
+                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      Listening
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                    <div
+                      className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
+                      style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="text-[13px] font-extrabold leading-tight">
+                      {readingAvgAcc !== null ? `${readingAvgAcc}%` : `${readingPct}%`}
+                    </div>
+                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      Reading
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
 
             {/* Row 2: Listening (Part 1 – Part 4) Floating Frosted Glass Cards (Matches Dashboard) */}
@@ -1076,7 +1105,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <div
                       key={tab.id}
                       onClick={() => handleSelectPart(tab.id)}
-                      className="luma-card luma-card-interactive group cursor-pointer p-5 flex flex-col justify-between gap-4"
+                      className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="space-y-1">
@@ -1148,9 +1177,6 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       : ` · ${readingPct}%`}
                   </span>
                 </div>
-                <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                  {t("Master grammar, vocabulary in context, and reading passages.", "Rèn luyện kỹ năng đọc hiểu, ngữ pháp và từ vựng trong ngữ cảnh.")}
-                </span>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1164,7 +1190,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <div
                       key={tab.id}
                       onClick={() => handleSelectPart(tab.id)}
-                      className="luma-card luma-card-interactive group cursor-pointer p-5 flex flex-col justify-between gap-4"
+                      className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="space-y-1">
@@ -1249,34 +1275,63 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               );
 
             return (
-              <div className="space-y-2.5">
-                <div className="luma-card px-4 py-2.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
+              <div className="space-y-3">
+                {/* Upgraded Focus Study Studio Top Bar */}
+                <div className="luma-card px-4 py-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <button
                         type="button"
                         onClick={() => {
                           stopSpeech();
                           setInPractice(false);
                         }}
-                        className="inline-flex h-8 items-center gap-1 rounded-xl glass-pill px-2.5 text-xs font-bold hover:opacity-85 shrink-0"
+                        className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-3 text-xs font-bold hover:opacity-85 shrink-0"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
-                        <span>Part {part}</span>
+                        <span>{t("TOEIC Hub", "Tổng quan")}</span>
                       </button>
-                      <span className="text-xs sm:text-sm font-bold text-stone-800 dark:text-zinc-100 truncate">
-                        {t("Q", "Bài")} {currentIndex + 1}/{currentList.length}
+                      <span
+                        className="rounded-full px-2.5 py-1 text-[11.5px] font-extrabold shrink-0"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        Part {part}
                       </span>
-                      <span className="hidden sm:inline-block text-xs font-semibold text-stone-500 dark:text-zinc-400">
+                      <span className="text-xs sm:text-sm font-extrabold truncate" style={{ color: "var(--text-primary)" }}>
+                        {t("Q", "Câu")} {currentIndex + 1} / {currentList.length}
+                      </span>
+                      <span className="hidden sm:inline-block text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
                         · {doneCount}/{currentList.length} ({partPct}%)
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {part <= 4 && (
+                        <div className="hidden sm:flex items-center gap-1 mr-1 rounded-full p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                          {[0.85, 1.0].map((spd) => (
+                            <button
+                              key={spd}
+                              type="button"
+                              onClick={() => setRate(spd)}
+                              className="rounded-full px-2.5 py-1 text-[11px] font-bold transition"
+                              style={
+                                rate === spd
+                                  ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                  : { color: "var(--text-secondary)" }
+                              }
+                            >
+                              {spd === 0.85 ? "0.85x" : "1.0x"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex - 1)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl glass-pill hover:opacity-85"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-pill hover:opacity-85"
                         title={t("Previous", "Câu trước")}
                       >
                         <ChevronLeft className="h-4 w-4" />
@@ -1284,7 +1339,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <button
                         type="button"
                         onClick={() => goToIndex(currentIndex + 1)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl glass-pill hover:opacity-85"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-pill hover:opacity-85"
                         title={t("Next", "Câu tiếp")}
                       >
                         <ChevronRight className="h-4 w-4" />
@@ -1292,47 +1347,102 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <button
                         type="button"
                         onClick={() => setShowQuestionList((v) => !v)}
-                        className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition"
+                        style={
                           showQuestionList
-                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
-                            : "glass-pill"
-                        }`}
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : {
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }
+                        }
                       >
-                        <span>{showQuestionList ? t("Hide list", "Thu gọn") : t("List / AI", "Danh sách")}</span>
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>{t("List & AI", "Danh sách & AI")}</span>
+                        <span className="text-[10px] opacity-75">
+                          {showQuestionList ? "▲" : "▼"}
+                        </span>
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Smooth Progress Bar + Quick Part 1-7 Switcher */}
+                  <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <div className="flex items-center gap-2 flex-1 max-w-md">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${partPct}%`,
+                            backgroundColor: "var(--brand-primary)",
+                          }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-extrabold shrink-0" style={{ color: "var(--brand-primary-text)" }}>
+                        {partPct}%
+                      </span>
+                    </div>
+
+                    <div className="hidden md:flex items-center gap-1">
+                      {([1, 2, 3, 4, 5, 6, 7] as const).map((p) => {
+                        const isCur = p === part;
+                        return (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => handleSelectPart(p)}
+                            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold transition"
+                            style={
+                              isCur
+                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                            }
+                          >
+                            P{p}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
                 {showQuestionList && (
                   <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-4 backdrop-blur-sm"
-                    onClick={() => setShowQuestionList(false)}
+                    className="luma-card p-3.5 sm:p-4 space-y-3"
+                    style={{ backgroundColor: "var(--bg-surface-strong)" }}
                   >
-                    <div
-                      className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-2xl border p-4 sm:p-5 space-y-4 shadow-2xl"
-                      style={{
-                        backgroundColor: "var(--bg-surface-strong)",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-primary)",
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
-                        <div className="text-[15px] font-extrabold">
-                          Part {part} · {t("Question List & AI Generator", "Danh sách câu & Tạo đề AI")}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowQuestionList(false)}
-                          className="rounded-lg px-2 py-1 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          ✕
-                        </button>
+                    {/* Top Row: Filter Tabs + Inline AI Generator */}
+                    <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+                      <div
+                        className="flex items-center gap-1 rounded-xl p-0.5 w-fit"
+                        style={{ backgroundColor: "var(--bg-elevated)" }}
+                      >
+                        {(
+                          [
+                            { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
+                            { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
+                            { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
+                          ] as const
+                        ).map((tab) => {
+                          const active = itemFilter === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setItemFilter(tab.id)}
+                              className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition"
+                              style={{
+                                backgroundColor: active ? "var(--bg-surface-strong)" : "transparent",
+                                color: active ? "var(--brand-primary-text)" : "var(--text-muted)",
+                              }}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 lg:max-w-md">
                         <input
                           type="text"
                           value={topicInput}
@@ -1341,14 +1451,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             "Optional topic (e.g. Airport, Office)",
                             "Chủ đề tuỳ chọn (vd: Sân bay, Văn phòng)",
                           )}
-                          className="h-9 flex-1 rounded-xl border bg-white/90 dark:bg-slate-900/60 px-3 text-xs outline-none focus:border-[var(--brand-primary)]"
-                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="h-8 flex-1 rounded-xl border px-3 text-xs outline-none transition focus:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                          }}
                         />
                         <button
                           type="button"
                           disabled={generating}
                           onClick={() => void handleGenerateNew()}
-                          className="btn-accent inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold disabled:opacity-60"
+                          className="btn-ai-magic inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold disabled:opacity-60"
                         >
                           {generating ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1360,81 +1473,43 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             : t("Generate 10 New (AI)", "Tạo 10 bài mới (AI)")}
                         </button>
                       </div>
-
-                      {/* Thin Progress Bar */}
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-[11.5px] font-bold">
-                          <span>{t("Part Progress", "Tiến độ Part")}</span>
-                          <span style={{ color: "var(--brand-primary-text)" }}>{doneCount}/{currentList.length} ({partPct}%)</span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                          <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{
-                              width: `${partPct}%`,
-                              backgroundColor: "var(--brand-primary-action)",
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Filter Tabs */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          {(
-                            [
-                              { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
-                              { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
-                              { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
-                            ] as const
-                          ).map((tab) => (
-                            <button
-                              key={tab.id}
-                              type="button"
-                              onClick={() => setItemFilter(tab.id)}
-                              className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition ${
-                                itemFilter === tab.id
-                                  ? "bg-[var(--brand-primary-soft)] text-[var(--brand-primary-text)]"
-                                  : "text-stone-500 hover:bg-stone-100 dark:text-zinc-400 dark:hover:bg-[var(--bg-elevated)]"
-                              }`}
-                            >
-                              {tab.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {visibleEntries.length > 0 ? (
-                        <div className="flex max-h-56 flex-wrap items-center gap-2 overflow-y-auto pr-1">
-                          {visibleEntries.map(({ item, idx, isDone }) => {
-                            const isActive = idx === currentIndex;
-                            return (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => {
-                                  goToIndex(idx);
-                                  setShowQuestionList(false);
-                                }}
-                                className={`inline-flex h-9 min-w-[38px] items-center justify-center rounded-xl px-2 text-xs font-bold transition ${
-                                  isActive
-                                    ? "bg-[var(--brand-primary-action)] text-white shadow-sm"
-                                    : isDone
-                                      ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                      : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-[var(--bg-elevated)] dark:text-zinc-300"
-                                }`}
-                              >
-                                {idx + 1}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="rounded-xl p-3 text-center text-xs font-medium" style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}>
-                          {t("No questions in this filter.", "Không có câu nào trong mục lọc này.")}
-                        </div>
-                      )}
                     </div>
+
+                    {/* Question Jump Grid */}
+                    {visibleEntries.length > 0 ? (
+                      <div className="flex max-h-44 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
+                        {visibleEntries.map(({ item, idx, isDone }) => {
+                          const isActive = idx === currentIndex;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                goToIndex(idx);
+                                setShowQuestionList(false);
+                              }}
+                              className="inline-flex h-8 min-w-[36px] items-center justify-center rounded-xl px-2 text-xs font-bold transition"
+                              style={
+                                isActive
+                                  ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                  : isDone
+                                    ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
+                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                              }
+                            >
+                              {idx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div
+                        className="rounded-xl p-3 text-center text-xs font-medium"
+                        style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
+                      >
+                        {t("No questions in this filter.", "Không có câu nào trong mục lọc này.")}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
