@@ -1217,6 +1217,7 @@ export const sendSpeakingTurnResponseSchema = z.object({
   aiMessage: speakingChatMessageSchema,
   turnScore: z.number().int().min(0).max(100),
   newlyCompletedGoals: z.array(z.number().int().min(0)).default([]),
+  suggestedReplies: z.array(z.string()).optional().default([]),
 });
 
 export type SendSpeakingTurnResponseDto = z.infer<typeof sendSpeakingTurnResponseSchema>;

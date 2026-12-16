@@ -166,6 +166,9 @@ export function AiCoachWidget({
       ]);
       if (!open) {
         setUnreadBubble(proactiveAlert.bubbleText);
+        window.setTimeout(() => {
+          setUnreadBubble((curr) => (curr === proactiveAlert.bubbleText ? null : curr));
+        }, 6000);
       }
     }
   }, [proactiveAlert, open]);
@@ -319,7 +322,7 @@ export function AiCoachWidget({
           {/* Messages */}
           <div
             ref={scrollRef}
-            className="flex-1 space-y-3 overflow-y-auto p-4 text-[13px]"
+            className="flex-1 space-y-3 overflow-y-auto px-4 pt-5 pb-4 text-[13px]"
             style={{ backgroundColor: "var(--bg-canvas)" }}
           >
             {messages.map((msg) => (
@@ -344,7 +347,15 @@ export function AiCoachWidget({
                         }
                   }
                 >
-                  {msg.content}
+                  {msg.content.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                    part.startsWith("**") && part.endsWith("**") ? (
+                      <strong key={idx} className="font-bold">
+                        {part.slice(2, -2)}
+                      </strong>
+                    ) : (
+                      <span key={idx}>{part}</span>
+                    ),
+                  )}
                 </div>
 
                 {msg.role === "assistant" && msg.suggestedTab && (
@@ -441,27 +452,43 @@ export function AiCoachWidget({
       {/* Proactive Bubble Notification */}
       {!open && unreadBubble && (
         <div
-          role="button"
-          tabIndex={0}
-          onClick={() => {
-            setUnreadBubble(null);
-            setOpen(true);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setUnreadBubble(null);
-              setOpen(true);
-            }
-          }}
-          className="mb-2 max-w-[230px] cursor-pointer rounded-2xl border px-3 py-2 text-xs font-semibold shadow-md transition hover:scale-[1.02]"
+          className="relative mb-2 max-w-[240px] rounded-2xl border pl-3 pr-7 py-2 text-xs font-semibold shadow-md transition hover:scale-[1.01]"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--brand-primary-action)",
             color: "var(--text-primary)",
           }}
         >
-          {unreadBubble}
+          <div
+            role="button"
+            tabIndex={0}
+            className="cursor-pointer"
+            onClick={() => {
+              setUnreadBubble(null);
+              setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setUnreadBubble(null);
+                setOpen(true);
+              }
+            }}
+          >
+            {unreadBubble}
+          </div>
+          <button
+            type="button"
+            aria-label={t("Dismiss", "Đóng")}
+            onClick={(e) => {
+              e.stopPropagation();
+              setUnreadBubble(null);
+            }}
+            className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full flex items-center justify-center opacity-60 hover:opacity-100"
+            style={{ color: "var(--text-muted)" }}
+          >
+            ×
+          </button>
         </div>
       )}
 

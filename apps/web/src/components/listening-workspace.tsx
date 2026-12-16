@@ -122,6 +122,10 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   const [checkResult, setCheckResult] = useState<CheckListeningResultDto | null>(null);
   const [completedSentences, setCompletedSentences] = useState<Record<string, boolean>>({});
   const [lookupModalOpen, setLookupModalOpen] = useState(false);
+  const [mobileTranscriptOpen, setMobileTranscriptOpen] = useState(false);
+  const [mobileModeMenuOpen, setMobileModeMenuOpen] = useState(false);
+  const [mobileControlsSettingsOpen, setMobileControlsSettingsOpen] = useState(false);
+  const [solvedTexts, setSolvedTexts] = useState<Record<string, string>>({});
   const [lookupTerm, setLookupTerm] = useState("");
   const [lookupResult, setLookupResult] = useState<VocabularyLookupResponseDto | null>(null);
   const blankInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -145,6 +149,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   const exerciseQuery = useQuery({
     queryKey: ["listening-exercises", lessonId, mode, difficulty],
     queryFn: () => apiClient.getListeningExercises(lessonId, mode, difficulty),
+    placeholderData: (prev) => prev,
   });
 
   const isYouTube =
@@ -624,8 +629,11 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         playErrorSound();
         if (!revealed) recordWrong();
       }
-      if (activeSentence) {
+      if (activeSentence && !revealed && res.accuracyPercent >= 80) {
         setCompletedSentences((prev) => ({ ...prev, [activeSentence.sentenceId]: true }));
+        if (res.expectedSentence) {
+          setSolvedTexts((prev) => ({ ...prev, [activeSentence.sentenceId]: res.expectedSentence }));
+        }
       }
       void queryClient.invalidateQueries({ queryKey: ["listening-history", lessonId] });
       if (res.isCorrect) {
@@ -752,9 +760,9 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
   const progressPct = Math.round((solvedCount / Math.max(1, sentences.length)) * 100);
 
   return (
-    <div className="space-y-4">
-      {/* Top Lesson Bar (compact: Back + Sentence count + Title + Layout/Difficulty) */}
-      <div className="luma-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-0 md:space-y-4">
+      {/* Top Lesson Bar (Desktop/Tablet only — on Mobile, video sits right at the top!) */}
+      <div className="hidden md:flex luma-card px-4 py-2.5 flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {onBack && (
             <button
@@ -836,7 +844,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         className={
           mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
             ? "max-w-3xl mx-auto w-full flex flex-col gap-3"
-            : "flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-5 lg:items-start"
+            : "flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-5 md:items-start"
         }
       >
         {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles (if bottom) / Exercise */}
@@ -845,8 +853,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
             mode === "LISTEN_AND_READ"
               ? subtitleLayout === "bottom"
                 ? "space-y-3"
-                : "sticky top-0 z-20 lg:sticky lg:top-[76px] lg:col-span-7 space-y-2.5 lg:space-y-4 bg-[var(--bg-canvas)] lg:bg-transparent"
-              : "sticky top-0 z-20 lg:sticky lg:top-[76px] lg:col-span-8 space-y-2.5 lg:space-y-4 bg-[var(--bg-canvas)] lg:bg-transparent"
+                : "sticky top-0 z-20 md:sticky md:top-[76px] md:col-span-7 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+              : "sticky top-0 z-20 md:sticky md:top-[76px] md:col-span-7 lg:col-span-8 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
           }
         >
           {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
@@ -857,7 +865,17 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                 : "space-y-2.5 lg:space-y-4"
             }
           >
-          <div className="luma-card p-0 lg:p-4 space-y-2 shadow-md rounded-none lg:rounded-2xl border-x-0 lg:border">
+          <div className="relative z-30 luma-card -mx-3 sm:-mx-4 -mt-3 md:mt-0 md:mx-0 p-0 md:p-4 space-y-2 shadow-md rounded-none md:rounded-2xl border-x-0 md:border">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={t("Back to Lesson List", "Danh sách bài học")}
+                className="md:hidden absolute top-2.5 left-2.5 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition active:scale-95"
+              >
+                ←
+              </button>
+            )}
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
               <div className="w-full">
                 <YouTubePlayer
@@ -987,35 +1005,204 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   <SkipForward className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="flex items-center gap-1.5 text-[11.5px]">
-                <select
-                  value={playbackRate}
-                  onChange={(e) => setPlaybackRate(Number(e.target.value))}
-                  className="px-2 py-1 rounded-lg border font-semibold"
-                  style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
-                >
-                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
-                    <option key={r} value={r}>
-                      {r}x
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !loopSentence;
-                    setLoopSentence(next);
-                    if (next) setAutoAdvance(false);
-                  }}
-                  className="px-2 py-1 rounded-lg border font-semibold"
-                  style={{
-                    backgroundColor: loopSentence ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
-                    borderColor: loopSentence ? "var(--brand-primary)" : "var(--border-subtle)",
-                    color: loopSentence ? "var(--brand-primary-text)" : "var(--text-secondary)",
-                  }}
-                >
-                  {t("Loop", "Lặp")}
-                </button>
+              <div className="flex items-center gap-1 text-[11px]">
+                {/* Sleek Mobile Mode Selector Pill right next to 1x */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMobileModeMenuOpen((v) => !v)}
+                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg border font-bold transition"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      borderColor: "var(--brand-primary)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <span>
+                      {mode === "LISTEN_AND_READ"
+                        ? `CC ${t("Subtitles", "Phụ đề")}`
+                        : mode === "LISTEN_AND_REPEAT"
+                          ? "🎤 Shadow"
+                          : mode === "DICTATION"
+                            ? `⌨️ ${t("Dictation", "Chính tả")}`
+                            : `✏️ ${t("Fill Blanks", "Điền từ")}`}
+                    </span>
+                    <span className="text-[10px] opacity-80">▾</span>
+                  </button>
+                  {mobileModeMenuOpen && (
+                    <div
+                      className="absolute right-0 top-9 z-[90] w-44 rounded-2xl border p-1.5 shadow-2xl space-y-1"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      {(
+                        [
+                          { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },
+                          { id: "LISTEN_AND_REPEAT", icon: "🎤", label: "Shadow" },
+                          { id: "DICTATION", icon: "⌨️", label: t("Dictation", "Chính tả") },
+                          { id: "FILL_BLANKS", icon: "✏️", label: t("Fill Blanks", "Điền từ") },
+                        ] as const
+                      ).map((tab) => {
+                        const active = mode === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => {
+                              setMode(tab.id);
+                              setMobileModeMenuOpen(false);
+                              setCheckResult(null);
+                              setHintText(null);
+                              setDictationText("");
+                              setBlankAnswers({});
+                              setVerifiedBlanks({});
+                              setRevealedBlanks({});
+                            }}
+                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[12.5px] font-bold transition"
+                            style={{
+                              backgroundColor: active ? "var(--brand-primary-soft)" : "transparent",
+                              color: active ? "var(--brand-primary-text)" : "var(--text-primary)",
+                            }}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span>{tab.icon}</span>
+                              <span>{tab.label}</span>
+                            </span>
+                            {active && <span>✓</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Compact Mobile Audio Settings Popover (⚙️) — holds Speed, VI, Loop, Auto-next */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileControlsSettingsOpen((v) => !v);
+                      setMobileModeMenuOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-bold transition"
+                    style={{
+                      backgroundColor:
+                        mobileControlsSettingsOpen || playbackRate !== 1 || loopSentence
+                          ? "var(--brand-primary-soft)"
+                          : "var(--bg-canvas)",
+                      borderColor:
+                        mobileControlsSettingsOpen || playbackRate !== 1 || loopSentence
+                          ? "var(--brand-primary)"
+                          : "var(--border-subtle)",
+                      color:
+                        mobileControlsSettingsOpen || playbackRate !== 1 || loopSentence
+                          ? "var(--brand-primary-text)"
+                          : "var(--text-secondary)",
+                    }}
+                    aria-label={t("Playback settings", "Cài đặt phát")}
+                  >
+                    <span>⚙️</span>
+                    {(playbackRate !== 1 || loopSentence) && (
+                      <span
+                        className="absolute -top-1 -right-1 h-2 w-2 rounded-full"
+                        style={{ backgroundColor: "var(--brand-primary)" }}
+                      />
+                    )}
+                  </button>
+
+                  {mobileControlsSettingsOpen && (
+                    <div
+                      className="absolute right-0 top-9 z-[90] w-56 rounded-2xl border p-3 shadow-2xl space-y-2.5"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <div
+                        className="flex items-center justify-between text-[12px] font-extrabold border-b pb-1.5"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <span>{t("Playback Settings", "Cài đặt nghe")}</span>
+                        <button
+                          type="button"
+                          onClick={() => setMobileControlsSettingsOpen(false)}
+                          className="text-xs opacity-60 hover:opacity-100"
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[12px] font-semibold">
+                        <span>{t("Speed", "Tốc độ")}</span>
+                        <div className="flex items-center gap-1">
+                          {[0.75, 1, 1.25, 1.5].map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => setPlaybackRate(r)}
+                              className="rounded-lg px-1.5 py-0.5 text-[11px] font-bold transition"
+                              style={{
+                                backgroundColor:
+                                  playbackRate === r ? "var(--brand-primary)" : "var(--bg-elevated)",
+                                color: playbackRate === r ? "#ffffff" : "var(--text-secondary)",
+                              }}
+                            >
+                              {r}x
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowViTranslation((v) => !v)}
+                        className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-[12px] font-semibold transition hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        <span>文A {t("Vietnamese", "Dịch tiếng Việt")}</span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: showViTranslation
+                              ? "var(--brand-primary-soft)"
+                              : "var(--bg-elevated)",
+                            color: showViTranslation
+                              ? "var(--brand-primary-text)"
+                              : "var(--text-muted)",
+                          }}
+                        >
+                          {showViTranslation ? t("On", "Bật") : t("Off", "Tắt")}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !loopSentence;
+                          setLoopSentence(next);
+                          if (next) setAutoAdvance(false);
+                        }}
+                        className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-[12px] font-semibold transition hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        <span>🔁 {t("Loop sentence", "Lặp câu")}</span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: loopSentence
+                              ? "var(--brand-primary-soft)"
+                              : "var(--bg-elevated)",
+                            color: loopSentence
+                              ? "var(--brand-primary-text)"
+                              : "var(--text-muted)",
+                          }}
+                        >
+                          {loopSentence ? t("On", "Bật") : t("Off", "Tắt")}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1104,13 +1291,13 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
             </div>
           </div>
 
-          {/* Mode Pill Bar right below Video (matching synced subtitle layout) */}
-          <div className="space-y-2.5 px-2.5 lg:px-0">
+          {/* Mode Pill Bar right below Video (Desktop/Tablet only — Mobile uses sleek dropdown next to 1x) */}
+          <div className="hidden md:block space-y-2.5 px-2.5 lg:px-0">
             <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2">
               {(
                 [
                   { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },
-                  { id: "LISTEN_AND_REPEAT", icon: "🎤", label: "Shadowing" },
+                  { id: "LISTEN_AND_REPEAT", icon: "🎤", label: "Shadow" },
                   { id: "DICTATION", icon: "⌨️", label: t("Dictation", "Chính tả") },
                   { id: "FILL_BLANKS", icon: "✏️", label: t("Fill Blanks", "Điền từ") },
                 ] as const
@@ -1143,7 +1330,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           <div className="space-y-2.5 px-2.5 lg:px-0">
             {mode === "LISTEN_AND_READ" && subtitleLayout === "bottom" && (
               <div className="luma-card p-3 sm:p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2 px-1">
+                <div className="hidden md:flex items-center justify-between gap-2 px-1">
                   <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                     {currentIdx + 1}/{sentences.length}
                   </div>
@@ -1433,7 +1620,18 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   rows={3}
                   value={dictationText}
                   onChange={(e) => setDictationText(e.target.value)}
-                  placeholder={t("Type the full sentence you hear...", "Gõ lại toàn bộ câu bạn nghe được...")}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      if (dictationText.trim() && !checkMutation.isPending) {
+                        checkMutation.mutate(false);
+                      }
+                    }
+                  }}
+                  placeholder={t(
+                    "Type the full sentence you hear... (Enter to check, Shift+Enter for new line)",
+                    "Gõ lại toàn bộ câu bạn nghe được... (Nhấn Enter để kiểm tra)",
+                  )}
                   className="w-full p-3.5 rounded-xl border text-[14.5px] outline-none"
                   style={{
                     backgroundColor: "var(--bg-canvas)",
@@ -1443,10 +1641,20 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               )}
 
               {mode === "LISTEN_AND_REPEAT" && (
-                <div
-                  className="p-4 rounded-xl text-[15.5px] leading-relaxed flex flex-wrap gap-x-1.5"
-                  style={{ backgroundColor: "var(--bg-elevated)" }}
-                >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                      {t("Listen to the sentence, then tap Mic to shadow:", "Nghe câu mẫu rồi bấm Micro để nói nhại theo:")}
+                    </span>
+                    <ShadowingButton
+                      sentenceText={activeSentence.tokens.map((tok) => tok.display ?? "").join(" ")}
+                      t={t}
+                    />
+                  </div>
+                  <div
+                    className="p-4 rounded-xl text-[15.5px] leading-relaxed flex flex-wrap gap-x-1.5"
+                    style={{ backgroundColor: "var(--bg-elevated)" }}
+                  >
                   {activeSentence.tokens.map((tok) => (
                     <span
                       key={tok.wordIndex}
@@ -1459,6 +1667,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                       {tok.display}
                     </span>
                   ))}
+                  </div>
                 </div>
               )}
 
@@ -1546,8 +1755,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="lg:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[52vh] sm:h-[58vh] lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
-            <div className="flex items-center justify-between gap-2 px-1">
+          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-280px)] min-h-[340px] md:sticky md:top-[76px] md:h-[calc(100vh-100px)]">
+            <div className="hidden md:flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
               </div>
@@ -1692,9 +1901,54 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
           </aside>
         )}
 
-        {/* RIGHT COLUMN (4/12): Transcript Panel (hidden in Subtitles mode to avoid duplication) */}
+        {/* Mobile Transcript Drawer Trigger Bar (< md only, in exercise modes) */}
         {mode !== "LISTEN_AND_READ" && (
-        <aside className="lg:col-span-4 luma-card p-4 flex flex-col gap-3 lg:sticky lg:top-[76px] lg:h-[calc(100vh-100px)] min-h-0">
+          <div className="md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileTranscriptOpen(true)}
+              className="luma-card w-full flex items-center justify-between px-4 py-3 text-[13px] font-bold transition active:scale-[0.99]"
+              style={{ color: "var(--text-primary)" }}
+            >
+              <span className="flex items-center gap-2">
+                <span>📄 {t("Transcript", "Lời thoại")}</span>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  {solvedCount}/{sentences.length} · {progressPct}%
+                </span>
+              </span>
+              <span className="text-[12px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                {t("Open ⌃", "Mở ⌃")}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* RIGHT COLUMN (4/12 on md+): Transcript Panel (or Bottom Sheet on Mobile when opened) */}
+        {mode !== "LISTEN_AND_READ" && (
+        <aside
+          className={
+            mobileTranscriptOpen
+              ? "fixed inset-x-0 bottom-0 z-[100] h-[68vh] rounded-t-3xl border-t p-4 flex flex-col gap-3 shadow-2xl md:static md:inset-auto md:z-auto md:rounded-[20px] md:border md:col-span-5 lg:col-span-4 md:sticky md:top-[76px] md:h-[calc(100vh-100px)] min-h-0"
+              : "hidden md:flex md:col-span-5 lg:col-span-4 luma-card p-4 flex-col gap-3 md:sticky md:top-[76px] md:h-[calc(100vh-100px)] min-h-0"
+          }
+          style={
+            mobileTranscriptOpen
+              ? {
+                  backgroundColor: "var(--bg-surface-strong)",
+                  borderColor: "var(--border-subtle)",
+                }
+              : undefined
+          }
+        >
+          {mobileTranscriptOpen && (
+            <div className="mx-auto h-1 w-10 rounded-full md:hidden" style={{ backgroundColor: "var(--border-subtle)" }} />
+          )}
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="font-bold text-[15px]">{t("Transcript", "Lời thoại")}</h3>
@@ -1703,6 +1957,16 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
               </div>
             </div>
             <div className="flex items-center gap-1.5 text-[11.5px]">
+              {mobileTranscriptOpen && (
+                <button
+                  type="button"
+                  onClick={() => setMobileTranscriptOpen(false)}
+                  className="md:hidden px-2.5 py-1 rounded-lg border font-bold"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+                >
+                  ✕
+                </button>
+              )}
               <button
                 onClick={() => setShowEnTranscript((v) => !v)}
                 className="px-2.5 py-1 rounded-lg border font-semibold"
@@ -1760,7 +2024,10 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   ref={(el) => {
                     subtitleRowRefs.current[idx] = el;
                   }}
-                  onClick={() => jumpToSentence(idx, true)}
+                  onClick={() => {
+                    jumpToSentence(idx, true);
+                    setMobileTranscriptOpen(false);
+                  }}
                   className="w-full text-left p-3 rounded-xl border transition-colors space-y-1 cursor-pointer"
                   style={{
                     borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
@@ -1785,6 +2052,10 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   {hideTextForExercise ? (
                     <div className="text-[12.5px] tracking-wide" style={{ color: "var(--text-muted)" }}>
                       •••• •••• ••••• ••••
+                    </div>
+                  ) : isSolved && (mode === "DICTATION" || mode === "FILL_BLANKS") && solvedTexts[s.sentenceId] ? (
+                    <div className="text-[13.5px] leading-relaxed font-medium" style={{ color: "var(--status-success-text)" }}>
+                      ✓ {solvedTexts[s.sentenceId]}
                     </div>
                   ) : (
                     <div className="text-[13.5px] leading-relaxed flex flex-wrap gap-x-1">
@@ -1836,7 +2107,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
       {/* Vocabulary Lookup Popup Modal (Native Bottom Sheet on mobile, centered card on desktop) */}
       {lookupModalOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm"
+          style={{ isolation: "isolate" }}
           onClick={() => setLookupModalOpen(false)}
         >
           <div

@@ -15,7 +15,9 @@ interface YTGlobal {
   Player: new (
     el: HTMLElement,
     options: {
-      videoId: string;
+      width?: string | number;
+      height?: string | number;
+      videoId?: string;
       playerVars?: Record<string, number | string>;
       events?: {
         onReady?: () => void;
@@ -57,7 +59,7 @@ export function YouTubePlayer({
   onPlayingChange,
   controlsRef,
 }: YouTubePlayerProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -65,18 +67,16 @@ export function YouTubePlayer({
     let mounted = true;
 
     const initPlayer = () => {
-      if (!mounted || !containerRef.current || !window.YT?.Player) return;
+      if (!mounted || !iframeRef.current || !window.YT?.Player) return;
       if (playerRef.current) {
-        playerRef.current.destroy();
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // ignore
+        }
       }
 
-      const player = new window.YT.Player(containerRef.current, {
-        videoId,
-        playerVars: {
-          rel: 0,
-          modestbranding: 1,
-          playsinline: 1,
-        },
+      const player = new window.YT.Player(iframeRef.current, {
         events: {
           onReady: () => {
             controlsRef.current = {
@@ -128,14 +128,27 @@ export function YouTubePlayer({
       mounted = false;
       controlsRef.current = null;
       if (intervalRef.current) clearInterval(intervalRef.current);
-      playerRef.current?.destroy();
+      try {
+        playerRef.current?.destroy();
+      } catch {
+        // ignore
+      }
       playerRef.current = null;
     };
   }, [videoId, controlsRef, onPlayingChange, onTimeUpdateMs]);
 
   return (
-    <div className="w-full aspect-video rounded-xl overflow-hidden bg-black">
-      <div ref={containerRef} className="w-full h-full" />
+    <div className="relative w-full aspect-video rounded-none md:rounded-xl overflow-hidden bg-black">
+      <iframe
+        ref={iframeRef}
+        src={`https://www.youtube.com/embed/${videoId}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1`}
+        title="YouTube video player"
+        width="100%"
+        height="100%"
+        className="absolute inset-0 h-full w-full border-0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
     </div>
   );
 }

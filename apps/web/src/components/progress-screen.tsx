@@ -147,7 +147,7 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
               className="h-6 w-5 object-contain shrink-0"
             />
             <span>
-              {data.studyStreakDays} {t("days", "ngày")}
+              {data.studyStreakDays} {t(data.studyStreakDays === 1 ? "day" : "days", "ngày")}
             </span>
           </div>
         </div>
@@ -228,7 +228,22 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
           </p>
         ) : (
           <div className="space-y-2.5">
-            {data.topMistakes.map((m) => (
+            {Array.from(
+              data.topMistakes
+                .reduce((acc, m) => {
+                  const key = `${m.sourceType}|${m.category}|${m.originalText.trim().toLowerCase()}|${m.correction.trim().toLowerCase()}`;
+                  const existing = acc.get(key);
+                  if (existing) {
+                    existing.occurrenceCount += m.occurrenceCount;
+                  } else {
+                    acc.set(key, { ...m });
+                  }
+                  return acc;
+                }, new Map<string, (typeof data.topMistakes)[number]>())
+                .values(),
+            )
+              .sort((a, b) => b.occurrenceCount - a.occurrenceCount)
+              .map((m) => (
               <div
                 key={m.id}
                 className="p-3.5 rounded-xl border space-y-1 text-[13px]"

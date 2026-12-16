@@ -64,6 +64,47 @@ export function AuthCard({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [gsiReady, setGsiReady] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const auth =
+        authMode === "register"
+          ? await apiClient.register({
+              email: email.trim(),
+              password,
+              fullName: displayName.trim() || email.split("@")[0] || "Learner",
+            })
+          : await apiClient.login({
+              email: email.trim(),
+              password,
+            });
+      setSession(auth);
+      if (auth.user.preference) {
+        setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
+        setDarkMode(auth.user.preference.theme === "dark");
+      }
+      onSuccess?.(authMode);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === UiLanguage.VI
+            ? "Đăng nhập thất bại. Kiểm tra lại email và mật khẩu."
+            : "Sign-in failed. Please check your email and password.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
   const t = (en: string, vi: string) => (lang === UiLanguage.VI ? vi : en);
@@ -433,6 +474,90 @@ export function AuthCard({
                     </div>
                   )}
                 </>
+              )}
+
+              <div className="w-full pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEmailForm((v) => !v);
+                    setError(null);
+                  }}
+                  className="w-full text-center text-[12.5px] font-semibold underline-offset-4 hover:underline transition-opacity"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {showEmailForm
+                    ? t("Hide email sign-in", "Ẩn đăng nhập bằng Email")
+                    : t("Or continue with Email & Password", "Hoặc đăng nhập bằng Email & Mật khẩu")}
+                </button>
+              </div>
+
+              {showEmailForm && (
+                <form onSubmit={handleEmailSubmit} className="w-full space-y-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                  {authMode === "register" && (
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      placeholder={t("Display name", "Tên hiển thị")}
+                      className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                    />
+                  )}
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t("Email address", "Địa chỉ email")}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t("Password (min 8 chars)", "Mật khẩu (tối thiểu 8 ký tự)")}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full rounded-xl py-2.5 text-[13.5px] font-bold text-white transition-all disabled:opacity-60"
+                    style={{ backgroundColor: "var(--brand-primary)" }}
+                  >
+                    {loading
+                      ? t("Please wait...", "Đang xử lý...")
+                      : authMode === "register"
+                        ? t("Create account", "Tạo tài khoản")
+                        : t("Sign in with Email", "Đăng nhập bằng Email")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode((m) => (m === "login" ? "register" : "login"))}
+                    className="w-full text-center text-[12px] font-medium"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    {authMode === "login"
+                      ? t("Don't have an account? Register", "Chưa có tài khoản? Đăng ký ngay")
+                      : t("Already have an account? Sign in", "Đã có tài khoản? Đăng nhập")}
+                  </button>
+                </form>
               )}
             </div>
 

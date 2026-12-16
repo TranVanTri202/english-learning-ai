@@ -170,84 +170,97 @@ export class OpenRouterLlmService {
 
     const groqApiKey = this.configService.get<string>("GROQ_API_KEY")?.trim();
     if (groqApiKey) {
-      const groqModel =
-        this.configService.get<string>("GROQ_LLM_MODEL")?.trim() ||
-        "llama-3.3-70b-versatile";
-      const started = Date.now();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 20_000);
-      try {
-        this.logger.warn(
-          `OpenRouter exhausted for ${params.task}; falling back to Groq (${groqModel})`,
-        );
-        const response = await fetch(
-          "https://api.groq.com/openai/v1/chat/completions",
-          {
-            method: "POST",
-            signal: controller.signal,
-            headers: {
-              Authorization: `Bearer ${groqApiKey}`,
-              "Content-Type": "application/json",
+      const configuredGroq = this.configService.get<string>("GROQ_LLM_MODEL")?.trim();
+      const groqModels = Array.from(
+        new Set(
+          [
+            configuredGroq,
+            "openai/gpt-oss-20b",
+            "qwen/qwen3.8-27b",
+            "openai/gpt-oss-120b",
+          ].filter((m): m is string => Boolean(m)),
+        ),
+      );
+      for (const groqModel of groqModels) {
+        const started = Date.now();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), params.timeoutMs ?? 20_000);
+        try {
+          this.logger.warn(
+            `OpenRouter exhausted for ${params.task}; falling back to Groq (${groqModel})`,
+          );
+          const response = await fetch(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {
+              method: "POST",
+              signal: controller.signal,
+              headers: {
+                Authorization: `Bearer ${groqApiKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                model: groqModel,
+                temperature: params.temperature ?? 0.2,
+                max_tokens: maxTokens,
+                response_format: { type: "json_object" },
+                messages: [
+                  { role: "system", content: params.systemPrompt },
+                  { role: "user", content: params.userPrompt },
+                ],
+              }),
             },
-            body: JSON.stringify({
+          );
+          const latencyMs = Date.now() - started;
+          if (!response.ok) {
+            const errText = await response.text();
+            throw new Error(`Groq HTTP ${response.status}: ${errText.slice(0, 250)}`);
+          }
+          const payload = (await response.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number };
+          };
+          const rawContent = payload.choices?.[0]?.message?.content ?? "";
+          const cleanedJson = rawContent
+            .replace(/^```json\s*/i, "")
+            .replace(/```$/i, "")
+            .trim();
+          let rawObj: unknown = JSON.parse(cleanedJson);
+          if (Array.isArray(rawObj) && params.task === "lesson_translation_analysis") {
+            rawObj = { cefrLevel: "B1", sentences: rawObj };
+          }
+          const parsed = params.schema.parse(rawObj);
+          await this.prisma.aIRequestLog.create({
+            data: {
+              userId: params.context.userId,
+              lessonId: params.context.lessonId,
+              task: params.task,
+              provider: "groq",
               model: groqModel,
-              temperature: params.temperature ?? 0.2,
-              max_tokens: maxTokens,
-              response_format: { type: "json_object" },
-              messages: [
-                { role: "system", content: params.systemPrompt },
-                { role: "user", content: params.userPrompt },
-              ],
-            }),
-          },
-        );
-        const latencyMs = Date.now() - started;
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(`Groq HTTP ${response.status}: ${errText.slice(0, 250)}`);
+              status: "success",
+              latencyMs,
+              promptTokens: payload.usage?.prompt_tokens ?? null,
+              completionTokens: payload.usage?.completion_tokens ?? null,
+            },
+          });
+          return parsed;
+        } catch (groqErr) {
+          const groqError =
+            groqErr instanceof Error ? groqErr : new Error(String(groqErr));
+          this.logger.warn(
+            `Groq fallback (${groqModel}) failed for ${params.task}: ${groqError.message}`,
+          );
+          lastError = groqError;
+        } finally {
+          clearTimeout(timer);
         }
-        const payload = (await response.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-          usage?: { prompt_tokens?: number; completion_tokens?: number };
-        };
-        const rawContent = payload.choices?.[0]?.message?.content ?? "";
-        const cleanedJson = rawContent
-          .replace(/^```json\s*/i, "")
-          .replace(/```$/i, "")
-          .trim();
-        let rawObj: unknown = JSON.parse(cleanedJson);
-        if (Array.isArray(rawObj) && params.task === "lesson_translation_analysis") {
-          rawObj = { cefrLevel: "B1", sentences: rawObj };
-        }
-        const parsed = params.schema.parse(rawObj);
-        await this.prisma.aIRequestLog.create({
-          data: {
-            userId: params.context.userId,
-            lessonId: params.context.lessonId,
-            task: params.task,
-            provider: "groq",
-            model: groqModel,
-            status: "success",
-            latencyMs,
-            promptTokens: payload.usage?.prompt_tokens ?? null,
-            completionTokens: payload.usage?.completion_tokens ?? null,
-          },
-        });
-        return parsed;
-      } catch (groqErr) {
-        const groqError =
-          groqErr instanceof Error ? groqErr : new Error(String(groqErr));
-        this.logger.warn(
-          `Groq fallback failed for ${params.task}: ${groqError.message}`,
-        );
-        lastError = groqError;
-      } finally {
-        clearTimeout(timer);
       }
     }
 
+    this.logger.error(
+      `All LLM providers failed for ${params.task}: ${lastError?.message ?? "unknown error"}`,
+    );
     throw new ServiceUnavailableException(
-      lastError?.message ?? "OpenRouter structured generation failed",
+      "AI service is temporarily unavailable. Please try again shortly.",
     );
   }
 

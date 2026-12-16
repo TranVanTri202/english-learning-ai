@@ -296,7 +296,7 @@ export function TodayHome({
                   className="h-5 w-4 object-contain shrink-0"
                 />
                 <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
-                  {streakDays} {t("days", "ngày")}
+                  {streakDays} {t(streakDays === 1 ? "day" : "days", "ngày")}
                 </span>
               </div>
               <div className="hidden sm:flex items-center gap-1 pt-0.5">
