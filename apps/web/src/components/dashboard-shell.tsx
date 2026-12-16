@@ -799,6 +799,11 @@ export function DashboardShell() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    document.documentElement.classList.toggle("dark", darkMode);
+  }, [darkMode]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     if (user?.preference?.themeAccent) {
       const dbAccent = user.preference.themeAccent as ThemeAccent;
       setAccent(dbAccent);
@@ -849,7 +854,12 @@ export function DashboardShell() {
                   <LumaRobotAvatar className="w-9 h-9 drop-shadow-sm" />
                 </div>
                 <div className="hidden sm:block">
-                  <div className="text-[17px] font-extrabold tracking-tight leading-tight">Luma AI</div>
+                  <div
+                    className="text-[17px] font-extrabold tracking-tight leading-tight"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    Luma AI
+                  </div>
                 </div>
               </button>
             </div>
@@ -2625,7 +2635,7 @@ export function DashboardShell() {
 
       {toast && (
         <div
-          className="fixed bottom-20 right-5 z-50 px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] pointer-events-none px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium text-center"
           style={{
             backgroundColor: "var(--text-primary)",
             color: "var(--bg-surface)",

@@ -219,18 +219,27 @@ export class ToeicService {
       }),
       this.prisma.toeicAttempt.findMany({
         where: { userId },
+        orderBy: { createdAt: "desc" },
         select: { itemId: true, part: true, accuracyPercent: true },
       }),
     ]);
 
     const completedSet = new Set<string>();
+    const latestAttemptAcc = new Map<string, number>();
     const partBuckets = new Map<number, number[]>();
     for (const a of attempts) {
       completedSet.add(a.itemId);
+      if (!latestAttemptAcc.has(a.itemId)) {
+        latestAttemptAcc.set(a.itemId, a.accuracyPercent);
+      }
       const list = partBuckets.get(a.part) ?? [];
       list.push(a.accuracyPercent);
       partBuckets.set(a.part, list);
     }
+
+    const wrongIds = Array.from(latestAttemptAcc.entries())
+      .filter(([, acc]) => acc < 100)
+      .map(([itemId]) => itemId);
 
     const partAccuracy: Record<string, number> = {};
     for (const [p, scores] of partBuckets.entries()) {
@@ -303,6 +312,7 @@ export class ToeicService {
       part6: [...genPart6, ...CURATED_TOEIC_PART6],
       part7: [...genPart7, ...CURATED_TOEIC_PART7],
       completedIds: Array.from(completedSet),
+      wrongIds,
       partAccuracy,
     };
   }

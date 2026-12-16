@@ -868,6 +868,7 @@ export const toeicBankResponseSchema = z.object({
   part6: z.array(toeicPart6ItemSchema),
   part7: z.array(toeicPart7ItemSchema),
   completedIds: z.array(z.string()).default([]),
+  wrongIds: z.array(z.string()).default([]),
   partAccuracy: z.record(z.string(), z.number().int()).default({}),
 });
 

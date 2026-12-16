@@ -167,7 +167,9 @@ export function ToeicMiniTest({
   const [submitted, setSubmitted] = useState(false);
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [savedDraft, setSavedDraft] = useState<ToeicExamDraft | null>(null);
+  const [idleOnPartSec, setIdleOnPartSec] = useState(0);
 
   useEffect(() => {
     setSavedDraft(loadToeicDraft());
@@ -215,9 +217,14 @@ export function ToeicMiniTest({
         }
         return prev - 1;
       });
+      setIdleOnPartSec((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(timer);
   }, [phase, submitted, showExitConfirm]);
+
+  useEffect(() => {
+    setIdleOnPartSec(0);
+  }, [activePart, answers, phase]);
 
   // Auto-save live exam progress so refreshing or stepping away never loses answers
   useEffect(() => {
@@ -250,6 +257,17 @@ export function ToeicMiniTest({
     }),
     [testSet],
   );
+
+  const partStartNumber: Record<ExamPart, number> = useMemo(() => {
+    const p1 = 1;
+    const p2 = p1 + partCounts[1];
+    const p3 = p2 + partCounts[2];
+    const p4 = p3 + partCounts[3];
+    const p5 = p4 + partCounts[4];
+    const p6 = p5 + partCounts[5];
+    const p7 = p6 + partCounts[6];
+    return { 1: p1, 2: p2, 3: p3, 4: p4, 5: p5, 6: p6, 7: p7 };
+  }, [partCounts]);
 
   const scoreSummary = useMemo(() => {
     const byPart: Record<ExamPart, { correct: number; total: number }> = {
@@ -389,6 +407,7 @@ export function ToeicMiniTest({
     clearToeicDraft();
     setSavedDraft(null);
     setShowExitConfirm(false);
+    setShowSubmitConfirm(false);
     setSubmitted(true);
     const pct = Math.round(
       (scoreSummary.totalCorrect / Math.max(1, scoreSummary.totalQuestions)) * 100,
@@ -711,6 +730,14 @@ export function ToeicMiniTest({
       ? Math.round((answeredCount / scoreSummary.totalQuestions) * 100)
       : 0;
 
+  const requestSubmit = () => {
+    if (answeredCount < scoreSummary.totalQuestions) {
+      setShowSubmitConfirm(true);
+      return;
+    }
+    handleSubmit();
+  };
+
   return (
     <div className="space-y-5 pb-10 page-enter">
       {/* Upgraded Sticky Exam Control Bar */}
@@ -739,6 +766,12 @@ export function ToeicMiniTest({
               </div>
               <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
                 {t("Answered", "Đã chọn")}: {answeredCount}/{scoreSummary.totalQuestions} ({answeredPct}%)
+                {answeredCount > 0 && (() => {
+                  const totalBudget = examMode === "full" ? FULL_TEST_SECONDS : MINI_TEST_SECONDS;
+                  const elapsed = Math.max(1, totalBudget - secondsLeft);
+                  const avgSec = Math.round(elapsed / answeredCount);
+                  return ` · ${t("Avg", "TB")} ${avgSec}s/${t("q", "câu")}`;
+                })()}
               </div>
             </div>
           </div>
@@ -759,7 +792,7 @@ export function ToeicMiniTest({
             {!submitted ? (
               <button
                 type="button"
-                onClick={handleSubmit}
+                onClick={requestSubmit}
                 className="btn-accent rounded-full px-4 py-1.5 text-xs font-extrabold shadow-sm hover:opacity-95"
               >
                 {t("Submit Exam", "Nộp bài & Chấm điểm")}
@@ -787,6 +820,20 @@ export function ToeicMiniTest({
             }}
           />
         </div>
+
+        {!submitted &&
+          ((activePart === 5 && idleOnPartSec >= 45) ||
+            ((activePart === 6 || activePart === 7) && idleOnPartSec >= 75)) && (
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-500/15 px-3 py-1.5 text-[11.5px] font-bold text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                {t(
+                  `You've spent ${idleOnPartSec}s on Part ${activePart}. Consider picking an answer or moving on to manage time!`,
+                  `Bạn đã dừng ${idleOnPartSec} giây ở Part ${activePart} — cân nhắc chọn nhanh hoặc sang câu tiếp theo để giữ nhịp thi!`,
+                )}
+              </span>
+            </div>
+          )}
 
         {/* Part 1 - Part 7 Fast Switcher */}
         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -908,7 +955,7 @@ export function ToeicMiniTest({
                   className="space-y-3 rounded-2xl border border-stone-200/80 p-3.5 dark:border-[var(--border-subtle)]"
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>{t("Question", "Câu")} {idx + 1}</span>
+                    <span>{t("Question", "Câu")} {partStartNumber[1] + idx}</span>
                   </div>
                   <img
                     src={item.imageUrl}
@@ -989,7 +1036,7 @@ export function ToeicMiniTest({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold">
-                      {t("Question", "Câu")} {idx + 7}
+                      {t("Question", "Câu")} {partStartNumber[2] + idx}
                     </span>
                     <button
                       type="button"
@@ -1055,9 +1102,14 @@ export function ToeicMiniTest({
       {/* PART 3 & PART 4 */}
       {(activePart === 3 || activePart === 4) && (
         <div className="space-y-4">
-          {(activePart === 3 ? testSet.part3 : testSet.part4).map((item, groupIdx) => {
-            const audioKey = item.instanceKey;
-            return (
+          {(() => {
+            const list = activePart === 3 ? testSet.part3 : testSet.part4;
+            let runningQ = activePart === 3 ? partStartNumber[3] : partStartNumber[4];
+            return list.map((item, groupIdx) => {
+              const audioKey = item.instanceKey;
+              const groupStart = runningQ;
+              runningQ += item.questions.length;
+              return (
               <div
                 key={item.instanceKey}
                 className="space-y-4 luma-card p-5"
@@ -1098,10 +1150,11 @@ export function ToeicMiniTest({
                   {item.questions.map((q, qIdx) => {
                     const key = `${item.instanceKey}:${qIdx}`;
                     const chosen = answers[key];
+                    const qNum = groupStart + qIdx;
                     return (
                       <div key={q.question} className="space-y-2">
                         <div className="text-xs font-bold">
-                          {qIdx + 1}. {q.question}
+                          {t("Question", "Câu")} {qNum}. {q.question}
                         </div>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {q.options.map((opt, oi) => {
@@ -1139,7 +1192,8 @@ export function ToeicMiniTest({
                 </div>
               </div>
             );
-          })}
+          });
+          })()}
         </div>
       )}
 
@@ -1160,7 +1214,7 @@ export function ToeicMiniTest({
                 >
                   <div className="flex items-start gap-2 text-sm font-semibold">
                     <span>
-                      {101 + idx}. {item.sentence}
+                      {t("Question", "Câu")} {partStartNumber[5] + idx}. {item.sentence}
                     </span>
                     {submitted &&
                       (chosen === item.correctIndex ? (
@@ -1209,7 +1263,12 @@ export function ToeicMiniTest({
       {/* PART 6 */}
       {activePart === 6 && (
         <div className="space-y-4">
-          {testSet.part6.map((item, idx) => (
+          {(() => {
+            let runningQ6 = partStartNumber[6];
+            return testSet.part6.map((item, idx) => {
+              const groupStart = runningQ6;
+              runningQ6 += item.questions.length;
+              return (
             <div
               key={item.instanceKey}
               className="grid gap-5 luma-card p-5 lg:grid-cols-12 lg:items-start"
@@ -1226,9 +1285,12 @@ export function ToeicMiniTest({
                 {item.questions.map((q, qIdx) => {
                   const key = `${item.instanceKey}:${qIdx}`;
                   const chosen = answers[key];
+                  const qNum = groupStart + qIdx;
                   return (
                     <div key={q.blankNumber} className="space-y-1.5">
-                      <div className="text-xs font-bold">[{q.blankNumber}]</div>
+                      <div className="text-xs font-bold">
+                        {t("Question", "Câu")} {qNum} <span className="opacity-65">[{q.blankNumber}]</span>
+                      </div>
                       <div className="grid gap-1.5">
                         {q.options.map((opt, oi) => {
                           const isSelected = chosen === oi;
@@ -1264,14 +1326,21 @@ export function ToeicMiniTest({
                 })}
               </div>
             </div>
-          ))}
+          );
+            });
+          })()}
         </div>
       )}
 
       {/* PART 7 */}
       {activePart === 7 && (
         <div className="space-y-4">
-          {testSet.part7.map((item, idx) => (
+          {(() => {
+            let runningQ7 = partStartNumber[7];
+            return testSet.part7.map((item, idx) => {
+              const groupStart = runningQ7;
+              runningQ7 += item.questions.length;
+              return (
             <div
               key={item.instanceKey}
               className="grid gap-5 luma-card p-5 lg:grid-cols-12 lg:items-start"
@@ -1296,10 +1365,11 @@ export function ToeicMiniTest({
                 {item.questions.map((q, qIdx) => {
                   const key = `${item.instanceKey}:${qIdx}`;
                   const chosen = answers[key];
+                  const qNum = groupStart + qIdx;
                   return (
                     <div key={q.question} className="space-y-1.5">
                       <div className="text-xs font-bold">
-                        {qIdx + 1}. {q.question}
+                        {t("Question", "Câu")} {qNum}. {q.question}
                       </div>
                       <div className="grid gap-1.5">
                         {q.options.map((opt, oi) => {
@@ -1336,7 +1406,9 @@ export function ToeicMiniTest({
                 })}
               </div>
             </div>
-          ))}
+          );
+            });
+          })()}
         </div>
       )}
 
@@ -1370,7 +1442,7 @@ export function ToeicMiniTest({
           !submitted && (
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={requestSubmit}
               className="rounded-xl bg-[var(--brand-primary-action)] px-5 py-2 text-xs font-bold text-white"
             >
               {t("Finish & Grade Exam", "Nộp bài & Chấm điểm 990")}
@@ -1378,6 +1450,60 @@ export function ToeicMiniTest({
           )
         )}
       </div>
+
+      {/* Incomplete Submit Warning Modal */}
+      {showSubmitConfirm && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+          onClick={() => setShowSubmitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4 shadow-2xl"
+            style={{ borderColor: "var(--border-subtle)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                style={{
+                  backgroundColor: "var(--accent-warm-soft)",
+                  color: "var(--accent-warm-text)",
+                }}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span>{t("Unfinished Exam", "Bài thi chưa làm hết")}</span>
+              </span>
+              <h3 className="text-[17px] font-extrabold leading-snug" style={{ color: "var(--text-primary)" }}>
+                {t("Submit unfinished exam?", "Xác nhận nộp bài sớm?")}
+              </h3>
+              <p className="text-[13px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {t(
+                  `You have only answered ${answeredCount}/${scoreSummary.totalQuestions} questions (${scoreSummary.totalQuestions - answeredCount} unanswered). Unanswered questions will be marked incorrect.`,
+                  `Bạn mới làm ${answeredCount}/${scoreSummary.totalQuestions} câu (còn ${scoreSummary.totalQuestions - answeredCount} câu chưa chọn đáp án). Các câu bỏ trống sẽ tính là sai.`,
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowSubmitConfirm(false)}
+                className="glass-pill rounded-full px-4 py-2 text-[13px] font-bold transition hover:opacity-90"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {t("Keep Working", "Quay lại làm tiếp")}
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="btn-accent rounded-full px-5 py-2 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+              >
+                {t("Submit Anyway", "Vẫn nộp bài")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Pause / Exit Confirmation Modal */}
       {showExitConfirm && (
         <div

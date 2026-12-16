@@ -8,11 +8,15 @@ import type {
   ToeicPart3ItemDto,
   ToeicPart4ItemDto,
   ToeicPart5ItemDto,
+  VocabularyLookupResponseDto,
 } from "@english-learning/contracts";
 import {
+  AlertTriangle,
   AlignLeft,
   ArrowRight,
   BarChart3,
+  BookmarkCheck,
+  BookmarkPlus,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -36,6 +40,7 @@ import {
   Target,
   Trophy,
   Volume2,
+  X,
   XCircle,
 } from "lucide-react";
 
@@ -56,6 +61,71 @@ interface ToeicScreenProps {
 type ToeicPartNum = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
+
+const PART_FOCUS_HINTS: Record<ToeicPartNum, { en: string; vi: string }> = {
+  1: { en: "action verbs & prepositions of place", vi: "động từ mô tả hành động & giới từ vị trí" },
+  2: { en: "Wh-questions & indirect responses", vi: "câu hỏi Wh- & câu trả lời gián tiếp" },
+  3: { en: "paraphrasing & speaker intent", vi: "từ đồng nghĩa (paraphrase) & ý định người nói" },
+  4: { en: "announcement details & purpose", vi: "chi tiết thông báo & mục đích bài nói" },
+  5: { en: "Word Form, parts of speech & prepositions", vi: "Word Form, Từ loại & Giới từ" },
+  6: { en: "context clues & sentence insertion", vi: "ngữ cảnh đoạn văn & điền câu liên kết" },
+  7: { en: "keyword scanning & inference", vi: "đọc lướt tìm từ khóa & suy luận" },
+};
+
+function splitTranscriptSentences(text: string): string[] {
+  const DOT_PLACEHOLDER = "\u0000";
+  // Protect internal dots in abbreviations (P.M., A.M., U.S., e.g., i.e.) and titles (Mr., Dr., etc.)
+  const protectedText = text
+    .replace(/\b(A\.M|P\.M|a\.m|p\.m|U\.S|e\.g|i\.e)\./g, (_, prefix: string) =>
+      `${prefix.replace(/\./g, DOT_PLACEHOLDER)}.`,
+    )
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|Inc|Ltd|Co|No)\./g, `$1${DOT_PLACEHOLDER}`);
+  const matches = protectedText.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+  return (matches ?? [protectedText])
+    .map((s) => s.replaceAll(DOT_PLACEHOLDER, ".").trim())
+    .filter(Boolean);
+}
+
+function computeDictationDiff(
+  expected: string,
+  actual: string,
+): Array<{ word: string; matched: boolean }> {
+  const rawWords = expected.trim().split(/\s+/).filter(Boolean);
+  const actualTokens = normalizeText(actual).split(" ").filter(Boolean);
+  let aIdx = 0;
+  return rawWords.map((word) => {
+    const norm = normalizeText(word);
+    if (!norm) return { word, matched: true };
+    // Look ahead up to 2 tokens in actual so 1 missed word doesn't cascade red
+    for (let look = aIdx; look < Math.min(actualTokens.length, aIdx + 3); look++) {
+      if (actualTokens[look] === norm) {
+        aIdx = look + 1;
+        return { word, matched: true };
+      }
+    }
+    return { word, matched: false };
+  });
+}
+
+function extractEnglishKeywords(text: string, limit = 8): string[] {
+  const stop = new Set([
+    "the", "and", "for", "that", "this", "with", "from", "have", "has", "had",
+    "was", "were", "are", "is", "will", "would", "could", "should", "been",
+    "they", "their", "them", "you", "your", "our", "she", "her", "his", "him",
+    "not", "but", "all", "can", "into", "about", "more", "than", "when", "what",
+  ]);
+  const words = text.match(/[A-Za-z]{4,}/g) ?? [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const w of words) {
+    const low = w.toLowerCase();
+    if (stop.has(low) || seen.has(low)) continue;
+    seen.add(low);
+    result.push(w);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
 
 function normalizeText(input: string): string {
   return input
@@ -155,7 +225,29 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     7: 0,
   });
   const [completedIds, setCompletedIds] = useState<Record<string, boolean>>({});
-  const [itemFilter, setItemFilter] = useState<"todo" | "all" | "done">("todo");
+  const [wrongIds, setWrongIds] = useState<Record<string, boolean>>({});
+  const [itemFilter, setItemFilter] = useState<"todo" | "wrong" | "done" | "all">("todo");
+  const [vocabModal, setVocabModal] = useState<{
+    open: boolean;
+    term: string;
+    contextSentence: string;
+    suggestions: string[];
+    loading: boolean;
+    saving: boolean;
+    saved: boolean;
+    error: string | null;
+    data: VocabularyLookupResponseDto | null;
+  }>({
+    open: false,
+    term: "",
+    contextSentence: "",
+    suggestions: [],
+    loading: false,
+    saving: false,
+    saved: false,
+    error: null,
+    data: null,
+  });
 
   // Part 1 state
   const [p1Choice, setP1Choice] = useState<number | null>(null);
@@ -200,10 +292,13 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     return () => onFocusModeChange?.(false);
   }, [inPractice, miniTestMode, onFocusModeChange]);
 
-  const hydrateCompleted = (ids: string[]) => {
-    const map: Record<string, boolean> = {};
-    for (const id of ids) map[id] = true;
-    setCompletedIds((prev) => ({ ...prev, ...map }));
+  const hydrateBankMeta = (data: ToeicBankResponseDto) => {
+    const doneMap: Record<string, boolean> = {};
+    for (const id of data.completedIds ?? []) doneMap[id] = true;
+    setCompletedIds(doneMap);
+    const wrongMap: Record<string, boolean> = {};
+    for (const id of data.wrongIds ?? []) wrongMap[id] = true;
+    setWrongIds(wrongMap);
   };
 
   const loadBank = async () => {
@@ -211,7 +306,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     try {
       const data = await apiClient.getToeicBank();
       setBank(data);
-      hydrateCompleted(data.completedIds ?? []);
+      hydrateBankMeta(data);
     } catch (error) {
       onToast(
         error instanceof Error
@@ -248,7 +343,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
       .then((data) => {
         if (active) {
           setBank(data);
-          hydrateCompleted(data.completedIds ?? []);
+          hydrateBankMeta(data);
           setIndices(computeResumeIndices(data));
         }
       })
@@ -459,6 +554,92 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     }
   };
 
+  const updateWrongState = (itemId: string, isAllCorrect: boolean) => {
+    setWrongIds((prev) => {
+      const next = { ...prev };
+      if (isAllCorrect) {
+        delete next[itemId];
+      } else {
+        next[itemId] = true;
+      }
+      return next;
+    });
+  };
+
+  const lookupVocabTerm = async (rawTerm: string, contextSentence: string) => {
+    const clean = rawTerm.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "").trim();
+    if (!clean) return;
+    setVocabModal((prev) => ({
+      ...prev,
+      open: true,
+      term: clean,
+      contextSentence,
+      loading: true,
+      saved: false,
+      error: null,
+      data: null,
+    }));
+    try {
+      const data = await apiClient.lookupVocabulary({
+        term: clean,
+        originalSentence: contextSentence.slice(0, 280) || clean,
+      });
+      setVocabModal((prev) => ({ ...prev, loading: false, data }));
+    } catch (error) {
+      setVocabModal((prev) => ({
+        ...prev,
+        loading: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : t("Could not look up word.", "Không tra được từ vựng lúc này."),
+      }));
+    }
+  };
+
+  const openVocabPicker = (sourceText: string, contextSentence: string, autoTerm?: string) => {
+    const suggestions = extractEnglishKeywords(sourceText, 10);
+    const initial = autoTerm || suggestions[0] || "";
+    setVocabModal({
+      open: true,
+      term: initial,
+      contextSentence,
+      suggestions,
+      loading: false,
+      saving: false,
+      saved: false,
+      error: null,
+      data: null,
+    });
+    if (initial) {
+      void lookupVocabTerm(initial, contextSentence);
+    }
+  };
+
+  const saveVocabFromModal = async () => {
+    if (!vocabModal.data || vocabModal.saving || vocabModal.saved) return;
+    setVocabModal((prev) => ({ ...prev, saving: true }));
+    try {
+      await apiClient.saveVocabulary({
+        vocabularyItemId: vocabModal.data.vocabularyItemId,
+      });
+      setVocabModal((prev) => ({ ...prev, saving: false, saved: true }));
+      onToast(
+        t(
+          `Saved "${vocabModal.data.term}" to your vocabulary notebook!`,
+          `Đã lưu "${vocabModal.data.term}" vào sổ tay từ vựng!`,
+        ),
+      );
+    } catch (error) {
+      setVocabModal((prev) => ({ ...prev, saving: false }));
+      onToast(
+        error instanceof Error
+          ? error.message
+          : t("Failed to save vocabulary.", "Không lưu được từ vựng."),
+      );
+    }
+  };
+
   const checkPart1 = (item: ToeicPart1ItemDto) => {
     if (p1Choice === null && p1Dictation.every((d) => d.trim() === "")) {
       onToast(
@@ -472,6 +653,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setP1Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
     const isCorrect = p1Choice === item.correctIndex;
+    if (p1Choice !== null) {
+      updateWrongState(item.id, isCorrect);
+    }
     void apiClient
       .recordToeicAttempt({
         itemId: item.id,
@@ -499,6 +683,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setP2Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
     const isCorrect = p2Choice === item.correctIndex;
+    updateWrongState(item.id, isCorrect);
     void apiClient
       .recordToeicAttempt({
         itemId: item.id,
@@ -532,6 +717,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     ).length;
     if (currentItem) {
       setCompletedIds((prev) => ({ ...prev, [currentItem.id]: true }));
+      updateWrongState(currentItem.id, score === questions.length);
       void apiClient
         .recordToeicAttempt({
           itemId: currentItem.id,
@@ -558,6 +744,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setP5Checked(true);
     setCompletedIds((prev) => ({ ...prev, [item.id]: true }));
     const isCorrect = p5Choice === item.correctIndex;
+    updateWrongState(item.id, isCorrect);
     void apiClient
       .recordToeicAttempt({
         itemId: item.id,
@@ -799,6 +986,18 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               )
             : null;
 
+        const hasPositiveAccuracy =
+          (listeningAvgAcc !== null && listeningAvgAcc > 0) ||
+          (readingAvgAcc !== null && readingAvgAcc > 0);
+        const estimatedToeicLabel = (() => {
+          if (!hasPositiveAccuracy) return "—";
+          const lAcc = listeningAvgAcc ?? readingAvgAcc ?? 0;
+          const rAcc = readingAvgAcc ?? listeningAvgAcc ?? 0;
+          const estL = Math.max(5, Math.min(495, Math.round(((lAcc / 100) * 495) / 5) * 5));
+          const estR = Math.max(5, Math.min(495, Math.round(((rAcc / 100) * 495) / 5) * 5));
+          return String(estL + estR);
+        })();
+
         // Smart recommendation: pick lowest-accuracy attempted part, else Part 2 (or first unstarted)
         const recPartId: ToeicPartNum = (() => {
           const attempted = ([1, 2, 3, 4, 5, 6, 7] as ToeicPartNum[])
@@ -839,7 +1038,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <span>{t("TOEIC Studio", "Luyện thi TOEIC")}</span>
                   </span>
 
-                  <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                  <h1
+                    className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight"
+                    style={{ color: "var(--text-primary)" }}
+                  >
                     {t("TOEIC Listening & Reading", "Chinh phục TOEIC 990")}
                   </h1>
 
@@ -907,10 +1109,13 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               </section>
 
               {/* TOEIC Progress & Target Score Card */}
-              <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 relative">
+              <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 relative z-20">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                    <div
+                      className="flex items-center gap-2 text-[14.5px] font-extrabold"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
                       <span>{t("TOEIC Progress", "Tiến độ TOEIC")}</span>
                     </div>
@@ -932,39 +1137,44 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       </button>
 
                       {editingTarget && (
-                        <div
-                          className="absolute right-0 top-full mt-2 z-30 w-48 rounded-2xl border p-2.5 shadow-xl space-y-2"
-                          style={{
-                            backgroundColor: "var(--bg-surface-strong)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        >
-                          <div className="text-[11px] font-extrabold px-1" style={{ color: "var(--text-muted)" }}>
-                            {t("Select TOEIC target", "Chọn mục tiêu TOEIC")}
+                        <>
+                          <div
+                            className="fixed inset-0 z-30"
+                            onClick={() => setEditingTarget(false)}
+                          />
+                          <div
+                            className="absolute right-0 top-full mt-2 z-40 w-48 rounded-2xl border bg-white dark:bg-slate-900 p-2.5 shadow-2xl space-y-2"
+                            style={{
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          >
+                            <div className="text-[11px] font-extrabold px-1" style={{ color: "var(--text-secondary)" }}>
+                              {t("Select TOEIC target", "Chọn mục tiêu TOEIC")}
+                            </div>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {[450, 550, 650, 750, 850, 900].map((sc) => (
+                                <button
+                                  key={sc}
+                                  type="button"
+                                  onClick={() => void handleSaveTargetScore(sc)}
+                                  className="rounded-lg py-1.5 text-[12px] font-extrabold transition"
+                                  style={{
+                                    backgroundColor:
+                                      targetScore === sc
+                                        ? "var(--brand-primary-action)"
+                                        : "var(--bg-elevated)",
+                                    color:
+                                      targetScore === sc
+                                        ? "#FFFFFF"
+                                        : "var(--text-primary)",
+                                  }}
+                                >
+                                  {sc}
+                                </button>
+                              ))}
+                            </div>
                           </div>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            {[450, 550, 650, 750, 850, 900].map((sc) => (
-                              <button
-                                key={sc}
-                                type="button"
-                                onClick={() => void handleSaveTargetScore(sc)}
-                                className="rounded-lg py-1.5 text-[12px] font-extrabold transition"
-                                style={{
-                                  backgroundColor:
-                                    targetScore === sc
-                                      ? "var(--brand-primary-action)"
-                                      : "var(--bg-elevated)",
-                                  color:
-                                    targetScore === sc
-                                      ? "#FFFFFF"
-                                      : "var(--text-primary)",
-                                }}
-                              >
-                                {sc}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        </>
                       )}
                     </div>
                   </div>
@@ -1014,10 +1224,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     >
                       <Trophy className="h-3.5 w-3.5" />
                     </div>
-                    <div className="text-[13px] font-extrabold leading-tight">
-                      {estimatedToeic}
+                    <div className="text-[13px] font-extrabold leading-tight" style={{ color: "var(--text-primary)" }}>
+                      {estimatedToeicLabel}
                     </div>
-                    <div className="text-[10.5px] mt-0.5 inline-flex items-center justify-center gap-0.5" style={{ color: "var(--text-muted)" }}>
+                    <div className="text-[10.5px] mt-0.5 inline-flex items-center justify-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
                       <span>{t("Est. Score", "Dự kiến")}</span>
                       <Info className="h-2.5 w-2.5 opacity-70" />
                     </div>
@@ -1030,10 +1240,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     >
                       <Headphones className="h-3.5 w-3.5" />
                     </div>
-                    <div className="text-[13px] font-extrabold leading-tight">
-                      {listeningAvgAcc !== null ? `${listeningAvgAcc}%` : `${listeningPct}%`}
+                    <div className="text-[13px] font-extrabold leading-tight" style={{ color: "var(--text-primary)" }}>
+                      {listeningAvgAcc !== null ? `${listeningAvgAcc}%` : "—"}
                     </div>
-                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                       Listening
                     </div>
                   </div>
@@ -1045,10 +1255,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     >
                       <BookOpen className="h-3.5 w-3.5" />
                     </div>
-                    <div className="text-[13px] font-extrabold leading-tight">
-                      {readingAvgAcc !== null ? `${readingAvgAcc}%` : `${readingPct}%`}
+                    <div className="text-[13px] font-extrabold leading-tight" style={{ color: "var(--text-primary)" }}>
+                      {readingAvgAcc !== null ? `${readingAvgAcc}%` : "—"}
                     </div>
-                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
                       Reading
                     </div>
                   </div>
@@ -1056,27 +1266,135 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               </section>
             </div>
 
+            {/* Row 1.5: Weakness Diagnosis & Error Bank */}
+            {(() => {
+              const wrongParts = ([1, 2, 3, 4, 5, 6, 7] as ToeicPartNum[])
+                .map((p) => ({
+                  part: p,
+                  items: partItemsMap[p],
+                  wrongIdx: partItemsMap[p].findIndex((it) => Boolean(wrongIds[it.id])),
+                  wrongCount: partItemsMap[p].filter((it) => Boolean(wrongIds[it.id])).length,
+                }))
+                .filter((x) => x.wrongCount > 0);
+              const totalWrong = wrongParts.reduce((s, x) => s + x.wrongCount, 0);
+
+              const attemptedAccList = ([1, 2, 3, 4, 5, 6, 7] as ToeicPartNum[])
+                .map((p) => {
+                  const done = partItemsMap[p].filter((it) => Boolean(completedIds[it.id])).length;
+                  const acc = partAcc[String(p)];
+                  return done > 0 && typeof acc === "number" ? { part: p, acc } : null;
+                })
+                .filter((x): x is { part: ToeicPartNum; acc: number } => x !== null)
+                .sort((a, b) => a.acc - b.acc);
+
+              const weakest = attemptedAccList[0] ?? null;
+              if (totalWrong === 0 && !weakest) return null;
+
+              return (
+                <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  {weakest && (
+                    <div
+                      className={`luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        totalWrong > 0 ? "lg:col-span-7" : "lg:col-span-12"
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
+                          <Target className="h-3.5 w-3.5" />
+                          <span>{t("Weakness Diagnosis", "Chẩn đoán điểm yếu")}</span>
+                        </div>
+                        <p className="text-[13.5px] font-bold leading-snug" style={{ color: "var(--text-primary)" }}>
+                          {t(
+                            `Part ${weakest.part} is at ${weakest.acc}% — focus on ${PART_FOCUS_HINTS[weakest.part].en} to reach ${targetScore}.`,
+                            `Part ${weakest.part} đạt ${weakest.acc}% — cần ưu tiên ôn ${PART_FOCUS_HINTS[weakest.part].vi} để chạm mốc ${targetScore}.`,
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItemFilter("todo");
+                          handleSelectPart(weakest.part);
+                        }}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:opacity-90"
+                        style={{ backgroundColor: "var(--brand-primary-action)" }}
+                      >
+                        <span>{t(`Practice Part ${weakest.part}`, `Luyện Part ${weakest.part} ngay`)}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {totalWrong > 0 && (
+                    <div
+                      className={`luma-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        weakest ? "lg:col-span-5" : "lg:col-span-12"
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-600 dark:text-rose-300">
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span>{t("Error Bank", "Câu cần ôn lại")}</span>
+                        </div>
+                        <p className="text-[13.5px] font-bold leading-snug" style={{ color: "var(--text-primary)" }}>
+                          {t(
+                            `${totalWrong} missed items across ${wrongParts.map((x) => `P${x.part}`).join(", ")}.`,
+                            `${totalWrong} câu làm sai ở ${wrongParts.map((x) => `P${x.part}`).join(", ")} đang chờ ôn lại.`,
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const first = wrongParts[0];
+                          if (!first) return;
+                          setItemFilter("wrong");
+                          setPart(first.part);
+                          setIndices((prev) => ({
+                            ...prev,
+                            [first.part]: first.wrongIdx >= 0 ? first.wrongIdx : 0,
+                          }));
+                          resetCurrentAttempt();
+                          setShowQuestionList(false);
+                          setInPractice(true);
+                        }}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{t("Review Mistakes", "Ôn câu làm sai")}</span>
+                      </button>
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
+
             {/* Row 2: Listening (Part 1 – Part 4) Floating Frosted Glass Cards (Matches Dashboard) */}
             <section className="space-y-3.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <ClayIcon name="headphones" className="h-8 w-8 shrink-0" />
-                  <h3 className="text-[16px] font-extrabold tracking-tight">Listening (Part 1 – Part 4)</h3>
+                  <h3
+                    className="text-[15px] sm:text-[16px] font-extrabold tracking-tight whitespace-nowrap"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    Listening (Part 1–4)
+                  </h3>
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
                     {listeningTotal} {t("items", "bài")}
                     {listeningAvgAcc !== null
-                      ? ` · ${t("Accuracy", "Tỷ lệ đúng")} ${listeningAvgAcc}%`
-                      : ` · ${listeningPct}%`}
+                      ? ` · ${t("Acc", "Đúng")} ${listeningAvgAcc}%`
+                      : ` · ${t("Done", "Xong")} ${listeningPct}%`}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
                     {t("Listening speed (Practice):", "Tốc độ nghe (Luyện tập):")}
                   </span>
-                  {[0.85, 1.0].map((spd) => {
+                  {[0.85, 1.0, 1.15].map((spd) => {
                     const active = rate === spd;
                     return (
                       <button
@@ -1086,8 +1404,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         className={`rounded-full px-3 py-1 text-[11.5px] font-bold transition ${
                           active ? "btn-accent shadow-sm" : "glass-pill"
                         }`}
+                        style={active ? undefined : { color: "var(--text-primary)" }}
                       >
-                        {spd === 0.85 ? "0.85x" : "1.0x"}
+                        {spd === 1 ? "1.0x" : `${spd}x`}
                       </button>
                     );
                   })}
@@ -1115,7 +1434,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           >
                             {tab.title}
                           </span>
-                          <div className="text-[15.5px] font-extrabold tracking-tight">{tab.subtitle}</div>
+                          <div className="text-[15.5px] font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>{tab.subtitle}</div>
                           <p className="text-[12px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
                             {t(desc.en, desc.vi)}
                           </p>
@@ -1126,9 +1445,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <div className="space-y-3">
                         <div className="space-y-1.5">
                           <div className="flex justify-between text-[11.5px] font-bold">
-                            <span>{done} / {tab.count} {t("items", "bài")}</span>
+                            <span style={{ color: "var(--text-primary)" }}>{done} / {tab.count} {t("items", "bài")}</span>
                             <span style={{ color: "var(--brand-primary-text)" }}>
-                              {pct}%{typeof acc === "number" ? ` · ${t("Acc", "Đúng")} ${acc}%` : ""}
+                              {pct}% · {done > 0 && typeof acc === "number" ? `${t("Acc", "Đúng")} ${acc}%` : "—"}
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
@@ -1164,17 +1483,22 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
             {/* Row 3: Reading (Part 5 – Part 7) Floating Frosted Glass Cards (Matches Dashboard) */}
             <section className="space-y-3.5 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <ClayIcon name="book" className="h-8 w-8 shrink-0" />
-                  <h3 className="text-[16px] font-extrabold tracking-tight">Reading (Part 5 – Part 7)</h3>
+                  <h3
+                    className="text-[15px] sm:text-[16px] font-extrabold tracking-tight whitespace-nowrap"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    Reading (Part 5–7)
+                  </h3>
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
                     {readingTotal} {t("items", "bài")}
                     {readingAvgAcc !== null
-                      ? ` · ${t("Accuracy", "Tỷ lệ đúng")} ${readingAvgAcc}%`
-                      : ` · ${readingPct}%`}
+                      ? ` · ${t("Acc", "Đúng")} ${readingAvgAcc}%`
+                      : ` · ${t("Done", "Xong")} ${readingPct}%`}
                   </span>
                 </div>
               </div>
@@ -1200,7 +1524,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           >
                             {tab.title}
                           </span>
-                          <div className="text-[15.5px] font-extrabold tracking-tight">{tab.subtitle}</div>
+                          <div className="text-[15.5px] font-extrabold tracking-tight" style={{ color: "var(--text-primary)" }}>{tab.subtitle}</div>
                           <p className="text-[12px] leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
                             {t(desc.en, desc.vi)}
                           </p>
@@ -1211,9 +1535,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <div className="space-y-3">
                         <div className="space-y-1.5">
                           <div className="flex justify-between text-[11.5px] font-bold">
-                            <span>{done} / {tab.count} {t("items", "bài")}</span>
+                            <span style={{ color: "var(--text-primary)" }}>{done} / {tab.count} {t("items", "bài")}</span>
                             <span style={{ color: "var(--brand-primary-text)" }}>
-                              {pct}%{typeof acc === "number" ? ` · ${t("Acc", "Đúng")} ${acc}%` : ""}
+                              {pct}% · {done > 0 && typeof acc === "number" ? `${t("Acc", "Đúng")} ${acc}%` : "—"}
                             </span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
@@ -1266,12 +1590,24 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           {/* Compact Focus Top Bar + Collapsible Question List */}
           {(() => {
             const doneCount = currentList.filter((item) => Boolean(completedIds[item.id])).length;
+            const wrongCount = currentList.filter((item) => Boolean(wrongIds[item.id])).length;
             const todoCount = currentList.length - doneCount;
             const partPct = currentList.length > 0 ? Math.round((doneCount / currentList.length) * 100) : 0;
             const visibleEntries = currentList
-              .map((item, idx) => ({ item, idx, isDone: Boolean(completedIds[item.id]) }))
+              .map((item, idx) => ({
+                item,
+                idx,
+                isDone: Boolean(completedIds[item.id]),
+                isWrong: Boolean(wrongIds[item.id]),
+              }))
               .filter((e) =>
-                itemFilter === "todo" ? !e.isDone : itemFilter === "done" ? e.isDone : true,
+                itemFilter === "todo"
+                  ? !e.isDone
+                  : itemFilter === "wrong"
+                    ? e.isWrong
+                    : itemFilter === "done"
+                      ? e.isDone
+                      : true,
               );
 
             return (
@@ -1311,7 +1647,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <div className="flex items-center gap-1.5 shrink-0">
                       {part <= 4 && (
                         <div className="hidden sm:flex items-center gap-1 mr-1 rounded-full p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                          {[0.85, 1.0].map((spd) => (
+                          {[0.85, 1.0, 1.15].map((spd) => (
                             <button
                               key={spd}
                               type="button"
@@ -1323,7 +1659,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                                   : { color: "var(--text-secondary)" }
                               }
                             >
-                              {spd === 0.85 ? "0.85x" : "1.0x"}
+                              {spd === 1 ? "1.0x" : `${spd}x`}
                             </button>
                           ))}
                         </div>
@@ -1383,7 +1719,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       </span>
                     </div>
 
-                    <div className="hidden md:flex items-center gap-1">
+                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
                       {([1, 2, 3, 4, 5, 6, 7] as const).map((p) => {
                         const isCur = p === part;
                         return (
@@ -1391,7 +1727,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             key={p}
                             type="button"
                             onClick={() => handleSelectPart(p)}
-                            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold transition"
+                            className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition"
                             style={
                               isCur
                                 ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
@@ -1420,6 +1756,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         {(
                           [
                             { id: "todo", label: `${t("To Do", "Chưa làm")} (${todoCount})` },
+                            { id: "wrong", label: `${t("Wrong", "Làm sai")} (${wrongCount})` },
                             { id: "done", label: `${t("Done", "Đã làm")} (${doneCount})` },
                             { id: "all", label: `${t("All", "Tất cả")} (${currentList.length})` },
                           ] as const
@@ -1478,7 +1815,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     {/* Question Jump Grid */}
                     {visibleEntries.length > 0 ? (
                       <div className="flex max-h-44 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
-                        {visibleEntries.map(({ item, idx, isDone }) => {
+                        {visibleEntries.map(({ item, idx, isDone, isWrong }) => {
                           const isActive = idx === currentIndex;
                           return (
                             <button
@@ -1492,9 +1829,15 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                               style={
                                 isActive
                                   ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                                  : isDone
-                                    ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
-                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                                  : isWrong
+                                    ? {
+                                        backgroundColor: "rgba(244, 63, 94, 0.14)",
+                                        color: "#E11D48",
+                                        border: "1px solid rgba(244, 63, 94, 0.35)",
+                                      }
+                                    : isDone
+                                      ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
+                                      : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
                               }
                             >
                               {idx + 1}
@@ -1738,6 +2081,22 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                                   </span>
                                 )}
                               </div>
+                              {p1Dictation[idx].trim() !== "" && (
+                                <div className="mt-1.5 flex flex-wrap gap-1 text-[11.5px] leading-relaxed">
+                                  {computeDictationDiff(stmt, p1Dictation[idx]).map((tok, tIdx) => (
+                                    <span
+                                      key={`${tIdx}-${tok.word}`}
+                                      className={
+                                        tok.matched
+                                          ? "rounded px-1 font-medium text-emerald-700 dark:text-emerald-300"
+                                          : "rounded bg-rose-500/15 px-1 font-semibold text-rose-600 underline decoration-rose-400/70 dark:text-rose-300"
+                                      }
+                                    >
+                                      {tok.word}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1867,13 +2226,14 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           ? t("Hide question script", "Ẩn lời thoại câu hỏi")
                           : t("Show question script", "Hiện lời thoại câu hỏi")
                       }
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                      className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
                         p2RevealedQ
                           ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
                           : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
                       }`}
                     >
-                      {p2RevealedQ ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {p2RevealedQ ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      <span>{p2RevealedQ ? t("Hide", "Ẩn") : t("Script", "Lời thoại")}</span>
                     </button>
                   )}
                 </div>
@@ -1883,14 +2243,38 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </p>
                 )}
                 {p2Checked && (
-                  <p className="mt-2 text-xs font-semibold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
-                    Q: {currentItem.questionText}
-                  </p>
+                  <div className="mt-2 space-y-1">
+                    <p className="text-xs font-semibold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
+                      Q: {currentItem.questionText}
+                    </p>
+                    {p2DictationQ.trim() !== "" && (
+                      <div className="flex flex-wrap gap-1 text-[11.5px] leading-relaxed">
+                        {computeDictationDiff(currentItem.questionText, p2DictationQ).map((tok, tIdx) => (
+                          <span
+                            key={`${tIdx}-${tok.word}`}
+                            className={
+                              tok.matched
+                                ? "rounded px-1 font-medium text-emerald-700 dark:text-emerald-300"
+                                : "rounded bg-rose-500/15 px-1 font-semibold text-rose-600 underline decoration-rose-400/70 dark:text-rose-300"
+                            }
+                          >
+                            {tok.word}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 
               {/* 3 Response Choices */}
               <div className="mt-4 space-y-2.5">
+                <div className="text-xs font-bold text-stone-700 dark:text-zinc-300">
+                  {t(
+                    "Choose the best response (A–C)",
+                    "Chọn câu đáp lại phù hợp nhất (A–C)",
+                  )}
+                </div>
                 {currentItem.responses.map((resp, idx) => {
                   const letter = OPTION_LETTERS[idx];
                   const selected = p2Choice === idx;
@@ -2004,8 +2388,26 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       )}
 
                       {p2Checked && (
-                        <div className="mt-2 pl-1 text-xs font-medium text-stone-700 dark:text-zinc-300">
-                          ({letter}) {resp}
+                        <div className="mt-2 pl-1 space-y-1">
+                          <div className="text-xs font-medium text-stone-700 dark:text-zinc-300">
+                            ({letter}) {resp}
+                          </div>
+                          {p2DictationR[idx].trim() !== "" && (
+                            <div className="flex flex-wrap gap-1 text-[11.5px] leading-relaxed">
+                              {computeDictationDiff(resp, p2DictationR[idx]).map((tok, tIdx) => (
+                                <span
+                                  key={`${tIdx}-${tok.word}`}
+                                  className={
+                                    tok.matched
+                                      ? "rounded px-1 font-medium text-emerald-700 dark:text-emerald-300"
+                                      : "rounded bg-rose-500/15 px-1 font-semibold text-rose-600 underline decoration-rose-400/70 dark:text-rose-300"
+                                  }
+                                >
+                                  {tok.word}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2052,15 +2454,25 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </div>
 
                   <p className="mt-3 text-xs leading-relaxed text-stone-500 dark:text-zinc-400">
-                    {currentItem.part === 3
-                      ? t(
-                          "Listen to the conversation between multiple speakers, then answer the 3 questions on the right.",
-                          "Nghe đoạn hội thoại nhiều người nói (giọng US/UK/AU/CA), sau đó trả lời 3 câu hỏi bên phải.",
-                        )
-                      : t(
-                          "Listen to the short talk or announcement, then answer the 3 questions on the right.",
-                          "Nghe bài nói đơn (thông báo, quảng cáo, hướng dẫn), sau đó trả lời 3 câu hỏi bên phải.",
+                    {currentItem.part === 3 ? (
+                      <>
+                        {t(
+                          "Listen to the conversation between multiple speakers, then answer the 3 questions ",
+                          "Nghe đoạn hội thoại nhiều người nói (giọng US/UK/AU/CA), sau đó trả lời 3 câu hỏi ",
                         )}
+                        <span className="hidden lg:inline">{t("on the right.", "bên phải.")}</span>
+                        <span className="lg:hidden">{t("below.", "bên dưới.")}</span>
+                      </>
+                    ) : (
+                      <>
+                        {t(
+                          "Listen to the short talk or announcement, then answer the 3 questions ",
+                          "Nghe bài nói đơn (thông báo, quảng cáo, hướng dẫn), sau đó trả lời 3 câu hỏi ",
+                        )}
+                        <span className="hidden lg:inline">{t("on the right.", "bên phải.")}</span>
+                        <span className="lg:hidden">{t("below.", "bên dưới.")}</span>
+                      </>
+                    )}
                   </p>
 
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -2106,24 +2518,71 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         currentItem.lines.map((line, idx) => (
                           <div
                             key={`${line.speaker}-${idx}`}
-                            className={`rounded-xl p-2 ${
+                            className={`flex items-start justify-between gap-2 rounded-xl p-2 transition ${
                               activeStep === idx
                                 ? "bg-[var(--brand-primary)]/20 font-medium"
-                                : ""
+                                : "hover:bg-black/5 dark:hover:bg-white/5"
                             }`}
                           >
-                            <span className="font-bold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
-                              {line.speaker} ({formatVoiceLabel(line.voice)}):{" "}
-                            </span>
-                            <span className="text-stone-700 dark:text-zinc-300">
-                              {line.text}
-                            </span>
+                            <div>
+                              <span className="font-bold text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]">
+                                {line.speaker} ({formatVoiceLabel(line.voice)}):{" "}
+                              </span>
+                              <span className="text-stone-700 dark:text-zinc-300">
+                                {line.text}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleStopAudio();
+                                setIsPlaying(true);
+                                setActiveStep(idx);
+                                speakText(line.text, rate, line.voice as NeuralVoice, () => {
+                                  setIsPlaying(false);
+                                  setActiveStep(null);
+                                });
+                              }}
+                              title={t("Replay this line", "Nghe lại câu này")}
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg glass-pill text-[var(--brand-primary-action)] hover:opacity-80"
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         ))
                       ) : (
-                        <p className="leading-relaxed text-stone-700 dark:text-zinc-300">
-                          {currentItem.transcript}
-                        </p>
+                        <div className="space-y-1.5">
+                          {splitTranscriptSentences(currentItem.transcript).map((sentence, idx) => (
+                            <div
+                              key={`${idx}-${sentence.slice(0, 16)}`}
+                              className={`flex items-start justify-between gap-2 rounded-xl p-2 transition ${
+                                activeStep === idx
+                                  ? "bg-[var(--brand-primary)]/20 font-medium"
+                                  : "hover:bg-black/5 dark:hover:bg-white/5"
+                              }`}
+                            >
+                              <p className="leading-relaxed text-stone-700 dark:text-zinc-300">
+                                {sentence}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleStopAudio();
+                                  setIsPlaying(true);
+                                  setActiveStep(idx);
+                                  speakText(sentence, rate, currentItem.voice as NeuralVoice, () => {
+                                    setIsPlaying(false);
+                                    setActiveStep(null);
+                                  });
+                                }}
+                                title={t("Replay this sentence", "Nghe lại câu này")}
+                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg glass-pill text-[var(--brand-primary-action)] hover:opacity-80"
+                              >
+                                <Volume2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   )}
@@ -2183,9 +2642,29 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           })}
                         </div>
                         {multiChecked && (
-                          <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">
-                            {q.explanationVi}
-                          </p>
+                          <div className="mt-2 space-y-1.5">
+                            <p className="text-xs text-stone-500 dark:text-zinc-400">
+                              {q.explanationVi}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openVocabPicker(
+                                  `${q.question} ${q.options.join(" ")}`,
+                                  q.question,
+                                  q.options[q.correctIndex],
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition hover:opacity-85"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              <BookmarkPlus className="h-3 w-3" />
+                              <span>{t("+ Save vocab", "+ Lưu từ vựng")}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -2297,6 +2776,24 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
                       {currentItem.explanationVi}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openVocabPicker(
+                          `${currentItem.sentence} ${currentItem.options[currentItem.correctIndex]} ${currentItem.options.join(" ")}`,
+                          currentItem.sentence.replace("_____", currentItem.options[currentItem.correctIndex]),
+                          currentItem.options[currentItem.correctIndex],
+                        )
+                      }
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span>{t("+ Save vocabulary", "+ Lưu từ vựng")}</span>
+                    </button>
                   </div>
                   <div className="flex gap-3">
                     <button
@@ -2385,9 +2882,29 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           })}
                         </div>
                         {multiChecked && (
-                          <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">
-                            {q.explanationVi}
-                          </p>
+                          <div className="mt-2 space-y-1.5">
+                            <p className="text-xs text-stone-500 dark:text-zinc-400">
+                              {q.explanationVi}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openVocabPicker(
+                                  `${q.options[q.correctIndex] ?? ""} ${q.options.join(" ")} ${currentItem.passage}`,
+                                  currentItem.passage.slice(0, 240),
+                                  q.options[q.correctIndex],
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition hover:opacity-85"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              <BookmarkPlus className="h-3 w-3" />
+                              <span>{t("+ Save vocab", "+ Lưu từ vựng")}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -2508,9 +3025,29 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           })}
                         </div>
                         {multiChecked && (
-                          <p className="mt-2 text-xs text-stone-500 dark:text-zinc-400">
-                            {q.explanationVi}
-                          </p>
+                          <div className="mt-2 space-y-1.5">
+                            <p className="text-xs text-stone-500 dark:text-zinc-400">
+                              {q.explanationVi}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openVocabPicker(
+                                  `${q.question} ${q.options.join(" ")} ${currentItem.passages.map((p) => p.content).join(" ")}`,
+                                  q.question,
+                                  q.options[q.correctIndex],
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition hover:opacity-85"
+                              style={{
+                                backgroundColor: "var(--brand-primary-soft)",
+                                color: "var(--brand-primary-text)",
+                              }}
+                            >
+                              <BookmarkPlus className="h-3 w-3" />
+                              <span>{t("+ Save vocab", "+ Lưu từ vựng")}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -2548,6 +3085,162 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           )}
         </div>
       ))}
+
+      {vocabModal.open && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setVocabModal((prev) => ({ ...prev, open: false }))}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border bg-white p-5 shadow-2xl dark:bg-slate-900"
+            style={{ borderColor: "var(--border-subtle)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-extrabold" style={{ color: "var(--text-primary)" }}>
+                <BookmarkPlus className="h-4 w-4 text-[var(--brand-primary)]" />
+                <span>{t("Quick Vocabulary Lookup", "Tra & Lưu từ vựng nhanh")}</span>
+              </div>
+              <button
+                type="button"
+                aria-label={t("Close", "Đóng")}
+                onClick={() => setVocabModal((prev) => ({ ...prev, open: false }))}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {vocabModal.suggestions.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {vocabModal.suggestions.map((word) => {
+                  const active = vocabModal.term.toLowerCase() === word.toLowerCase();
+                  return (
+                    <button
+                      key={word}
+                      type="button"
+                      onClick={() => void lookupVocabTerm(word, vocabModal.contextSentence)}
+                      className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
+                      style={
+                        active
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                      }
+                    >
+                      {word}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <form
+              className="mt-3 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void lookupVocabTerm(vocabModal.term, vocabModal.contextSentence);
+              }}
+            >
+              <input
+                type="text"
+                value={vocabModal.term}
+                onChange={(e) => setVocabModal((prev) => ({ ...prev, term: e.target.value }))}
+                placeholder={t("Enter English word...", "Nhập từ tiếng Anh...")}
+                className="h-9 flex-1 rounded-xl border px-3 text-xs font-medium outline-none focus:border-[var(--brand-primary)]"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={vocabModal.loading || !vocabModal.term.trim()}
+                className="rounded-xl px-3.5 text-xs font-bold text-white disabled:opacity-60"
+                style={{ backgroundColor: "var(--brand-primary-action)" }}
+              >
+                {t("Lookup", "Tra từ")}
+              </button>
+            </form>
+
+            <div className="mt-4 min-h-[110px]">
+              {vocabModal.loading ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
+                  <span>{t("Looking up word...", "Đang tra nghĩa & phiên âm...")}</span>
+                </div>
+              ) : vocabModal.error ? (
+                <div className="rounded-2xl bg-rose-500/10 p-3 text-xs font-medium text-rose-600 dark:text-rose-300">
+                  {vocabModal.error}
+                </div>
+              ) : vocabModal.data ? (
+                <div className="space-y-3 rounded-2xl border p-3.5" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div>
+                      <span className="text-base font-extrabold" style={{ color: "var(--text-primary)" }}>
+                        {vocabModal.data.term}
+                      </span>
+                      {vocabModal.data.ipa && (
+                        <span className="ml-2 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                          {vocabModal.data.ipa}
+                        </span>
+                      )}
+                      {vocabModal.data.partOfSpeech && (
+                        <span className="ml-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold" style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}>
+                          {vocabModal.data.partOfSpeech}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => speakText(vocabModal.data!.term, 0.95)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full glass-pill text-[var(--brand-primary-action)]"
+                      title={t("Listen", "Nghe phát âm")}
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                    {vocabModal.data.viMeaning}
+                  </div>
+
+                  {vocabModal.data.enDefinition && (
+                    <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      {vocabModal.data.enDefinition}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={vocabModal.saving || vocabModal.saved}
+                    onClick={() => void saveVocabFromModal()}
+                    className={`flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition ${
+                      vocabModal.saved
+                        ? "bg-emerald-600 text-white"
+                        : "text-white hover:opacity-90"
+                    }`}
+                    style={vocabModal.saved ? undefined : { backgroundColor: "var(--brand-primary-action)" }}
+                  >
+                    {vocabModal.saving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : vocabModal.saved ? (
+                      <BookmarkCheck className="h-3.5 w-3.5" />
+                    ) : (
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {vocabModal.saved
+                        ? t("Saved to Vocabulary", "Đã lưu vào Sổ tay")
+                        : t("+ Save to Vocabulary", "+ Lưu vào Sổ tay")}
+                    </span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
