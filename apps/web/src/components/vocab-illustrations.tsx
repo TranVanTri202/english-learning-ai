@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-export type TrackIllustrationId = "toeic" | "ielts" | "common" | "communication";
+export type TrackIllustrationId = "basic" | "toeic" | "ielts" | "common" | "communication";
 
 export type TopicIllustrationId =
   | "office"

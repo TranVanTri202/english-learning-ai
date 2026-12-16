@@ -719,6 +719,73 @@ body {
   animation: lumaTilePop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Boss Battle Combo x3 ULTRA CRIT Beam & Arena Shockwave VFX */
+@keyframes lumaUltraBeam {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(0.05) scaleY(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1) scaleY(1.35);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-50%) scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scaleX(1.04) scaleY(0.15);
+  }
+}
+
+@keyframes lumaArenaFlash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lumaShockwaveRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.5);
+    opacity: 0;
+  }
+}
+
+@keyframes lumaFighterIdle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.luma-ultra-beam {
+  transform-origin: left center;
+  animation: lumaUltraBeam 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.luma-arena-flash {
+  animation: lumaArenaFlash 0.55s ease-out forwards;
+}
+.luma-shockwave-ring {
+  animation: lumaShockwaveRing 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.luma-fighter-idle {
+  animation: lumaFighterIdle 2.6s ease-in-out infinite;
+}
+
 /* Mystic Multi-Color Animated AI Gradient Button */
 @keyframes mysticGradient {
   0%,

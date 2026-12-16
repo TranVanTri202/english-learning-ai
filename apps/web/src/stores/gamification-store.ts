@@ -74,6 +74,7 @@ interface GamificationState {
   hydrated: boolean;
   combo: number;
   bestCombo: number;
+  sessionXp: number;
   mood: LumaMood;
   bestScores: Record<string, number>;
   lastEvent: ReactionPopupEvent | null;
@@ -104,6 +105,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
   hydrated: false,
   combo: 0,
   bestCombo: 0,
+  sessionXp: 0,
   mood: "idle",
   bestScores: {},
   lastEvent: null,
@@ -170,6 +172,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
     set({
       combo: nextCombo,
       bestCombo,
+      sessionXp: state.sessionXp + (opts?.baseXp ?? 10),
       mood,
       lastEvent: nextEvent,
     });

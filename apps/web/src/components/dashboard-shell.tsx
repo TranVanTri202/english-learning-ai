@@ -900,6 +900,22 @@ export function DashboardShell() {
             {/* Right Actions — Unified Cohesive Pill Cluster */}
             <div className="flex items-center gap-2 shrink-0">
               {user && (
+                <button
+                  type="button"
+                  onClick={() => selectTab("progress")}
+                  className="hidden md:flex h-9 items-center gap-1.5 px-3 rounded-full border text-[11.5px] font-extrabold transition hover:opacity-90"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                  title={t("View your 5-skill English proficiency", "Xem hồ sơ năng lực 5 kỹ năng tiếng Anh")}
+                >
+                  <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                  <span>CEFR {user.preference?.cefrLevel ?? "B1"}</span>
+                </button>
+              )}
+              {user && (
                 <div
                   className="hidden sm:flex h-9 items-center gap-1.5 px-3 rounded-full text-[12px] font-bold"
                   style={{

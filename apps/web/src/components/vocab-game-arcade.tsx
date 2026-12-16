@@ -407,29 +407,63 @@ export function VocabGameArcade({
       },
     ];
 
+    const bestCombo = useGamificationStore.getState().bestCombo;
+
     return (
-      <div className="w-full space-y-5 page-enter">
-        {/* Arcade Header Banner with 3D Animated Luma */}
+      <div className="w-full space-y-4 sm:space-y-5 page-enter">
+        {/* Upgraded Unified Arcade Hero Banner */}
         <div
-          className="luma-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border"
+          className="luma-card relative overflow-hidden p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border"
           style={{
             background:
-              "linear-gradient(135deg, var(--brand-primary-soft) 0%, var(--bg-surface) 70%)",
-            borderColor: "var(--brand-primary)",
+              "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+            borderColor: "var(--border-subtle)",
           }}
         >
-          <div className="flex items-center gap-4">
-            <LumaAnimatedAvatar mood="hyped" className="h-16 w-16 sm:h-20 sm:w-20" rounded="rounded-3xl" />
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
-                <img src="/illustrations/icons/icon-game.png" alt="" className="h-5 w-5 object-contain shrink-0" />
-                <span>{t("Luma Vocab Arcade", "Đấu trường Trò chơi Từ vựng")}</span>
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+            <div
+              className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl border shadow-sm"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <img
+                src="/illustrations/icons/icon-game.png"
+                alt="Arcade"
+                className="h-11 w-11 sm:h-12 sm:w-12 object-contain drop-shadow-sm"
+              />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider"
+                  style={{
+                    backgroundColor: "var(--brand-primary-action)",
+                    color: "#ffffff",
+                  }}
+                >
+                  {t("Vocab Arcade", "Đấu trường Từ vựng")}
+                </span>
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold border"
+                  style={{
+                    backgroundColor: "var(--accent-warm-soft)",
+                    borderColor: "var(--accent-warm)",
+                    color: "var(--accent-warm-text)",
+                  }}
+                >
+                  <Trophy className="h-3 w-3" />
+                  <span>
+                    {t("Best Combo", "Kỷ lục Combo")}: x{bestCombo}
+                  </span>
+                </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">{title}</h2>
-              <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight truncate">{title}</h2>
+              <p className="text-[12px] sm:text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
                 {t(
-                  `Playing with ${playableWords.length} words · Results sync right back to your learning progress!`,
-                  `Đang chơi với ${playableWords.length} từ · Chơi xong vẫn tự động cập nhật tiến độ & lịch ôn tập!`,
+                  `${playableWords.length} words ready · Results sync directly to your FSRS progress`,
+                  `${playableWords.length} từ sẵn sàng · Kết quả tự động đồng bộ vào tiến độ ôn tập`,
                 )}
               </p>
             </div>
@@ -438,20 +472,15 @@ export function VocabGameArcade({
           <button
             type="button"
             onClick={onExit}
-            className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shrink-0"
+            className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold shrink-0 transition hover:opacity-85"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>{t("Normal Study", "Học kiểu thường")}</span>
           </button>
         </div>
 
-        <InlineMascotComboBar
-          t={t}
-          extraLabel={t("Pick a mini-game to start your Combo streak!", "Chọn 1 trò chơi bên dưới để phá kỷ lục Combo nào!")}
-        />
-
-        {/* 4 Distinct Game Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 4 Upgraded Tactile Arcade Game Cards */}
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {games.map((g) => {
             const Icon = g.icon;
             const best = bestScores[`vocab_${g.id}`] ?? 0;
@@ -460,46 +489,65 @@ export function VocabGameArcade({
                 key={g.id}
                 type="button"
                 onClick={() => launchGame(g.id)}
-                className="luma-card luma-card-interactive group p-5 text-left flex flex-col justify-between gap-4 border transition-all hover:scale-[1.015]"
+                className="luma-card luma-card-interactive group relative overflow-hidden p-4 sm:p-5 text-left flex flex-col justify-between gap-4 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
                 style={{ background: g.gradient, borderColor: "var(--border-subtle)" }}
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <span
-                      className="inline-flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-md transition-transform group-hover:scale-110"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md transition-transform duration-200 group-hover:scale-110"
                       style={{ backgroundColor: g.accent }}
                     >
                       <Icon className="h-6 w-6" />
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {best > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-500">
-                          <Trophy className="h-3 w-3" />
-                          {best}
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold border"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                        >
+                          <Trophy className="h-3 w-3 text-amber-500" />
+                          <span>{best}</span>
                         </span>
                       )}
                       <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                        style={{ backgroundColor: "var(--bg-surface)", color: g.accent }}
+                        className="rounded-full px-2.5 py-1 text-[11px] font-extrabold border"
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: g.accent,
+                        }}
                       >
                         {t(g.badgeEn, g.badgeVi)}
                       </span>
                     </div>
                   </div>
 
-                  <div>
+                  <div className="space-y-1">
                     <h3 className="text-[17px] font-extrabold tracking-tight">
                       {t(g.titleEn, g.titleVi)}
                     </h3>
-                    <p className="mt-1 text-[12.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                       {t(g.descEn, g.descVi)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t text-[12.5px] font-extrabold" style={{ borderColor: "var(--border-subtle)", color: g.accent }}>
-                  <span>{t("Play Now", "Chơi ngay")}</span>
-                  <span className="transition-transform group-hover:translate-x-1">→</span>
+                <div className="flex items-center justify-between pt-2.5 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-extrabold text-white shadow-sm transition-transform group-hover:translate-x-0.5"
+                    style={{ backgroundColor: g.accent }}
+                  >
+                    <span>{t("Play Now", "Chơi ngay")}</span>
+                    <span>→</span>
+                  </span>
+                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                    {playableWords.length} {t("words", "từ")}
+                  </span>
                 </div>
               </button>
             );
@@ -638,8 +686,15 @@ function BossBattleGame({
   const [dmgPopup, setDmgPopup] = useState<{ target: "boss" | "luma"; text: string; key: number } | null>(null);
   const [lockedOption, setLockedOption] = useState<{ term: string; ok: boolean } | null>(null);
 
+  const fullPoolRef = useRef(fullPool);
+  fullPoolRef.current = fullPool;
+
   const currentWord = queue[qIdx % queue.length]!;
-  const options = useMemo(() => buildOptions(currentWord, fullPool, 4), [currentWord, fullPool]);
+  // Freeze options per question index so parent re-renders never re-shuffle choices mid-click!
+  const options = useMemo(
+    () => buildOptions(currentWord, fullPoolRef.current, 4),
+    [currentWord.term, qIdx],
+  );
 
   useEffect(() => {
     if (soundEnabled) speakText(currentWord.term, 0.96);
@@ -757,76 +812,100 @@ function BossBattleGame({
     return () => window.removeEventListener("keydown", onKey);
   }, [lockedOption, options, handleChoose]);
 
-  const lumaMood =
-    animState === "bossAttack"
-      ? "encourage"
-      : combo >= 3
-        ? "hyped"
-        : "happy";
-
   return (
     <div className="space-y-4">
-      {/* Arena Stage */}
+      {/* 3D Colosseum Battle Arena Stage */}
       <div
-        className="luma-card relative overflow-hidden p-5 sm:p-6 border"
+        className="luma-card relative overflow-hidden p-4 sm:p-6 border shadow-xl"
         style={{
-          background:
-            "radial-gradient(circle at 20% 30%, rgba(20, 184, 166, 0.18), transparent 55%), radial-gradient(circle at 80% 30%, rgba(244, 63, 94, 0.2), transparent 55%), var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundImage: `linear-gradient(180deg, rgba(15, 23, 42, 0.38) 0%, rgba(15, 23, 42, 0.14) 48%, rgba(15, 23, 42, 0.78) 100%), url("/illustrations/arena/arena-bg.jpg")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          borderColor: isCritHit && animState === "lumaAttack" ? "#F59E0B" : "var(--border-subtle)",
         }}
       >
+        {/* Full-Arena Flash on Combo x3 ULTRA CRIT */}
+        {animState === "lumaAttack" && isCritHit && (
+          <div
+            key={`flash-${attackKey}`}
+            className="luma-arena-flash pointer-events-none absolute inset-0 z-20"
+            style={{
+              background:
+                "radial-gradient(circle at 72% 45%, rgba(250, 204, 21, 0.55), rgba(217, 70, 239, 0.28) 45%, transparent 75%)",
+            }}
+          />
+        )}
+
         {/* Top Score / Combo Pill (fixed min-h to prevent layout shift) */}
-        <div className="flex min-h-[32px] items-center justify-between text-[12px] font-extrabold mb-4">
-          <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 tabular-nums" style={{ backgroundColor: "var(--bg-elevated)" }}>
+        <div className="relative z-20 flex min-h-[32px] items-center justify-between text-[12px] font-extrabold mb-3">
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-900/75 text-white backdrop-blur-md border border-white/15 px-3 py-1 tabular-nums shadow">
             <Zap className="h-3.5 w-3.5 text-amber-400" />
             {score} {t("pts", "điểm")}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-white transition-opacity duration-200 ${
-              combo >= 2 ? "opacity-100 luma-combo-pulse" : "opacity-0 pointer-events-none"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-white shadow-lg transition-opacity duration-200 ${
+              combo >= 3
+                ? "opacity-100 btn-ai-magic luma-combo-pulse"
+                : combo >= 2
+                  ? "opacity-100 bg-orange-500 luma-combo-pulse"
+                  : "opacity-0 pointer-events-none"
             }`}
           >
             <img src="/illustrations/icons/icon-streak.png" alt="" className="h-4 w-4 object-contain shrink-0" />
-            Combo x{Math.max(2, combo)} {combo >= 3 ? "· CRIT!" : ""}
+            <span>
+              Combo x{Math.max(2, combo)} {combo >= 3 ? "· ULTRA CRIT!" : ""}
+            </span>
           </span>
         </div>
 
-        {/* Fighters Row with Real Flying Projectiles & Impact Explosions */}
-        <div className="relative grid grid-cols-2 gap-4 items-center">
-          {/* Flying Energy Projectile (Luma -> Boss OR Boss -> Luma) */}
-          {animState === "lumaAttack" && (
+        {/* Fighters Standing Directly on 3D Arena Floor */}
+        <div className="relative z-20 grid grid-cols-2 gap-3 sm:gap-6 items-end pt-1">
+          {/* Combo x3 ULTRA CRIT Full-Arena Plasma Beam */}
+          {animState === "lumaAttack" && isCritHit && (
+            <div
+              key={`beam-${attackKey}`}
+              className="luma-ultra-beam pointer-events-none absolute top-[44%] left-[25%] right-[22%] z-30 h-8 sm:h-10 rounded-full"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(56,189,248,0.85) 0%, rgba(168,85,247,0.95) 38%, rgba(236,72,153,0.98) 72%, #FEF08A 100%)",
+                boxShadow:
+                  "0 0 28px rgba(56,189,248,0.9), 0 0 55px rgba(217,70,239,0.85), inset 0 0 12px #FFFFFF",
+              }}
+            >
+              <div className="h-2.5 sm:h-3 w-full rounded-full bg-white/90 mt-2.5 sm:mt-3.5 blur-[0.5px]" />
+            </div>
+          )}
+
+          {/* Normal Flying Energy Projectile (Combo 1-2) */}
+          {animState === "lumaAttack" && !isCritHit && (
             <div
               key={`proj-r-${attackKey}`}
-              className="luma-projectile-right pointer-events-none absolute top-[40%] z-30 flex items-center"
+              className="luma-projectile-right pointer-events-none absolute top-[44%] z-30 flex items-center"
             >
-              <div
-                className={`h-6 w-14 rounded-full blur-[1px] flex items-center justify-end pr-1.5 text-sm shadow-lg ${
-                  isCritHit
-                    ? "bg-gradient-to-r from-amber-400/20 via-orange-400 to-yellow-200 shadow-amber-400/80"
-                    : "bg-gradient-to-r from-teal-400/20 via-cyan-400 to-white shadow-cyan-400/80"
-                }`}
-              >
-                <span>{isCritHit ? "⚡" : "🔥"}</span>
+              <div className="h-6 w-16 rounded-full bg-gradient-to-r from-teal-400/20 via-cyan-400 to-white shadow-lg shadow-cyan-400/90 flex items-center justify-end pr-1.5 text-sm">
+                <span>⚡</span>
               </div>
             </div>
           )}
+
+          {/* Boss Counter-Attack Projectile */}
           {animState === "bossAttack" && (
             <div
               key={`proj-l-${attackKey}`}
-              className="luma-projectile-left pointer-events-none absolute top-[40%] z-30 flex items-center"
+              className="luma-projectile-left pointer-events-none absolute top-[44%] z-30 flex items-center"
             >
-              <div className="h-6 w-14 rounded-full bg-gradient-to-l from-rose-600/20 via-rose-500 to-fuchsia-300 shadow-lg shadow-rose-500/80 flex items-center justify-start pl-1.5 text-sm">
+              <div className="h-6 w-16 rounded-full bg-gradient-to-l from-rose-600/20 via-rose-500 to-fuchsia-300 shadow-lg shadow-rose-500/90 flex items-center justify-start pl-1.5 text-sm">
                 <span>☄️</span>
               </div>
             </div>
           )}
 
-          {/* Player: Luma */}
+          {/* Player: 3D Luma Hero Robot */}
           <div className="flex flex-col items-center gap-2 relative">
             {dmgPopup?.target === "luma" && (
               <span
                 key={dmgPopup.key}
-                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap text-lg font-black text-rose-500 drop-shadow"
+                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-40 whitespace-nowrap text-lg sm:text-xl font-black text-rose-400 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
               >
                 {dmgPopup.text}
               </span>
@@ -834,73 +913,110 @@ function BossBattleGame({
             {animState === "bossAttack" && (
               <span
                 key={`burst-l-${attackKey}`}
-                className="luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex h-20 w-20 items-center justify-center rounded-full border-4 border-rose-400 bg-rose-500/25 text-3xl"
+                className="luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex h-20 w-20 items-center justify-center rounded-full border-4 border-rose-400 bg-rose-500/30 text-3xl"
               >
                 💥
               </span>
             )}
-            <div className={animState === "lumaAttack" ? "luma-attack-right" : animState === "bossAttack" ? "luma-hit-knockback" : ""}>
-              <LumaAnimatedAvatar mood={lumaMood} className="h-20 w-20 sm:h-24 sm:w-24" rounded="rounded-3xl" />
-            </div>
-            <div className="w-full max-w-[170px] space-y-1">
-              <div className="flex justify-between text-[11.5px] font-extrabold">
-                <span>Luma</span>
-                <span className="text-emerald-400">{lumaHp}/100</span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/30">
+            <div className="relative flex flex-col items-center">
+              {combo >= 3 && (
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-300"
+                  className="pointer-events-none absolute inset-0 rounded-full blur-xl opacity-55 animate-pulse"
+                  style={{ background: "radial-gradient(circle, #38BDF8 0%, #A855F7 60%, transparent 100%)" }}
+                />
+              )}
+              <div
+                className={
+                  animState === "lumaAttack"
+                    ? "luma-attack-right"
+                    : animState === "bossAttack"
+                      ? "luma-hit-knockback"
+                      : "luma-fighter-idle"
+                }
+              >
+                <img
+                  src="/illustrations/arena/luma-fighter.png"
+                  alt="Luma Hero Robot"
+                  className="relative z-10 h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.55)] select-none pointer-events-none"
+                />
+              </div>
+              <div className="h-2.5 w-20 sm:w-24 -mt-1.5 rounded-full bg-black/45 blur-[3px]" />
+            </div>
+
+            <div className="w-full max-w-[185px] space-y-1 rounded-xl bg-slate-950/65 backdrop-blur-md border border-white/10 px-2.5 py-1.5">
+              <div className="flex justify-between text-[11.5px] font-extrabold text-white">
+                <span>Luma</span>
+                <span className="text-emerald-400 tabular-nums">{lumaHp}/100</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300"
                   style={{ width: `${lumaHp}%` }}
                 />
               </div>
             </div>
           </div>
 
-          {/* Boss: Vocab Dragon */}
+          {/* Boss: 3D Vocab Dragon-Golem */}
           <div className="flex flex-col items-center gap-2 relative">
             {dmgPopup?.target === "boss" && (
               <span
                 key={dmgPopup.key}
-                className="luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap text-lg font-black text-amber-400 drop-shadow"
+                className={`luma-dmg-float pointer-events-none absolute -top-2 left-1/2 z-40 whitespace-nowrap font-black drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] ${
+                  isCritHit ? "text-xl sm:text-2xl text-amber-300" : "text-lg sm:text-xl text-cyan-300"
+                }`}
               >
                 {dmgPopup.text}
               </span>
             )}
             {animState === "lumaAttack" && (
-              <span
-                key={`burst-b-${attackKey}`}
-                className={`luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex h-24 w-24 items-center justify-center rounded-full border-4 text-3xl ${
-                  isCritHit
-                    ? "border-amber-300 bg-amber-400/30"
-                    : "border-cyan-300 bg-cyan-400/25"
-                }`}
-              >
-                {isCritHit ? "⚡" : "💥"}
-              </span>
+              <>
+                <span
+                  key={`burst-b-${attackKey}`}
+                  className={`luma-impact-burst pointer-events-none absolute top-[38%] left-1/2 z-30 flex items-center justify-center rounded-full border-4 ${
+                    isCritHit
+                      ? "h-28 w-28 border-amber-300 bg-fuchsia-500/35 text-4xl shadow-[0_0_35px_rgba(250,204,21,0.85)]"
+                      : "h-20 w-20 border-cyan-300 bg-cyan-400/25 text-3xl"
+                  }`}
+                >
+                  {isCritHit ? "⚡💥" : "💥"}
+                </span>
+                {isCritHit && (
+                  <span
+                    key={`ring-${attackKey}`}
+                    className="luma-shockwave-ring pointer-events-none absolute top-[38%] left-1/2 z-30 h-24 w-24 rounded-full border-4 border-amber-300/90"
+                  />
+                )}
+              </>
             )}
-            <div
-              className={`h-20 w-20 sm:h-24 sm:w-24 overflow-hidden rounded-3xl border-2 border-rose-500/70 shadow-lg ${
-                animState === "bossAttack"
-                  ? "luma-attack-left"
-                  : animState === "lumaAttack"
-                    ? "luma-hit-knockback"
-                    : "luma-float"
-              }`}
-            >
-              <img
-                src="/illustrations/luma-boss.jpg"
-                alt="Vocab Boss"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="w-full max-w-[170px] space-y-1">
-              <div className="flex justify-between text-[11.5px] font-extrabold">
-                <span>Vocab Boss</span>
-                <span className="text-rose-400">{bossHp}/100</span>
+            <div className="relative flex flex-col items-center">
+              <div
+                className={
+                  animState === "bossAttack"
+                    ? "luma-attack-left"
+                    : animState === "lumaAttack"
+                      ? "luma-hit-knockback"
+                      : "luma-fighter-idle"
+                }
+                style={{ animationDelay: "0.8s" }}
+              >
+                <img
+                  src="/illustrations/arena/boss-fighter.png"
+                  alt="Vocab Boss"
+                  className="relative z-10 h-24 w-24 sm:h-32 sm:w-32 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.6)] select-none pointer-events-none"
+                />
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/30">
+              <div className="h-2.5 w-20 sm:w-24 -mt-1.5 rounded-full bg-black/50 blur-[3px]" />
+            </div>
+
+            <div className="w-full max-w-[185px] space-y-1 rounded-xl bg-slate-950/65 backdrop-blur-md border border-white/10 px-2.5 py-1.5">
+              <div className="flex justify-between text-[11.5px] font-extrabold text-white">
+                <span>Vocab Boss</span>
+                <span className="text-rose-400 tabular-nums">{bossHp}/100</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-rose-500 to-purple-500 transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-rose-500 to-fuchsia-500 transition-all duration-300"
                   style={{ width: `${bossHp}%` }}
                 />
               </div>
@@ -944,7 +1060,7 @@ function BossBattleGame({
                 type="button"
                 disabled={Boolean(lockedOption)}
                 onClick={() => handleChoose(opt)}
-                className={`relative min-h-[64px] flex items-center justify-center rounded-2xl border px-10 py-3 text-[14px] font-bold leading-snug transition-colors duration-150 ${
+                className={`relative h-[68px] overflow-hidden flex items-center justify-center rounded-2xl border px-10 py-2 text-[13.5px] sm:text-[14px] font-bold leading-snug transition-colors duration-150 ${
                   isPicked && !lockedOption?.ok ? "luma-shake" : ""
                 }`}
                 style={{
@@ -1006,6 +1122,7 @@ function WordMatchSprintGame({
   }, [words]);
 
   const [timeLeft, setTimeLeft] = useState(60);
+  const [timeBonusKey, setTimeBonusKey] = useState(0);
   const [wave, setWave] = useState(() => buildWave());
   const [matched, setMatched] = useState<Set<string>>(() => new Set());
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
@@ -1065,6 +1182,7 @@ function WordMatchSprintGame({
       setCorrectCount((c) => c + 1);
       setScore((s) => s + pts);
       setTimeLeft((sec) => Math.min(60, sec + 2));
+      setTimeBonusKey((k) => k + 1);
 
       onWordResult?.(leftTerm, true);
       if (soundEnabled) {
@@ -1132,18 +1250,28 @@ function WordMatchSprintGame({
           </div>
         </div>
 
-        <div
-          className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-[16px] font-black tabular-nums ${
-            timeLeft <= 10 ? "bg-rose-500 text-white animate-pulse" : ""
-          }`}
-          style={
-            timeLeft > 10
-              ? { backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }
-              : undefined
-          }
-        >
-          <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain shrink-0" />
-          <span>{timeLeft}s</span>
+        <div className="relative">
+          {timeBonusKey > 0 && (
+            <span
+              key={timeBonusKey}
+              className="luma-dmg-float pointer-events-none absolute -top-3 right-1 z-20 text-[13px] font-black text-emerald-400 drop-shadow"
+            >
+              +2s
+            </span>
+          )}
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-[16px] font-black tabular-nums ${
+              timeLeft <= 10 ? "bg-rose-500 text-white animate-pulse" : ""
+            }`}
+            style={
+              timeLeft > 10
+                ? { backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }
+                : undefined
+            }
+          >
+            <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain shrink-0" />
+            <span>{timeLeft}s</span>
+          </div>
         </div>
       </div>
 
@@ -1265,11 +1393,18 @@ function WordScrambleGame({
   const [status, setStatus] = useState<"playing" | "correct" | "wrong">("playing");
 
   const currentWord = queue[roundIdx]!;
-  // Strip spaces/punctuation into pure letters for clean tile play
-  const targetLetters = useMemo(
-    () => currentWord.term.replace(/[^a-zA-Z]/g, "").toLowerCase().split(""),
-    [currentWord],
-  );
+  // Smart Scramble: single/short words -> letter tiles; long multi-word phrases -> word-block tiles!
+  const isPhraseBlockMode = useMemo(() => {
+    const parts = currentWord.term.trim().split(/\s+/).filter(Boolean);
+    return parts.length >= 3 || (parts.length === 2 && currentWord.term.replace(/[^a-zA-Z]/g, "").length > 11);
+  }, [currentWord]);
+
+  const targetLetters = useMemo(() => {
+    if (isPhraseBlockMode) {
+      return currentWord.term.trim().split(/\s+/).filter(Boolean);
+    }
+    return currentWord.term.replace(/[^a-zA-Z]/g, "").toLowerCase().split("");
+  }, [currentWord, isPhraseBlockMode]);
 
   const [tiles, setTiles] = useState<Array<{ id: number; ch: string; used: boolean }>>([]);
   const [pickedIds, setPickedIds] = useState<number[]>([]);
@@ -1489,7 +1624,7 @@ function WordScrambleGame({
                   setPickedIds((prev) => prev.filter((id) => id !== tileId));
                   setTiles((prev) => prev.map((x) => (x.id === tileId ? { ...x, used: false } : x)));
                 }}
-                className={`h-12 w-11 sm:h-13 sm:w-12 rounded-2xl border-2 text-lg font-extrabold uppercase flex items-center justify-center transition-all ${
+                className={`h-12 ${isPhraseBlockMode ? "min-w-[72px] px-3.5 text-[14px]" : "w-11 sm:w-12 text-lg uppercase"} rounded-2xl border-2 font-extrabold flex items-center justify-center transition-all ${
                   tile ? "luma-tile-pop shadow-sm" : ""
                 }`}
                 style={{
@@ -1531,7 +1666,7 @@ function WordScrambleGame({
               type="button"
               disabled={tile.used || status !== "playing"}
               onClick={() => handlePickTile(tile.id)}
-              className={`h-12 w-11 sm:h-12 sm:w-12 rounded-2xl border text-lg font-extrabold uppercase transition-all ${
+              className={`h-12 ${isPhraseBlockMode ? "min-w-[64px] px-3.5 text-[14px]" : "w-11 sm:w-12 text-lg uppercase"} rounded-2xl border font-extrabold transition-all ${
                 tile.used
                   ? "opacity-20 scale-90 pointer-events-none"
                   : "hover:-translate-y-0.5 hover:border-[var(--brand-primary)] active:scale-95 shadow-xs"
@@ -1615,8 +1750,15 @@ function AudioRushGame({
   const [locked, setLocked] = useState<{ term: string; ok: boolean } | null>(null);
   const [isReplaying, setIsReplaying] = useState(false);
 
+  const fullPoolRef = useRef(fullPool);
+  fullPoolRef.current = fullPool;
+
   const currentWord = queue[roundIdx]!;
-  const options = useMemo(() => buildOptions(currentWord, fullPool, 4), [currentWord, fullPool]);
+  // Freeze options per round so parent re-renders never re-shuffle choices mid-click!
+  const options = useMemo(
+    () => buildOptions(currentWord, fullPoolRef.current, 4),
+    [currentWord.term, roundIdx],
+  );
 
   const playCurrentAudio = useCallback(
     (rate = 0.96) => {
@@ -1675,7 +1817,11 @@ function AudioRushGame({
         setCombo(0);
         setWrongCount(nextWrong);
         setMissedWords(nextMissed);
-        if (soundEnabled) playErrorSound();
+        if (soundEnabled) {
+          playErrorSound();
+          // Replay slowly after error chime so ear + revealed text lock together
+          window.setTimeout(() => playCurrentAudio(0.8), 280);
+        }
         onWrong({ silent: true });
 
         window.setTimeout(() => {
@@ -1694,7 +1840,7 @@ function AudioRushGame({
           } else {
             setRoundIdx((i) => i + 1);
           }
-        }, 900);
+        }, 1650);
       }
     },
     [
@@ -1835,7 +1981,7 @@ function AudioRushGame({
                 type="button"
                 disabled={Boolean(locked)}
                 onClick={() => handlePick(opt)}
-                className={`relative min-h-[64px] flex items-center justify-center rounded-2xl border px-10 py-3 text-[14px] font-bold leading-snug transition-colors duration-150 ${
+                className={`relative h-[68px] overflow-hidden flex items-center justify-center rounded-2xl border px-10 py-2 text-[13.5px] sm:text-[14px] font-bold leading-snug transition-colors duration-150 ${
                   isPicked && !locked?.ok ? "luma-shake" : ""
                 }`}
                 style={{

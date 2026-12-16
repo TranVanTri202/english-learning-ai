@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Cpu, Flame, ShieldCheck } from "lucide-react";
+import { BarChart3, Cpu, ShieldCheck } from "lucide-react";
 import { apiClient } from "@/lib/api";
 
 interface ProgressScreenProps {
@@ -46,8 +46,95 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
 
   const maxActivity = Math.max(1, ...data.weeklyActivity.map((d) => d.attemptsCount));
 
+  // Real 5-Skill English Mastery Profile (0–100% per skill, no gamified XP)
+  const vocabScore = Math.min(100, Math.round((data.vocabularyLearned / 100) * 100));
+  const listeningScore = Math.min(100, Math.round(data.listeningAccuracy));
+  const speakingScore = Math.min(100, Math.round(data.speakingAverageScore));
+  const translationScore = Math.min(100, Math.round(data.translationAverageScore));
+  const toeicScore = Math.min(100, Math.round(data.toeicAverageScore));
+  const activeSkills = [vocabScore, listeningScore, speakingScore, translationScore, toeicScore];
+  const overallMastery = Math.round(
+    activeSkills.reduce((a, b) => a + b, 0) / activeSkills.length,
+  );
+  const estimatedCefr =
+    overallMastery >= 85
+      ? { level: "C1", next: "C2", labelVi: "Cao cấp", labelEn: "Advanced" }
+      : overallMastery >= 68
+        ? { level: "B2", next: "C1", labelVi: "Trung cao cấp", labelEn: "Upper-Intermediate" }
+        : overallMastery >= 48
+          ? { level: "B1", next: "B2", labelVi: "Trung cấp", labelEn: "Intermediate" }
+          : overallMastery >= 25
+            ? { level: "A2", next: "B1", labelVi: "Sơ trung cấp", labelEn: "Elementary" }
+            : { level: "A1", next: "A2", labelVi: "Căn bản", labelEn: "Beginner" };
+
+  const skillBars = [
+    { label: t("Listening", "Nghe hiểu"), pct: listeningScore, hint: `${data.listeningAccuracy}%` },
+    { label: t("Speaking", "Giao tiếp"), pct: speakingScore, hint: data.speakingAverageScore > 0 ? `${data.speakingAverageScore}/100` : "—" },
+    { label: t("Vocabulary", "Từ vựng"), pct: vocabScore, hint: `${data.vocabularyLearned} ${t("words", "từ")}` },
+    { label: t("Translation", "Luyện dịch"), pct: translationScore, hint: data.translationAverageScore > 0 ? `${data.translationAverageScore}/100` : "—" },
+    { label: "TOEIC", pct: toeicScore, hint: data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : "—" },
+  ];
+
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Real CEFR Proficiency & 5-Skill Mastery Card */}
+      <div
+        className="luma-card p-4 sm:p-6 border space-y-4"
+        style={{
+          background:
+            "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+          borderColor: "var(--border-subtle)",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl text-lg sm:text-xl font-black text-white shadow-md"
+              style={{ backgroundColor: "var(--brand-primary-action)" }}
+            >
+              {estimatedCefr.level}
+            </div>
+            <div>
+              <div className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
+                {t("Estimated English Proficiency", "Ước lượng năng lực tiếng Anh")}
+              </div>
+              <h2 className="text-[18px] sm:text-[21px] font-extrabold tracking-tight">
+                CEFR {estimatedCefr.level} · {t(estimatedCefr.labelEn, estimatedCefr.labelVi)}
+              </h2>
+            </div>
+          </div>
+
+          <div className="text-left sm:text-right">
+            <div className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+              {t("Overall Mastery", "Độ vững tổng thể")}: {overallMastery}%
+            </div>
+            <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+              {t(`Next target: ${estimatedCefr.next}`, `Mục tiêu tiếp theo: đạt chuẩn ${estimatedCefr.next}`)}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 pt-1">
+          {skillBars.map((s) => (
+            <div
+              key={s.label}
+              className="rounded-xl border p-2.5 space-y-1.5"
+              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+            >
+              <div className="flex items-center justify-between text-[11.5px] font-bold">
+                <span>{s.label}</span>
+                <span style={{ color: "var(--brand-primary-text)" }}>{s.hint}</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${Math.max(4, s.pct)}%`, backgroundColor: "var(--brand-primary-action)" }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5">
         <div className="luma-card p-3.5 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>

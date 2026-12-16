@@ -2,6 +2,8 @@ import type {
   TopicIllustrationId,
   TrackIllustrationId,
 } from "@/components/vocab-illustrations";
+import { BASIC_VOCAB_TOPICS_PART1 } from "./vocab-basic-topics-part1";
+import { BASIC_VOCAB_TOPICS_PART2 } from "./vocab-basic-topics-part2";
 import { TOEIC_VOCAB_TOPICS } from "./vocab-toeic-topics";
 import { IELTS_VOCAB_TOPICS } from "./vocab-ielts-topics";
 import { COMMON_VOCAB_TOPICS } from "./vocab-common-topics";
@@ -41,6 +43,19 @@ export interface VocabTrack {
 }
 
 export const VOCAB_TRACKS: VocabTrack[] = [
+  {
+    id: "basic",
+    badge: "A1–A2 Nền tảng",
+    titleVi: "Từ vựng Căn bản",
+    titleEn: "Basic English (A1–A2)",
+    descriptionVi:
+      "300 từ tiếng Anh hay gặp nhất cho người mới bắt đầu (Oxford 3000 A1 & NGSL Top 500) qua 10 chủ đề đời sống quen thuộc.",
+    descriptionEn:
+      "300 highest-frequency beginner words (Oxford 3000 A1 & NGSL Top 500) across 10 everyday topics.",
+    accentColor: "#0EA5E9",
+    softBg: "rgba(14, 165, 233, 0.14)",
+    topics: [...BASIC_VOCAB_TOPICS_PART1, ...BASIC_VOCAB_TOPICS_PART2],
+  },
   {
     id: "toeic",
     badge: "TSL & Barron's 600",
