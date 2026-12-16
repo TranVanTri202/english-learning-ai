@@ -273,29 +273,35 @@ export class LessonPipelineService {
 
           for (let i = 0; i < untranslated.length; i += batchSize) {
             const batch = untranslated.slice(i, i + batchSize);
-            const analysis = await this.openRouter.translateAndAnalyzeLesson(
-              batch.map((s) => ({
-                orderIndex: s.orderIndex,
-                enText: s.enText,
-              })),
-              { userId: lesson.userId, lessonId: lesson.id },
-            );
-            if (!estimatedCefr) {
-              estimatedCefr = analysis.cefrLevel as CefrLevel;
+            try {
+              const analysis = await this.openRouter.translateAndAnalyzeLesson(
+                batch.map((s) => ({
+                  orderIndex: s.orderIndex,
+                  enText: s.enText,
+                })),
+                { userId: lesson.userId, lessonId: lesson.id },
+              );
+              if (!estimatedCefr && analysis.cefrLevel) {
+                estimatedCefr = analysis.cefrLevel as CefrLevel;
+              }
+              const viMap = new Map(analysis.sentences.map((s) => [s.orderIndex, s]));
+              await this.prisma.$transaction(
+                batch.map((sentence, idx) => {
+                  const match = viMap.get(sentence.orderIndex) ?? analysis.sentences[idx];
+                  return this.prisma.transcriptSentence.update({
+                    where: { id: sentence.id },
+                    data: {
+                      viText: match?.viText?.trim() || null,
+                      cefrLevel: (match?.cefrLevel as CefrLevel | undefined) ?? null,
+                    },
+                  });
+                }),
+              );
+            } catch (batchErr) {
+              this.logger.warn(
+                `Translation batch ${i}-${i + batch.length} failed for lesson ${lesson.id}: ${batchErr instanceof Error ? batchErr.message : String(batchErr)}`,
+              );
             }
-            const viMap = new Map(analysis.sentences.map((s) => [s.orderIndex, s]));
-            await this.prisma.$transaction(
-              batch.map((sentence) => {
-                const match = viMap.get(sentence.orderIndex);
-                return this.prisma.transcriptSentence.update({
-                  where: { id: sentence.id },
-                  data: {
-                    viText: match?.viText ?? null,
-                    cefrLevel: (match?.cefrLevel as CefrLevel | undefined) ?? null,
-                  },
-                });
-              }),
-            );
           }
 
           if (estimatedCefr) {

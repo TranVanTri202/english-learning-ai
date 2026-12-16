@@ -46,6 +46,7 @@ interface TranslationScreenProps {
   t: (en: string, vi: string) => string;
   defaultLevel?: CefrLevel;
   onToast?: (msg: string) => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -291,12 +292,41 @@ function computeWordDiff(userText: string, targetText: string): DiffSegment[] {
   return result;
 }
 
+function expandEnglishContractions(text: string): string {
+  return text
+    .replace(/\bi'm\b/gi, "i am")
+    .replace(/\bit's\b/gi, "it is")
+    .replace(/\bthat's\b/gi, "that is")
+    .replace(/\bthere's\b/gi, "there is")
+    .replace(/\bhe's\b/gi, "he is")
+    .replace(/\bshe's\b/gi, "she is")
+    .replace(/\bwe're\b/gi, "we are")
+    .replace(/\byou're\b/gi, "you are")
+    .replace(/\bthey're\b/gi, "they are")
+    .replace(/\bdon't\b/gi, "do not")
+    .replace(/\bdoesn't\b/gi, "does not")
+    .replace(/\bdidn't\b/gi, "did not")
+    .replace(/\bisn't\b/gi, "is not")
+    .replace(/\baren't\b/gi, "are not")
+    .replace(/\bwasn't\b/gi, "was not")
+    .replace(/\bweren't\b/gi, "were not")
+    .replace(/\bcan't\b/gi, "cannot")
+    .replace(/\bcouldn't\b/gi, "could not")
+    .replace(/\bwon't\b/gi, "will not")
+    .replace(/\bwouldn't\b/gi, "would not")
+    .replace(/\bshouldn't\b/gi, "should not")
+    .replace(/\bi'll\b/gi, "i will")
+    .replace(/\bi've\b/gi, "i have")
+    .replace(/\bi'd\b/gi, "i would")
+    .replace(/\blet's\b/gi, "let us");
+}
+
 function evaluateExactSlots(
   userText: string,
   targetText: string,
 ): ExactCheckFeedback {
-  const normUser = normalizeForExactMatch(userText);
-  const normRef = normalizeForExactMatch(targetText);
+  const normUser = normalizeForExactMatch(expandEnglishContractions(userText));
+  const normRef = normalizeForExactMatch(expandEnglishContractions(targetText));
   const targetTokens = extractOrderedWordTokens(targetText);
   const userTokens = extractOrderedWordTokens(userText);
 
@@ -476,12 +506,18 @@ export function TranslationScreen({
   t,
   defaultLevel = "A2",
   onToast,
+  onFocusModeChange,
 }: TranslationScreenProps) {
   const queryClient = useQueryClient();
   const recordCorrect = useGamificationStore((s) => s.recordCorrect);
   const recordWrong = useGamificationStore((s) => s.recordWrong);
 
   const [view, setView] = useState<"hub" | "pattern-levels" | "ai-setup" | "practice">("hub");
+
+  useEffect(() => {
+    onFocusModeChange?.(view === "practice");
+    return () => onFocusModeChange?.(false);
+  }, [view, onFocusModeChange]);
   const [sourceMode, setSourceMode] = useState<"packs" | "topics">("packs");
   const [gradingMode, setGradingMode] =
     useState<TranslationGradingMode>("exact");
@@ -653,7 +689,10 @@ export function TranslationScreen({
 
   const wordBankTokens = useMemo(() => {
     if (!activeItem || !targetReferenceText) return [];
-    return buildShuffledWordBank(targetReferenceText, `${activeItem.id}:vi-en`);
+    return buildShuffledWordBank(targetReferenceText, `${activeItem.id}:vi-en`).map((tok) => ({
+      ...tok,
+      text: /^I('m|'ll|'ve|'d)?$/.test(tok.text) ? tok.text : tok.text.toLowerCase(),
+    }));
   }, [activeItem, targetReferenceText]);
 
   const keywordHints = useMemo(() => {
@@ -1238,7 +1277,7 @@ export function TranslationScreen({
               : 0;
 
           return (
-            <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+            <div className="space-y-3.5 sm:space-y-5 pb-28 sm:pb-10 page-enter">
               {/* Row 1: Hero Banner (8 cols) + Translation Progress Card (4 cols) */}
               <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
                 {/* Hero Banner Card */}
@@ -2233,7 +2272,7 @@ export function TranslationScreen({
                   className="text-[12px] font-semibold"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {topicGroups.length} {t("sets", "bộ bài")}
+                  {topicGroups.length} {t(topicGroups.length === 1 ? "set" : "sets", "bộ bài")}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2655,83 +2694,16 @@ export function TranslationScreen({
             </div>
           ) : activeItem ? (
             <div className="luma-card p-4 sm:p-6 space-y-4">
-              {/* Source Sentence Hero */}
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="text-[12px] font-bold"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {t("Translate into English", "Dịch câu sau sang tiếng Anh")}
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    {gradingMode === "exact" && expectedBankWords.length > 0 && (
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold"
-                        style={{
-                          backgroundColor: "var(--brand-primary-soft)",
-                          color: "var(--brand-primary-text)",
-                        }}
-                      >
-                        {expectedBankWords.length}{" "}
-                        {t("English words", "từ tiếng Anh")}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div
-                  className="rounded-2xl p-4 sm:p-5 border"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  <div className="text-[18px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
-                    {sourcePromptText}
-                  </div>
-
-                  {/* Exact Mode Visual Word-Count Slots (Shows count & rhythm without spoiling letters) */}
-                  {gradingMode === "exact" &&
-                    expectedBankWords.length > 0 &&
-                    !exactFeedback && (
-                      <div className="mt-3 pt-3 border-t flex flex-wrap items-center gap-1.5" style={{ borderColor: "var(--border-subtle)" }}>
-                        {expectedBankWords.map((word, idx) => {
-                          const filled = idx < typedWordCount;
-                          const pillWidth = Math.min(
-                            Math.max(word.length * 7 + 12, 24),
-                            68,
-                          );
-                          return (
-                            <span
-                              key={idx}
-                              className="inline-block h-2 rounded-full transition-all duration-200"
-                              style={{
-                                width: `${pillWidth}px`,
-                                backgroundColor: filled
-                                  ? "var(--brand-primary-action)"
-                                  : "var(--border-subtle)",
-                                opacity: filled ? 0.9 : 0.75,
-                              }}
-                              title={`${t("Word", "Từ")} ${idx + 1}: ${word.length} ${t("letters", "ký tự")}`}
-                            />
-                          );
-                        })}
-                        <span
-                          className="ml-auto text-[11px] font-bold"
-                          style={{
-                            color:
-                              typedWordCount === expectedBankWords.length
-                                ? "var(--status-success-text)"
-                                : "var(--text-muted)",
-                          }}
-                        >
-                          {typedWordCount}/{expectedBankWords.length}{" "}
-                          {t("words", "từ")}
-                        </span>
-                      </div>
-                    )}
+              {/* Source Sentence Hero (clean, focused, zero clutter) */}
+              <div
+                className="rounded-2xl p-4 sm:p-5 border"
+                style={{
+                  backgroundColor: "var(--bg-canvas)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              >
+                <div className="text-[18px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
+                  {sourcePromptText}
                 </div>
               </div>
 
@@ -3204,22 +3176,24 @@ export function TranslationScreen({
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
-                  <button
-                    type="button"
-                    disabled={nextTargetIdx === null}
-                    onClick={() =>
-                      nextTargetIdx !== null && resetSentenceState(nextTargetIdx)
-                    }
-                    className="min-h-[44px] px-3.5 rounded-xl border font-bold text-[12.5px] inline-flex items-center gap-1 disabled:opacity-35 transition hover:opacity-80"
-                    style={{
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--text-secondary)",
-                    }}
-                    title={t("Skip / Next sentence", "Qua câu sau")}
-                  >
-                    <span>{t("Skip", "Bỏ qua")}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  {!isPassedCurrent && (
+                    <button
+                      type="button"
+                      disabled={nextTargetIdx === null}
+                      onClick={() =>
+                        nextTargetIdx !== null && resetSentenceState(nextTargetIdx)
+                      }
+                      className="min-h-[44px] px-3.5 rounded-xl border font-bold text-[12.5px] inline-flex items-center gap-1 disabled:opacity-35 transition hover:opacity-80"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }}
+                      title={t("Skip / Next sentence", "Qua câu sau")}
+                    >
+                      <span>{t("Skip", "Bỏ qua")}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -3574,6 +3548,10 @@ export function TranslationScreen({
                           {
                             label: t("Naturalness", "Tự nhiên"),
                             value: aiEvaluation.dimensions.naturalness,
+                          },
+                          {
+                            label: t("Spelling", "Chính tả"),
+                            value: aiEvaluation.dimensions.spelling,
                           },
                         ] as const
                       ).map((axis) => (

@@ -152,6 +152,9 @@ export function VocabGameArcade({
     setSummary(null);
     setSessionSeed((s) => s + 1);
     setActiveGame(id);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
   };
 
   if (playableWords.length < 3) {

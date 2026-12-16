@@ -616,7 +616,8 @@ export function DashboardShell() {
       "settings",
     ]);
     const syncFromUrl = () => {
-      const tabParam = new URLSearchParams(window.location.search).get("tab") as NavTabId | null;
+      const rawTab = new URLSearchParams(window.location.search).get("tab");
+      const tabParam = (rawTab === "translate" ? "translation" : rawTab) as NavTabId | null;
       if (tabParam && validTabs.has(tabParam)) {
         setActiveTab(tabParam);
       } else if (!tabParam) {
@@ -632,7 +633,7 @@ export function DashboardShell() {
   const isMobileFocusLesson =
     isListeningFocus ||
     (activeTab === "toeic" && toeicFocused) ||
-    (activeTab === "speaking" && speakingFocused);
+    ((activeTab === "speaking" || activeTab === "translation" || activeTab === "vocabulary") && speakingFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), mobileLabel: t("Today", "Hôm nay"), icon: Home },
@@ -2156,6 +2157,7 @@ export function DashboardShell() {
                 t={t}
                 onStartReview={() => selectTab("review")}
                 onToast={showToast}
+                onFocusModeChange={setSpeakingFocused}
               />
             ) : activeTab === "review" ? (
               <div className="space-y-4">
@@ -2177,6 +2179,7 @@ export function DashboardShell() {
                 t={t}
                 defaultLevel={user.preference?.cefrLevel ?? "A2"}
                 onToast={showToast}
+                onFocusModeChange={setSpeakingFocused}
               />
             ) : activeTab === "progress" ? (
               <ProgressScreen

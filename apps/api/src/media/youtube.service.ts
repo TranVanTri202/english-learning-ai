@@ -168,20 +168,40 @@ export class YouTubeService {
     let bufferStartMs: number | null = null;
     let bufferEndMs = 0;
 
+    const normalizeCaptionCase = (raw: string): string => {
+      const cleaned = raw
+        .replace(/\[[^\]]*\]/g, " ")
+        .replace(/\((?:music|applause|laughter|singing)[^)]*\)/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!cleaned) return "";
+      const letters = cleaned.replace(/[^a-zA-Z]/g, "");
+      const upperCount = cleaned.replace(/[^A-Z]/g, "").length;
+      if (letters.length >= 4 && upperCount / letters.length >= 0.8) {
+        const lower = cleaned.toLowerCase();
+        const sentenceCased = lower.charAt(0).toUpperCase() + lower.slice(1);
+        return sentenceCased.replace(/\bi(?=('m|'ll|'ve|'d|\b))/g, "I");
+      }
+      return cleaned;
+    };
+
     const flush = () => {
       if (bufferText.length === 0 || bufferStartMs === null) return;
-      sentences.push({
-        startMs: bufferStartMs,
-        endMs: Math.max(bufferEndMs, bufferStartMs + 500),
-        text: bufferText.join(" ").replace(/\s+/g, " ").trim(),
-      });
+      const text = normalizeCaptionCase(bufferText.join(" "));
+      if (text) {
+        sentences.push({
+          startMs: bufferStartMs,
+          endMs: Math.max(bufferEndMs, bufferStartMs + 500),
+          text,
+        });
+      }
       bufferText = [];
       bufferStartMs = null;
       bufferEndMs = 0;
     };
 
     for (const piece of pieces) {
-      if (bufferStartMs !== null && piece.startMs - bufferEndMs >= 1200) {
+      if (bufferStartMs !== null && piece.startMs - bufferEndMs >= 450) {
         flush();
       }
       if (bufferStartMs === null) {
@@ -192,7 +212,7 @@ export class YouTubeService {
 
       const wordCount = bufferText.join(" ").split(/\s+/).length;
       const durationMs = bufferEndMs - bufferStartMs;
-      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 14 || durationMs >= 6500) {
+      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 10 || durationMs >= 5000) {
         flush();
       }
     }

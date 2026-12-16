@@ -50,8 +50,9 @@ export function ConfirmDialog({
       <div
         className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4"
         style={{
-          backgroundColor: "var(--bg-surface)",
+          backgroundColor: "var(--bg-surface-strong)",
           borderColor: "var(--border-subtle)",
+          color: "var(--text-primary)",
         }}
         onClick={(e) => e.stopPropagation()}
       >

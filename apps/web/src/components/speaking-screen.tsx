@@ -2848,8 +2848,13 @@ export function SpeakingScreen({
               </button>
 
               {showChatSettings && (
-                <div
-                  className="absolute right-0 top-10 z-50 w-64 rounded-2xl border p-3.5 shadow-2xl space-y-3"
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowChatSettings(false)}
+                  />
+                  <div
+                    className="absolute right-0 top-10 z-50 w-64 rounded-2xl border p-3.5 shadow-2xl space-y-3"
                   style={{
                     backgroundColor: "var(--bg-surface-strong)",
                     borderColor: "var(--border-subtle)",
@@ -2974,7 +2979,8 @@ export function SpeakingScreen({
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{t("Restart scenario", "Làm lại từ đầu")}</span>
                   </button>
-                </div>
+                  </div>
+                </>
               )}
             </div>
 

@@ -43,6 +43,7 @@ interface VocabularyScreenProps {
   t: (en: string, vi: string) => string;
   onStartReview: () => void;
   onToast: (msg: string) => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 type FlashcardCheckVerdict = "exact" | "close" | "wrong";
@@ -197,7 +198,7 @@ function buildLetterHint(term: string): string {
     .join("   ");
 }
 
-export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreenProps) {
+export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const setPreference = useAuthStore((s) => s.setPreference);
@@ -216,6 +217,12 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
   const TOPIC_PAGE_SIZE = 12;
   const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
   const [libraryDueGameOpen, setLibraryDueGameOpen] = useState(false);
+
+  useEffect(() => {
+    const isFocused = libraryDueReviewOpen || libraryDueGameOpen || Boolean(selectedTopicId);
+    onFocusModeChange?.(isFocused);
+    return () => onFocusModeChange?.(false);
+  }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, onFocusModeChange]);
   const [libraryDueQueue, setLibraryDueQueue] = useState<
     (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
   >([]);
@@ -705,6 +712,15 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
 
     setMeaningGuess("");
     setTopicCardFlipped(false);
+    if (libraryDueReviewOpen && rating === "1") {
+      const currentDueWord = libraryDueQueue[topicCardIdx];
+      if (currentDueWord) {
+        setLibraryDueQueue((prev) => [...prev, currentDueWord]);
+        setTopicCardIdx((i) => i + 1);
+        return;
+      }
+    }
+
     if (topicCardIdx < total - 1) {
       setTopicCardIdx((i) => i + 1);
     } else if (libraryDueReviewOpen) {
@@ -725,26 +741,40 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
     }
   };
 
-  // Keyboard shortcuts 1 / 2 / 3 / 4 when answer is revealed in Focus Study mode
+  // Keyboard shortcuts Space (flip) and 1 / 2 / 3 / 4 (rate) in both Topic Flashcards & Due Words Review
   useEffect(() => {
-    if (space !== "library" || !selectedTopic || topicViewMode !== "flashcard" || !topicCardFlipped) {
-      return;
-    }
-    const currentWord = selectedTopic.words[topicCardIdx];
+    const isDueMode = space === "library" && libraryDueReviewOpen && libraryDueQueue.length > 0;
+    const isTopicMode = space === "library" && Boolean(selectedTopic) && topicViewMode === "flashcard";
+    if (!isDueMode && !isTopicMode) return;
+
+    const currentWord = isDueMode
+      ? libraryDueQueue[Math.min(topicCardIdx, libraryDueQueue.length - 1)]
+      : selectedTopic?.words[topicCardIdx];
     if (!currentWord) return;
-    const total = selectedTopic.words.length;
+    const total = isDueMode ? libraryDueQueue.length : (selectedTopic?.words.length ?? 0);
 
     const handleKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-      if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
+      if (e.code === "Space" && !topicCardFlipped) {
         e.preventDefault();
-        rateTopicWord(currentWord.term, e.key, total);
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        setTopicCardFlipped(true);
+        return;
+      }
+      if (topicCardFlipped && (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4")) {
+        e.preventDefault();
+        e.stopPropagation();
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        const ratingKey = e.key;
+        window.setTimeout(() => {
+          rateTopicWord(currentWord.term, ratingKey, total);
+        }, 0);
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [space, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
+  }, [space, libraryDueReviewOpen, libraryDueQueue, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
 
   const isFocusStudying =
     (space === "library" && (Boolean(selectedTrack) || libraryDueReviewOpen || libraryDueGameOpen)) ||
@@ -1283,7 +1313,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             : { color: "var(--text-secondary)" }
                         }
                       >
-                        Anh → Việt
+                        {t("EN → VI", "Anh → Việt")}
                       </button>
                       <button
                         type="button"
@@ -1299,7 +1329,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                             : { color: "var(--text-secondary)" }
                         }
                       >
-                        Việt → Anh
+                        {t("VI → EN", "Việt → Anh")}
                       </button>
                     </div>
                   </div>
@@ -2320,7 +2350,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                                 : { color: "var(--text-secondary)" }
                             }
                           >
-                            Anh → Việt
+                            {t("EN → VI", "Anh → Việt")}
                           </button>
                           <button
                             type="button"
@@ -2336,7 +2366,7 @@ export function VocabularyScreen({ t, onStartReview, onToast }: VocabularyScreen
                                 : { color: "var(--text-secondary)" }
                             }
                           >
-                            Việt → Anh
+                            {t("VI → EN", "Việt → Anh")}
                           </button>
                         </div>
                       </div>

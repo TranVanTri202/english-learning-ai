@@ -253,8 +253,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         .join(" ")
         .trim();
 
-    const windowStart = Math.max(0, currentIdx - 2);
-    const windowEnd = Math.min(sentences.length, currentIdx + 12);
+    const windowStart = Math.max(0, currentIdx - 4);
+    const windowEnd = Math.min(sentences.length, currentIdx + 30);
     const missing = sentences
       .slice(windowStart, windowEnd)
       .map((s) => ({ s, enText: extractEnText(s) }))
@@ -270,19 +270,21 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         requestedViIdsRef.current.add(s.sentenceId);
       }
 
-      let cancelled = false;
       void translationService
         .translateBatch(
           missing.map(({ enText }) => enText),
           { sourceLang: "en", targetLang: "vi" },
         )
         .then((translatedList) => {
-          if (cancelled) return;
           setAutoViTranslations((prev) => {
             const next = { ...prev };
             missing.forEach(({ s }, i) => {
               const vi = translatedList[i]?.trim();
-              if (vi) next[s.sentenceId] = vi;
+              if (vi) {
+                next[s.sentenceId] = vi;
+              } else {
+                requestedViIdsRef.current.delete(s.sentenceId);
+              }
             });
             return next;
           });
@@ -305,9 +307,6 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
         );
       }
 
-      return () => {
-        cancelled = true;
-      };
     }
 
     return undefined;
@@ -491,17 +490,17 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
     if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
     // In Phụ đề (LISTEN_AND_READ) mode without loop, let video play continuously while subtitles follow
     if (mode === "LISTEN_AND_READ" && !loopSentence) return;
-    // Stop slightly earlier on YouTube to compensate for iframe polling delay so it doesn't bleed into the next sentence
-    const leadMs = isYouTube ? 180 : 40;
+    // Add a small tail buffer on YouTube so the last word is never cut off early
+    const tailBufferMs = isYouTube ? 120 : 40;
     const stopAtMs = Math.max(
       (activeSentence.startMs ?? 0) + 300,
-      activeSentence.endMs - leadMs,
+      activeSentence.endMs + tailBufferMs,
     );
     if (currentTimeMs >= stopAtMs) {
       if (loopSentence) {
         const startMs = activeSentence.startMs ?? 0;
         if (isYouTube && ytControlsRef.current) {
-          ytControlsRef.current.seekToSeconds(Math.max(0, (startMs - 180) / 1000), true);
+          ytControlsRef.current.seekToSeconds(Math.max(0, startMs / 1000), true);
         } else {
           const media = isRetainedVideo ? videoRef.current : audioRef.current;
           if (media) {
@@ -1030,8 +1029,13 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                     <span className="text-[10px] opacity-80">▾</span>
                   </button>
                   {mobileModeMenuOpen && (
-                    <div
-                      className="absolute right-0 top-9 z-[90] w-44 rounded-2xl border p-1.5 shadow-2xl space-y-1"
+                    <>
+                      <div
+                        className="fixed inset-0 z-[80]"
+                        onClick={() => setMobileModeMenuOpen(false)}
+                      />
+                      <div
+                        className="absolute right-0 top-9 z-[90] w-44 rounded-2xl border p-1.5 shadow-2xl space-y-1"
                       style={{
                         backgroundColor: "var(--bg-surface-strong)",
                         borderColor: "var(--border-subtle)",
@@ -1074,7 +1078,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           </button>
                         );
                       })}
-                    </div>
+                      </div>
+                    </>
                   )}
                 </div>
 
@@ -1113,8 +1118,13 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                   </button>
 
                   {mobileControlsSettingsOpen && (
-                    <div
-                      className="absolute right-0 top-9 z-[90] w-56 rounded-2xl border p-3 shadow-2xl space-y-2.5"
+                    <>
+                      <div
+                        className="fixed inset-0 z-[80]"
+                        onClick={() => setMobileControlsSettingsOpen(false)}
+                      />
+                      <div
+                        className="absolute right-0 top-9 z-[90] w-56 rounded-2xl border p-3 shadow-2xl space-y-2.5"
                       style={{
                         backgroundColor: "var(--bg-surface-strong)",
                         borderColor: "var(--border-subtle)",
@@ -1200,7 +1210,8 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           {loopSentence ? t("On", "Bật") : t("Off", "Tắt")}
                         </span>
                       </button>
-                    </div>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -1421,13 +1432,15 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           setUserScrolledAway(false);
                           jumpToSentence(idx, true);
                         }}
-                        className={`flex gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer transition-all duration-300 ${
-                          isCurrent ? "opacity-100 shadow-sm" : "opacity-60 hover:opacity-100"
+                        className={`flex gap-2.5 px-3 py-2.5 rounded-xl border border-l-[3px] cursor-pointer transition-all duration-500 ease-out ${
+                          isCurrent
+                            ? "opacity-100 shadow-sm translate-x-0.5"
+                            : "opacity-80 hover:opacity-100"
                         }`}
                         style={{
                           backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "transparent",
                           borderColor: isCurrent ? "var(--brand-primary)" : "transparent",
-                          borderLeftWidth: isCurrent ? "3px" : "1px",
+                          borderLeftColor: isCurrent ? "var(--brand-primary)" : "transparent",
                         }}
                       >
                         <span
@@ -1847,13 +1860,15 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                       setUserScrolledAway(false);
                       jumpToSentence(idx, true);
                     }}
-                    className={`flex gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all duration-300 ${
-                      isCurrent ? "opacity-100 shadow-sm" : "opacity-60 hover:opacity-100"
+                    className={`flex gap-3 p-3.5 rounded-2xl border border-l-[3px] cursor-pointer transition-all duration-500 ease-out ${
+                      isCurrent
+                        ? "opacity-100 shadow-sm translate-x-0.5"
+                        : "opacity-80 hover:opacity-100"
                     }`}
                     style={{
                       backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
                       borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
-                      borderLeftWidth: isCurrent ? "4px" : "1px",
+                      borderLeftColor: isCurrent ? "var(--brand-primary)" : "transparent",
                     }}
                   >
                     <span
@@ -2089,7 +2104,7 @@ export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWo
                           </span>
                         );
                       })}
-                    </div>
+                      </div>
                   )}
                   {showViTranslation && s.viText && (
                     <div className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
