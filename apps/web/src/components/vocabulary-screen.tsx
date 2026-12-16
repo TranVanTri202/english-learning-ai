@@ -216,6 +216,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [topicCefrFilter, setTopicCefrFilter] = useState<string>("ALL");
   const TOPIC_PAGE_SIZE = 12;
   const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
+  const [libraryDueSummaryCount, setLibraryDueSummaryCount] = useState<number | null>(null);
   const [libraryDueGameOpen, setLibraryDueGameOpen] = useState(false);
   const [libraryDueQueue, setLibraryDueQueue] = useState<
     (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
@@ -729,12 +730,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       setTopicCardIdx((i) => i + 1);
     } else if (libraryDueReviewOpen) {
       setLibraryDueReviewOpen(false);
-      onToast(
-        t(
-          "Completed all due library words! Next reviews are scheduled.",
-          "🎉 Đã ôn xong toàn bộ từ đến hạn trong Kho từ vựng! Hệ thống đã hẹn lịch ôn tiếp theo.",
-        ),
-      );
+      setLibraryDueSummaryCount(total);
     } else {
       onToast(
         t(
@@ -1252,6 +1248,28 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
           )}
 
           {/* LIBRARY DUE REVIEW SESSION (Spaced Repetition Queue for Library Tracks) */}
+          {libraryDueSummaryCount !== null && !libraryDueReviewOpen && (
+            <div className="luma-card p-6 sm:p-8 text-center space-y-4">
+              <div className="text-4xl">🎉</div>
+              <h3 className="text-xl sm:text-2xl font-extrabold">
+                {t("Due Words Review Complete!", "Hoàn thành phiên ôn từ đến hạn!")}
+              </h3>
+              <p className="text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+                {t(
+                  `You reviewed ${libraryDueSummaryCount} due words. Your next FSRS review dates are scheduled!`,
+                  `Bạn đã ôn xong ${libraryDueSummaryCount} từ đến hạn. Lịch ôn FSRS tiếp theo đã được cập nhật!`,
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLibraryDueSummaryCount(null)}
+                className="btn-accent rounded-xl px-6 py-2.5 text-[13.5px] font-bold"
+              >
+                {t("Back to Vocabulary Library", "Quay lại Kho từ vựng")}
+              </button>
+            </div>
+          )}
+
           {libraryDueReviewOpen && libraryDueQueue.length > 0 && (() => {
             const total = libraryDueQueue.length;
             const word = libraryDueQueue[Math.min(topicCardIdx, total - 1)]!;
@@ -3245,33 +3263,65 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           </div>
                         )}
 
-                        {/* Two Clear Actions: Still Learning vs Mastered (FSRS) */}
-                        <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+                        {/* Unified 4 FSRS Rating Buttons (Again / Hard / Good / Easy) */}
+                        <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-4">
                           <button
                             type="button"
                             onClick={handleReviewKeep}
-                            className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold transition hover:scale-[1.01]"
+                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01]"
                             style={{
-                              backgroundColor: "var(--accent-warm-soft)",
-                              color: "var(--accent-warm-text)",
+                              backgroundColor: "var(--status-error-soft)",
+                              borderColor: "var(--status-error-text)",
+                              color: "var(--status-error-text)",
                             }}
                           >
-                            <RotateCcw className="h-4 w-4" />
-                            <span>{t("Still learning — Repeat soon", "Chưa thuộc — Ôn lại sớm")}</span>
+                            <span>{t("Again", "Quên")}</span>
+                            <span className="text-[10.5px] opacity-80">1m</span>
                           </button>
 
                           <button
                             type="button"
                             disabled={submittingMastered}
                             onClick={() => void handleReviewMastered(current)}
-                            className="btn-accent flex items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-[13.5px] font-bold shadow-sm transition hover:scale-[1.01] disabled:opacity-60"
+                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
+                            style={{
+                              backgroundColor: "var(--accent-warm-soft)",
+                              borderColor: "var(--accent-warm-text)",
+                              color: "var(--accent-warm-text)",
+                            }}
                           >
-                            {submittingMastered ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4" />
-                            )}
-                            <span>{t("Mastered — Schedule FSRS", "Đã thuộc — Lên lịch FSRS")}</span>
+                            <span>{t("Hard", "Khó")}</span>
+                            <span className="text-[10.5px] opacity-80">1d</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={submittingMastered}
+                            onClick={() => void handleReviewMastered(current)}
+                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              borderColor: "var(--brand-primary)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            <span>{t("Good", "Nhớ tốt")}</span>
+                            <span className="text-[10.5px] opacity-80">3d</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={submittingMastered}
+                            onClick={() => void handleReviewMastered(current)}
+                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
+                            style={{
+                              backgroundColor: "var(--status-success-soft)",
+                              borderColor: "var(--status-success-text)",
+                              color: "var(--status-success-text)",
+                            }}
+                          >
+                            <span>{t("Easy", "Rất dễ")}</span>
+                            <span className="text-[10.5px] opacity-80">7d</span>
                           </button>
                         </div>
                       </div>
