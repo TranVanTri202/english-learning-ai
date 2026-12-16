@@ -217,12 +217,6 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const TOPIC_PAGE_SIZE = 12;
   const [libraryDueReviewOpen, setLibraryDueReviewOpen] = useState(false);
   const [libraryDueGameOpen, setLibraryDueGameOpen] = useState(false);
-
-  useEffect(() => {
-    const isFocused = libraryDueReviewOpen || libraryDueGameOpen || Boolean(selectedTopicId);
-    onFocusModeChange?.(isFocused);
-    return () => onFocusModeChange?.(false);
-  }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, onFocusModeChange]);
   const [libraryDueQueue, setLibraryDueQueue] = useState<
     (typeof VOCAB_TRACKS)[number]["topics"][number]["words"][number][]
   >([]);
@@ -318,6 +312,16 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review" | "game">("list");
+
+  useEffect(() => {
+    const isFocused =
+      libraryDueReviewOpen ||
+      libraryDueGameOpen ||
+      Boolean(selectedTopicId) ||
+      (space === "notebook" && (notebookMode === "review" || notebookMode === "game"));
+    onFocusModeChange?.(isFocused);
+    return () => onFocusModeChange?.(false);
+  }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, space, notebookMode, onFocusModeChange]);
   const [notebookStatusFilter, setNotebookStatusFilter] = useState<"all" | "learning" | "mastered">("all");
   const [search, setSearch] = useState("");
   const [quickTerm, setQuickTerm] = useState("");

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
+import { useUiStore } from "@/stores/ui-store";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const darkMode = useUiStore((s) => s.darkMode);
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -50,9 +52,9 @@ export function ConfirmDialog({
       <div
         className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4"
         style={{
-          backgroundColor: "var(--bg-surface-strong)",
-          borderColor: "var(--border-subtle)",
-          color: "var(--text-primary)",
+          backgroundColor: darkMode ? "#131c2e" : "#ffffff",
+          borderColor: darkMode ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.1)",
+          color: darkMode ? "#f8fafc" : "#0f172a",
         }}
         onClick={(e) => e.stopPropagation()}
       >
