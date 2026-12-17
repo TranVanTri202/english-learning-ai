@@ -225,21 +225,32 @@ export class ToeicService {
     ]);
 
     const completedSet = new Set<string>();
-    const latestAttemptAcc = new Map<string, number>();
-    const partBuckets = new Map<number, number[]>();
+    const latestAttemptByItem = new Map<string, { part: number; accuracyPercent: number }>();
     for (const a of attempts) {
-      completedSet.add(a.itemId);
-      if (!latestAttemptAcc.has(a.itemId)) {
-        latestAttemptAcc.set(a.itemId, a.accuracyPercent);
+      // Keep Mock/Mini Test attempts separate so abandoned or partial mock exams
+      // never distort per-part Practice accuracy, Est. Score, or Error Bank.
+      if (a.itemId.startsWith("mini-test-") || a.itemId.startsWith("full-test-")) {
+        continue;
       }
-      const list = partBuckets.get(a.part) ?? [];
-      list.push(a.accuracyPercent);
-      partBuckets.set(a.part, list);
+      completedSet.add(a.itemId);
+      if (!latestAttemptByItem.has(a.itemId)) {
+        latestAttemptByItem.set(a.itemId, {
+          part: a.part,
+          accuracyPercent: a.accuracyPercent,
+        });
+      }
     }
 
-    const wrongIds = Array.from(latestAttemptAcc.entries())
-      .filter(([, acc]) => acc < 100)
+    const wrongIds = Array.from(latestAttemptByItem.entries())
+      .filter(([, meta]) => meta.accuracyPercent < 100)
       .map(([itemId]) => itemId);
+
+    const partBuckets = new Map<number, number[]>();
+    for (const meta of latestAttemptByItem.values()) {
+      const list = partBuckets.get(meta.part) ?? [];
+      list.push(meta.accuracyPercent);
+      partBuckets.set(meta.part, list);
+    }
 
     const partAccuracy: Record<string, number> = {};
     for (const [p, scores] of partBuckets.entries()) {

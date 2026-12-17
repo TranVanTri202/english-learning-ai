@@ -99,11 +99,11 @@ export function LumaFeedbackOverlay({ t }: LumaFeedbackOverlayProps) {
   return (
     <div
       key={lastEvent.id}
-      className="pointer-events-none fixed bottom-24 lg:bottom-16 left-1/2 -translate-x-1/2 z-[75] flex flex-col items-center gap-1.5 luma-pop-in"
+      className="pointer-events-none fixed top-14 sm:top-auto sm:bottom-10 inset-x-3 z-[75] flex flex-col items-center gap-1.5 luma-pop-in"
       aria-live="polite"
     >
       <div
-        className="flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-md w-max max-w-[90vw] sm:max-w-[340px]"
+        className="flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-md w-fit max-w-full sm:max-w-[340px]"
         style={{
           backgroundColor: isHotCombo
             ? "rgba(249, 115, 22, 0.18)"

@@ -934,4 +934,130 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
     ],
     isGenerated: false,
   },
+  {
+    id: "p7-19",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Conference Room Booking & Catering Email",
+    passages: [
+      {
+        label: "Passage 1: Facility Booking Policy",
+        content:
+          "HARBORVIEW CONFERENCE CENTER — ROOM RESERVATION TERMS\n• Grand Oak Hall (up to 80 guests): $450/half-day, $800/full day\n• Skyline Suite (up to 25 guests): $220/half-day, $390/full day\n• Standard AV Setup (projector, 2 wireless mics): Included free\n• Outside catering is permitted with a $75 cleanup fee unless orders are placed through Harborview Kitchen.",
+      },
+      {
+        label: "Passage 2: Email",
+        content:
+          "To: events@harborviewcc.com\nFrom: Rachel Kim <r.kim@northstarlabs.com>\nSubject: Reservation Inquiry for May 14\n\nHello,\nWe are hosting a full-day product training workshop for 22 team members on May 14 and would like to reserve the Skyline Suite. We will bring our own boxed lunches from a local deli, so please include the applicable fee on our invoice. Could you also confirm whether a third wireless microphone can be arranged for an extra charge?",
+      },
+    ],
+    questions: [
+      {
+        question: "How much will NorthStar Labs pay in total for the room and catering fee?",
+        options: ["$295", "$390", "$465", "$875"],
+        correctIndex: 2,
+        explanationVi:
+          "Skyline Suite cả ngày giá $390 + phí dọn dẹp đồ ăn ngoài $75 = $465.",
+        explanationEn:
+          "A full day in the Skyline Suite costs $390 plus the $75 outside-catering cleanup fee, totaling $465.",
+      },
+      {
+        question: "What is included with the room reservation at no extra cost?",
+        options: [
+          "Boxed lunches from Harborview Kitchen",
+          "A projector and two wireless microphones",
+          "Three wireless microphones",
+          "Outside catering cleanup",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Chính sách ghi Standard AV Setup (máy chiếu và 2 micro không dây) được miễn phí đi kèm.",
+        explanationEn:
+          "The reservation terms state that a projector and two wireless microphones are included free.",
+      },
+      {
+        question: "Why does Rachel Kim mention 22 team members?",
+        options: [
+          "To request a group discount on lunch",
+          "To show that the Skyline Suite fits her group size",
+          "To cancel part of an earlier booking",
+          "To ask for 22 microphones",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Skyline Suite chứa tối đa 25 khách nên phù hợp với nhóm 22 người của cô ấy.",
+        explanationEn:
+          "The Skyline Suite accommodates up to 25 guests, making it the right fit for her 22-person workshop.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-20",
+    part: 7,
+    passageType: "Triple",
+    title: "Triple Passage · Software Update Notice, Chat & Support Ticket",
+    passages: [
+      {
+        label: "Passage 1: IT Maintenance Notice",
+        content:
+          "INTERNAL IT BULLETIN — VERSION 4.2 ROLLOUT\nOn Tuesday, June 3 at 7:00 P.M., IT will upgrade the company's TimeTrack payroll portal to Version 4.2. The system will be offline for 90 minutes. Employees must submit May timesheets before 5:00 P.M. on Tuesday. Note: Version 4.2 requires resetting your Two-Factor Authenticator app on Wednesday morning.",
+      },
+      {
+        label: "Passage 2: Team Chat",
+        content:
+          "Daniel (9:12 A.M., June 4): Hey Maya, is TimeTrack letting you log in this morning?\nMaya (9:14 A.M.): Yes! You have to scan the new QR code in your Authenticator app first—remember the IT notice?\nDaniel (9:15 A.M.): Oh, I tried scanning it twice, but I keep getting Error Code 403. I already submitted my May hours yesterday at 3 P.M., so at least that's safe.",
+      },
+      {
+        label: "Passage 3: IT Support Ticket #8841",
+        content:
+          "Submitted by: Daniel Cho (Marketing)\nIssue: Error 403 when re-linking Authenticator app after v4.2 update.\nResolution Notes (IT Helpdesk): Cleared cached SSO token on user account and emailed fresh QR activation link (valid 24 hours). User confirmed login succeeded at 9:42 A.M.",
+      },
+    ],
+    questions: [
+      {
+        question: "Did Daniel meet the deadline for submitting his May timesheet?",
+        options: [
+          "No, because the system went offline at 5:00 P.M.",
+          "Yes, he submitted it two hours before the deadline.",
+          "No, he waited until Wednesday morning.",
+          "Yes, IT submitted it on his behalf.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Hạn chót là 5:00 P.M. thứ Ba, còn Daniel đã nộp lúc 3:00 P.M. (sớm 2 tiếng).",
+        explanationEn:
+          "The deadline was 5:00 P.M. on Tuesday, and Daniel submitted his May hours at 3:00 P.M.—two hours early.",
+      },
+      {
+        question: "What caused Daniel to contact IT Support on June 4?",
+        options: [
+          "His May timesheet disappeared after the update.",
+          "He could not connect his Authenticator app due to Error 403.",
+          "The payroll portal was still offline at 9:15 A.M.",
+          "He forgot his Marketing department password.",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "Daniel gặp lỗi Error Code 403 khi quét mã QR để liên kết lại ứng dụng Authenticator.",
+        explanationEn:
+          "Daniel encountered Error Code 403 when trying to re-link his Two-Factor Authenticator app after the v4.2 rollout.",
+      },
+      {
+        question: "How did the IT Helpdesk resolve Ticket #8841?",
+        options: [
+          "By rolling back TimeTrack to Version 4.1",
+          "By resetting his SSO token and sending a new QR link",
+          "By extending the May timesheet deadline",
+          "By disabling Two-Factor Authentication permanently",
+        ],
+        correctIndex: 1,
+        explanationVi:
+          "IT đã xóa cached SSO token và gửi link kích hoạt mã QR mới qua email.",
+        explanationEn:
+          "IT cleared his cached SSO token and emailed a fresh QR activation link, allowing Daniel to log in at 9:42 A.M.",
+      },
+    ],
+    isGenerated: false,
+  },
 ];

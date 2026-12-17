@@ -770,6 +770,7 @@ export const toeicPart1ItemSchema = z.object({
   statements: z.array(z.string()).length(4),
   correctIndex: z.number().int().min(0).max(3),
   explanationVi: z.string(),
+  explanationEn: z.string().optional(),
   isGenerated: z.boolean().default(false),
 });
 
@@ -783,6 +784,7 @@ export const toeicPart2ItemSchema = z.object({
   correctIndex: z.number().int().min(0).max(2),
   questionType: z.string(),
   explanationVi: z.string(),
+  explanationEn: z.string().optional(),
   isGenerated: z.boolean().default(false),
 });
 
@@ -797,6 +799,7 @@ export const toeicQuestionSchema = z.object({
   options: z.array(z.string()).length(4),
   correctIndex: z.number().int().min(0).max(3),
   explanationVi: z.string(),
+  explanationEn: z.string().optional(),
 });
 
 export const toeicPart3ItemSchema = z.object({
@@ -826,6 +829,7 @@ export const toeicPart5ItemSchema = z.object({
   options: z.array(z.string()).length(4),
   correctIndex: z.number().int().min(0).max(3),
   explanationVi: z.string(),
+  explanationEn: z.string().optional(),
   isGenerated: z.boolean().default(false),
 });
 
@@ -834,6 +838,7 @@ export const toeicPart6BlankSchema = z.object({
   options: z.array(z.string()).length(4),
   correctIndex: z.number().int().min(0).max(3),
   explanationVi: z.string(),
+  explanationEn: z.string().optional(),
 });
 
 export const toeicPart6ItemSchema = z.object({

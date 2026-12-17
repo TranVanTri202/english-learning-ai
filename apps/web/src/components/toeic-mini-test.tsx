@@ -170,6 +170,21 @@ export function ToeicMiniTest({
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [savedDraft, setSavedDraft] = useState<ToeicExamDraft | null>(null);
   const [idleOnPartSec, setIdleOnPartSec] = useState(0);
+  const [examRate, setExamRate] = useState<number>(rate);
+
+  const isEnMode = t("__EN__", "__VI__") === "__EN__";
+  const formatExplanation = (
+    expVi: string,
+    expEn: string | undefined,
+    letter: string,
+    correctText?: string,
+  ) => {
+    if (!isEnMode) return expVi;
+    if (expEn && expEn.trim()) return expEn;
+    return correctText
+      ? `Correct answer: (${letter}) ${correctText}`
+      : `Correct answer: (${letter})`;
+  };
 
   useEffect(() => {
     setSavedDraft(loadToeicDraft());
@@ -177,7 +192,8 @@ export function ToeicMiniTest({
 
   const testSet = useMemo(() => {
     const isFull = examMode === "full";
-    const step = testPreset * 5;
+    const offsetSeeds = [7, 13, 3];
+    const step = offsetSeeds[testPreset] ?? 7;
     return {
       part1: selectWithOffset(bank.part1, isFull ? 6 : 2, step).map((item, i) => ({
         ...item,
@@ -418,24 +434,46 @@ export function ToeicMiniTest({
       playErrorSound();
     }
 
-    // Record aggregated per-part attempts cleanly to DB
-    const partSummaries: Array<{ part: ExamPart; correct: number; total: number }> = ([
+    // Record only parts where the user actually answered at least 1 question
+    const answeredByPart: Record<ExamPart, number> = {
+      1: testSet.part1.filter((i) => answers[i.instanceKey] !== undefined).length,
+      2: testSet.part2.filter((i) => answers[i.instanceKey] !== undefined).length,
+      3: testSet.part3.reduce(
+        (acc, i) => acc + i.questions.filter((_, qi) => answers[`${i.instanceKey}:${qi}`] !== undefined).length,
+        0,
+      ),
+      4: testSet.part4.reduce(
+        (acc, i) => acc + i.questions.filter((_, qi) => answers[`${i.instanceKey}:${qi}`] !== undefined).length,
+        0,
+      ),
+      5: testSet.part5.filter((i) => answers[i.instanceKey] !== undefined).length,
+      6: testSet.part6.reduce(
+        (acc, i) => acc + i.questions.filter((_, qi) => answers[`${i.instanceKey}:${qi}`] !== undefined).length,
+        0,
+      ),
+      7: testSet.part7.reduce(
+        (acc, i) => acc + i.questions.filter((_, qi) => answers[`${i.instanceKey}:${qi}`] !== undefined).length,
+        0,
+      ),
+    };
+
+    const partSummaries: Array<{ part: ExamPart; correct: number; answered: number }> = ([
       1, 2, 3, 4, 5, 6, 7,
     ] as const).map((p) => ({
       part: p,
       correct: scoreSummary.byPart[p].correct,
-      total: scoreSummary.byPart[p].total,
+      answered: answeredByPart[p],
     }));
 
     void Promise.allSettled(
       partSummaries
-        .filter((s) => s.total > 0)
+        .filter((s) => s.answered > 0)
         .map((s) =>
           apiClient.recordToeicAttempt({
             itemId: `${examMode}-test-${testPreset + 1}-p${s.part}`,
             part: s.part,
             correctCount: s.correct,
-            totalCount: s.total,
+            totalCount: s.answered,
           }),
         ),
     ).then(() => {
@@ -580,19 +618,19 @@ export function ToeicMiniTest({
             <div className="rounded-2xl border p-3.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
               <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>Listening</div>
               <div className="mt-1 text-[17px] font-extrabold">
-                {examMode === "full" ? "100 câu" : "12 câu"}
+                {examMode === "full" ? t("100 Qs", "100 câu") : t("12 Qs", "12 câu")}
               </div>
             </div>
             <div className="rounded-2xl border p-3.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
               <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>Reading</div>
               <div className="mt-1 text-[17px] font-extrabold">
-                {examMode === "full" ? "100 câu" : "13 câu"}
+                {examMode === "full" ? t("100 Qs", "100 câu") : t("13 Qs", "13 câu")}
               </div>
             </div>
             <div className="rounded-2xl border p-3.5" style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}>
               <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>{t("Max Score", "Điểm tối đa")}</div>
               <div className="mt-1 text-[17px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
-                990 điểm
+                {t("990 pts", "990 điểm")}
               </div>
             </div>
           </div>
@@ -624,7 +662,7 @@ export function ToeicMiniTest({
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shrink-0"
                   style={{ backgroundColor: "var(--brand-primary-action)" }}
                 >
-                  120 phút
+                  {t("120 min", "120 phút")}
                 </span>
               </div>
               <p className="mt-1.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>
@@ -657,7 +695,7 @@ export function ToeicMiniTest({
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0"
                   style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
                 >
-                  20 phút
+                  {t("20 min", "20 phút")}
                 </span>
               </div>
               <p className="mt-1.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>
@@ -676,9 +714,21 @@ export function ToeicMiniTest({
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {[
-                { idx: 0 as const, name: "Bộ đề ETS Mock #1", desc: "Đề tiêu chuẩn tổng hợp" },
-                { idx: 1 as const, name: "Bộ đề ETS Mock #2", desc: "Tập trung công sở & du lịch" },
-                { idx: 2 as const, name: "Bộ đề ETS Mock #3 (AI Mix)", desc: "Trộn thêm đề mới do AI tạo" },
+                {
+                  idx: 0 as const,
+                  name: t("ETS Mock Set #1", "Bộ đề ETS Mock #1"),
+                  desc: t("Standard balanced exam", "Đề tiêu chuẩn tổng hợp"),
+                },
+                {
+                  idx: 1 as const,
+                  name: t("ETS Mock Set #2", "Bộ đề ETS Mock #2"),
+                  desc: t("Office & business travel focus", "Tập trung công sở & du lịch"),
+                },
+                {
+                  idx: 2 as const,
+                  name: t("ETS Mock Set #3 (AI Mix)", "Bộ đề ETS Mock #3 (AI Mix)"),
+                  desc: t("Blended with AI-generated items", "Trộn thêm đề mới do AI tạo"),
+                },
               ].map((s) => (
                 <button
                   key={s.idx}
@@ -741,7 +791,7 @@ export function ToeicMiniTest({
   return (
     <div className="space-y-5 pb-10 page-enter">
       {/* Upgraded Sticky Exam Control Bar */}
-      <div className="luma-card sticky top-3 z-20 space-y-3 px-4 py-3.5 shadow-md">
+      <div className="luma-card sticky top-3 z-30 space-y-3 px-4 py-3.5 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -777,6 +827,16 @@ export function ToeicMiniTest({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setExamRate((r) => (r === 1 ? 0.85 : r === 0.85 ? 1.15 : 1.0))
+              }
+              title={t("Audio speed", "Tốc độ đọc")}
+              className="glass-pill rounded-full px-2.5 py-1.5 text-[11px] font-extrabold hover:opacity-85"
+            >
+              {examRate === 1 ? "1.0x" : `${examRate}x`}
+            </button>
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold"
               style={
@@ -836,7 +896,7 @@ export function ToeicMiniTest({
           )}
 
         {/* Part 1 - Part 7 Fast Switcher */}
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap gap-1.5 pb-0.5">
           {([1, 2, 3, 4, 5, 6, 7] as const).map((p) => {
             const active = activePart === p;
             const partStat = scoreSummary.byPart[p];
@@ -972,7 +1032,7 @@ export function ToeicMiniTest({
                             voice: item.voice as NeuralVoice,
                             pauseMs: 650,
                           })),
-                          rate,
+                          examRate,
                           undefined,
                           () => setPlayingKey(null),
                         ),
@@ -1009,7 +1069,13 @@ export function ToeicMiniTest({
                   </div>
                   {submitted && (
                     <p className="text-[11.5px] text-stone-500 dark:text-zinc-400">
-                      ({LETTERS[item.correctIndex]}) {item.statements[item.correctIndex]} — {item.explanationVi}
+                      ({LETTERS[item.correctIndex]}) {item.statements[item.correctIndex]} —{" "}
+                      {formatExplanation(
+                        item.explanationVi,
+                        item.explanationEn,
+                        LETTERS[item.correctIndex]!,
+                        item.statements[item.correctIndex],
+                      )}
                     </p>
                   )}
                 </div>
@@ -1051,7 +1117,7 @@ export function ToeicMiniTest({
                                 pauseMs: 600,
                               })),
                             ],
-                            rate,
+                            examRate,
                             undefined,
                             () => setPlayingKey(null),
                           ),
@@ -1129,12 +1195,12 @@ export function ToeicMiniTest({
                               voice: l.voice as NeuralVoice,
                               pauseMs: 300,
                             })),
-                            rate,
+                            examRate,
                             undefined,
                             () => setPlayingKey(null),
                           );
                         } else {
-                          speakText(item.transcript, rate, item.voice as NeuralVoice, () =>
+                          speakText(item.transcript, examRate, item.voice as NeuralVoice, () =>
                             setPlayingKey(null),
                           );
                         }
@@ -1183,7 +1249,12 @@ export function ToeicMiniTest({
                         </div>
                         {submitted && (
                           <p className="text-[11.5px] text-stone-500 dark:text-zinc-400">
-                            {q.explanationVi}
+                            {formatExplanation(
+                              q.explanationVi,
+                              q.explanationEn,
+                              LETTERS[q.correctIndex]!,
+                              q.options[q.correctIndex],
+                            )}
                           </p>
                         )}
                       </div>
@@ -1250,7 +1321,12 @@ export function ToeicMiniTest({
                   </div>
                   {submitted && (
                     <p className="text-[11.5px] text-stone-500 dark:text-zinc-400">
-                      {item.explanationVi}
+                      {formatExplanation(
+                        item.explanationVi,
+                        item.explanationEn,
+                        LETTERS[item.correctIndex]!,
+                        item.options[item.correctIndex],
+                      )}
                     </p>
                   )}
                 </div>
@@ -1318,7 +1394,12 @@ export function ToeicMiniTest({
                       </div>
                       {submitted && (
                         <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-                          {q.explanationVi}
+                          {formatExplanation(
+                            q.explanationVi,
+                            q.explanationEn,
+                            LETTERS[q.correctIndex]!,
+                            q.options[q.correctIndex],
+                          )}
                         </p>
                       )}
                     </div>
@@ -1398,7 +1479,12 @@ export function ToeicMiniTest({
                       </div>
                       {submitted && (
                         <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-                          {q.explanationVi}
+                          {formatExplanation(
+                            q.explanationVi,
+                            q.explanationEn,
+                            LETTERS[q.correctIndex]!,
+                            q.options[q.correctIndex],
+                          )}
                         </p>
                       )}
                     </div>

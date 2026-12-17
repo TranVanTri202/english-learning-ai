@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type {
   ToeicBankResponseDto,
   ToeicPart1ItemDto,
@@ -162,6 +163,7 @@ function formatVoiceLabel(voice: string): string {
 }
 
 export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps) {
+  const queryClient = useQueryClient();
   const authUser = useAuthStore((s) => s.user);
   const setAuthUser = useAuthStore((s) => s.setUser);
   const [targetScore, setTargetScore] = useState<number>(
@@ -286,6 +288,22 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
   const [p5Choice, setP5Choice] = useState<number | null>(null);
   const [p5Checked, setP5Checked] = useState(false);
   const [miniTestMode, setMiniTestMode] = useState(false);
+  const [showEstInfo, setShowEstInfo] = useState(false);
+  const [showDictationPractice, setShowDictationPractice] = useState(false);
+
+  const isEnMode = t("__EN__", "__VI__") === "__EN__";
+  const formatExplanation = (
+    expVi: string,
+    expEn: string | undefined,
+    letter: string,
+    correctText?: string,
+  ) => {
+    if (!isEnMode) return expVi;
+    if (expEn && expEn.trim()) return expEn;
+    return correctText
+      ? `Correct answer: (${letter}) ${correctText}`
+      : `Correct answer: (${letter})`;
+  };
 
   useEffect(() => {
     onFocusModeChange?.(inPractice || miniTestMode);
@@ -301,20 +319,22 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setWrongIds(wrongMap);
   };
 
-  const loadBank = async () => {
-    setLoading(true);
+  const loadBank = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await apiClient.getToeicBank();
       setBank(data);
       hydrateBankMeta(data);
     } catch (error) {
-      onToast(
-        error instanceof Error
-          ? error.message
-          : t("Failed to load TOEIC exercises.", "Không tải được bài tập TOEIC."),
-      );
+      if (!silent) {
+        onToast(
+          error instanceof Error
+            ? error.message
+            : t("Failed to load TOEIC exercises.", "Không tải được bài tập TOEIC."),
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -420,6 +440,34 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     const clamped = (nextIdx + currentList.length) % currentList.length;
     resetCurrentAttempt();
     setIndices((prev) => ({ ...prev, [part]: clamped }));
+  };
+
+  const goToStep = (delta: 1 | -1) => {
+    if (currentList.length === 0) return;
+    if (itemFilter !== "all") {
+      const matchingIndices = currentList
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => {
+          const isDone = Boolean(completedIds[item.id]);
+          const isWrong = Boolean(wrongIds[item.id]);
+          if (itemFilter === "wrong") return isWrong;
+          if (itemFilter === "done") return isDone;
+          return !isDone;
+        })
+        .map(({ idx }) => idx);
+      if (matchingIndices.length > 0) {
+        const curPos = matchingIndices.indexOf(currentIndex);
+        if (curPos !== -1) {
+          const nextPos =
+            (curPos + delta + matchingIndices.length) % matchingIndices.length;
+          goToIndex(matchingIndices[nextPos]!);
+          return;
+        }
+        goToIndex(delta > 0 ? matchingIndices[0]! : matchingIndices[matchingIndices.length - 1]!);
+        return;
+      }
+    }
+    goToIndex(currentIndex + delta);
   };
 
   const handleStopAudio = () => {
@@ -599,7 +647,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
   const openVocabPicker = (sourceText: string, contextSentence: string, autoTerm?: string) => {
     const suggestions = extractEnglishKeywords(sourceText, 10);
-    const initial = autoTerm || suggestions[0] || "";
+    const cleanedAuto = autoTerm?.trim() ?? "";
+    const isShortTerm =
+      cleanedAuto.length > 0 &&
+      cleanedAuto.length <= 28 &&
+      cleanedAuto.split(/\s+/).length <= 2;
+    const initial = isShortTerm ? cleanedAuto : "";
     setVocabModal({
       open: true,
       term: initial,
@@ -624,6 +677,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         vocabularyItemId: vocabModal.data.vocabularyItemId,
       });
       setVocabModal((prev) => ({ ...prev, saving: false, saved: true }));
+      void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
       onToast(
         t(
           `Saved "${vocabModal.data.term}" to your vocabulary notebook!`,
@@ -663,6 +717,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         correctCount: isCorrect ? 1 : 0,
         totalCount: 1,
       })
+      .then(() => loadBank(true))
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
@@ -691,6 +746,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         correctCount: isCorrect ? 1 : 0,
         totalCount: 1,
       })
+      .then(() => loadBank(true))
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
@@ -725,6 +781,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
           correctCount: score,
           totalCount: questions.length,
         })
+        .then(() => loadBank(true))
         .catch(() => {});
     }
     if (score >= 2) {
@@ -752,6 +809,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
         correctCount: isCorrect ? 1 : 0,
         totalCount: 1,
       })
+      .then(() => loadBank(true))
       .catch(() => {});
     if (isCorrect) {
       playSuccessSound();
@@ -1047,8 +1105,8 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                   <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {t(
-                      "Practice all 7 authentic ETS parts with detailed explanations and 200-question full mock exams.",
-                      "Luyện đủ 7 Part bám sát cấu trúc đề thật ETS kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
+                      "Practice all 7 authentic ETS parts (150+ sets · 290+ questions) with detailed explanations and 200-question mock exams.",
+                      "Luyện đủ 7 Part bám sát đề thật ETS (150+ bài · 290+ câu hỏi) kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
                     )}
                   </p>
 
@@ -1210,12 +1268,14 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                  <div
-                    className="rounded-xl p-2 text-center"
+                  <button
+                    type="button"
+                    onClick={() => setShowEstInfo((v) => !v)}
+                    className="rounded-xl p-2 text-center transition hover:opacity-90"
                     style={{ backgroundColor: "var(--bg-elevated)" }}
                     title={t(
-                      "Estimated from your Listening & Reading accuracy (10–990 scale)",
-                      "Ước tính từ tỷ lệ làm đúng Listening & Reading (thang 10–990)",
+                      "Estimated from your Listening & Reading practice accuracy (10–990 scale)",
+                      "Ước tính từ tỷ lệ làm đúng khi luyện tập Listening & Reading (thang 10–990)",
                     )}
                   >
                     <div
@@ -1231,7 +1291,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       <span>{t("Est. Score", "Dự kiến")}</span>
                       <Info className="h-2.5 w-2.5 opacity-70" />
                     </div>
-                  </div>
+                  </button>
 
                   <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
                     <div
@@ -1263,6 +1323,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     </div>
                   </div>
                 </div>
+                {showEstInfo && (
+                  <p
+                    className="rounded-xl px-3 py-2 text-[11px] font-medium leading-relaxed"
+                    style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }}
+                  >
+                    {t(
+                      "Est. Score is calculated from your latest practice accuracy in Listening (P1–P4) & Reading (P5–P7) on the 10–990 scale. Mock exams do not distort this score.",
+                      "Điểm dự kiến tính từ độ chính xác luyện tập gần nhất ở Listening (P1–P4) & Reading (P5–P7) trên thang 10–990. Thi thử bỏ dở sẽ không làm tụt chỉ số này.",
+                    )}
+                  </p>
+                )}
               </section>
             </div>
 
@@ -1304,10 +1375,15 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                           <span>{t("Weakness Diagnosis", "Chẩn đoán điểm yếu")}</span>
                         </div>
                         <p className="text-[13.5px] font-bold leading-snug" style={{ color: "var(--text-primary)" }}>
-                          {t(
-                            `Part ${weakest.part} is at ${weakest.acc}% — focus on ${PART_FOCUS_HINTS[weakest.part].en} to reach ${targetScore}.`,
-                            `Part ${weakest.part} đạt ${weakest.acc}% — cần ưu tiên ôn ${PART_FOCUS_HINTS[weakest.part].vi} để chạm mốc ${targetScore}.`,
-                          )}
+                          {hasPositiveAccuracy && Number(estimatedToeicLabel) >= targetScore
+                            ? t(
+                                `Part ${weakest.part} is at ${weakest.acc}% — polish ${PART_FOCUS_HINTS[weakest.part].en} to push beyond your ${targetScore} goal.`,
+                                `Part ${weakest.part} đạt ${weakest.acc}% — ôn thêm ${PART_FOCUS_HINTS[weakest.part].vi} để bứt phá vượt mốc ${targetScore}.`,
+                              )
+                            : t(
+                                `Part ${weakest.part} is at ${weakest.acc}% — focus on ${PART_FOCUS_HINTS[weakest.part].en} to reach ${targetScore}.`,
+                                `Part ${weakest.part} đạt ${weakest.acc}% — cần ưu tiên ôn ${PART_FOCUS_HINTS[weakest.part].vi} để chạm mốc ${targetScore}.`,
+                              )}
                         </p>
                       </div>
                       <button
@@ -1621,6 +1697,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         onClick={() => {
                           stopSpeech();
                           setInPractice(false);
+                          void loadBank(true);
                         }}
                         className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-3 text-xs font-bold hover:opacity-85 shrink-0"
                       >
@@ -1646,27 +1723,39 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {part <= 4 && (
-                        <div className="hidden sm:flex items-center gap-1 mr-1 rounded-full p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                          {[0.85, 1.0, 1.15].map((spd) => (
-                            <button
-                              key={spd}
-                              type="button"
-                              onClick={() => setRate(spd)}
-                              className="rounded-full px-2.5 py-1 text-[11px] font-bold transition"
-                              style={
-                                rate === spd
-                                  ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                                  : { color: "var(--text-secondary)" }
-                              }
-                            >
-                              {spd === 1 ? "1.0x" : `${spd}x`}
-                            </button>
-                          ))}
-                        </div>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRate((r) => (r === 1 ? 0.85 : r === 0.85 ? 1.15 : 1.0))
+                            }
+                            title={t("Playback speed", "Tốc độ nghe")}
+                            className="flex sm:hidden h-8 items-center justify-center rounded-full glass-pill px-2.5 text-[11px] font-extrabold hover:opacity-85"
+                          >
+                            {rate === 1 ? "1.0x" : `${rate}x`}
+                          </button>
+                          <div className="hidden sm:flex items-center gap-1 mr-1 rounded-full p-0.5" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                            {[0.85, 1.0, 1.15].map((spd) => (
+                              <button
+                                key={spd}
+                                type="button"
+                                onClick={() => setRate(spd)}
+                                className="rounded-full px-2.5 py-1 text-[11px] font-bold transition"
+                                style={
+                                  rate === spd
+                                    ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                    : { color: "var(--text-secondary)" }
+                                }
+                              >
+                                {spd === 1 ? "1.0x" : `${spd}x`}
+                              </button>
+                            ))}
+                          </div>
+                        </>
                       )}
                       <button
                         type="button"
-                        onClick={() => goToIndex(currentIndex - 1)}
+                        onClick={() => goToStep(-1)}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-pill hover:opacity-85"
                         title={t("Previous", "Câu trước")}
                       >
@@ -1674,7 +1763,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       </button>
                       <button
                         type="button"
-                        onClick={() => goToIndex(currentIndex + 1)}
+                        onClick={() => goToStep(1)}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-pill hover:opacity-85"
                         title={t("Next", "Câu tiếp")}
                       >
@@ -1992,58 +2081,37 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                               <Volume2 className="h-3.5 w-3.5" />
                               <span>{t(`Listen (${letter})`, `Nghe (${letter})`)}</span>
                             </button>
-                            {!p1Checked && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const next: [boolean, boolean, boolean, boolean] = [
-                                    ...p1Revealed,
-                                  ];
-                                  next[idx] = !next[idx];
-                                  setP1Revealed(next);
-                                }}
-                                title={
-                                  isRevealed
-                                    ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
-                                    : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
-                                }
-                                aria-label={
-                                  isRevealed
-                                    ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
-                                    : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
-                                }
-                                className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
-                                  isRevealed
-                                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
-                                    : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
+                            {p1Checked && p1Dictation[idx].trim() !== "" && (
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                  (accuracy ?? 0) >= 80
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
                                 }`}
                               >
-                                {isRevealed ? (
-                                  <EyeOff className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Eye className="h-3.5 w-3.5" />
-                                )}
-                                <span>{isRevealed ? t("Hide", "Ẩn") : t("Script", "Lời thoại")}</span>
-                              </button>
+                                {accuracy}%
+                              </span>
                             )}
                           </div>
-                          <textarea
-                            rows={2}
-                            value={p1Dictation[idx]}
-                            disabled={p1Checked}
-                            onChange={(e) => {
-                              const next: [string, string, string, string] = [
-                                ...p1Dictation,
-                              ];
-                              next[idx] = e.target.value;
-                              setP1Dictation(next);
-                            }}
-                            placeholder={t(
-                              `Type statement (${letter}) you heard...`,
-                              `Gõ lại câu (${letter}) bạn nghe được...`,
-                            )}
-                            className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
-                          />
+                          {(showDictationPractice && !p1Checked) && (
+                            <textarea
+                              rows={2}
+                              value={p1Dictation[idx]}
+                              disabled={p1Checked}
+                              onChange={(e) => {
+                                const next: [string, string, string, string] = [
+                                  ...p1Dictation,
+                                ];
+                                next[idx] = e.target.value;
+                                setP1Dictation(next);
+                              }}
+                              placeholder={t(
+                                `Type statement (${letter}) you heard...`,
+                                `Gõ lại câu (${letter}) bạn nghe được...`,
+                              )}
+                              className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)] disabled:opacity-80"
+                            />
+                          )}
 
                           {!p1Checked && isRevealed && (
                             <div className="mt-2 pl-1 text-xs font-medium text-stone-600 dark:text-zinc-300">
@@ -2105,13 +2173,27 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   </div>
 
                   {!p1Checked ? (
-                    <button
-                      type="button"
-                      onClick={() => checkPart1(currentItem)}
-                      className="mt-4 w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
-                    >
-                      {t("Check Answer & Transcript", "Kiểm tra đáp án & Lời thoại")}
-                    </button>
+                    <div className="mt-4 space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowDictationPractice((v) => !v)}
+                        className="inline-flex items-center gap-1.5 rounded-xl glass-pill px-3 py-1.5 text-xs font-bold hover:opacity-85"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>
+                          {showDictationPractice
+                            ? t("Hide dictation boxes", "Ẩn ô chép chính tả")
+                            : t("Optional dictation practice", "Luyện chép chính tả (tùy chọn)")}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => checkPart1(currentItem)}
+                        className="w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--brand-primary-hover)]"
+                      >
+                        {t("Check Answer & Transcript", "Kiểm tra đáp án & Lời thoại")}
+                      </button>
+                    </div>
                   ) : (
                     <div className="mt-4 rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-4 text-sm text-stone-800 dark:text-zinc-200">
                       <div className="flex items-center gap-2 font-bold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
@@ -2123,8 +2205,30 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         {t("Answer", "Đáp án")}: ({OPTION_LETTERS[currentItem.correctIndex]})
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
-                        {currentItem.explanationVi}
+                        {formatExplanation(
+                          currentItem.explanationVi,
+                          currentItem.explanationEn,
+                          OPTION_LETTERS[currentItem.correctIndex]!,
+                          currentItem.statements[currentItem.correctIndex],
+                        )}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openVocabPicker(
+                            currentItem.statements.join(" "),
+                            currentItem.statements[currentItem.correctIndex] ?? "",
+                          )
+                        }
+                        className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        <span>{t("+ Save vocab", "+ Lưu từ vựng")}</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -2200,41 +2304,19 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     <span>{t("Replay Q", "Nghe câu hỏi")}</span>
                   </button>
                 </div>
-                <div className="mt-2 flex items-start gap-2">
-                  <textarea
-                    rows={2}
-                    value={p2DictationQ}
-                    disabled={p2Checked}
-                    onChange={(e) => setP2DictationQ(e.target.value)}
-                    placeholder={t(
-                      "Type the question you heard...",
-                      "Gõ lại câu hỏi bạn nghe được...",
-                    )}
-                    className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
-                  />
-                  {!p2Checked && (
-                    <button
-                      type="button"
-                      onClick={() => setP2RevealedQ((v) => !v)}
-                      title={
-                        p2RevealedQ
-                          ? t("Hide question script", "Ẩn lời thoại câu hỏi")
-                          : t("Show question script", "Hiện lời thoại câu hỏi")
-                      }
-                      aria-label={
-                        p2RevealedQ
-                          ? t("Hide question script", "Ẩn lời thoại câu hỏi")
-                          : t("Show question script", "Hiện lời thoại câu hỏi")
-                      }
-                      className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
-                        p2RevealedQ
-                          ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
-                          : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
-                      }`}
-                    >
-                      {p2RevealedQ ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      <span>{p2RevealedQ ? t("Hide", "Ẩn") : t("Script", "Lời thoại")}</span>
-                    </button>
+                <div className="mt-2 space-y-2">
+                  {showDictationPractice && !p2Checked && (
+                    <textarea
+                      rows={2}
+                      value={p2DictationQ}
+                      disabled={p2Checked}
+                      onChange={(e) => setP2DictationQ(e.target.value)}
+                      placeholder={t(
+                        "Type the question you heard...",
+                        "Gõ lại câu hỏi bạn nghe được...",
+                      )}
+                      className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
+                    />
                   )}
                 </div>
                 {!p2Checked && p2RevealedQ && (
@@ -2326,59 +2408,27 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             </button>
                           </div>
 
-                          {!p2Checked && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const next: [boolean, boolean, boolean] = [...p2RevealedR];
-                                next[idx] = !next[idx];
-                                setP2RevealedR(next);
-                              }}
-                              title={
-                                p2RevealedR[idx]
-                                  ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
-                                  : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
-                              }
-                              aria-label={
-                                p2RevealedR[idx]
-                                  ? t(`Hide (${letter})`, `Ẩn lời thoại (${letter})`)
-                                  : t(`Show (${letter})`, `Hiện lời thoại (${letter})`)
-                              }
-                              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
-                                p2RevealedR[idx]
-                                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)]/15 text-[var(--brand-primary-action)] dark:text-[var(--brand-primary-text)]"
-                                  : "border-stone-200 bg-white text-stone-500 hover:bg-stone-100 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-elevated)] dark:text-zinc-400"
-                              }`}
-                            >
-                              {p2RevealedR[idx] ? (
-                                <EyeOff className="h-3.5 w-3.5" />
-                              ) : (
-                                <Eye className="h-3.5 w-3.5" />
-                              )}
-                              <span>
-                                {p2RevealedR[idx] ? t("Hide", "Ẩn") : t("Script", "Lời thoại")}
-                              </span>
-                            </button>
-                          )}
                         </div>
 
-                        <textarea
-                          rows={2}
-                          value={p2DictationR[idx]}
-                          disabled={p2Checked}
-                          onChange={(e) => {
-                            const next: [string, string, string] = [
-                              ...p2DictationR,
-                            ];
-                            next[idx] = e.target.value;
-                            setP2DictationR(next);
-                          }}
-                          placeholder={t(
-                            `Type statement (${letter}) you heard...`,
-                            `Gõ lại câu (${letter}) bạn nghe được...`,
-                          )}
-                          className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
-                        />
+                        {showDictationPractice && !p2Checked && (
+                          <textarea
+                            rows={2}
+                            value={p2DictationR[idx]}
+                            disabled={p2Checked}
+                            onChange={(e) => {
+                              const next: [string, string, string] = [
+                                ...p2DictationR,
+                              ];
+                              next[idx] = e.target.value;
+                              setP2DictationR(next);
+                            }}
+                            placeholder={t(
+                              `Type statement (${letter}) you heard...`,
+                              `Gõ lại câu (${letter}) bạn nghe được...`,
+                            )}
+                            className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-[13.5px] leading-snug outline-none focus:border-[var(--brand-primary)]"
+                          />
+                        )}
                       </div>
 
                       {!p2Checked && p2RevealedR[idx] && (
@@ -2416,13 +2466,27 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
               </div>
 
               {!p2Checked ? (
-                <button
-                  type="button"
-                  onClick={() => checkPart2(currentItem)}
-                  className="mt-5 w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
-                >
-                  {t("Check Answer", "Kiểm tra đáp án")}
-                </button>
+                <div className="mt-5 space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowDictationPractice((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-xl glass-pill px-3 py-1.5 text-xs font-bold hover:opacity-85"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span>
+                      {showDictationPractice
+                        ? t("Hide dictation boxes", "Ẩn ô chép chính tả")
+                        : t("Optional dictation practice", "Luyện chép chính tả (tùy chọn)")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => checkPart2(currentItem)}
+                    className="w-full rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
+                  >
+                    {t("Check Answer", "Kiểm tra đáp án")}
+                  </button>
+                </div>
               ) : (
                 <div className="mt-5 rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--brand-primary)]/10 p-4 text-sm">
                   <div className="flex items-center gap-2 font-bold text-[var(--brand-primary-hover)] dark:text-[var(--brand-primary-text)]">
@@ -2434,8 +2498,30 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     {t("Correct Response", "Đáp án đúng")}: ({OPTION_LETTERS[currentItem.correctIndex]})
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
-                    {currentItem.explanationVi}
+                    {formatExplanation(
+                      currentItem.explanationVi,
+                      currentItem.explanationEn,
+                      OPTION_LETTERS[currentItem.correctIndex]!,
+                      currentItem.responses[currentItem.correctIndex],
+                    )}
                   </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openVocabPicker(
+                        `${currentItem.questionText} ${currentItem.responses.join(" ")}`,
+                        currentItem.questionText,
+                      )
+                    }
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <span>{t("+ Save vocab", "+ Lưu từ vựng")}</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -2644,7 +2730,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         {multiChecked && (
                           <div className="mt-2 space-y-1.5">
                             <p className="text-xs text-stone-500 dark:text-zinc-400">
-                              {q.explanationVi}
+                              {formatExplanation(
+                                q.explanationVi,
+                                q.explanationEn,
+                                OPTION_LETTERS[q.correctIndex]!,
+                                q.options[q.correctIndex],
+                              )}
                             </p>
                             <button
                               type="button"
@@ -2682,7 +2773,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     ) : (
                       <button
                         type="button"
-                        onClick={() => goToIndex(currentIndex + 1)}
+                        onClick={() => goToStep(1)}
                         className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Exercise →", "Bài tiếp theo →")}
@@ -2774,7 +2865,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                       {t("Answer", "Đáp án đúng")}: ({OPTION_LETTERS[currentItem.correctIndex]}) {currentItem.options[currentItem.correctIndex]}
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-zinc-300">
-                      {currentItem.explanationVi}
+                      {formatExplanation(
+                        currentItem.explanationVi,
+                        currentItem.explanationEn,
+                        OPTION_LETTERS[currentItem.correctIndex]!,
+                        currentItem.options[currentItem.correctIndex],
+                      )}
                     </p>
                     <button
                       type="button"
@@ -2798,7 +2894,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                   <div className="flex gap-3">
                     <button
                       type="button"
-                      onClick={() => goToIndex(currentIndex + 1)}
+                      onClick={() => goToStep(1)}
                       className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                     >
                       {t("Next Question →", "Câu tiếp theo →")}
@@ -2884,7 +2980,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         {multiChecked && (
                           <div className="mt-2 space-y-1.5">
                             <p className="text-xs text-stone-500 dark:text-zinc-400">
-                              {q.explanationVi}
+                              {formatExplanation(
+                                q.explanationVi,
+                                q.explanationEn,
+                                OPTION_LETTERS[q.correctIndex]!,
+                                q.options[q.correctIndex],
+                              )}
                             </p>
                             <button
                               type="button"
@@ -2922,7 +3023,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     ) : (
                       <button
                         type="button"
-                        onClick={() => goToIndex(currentIndex + 1)}
+                        onClick={() => goToStep(1)}
                         className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Passage →", "Đoạn tiếp theo →")}
@@ -3027,7 +3128,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                         {multiChecked && (
                           <div className="mt-2 space-y-1.5">
                             <p className="text-xs text-stone-500 dark:text-zinc-400">
-                              {q.explanationVi}
+                              {formatExplanation(
+                                q.explanationVi,
+                                q.explanationEn,
+                                OPTION_LETTERS[q.correctIndex]!,
+                                q.options[q.correctIndex],
+                              )}
                             </p>
                             <button
                               type="button"
@@ -3065,7 +3171,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                     ) : (
                       <button
                         type="button"
-                        onClick={() => goToIndex(currentIndex + 1)}
+                        onClick={() => goToStep(1)}
                         className="flex-1 rounded-2xl bg-[var(--brand-primary-action)] py-3 text-sm font-bold text-white shadow-sm hover:bg-[var(--brand-primary-hover)]"
                       >
                         {t("Next Passage →", "Bài đọc tiếp theo →")}
