@@ -45,8 +45,6 @@ import { useGamificationStore } from "@/stores/gamification-store";
 interface TranslationScreenProps {
   t: (en: string, vi: string) => string;
   defaultLevel?: CefrLevel;
-  initialLessonTopic?: string | null;
-  initialLessonLevel?: CefrLevel | null;
   onToast?: (msg: string) => void;
   onFocusModeChange?: (focused: boolean) => void;
 }
@@ -507,8 +505,6 @@ type TopicGroup = {
 export function TranslationScreen({
   t,
   defaultLevel = "A2",
-  initialLessonTopic = null,
-  initialLessonLevel = null,
   onToast,
   onFocusModeChange,
 }: TranslationScreenProps) {
@@ -538,17 +534,6 @@ export function TranslationScreen({
   const [activeTopicGroupKey, setActiveTopicGroupKey] = useState<string | null>(
     null,
   );
-
-  useEffect(() => {
-    if (initialLessonTopic && initialLessonTopic.trim()) {
-      setTopicInput(initialLessonTopic.trim());
-      if (initialLessonLevel) {
-        setSelectedLevel(initialLessonLevel);
-      }
-      setMobileAiOpen(true);
-      setView("hub");
-    }
-  }, [initialLessonTopic, initialLessonLevel]);
 
   const [sentenceIdx, setSentenceIdx] = useState(0);
   const [itemFilter, setItemFilter] = useState<"todo" | "done" | "all">("all");

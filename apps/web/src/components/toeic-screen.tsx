@@ -57,7 +57,6 @@ interface ToeicScreenProps {
   t: (en: string, vi: string) => string;
   onToast: (message: string) => void;
   onFocusModeChange?: (focused: boolean) => void;
-  initialResumeExam?: boolean;
 }
 
 type ToeicPartNum = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -163,7 +162,7 @@ function formatVoiceLabel(voice: string): string {
   return "EN";
 }
 
-export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam = false }: ToeicScreenProps) {
+export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps) {
   const queryClient = useQueryClient();
   const authUser = useAuthStore((s) => s.user);
   const setAuthUser = useAuthStore((s) => s.setUser);
@@ -288,13 +287,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
   // Part 5 state
   const [p5Choice, setP5Choice] = useState<number | null>(null);
   const [p5Checked, setP5Checked] = useState(false);
-  const [miniTestMode, setMiniTestMode] = useState(initialResumeExam);
-
-  useEffect(() => {
-    if (initialResumeExam) {
-      setMiniTestMode(true);
-    }
-  }, [initialResumeExam]);
+  const [miniTestMode, setMiniTestMode] = useState(false);
   const [showEstInfo, setShowEstInfo] = useState(false);
   const [showDictationPractice, setShowDictationPractice] = useState(false);
   const [listVisibleLimit, setListVisibleLimit] = useState(18);
@@ -893,7 +886,6 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
         <ToeicMiniTest
           bank={bank}
           rate={rate}
-          initialAutoResume={initialResumeExam}
           t={t}
           onExit={() => setMiniTestMode(false)}
           onCompleted={() => void loadBank()}

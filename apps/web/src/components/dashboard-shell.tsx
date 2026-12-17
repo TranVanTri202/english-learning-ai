@@ -214,18 +214,6 @@ export function DashboardShell() {
   const [proactiveAlert, setProactiveAlert] = useState<ProactiveCoachAlert | null>(
     null,
   );
-  const [listeningInitialMode, setListeningInitialMode] = useState<
-    "LISTEN_AND_READ" | "DICTATION" | undefined
-  >(undefined);
-  const [toeicResumeExam, setToeicResumeExam] = useState(false);
-  const [translationLessonTopic, setTranslationLessonTopic] = useState<string | null>(null);
-  const [translationLessonLevel, setTranslationLessonLevel] = useState<CefrLevel | null>(null);
-
-  useEffect(() => {
-    if (activeTab !== "overview" && showCelebration) {
-      setShowCelebration(false);
-    }
-  }, [activeTab, showCelebration]);
 
   // Track real daily study time & sync directly to PostgreSQL DB when actively studying
   useEffect(() => {
@@ -593,14 +581,6 @@ export function DashboardShell() {
   const selectTab = (id: NavTabId) => {
     if (id === "listening") {
       setSelectedLessonId(null);
-      setListeningInitialMode(undefined);
-    }
-    if (id !== "toeic") {
-      setToeicResumeExam(false);
-    }
-    if (id !== "translation") {
-      setTranslationLessonTopic(null);
-      setTranslationLessonLevel(null);
     }
     setActiveTab(id);
     if (typeof window !== "undefined") {
@@ -820,7 +800,6 @@ export function DashboardShell() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     document.documentElement.classList.toggle("dark", darkMode);
-    document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
   }, [darkMode]);
 
   useEffect(() => {
@@ -843,7 +822,7 @@ export function DashboardShell() {
     null;
 
   return (
-    <div data-accent={accent}>
+    <div className={darkMode ? "dark" : ""} data-accent={accent}>
       <div
         className="luma-aurora-bg relative min-h-screen flex flex-col overflow-x-clip transition-colors duration-300"
         style={{ color: "var(--text-primary)" }}
@@ -861,7 +840,7 @@ export function DashboardShell() {
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden flex h-10 w-10 items-center justify-center rounded-full border bg-white/70 dark:bg-white/5"
+                className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border bg-white/70 dark:bg-white/5"
                 style={{ borderColor: "var(--border-subtle)" }}
                 aria-label="Open menu"
               >
@@ -969,13 +948,13 @@ export function DashboardShell() {
 
               {/* Unified Control Pill: Lang + Dark/Light */}
               <div
-                className="flex h-10 sm:h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+                className="flex h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
                 style={{ borderColor: "var(--border-glass)" }}
               >
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="flex h-8 min-w-[36px] sm:h-7 items-center justify-center rounded-full px-2.5 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex h-7 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ color: "var(--text-primary)" }}
                   title={t("Switch language", "Đổi ngôn ngữ")}
                 >
@@ -987,7 +966,7 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={handleToggleDarkMode}
-                  className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ color: "var(--text-secondary)" }}
                   aria-label="Toggle theme"
                   title={darkMode ? t("Light mode", "Chế độ sáng") : t("Dark mode", "Chế độ tối")}
@@ -1000,7 +979,7 @@ export function DashboardShell() {
                 <div className="relative">
                   <button
                     onClick={() => setUserMenuOpen((prev) => !prev)}
-                    className="flex h-10 sm:h-9 items-center gap-2 p-1 md:pl-1 md:pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
+                    className="flex h-9 items-center gap-2 p-1 md:pl-1 md:pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
                     style={{ borderColor: "var(--border-glass)" }}
                   >
                     {user.avatarUrl ? (
@@ -1187,7 +1166,6 @@ export function DashboardShell() {
             <div className="w-full">
               <TodayHome
                 t={t}
-                isLoading={!progressQuery.data || lessonsQuery.isLoading}
                 userName={user.fullName}
                 cefrLevel={user.preference?.cefrLevel ?? "B1"}
                 studiedMinutes={Math.floor(studiedSeconds / 60)}
@@ -1197,27 +1175,11 @@ export function DashboardShell() {
                 savedVocabCount={progressQuery.data?.vocabularyLearned ?? 0}
                 weeklyActivity={progressQuery.data?.weeklyActivity}
                 readyLessons={readyLessons}
-                onOpenLesson={(lessonId, mode) => {
-                  setListeningInitialMode(mode);
+                onOpenLesson={(lessonId) => {
                   setSelectedLessonId(lessonId);
                   setActiveTab("listening");
-                  if (typeof window !== "undefined") {
-                    const url = new URL(window.location.href);
-                    url.searchParams.set("tab", "listening");
-                    window.history.pushState({ tab: "listening" }, "", url.toString());
-                    window.scrollTo({ top: 0, behavior: "instant" });
-                  }
                 }}
-                onResumeToeicTest={() => {
-                  setToeicResumeExam(true);
-                  selectTab("toeic");
-                }}
-                onTranslateLesson={(lesson) => {
-                  setTranslationLessonTopic(lesson.title);
-                  setTranslationLessonLevel((lesson.cefrLevel as CefrLevel) ?? null);
-                  selectTab("translation");
-                }}
-                onNavigate={(tab) => selectTab(tab)}
+                onNavigate={(tab) => setActiveTab(tab)}
               />
             </div>
             ) : activeTab === "create" ? (
@@ -1392,11 +1354,7 @@ export function DashboardShell() {
               selectedLessonId ? (
                 <ListeningWorkspace
                   lessonId={selectedLessonId}
-                  initialMode={listeningInitialMode}
-                  onBack={() => {
-                    setSelectedLessonId(null);
-                    setListeningInitialMode(undefined);
-                  }}
+                  onBack={() => setSelectedLessonId(null)}
                   t={t}
                   onToast={showToast}
                 />
@@ -2203,7 +2161,6 @@ export function DashboardShell() {
                 t={t}
                 onToast={showToast}
                 onFocusModeChange={setToeicFocused}
-                initialResumeExam={toeicResumeExam}
               />
             ) : activeTab === "vocabulary" ? (
               <VocabularyScreen
@@ -2231,8 +2188,6 @@ export function DashboardShell() {
               <TranslationScreen
                 t={t}
                 defaultLevel={user.preference?.cefrLevel ?? "A2"}
-                initialLessonTopic={translationLessonTopic}
-                initialLessonLevel={translationLessonLevel}
                 onToast={showToast}
                 onFocusModeChange={setSpeakingFocused}
               />
@@ -2649,7 +2604,7 @@ export function DashboardShell() {
       )}
 
       <GoalCelebration
-        active={showCelebration && activeTab === "overview"}
+        active={showCelebration}
         onDone={() => setShowCelebration(false)}
       />
 
