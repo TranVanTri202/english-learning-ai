@@ -313,7 +313,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review" | "game">("list");
-  const [selectedDeck, setSelectedDeck] = useState<string | null>(null);
+  const [selectedCustomDeck, setSelectedCustomDeck] = useState<string | null>(null);
+  const [customDeckViewMode, setCustomDeckViewMode] = useState<"list" | "flashcard" | "game">("list");
+  const [pickFromNotebookOpen, setPickFromNotebookOpen] = useState(false);
+  const [pickedNotebookIds, setPickedNotebookIds] = useState<string[]>([]);
+  const [pickSearch, setPickSearch] = useState("");
   const [savedDecks, setSavedDecks] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
     try {
@@ -327,17 +331,17 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [creatingDeck, setCreatingDeck] = useState(false);
   const [newDeckEmoji, setNewDeckEmoji] = useState("💼");
   const [newDeckName, setNewDeckName] = useState("");
-  const [quickDeck, setQuickDeck] = useState<string>("");
 
   useEffect(() => {
     const isFocused =
       libraryDueReviewOpen ||
       libraryDueGameOpen ||
       Boolean(selectedTopicId) ||
+      Boolean(selectedCustomDeck) ||
       (space === "notebook" && (notebookMode === "review" || notebookMode === "game"));
     onFocusModeChange?.(isFocused);
     return () => onFocusModeChange?.(false);
-  }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, space, notebookMode, onFocusModeChange]);
+  }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, selectedCustomDeck, space, notebookMode, onFocusModeChange]);
   const [notebookStatusFilter, setNotebookStatusFilter] = useState<"all" | "learning" | "mastered">("all");
   const [search, setSearch] = useState("");
   const [quickTerm, setQuickTerm] = useState("");
@@ -404,19 +408,10 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     return deckTag ? deckTag.slice(5).trim() || null : null;
   };
 
-  const deckScopedItems = useMemo(() => {
-    if (!selectedDeck) return allNotebookItems;
-    return allNotebookItems.filter((item) => getItemDeckName(item) === selectedDeck);
-  }, [allNotebookItems, selectedDeck]);
-
-  const deckLearningCount = useMemo(
-    () => deckScopedItems.filter((item) => item.status !== "MASTERED").length,
-    [deckScopedItems],
-  );
-  const deckMasteredCount = useMemo(
-    () => deckScopedItems.filter((item) => item.status === "MASTERED").length,
-    [deckScopedItems],
-  );
+  const customDeckItems = useMemo(() => {
+    if (!selectedCustomDeck) return [];
+    return allNotebookItems.filter((item) => getItemDeckName(item) === selectedCustomDeck);
+  }, [allNotebookItems, selectedCustomDeck]);
 
   const handleCreateDeck = (e: FormEvent) => {
     e.preventDefault();
@@ -432,16 +427,16 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         // ignore storage quota errors
       }
     }
-    setSelectedDeck(fullName);
-    setQuickDeck(fullName);
+    setSelectedCustomDeck(fullName);
+    setCustomDeckViewMode("list");
     setNewDeckName("");
     setCreatingDeck(false);
-    onToast(t(`Created deck "${fullName}"`, `Đã tạo bộ từ "${fullName}"`));
+    onToast(t(`Created folder "${fullName}"`, `Đã tạo bộ từ "${fullName}"`));
   };
 
   const filteredNotebookItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return deckScopedItems.filter((item) => {
+    return allNotebookItems.filter((item) => {
       if (notebookStatusFilter === "learning" && item.status === "MASTERED") return false;
       if (notebookStatusFilter === "mastered" && item.status !== "MASTERED") return false;
       if (!q) return true;
@@ -451,7 +446,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         (item.note ?? "").toLowerCase().includes(q)
       );
     });
-  }, [deckScopedItems, search, notebookStatusFilter]);
+  }, [allNotebookItems, search, notebookStatusFilter]);
 
   const formatNextDueBadge = (nextDueAt?: string | null) => {
     if (!nextDueAt) return null;
@@ -671,20 +666,18 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     e.preventDefault();
     const cleaned = quickTerm.trim();
     if (!cleaned || quickAddMutation.isPending) return;
-    const targetDeck = quickDeck || selectedDeck || "";
-    quickAddMutation.mutate({ term: cleaned, deckName: targetDeck });
+    quickAddMutation.mutate({
+      term: cleaned,
+      deckName: space === "library" && selectedCustomDeck ? selectedCustomDeck : "",
+    });
   };
 
   const startNotebookReview = () => {
-    if (deckScopedItems.length === 0) {
-      onToast(
-        selectedDeck
-          ? t(`Deck "${selectedDeck}" has no words yet!`, `Bộ "${selectedDeck}" chưa có từ nào, hãy thêm từ vào trước nhé!`)
-          : t("Your Notebook is empty!", "Sổ tay của bạn đang trống, hãy lưu vài từ trước nhé!"),
-      );
+    if (allNotebookItems.length === 0) {
+      onToast(t("Your Notebook is empty!", "Sổ tay của bạn đang trống, hãy lưu vài từ trước nhé!"));
       return;
     }
-    setReviewQueue([...deckScopedItems]);
+    setReviewQueue([...allNotebookItems]);
     setReviewIdx(0);
     setReviewFlipped(false);
     setReviewGuess("");
@@ -911,7 +904,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   }, [space, notebookMode, reviewFlipped, reviewIdx, reviewQueue]);
 
   const isFocusStudying =
-    (space === "library" && (Boolean(selectedTrack) || libraryDueReviewOpen || libraryDueGameOpen)) ||
+    (space === "library" &&
+      (Boolean(selectedTrack) ||
+        Boolean(selectedCustomDeck) ||
+        libraryDueReviewOpen ||
+        libraryDueGameOpen)) ||
     (space === "notebook" && (notebookMode === "review" || notebookMode === "game"));
 
   const TRACK_IMAGE_MAP: Record<string, string> = {
@@ -1186,8 +1183,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {/* ================================================================= */}
       {space === "library" && (
         <>
-          {/* LEVEL 1: Due Review Banner (Spaced Repetition for Library) + 4 Illustrated Track Cards */}
-          {!selectedTrack && !libraryDueReviewOpen && !libraryDueGameOpen && (
+          {/* LEVEL 1: Due Review Banner (Spaced Repetition for Library) + 5 Illustrated Track Cards + Custom Folders */}
+          {!selectedTrack && !selectedCustomDeck && !libraryDueReviewOpen && !libraryDueGameOpen && (
             <div className="space-y-4 page-enter">
               {dueLibraryWords.length > 0 && (
                 <div
@@ -1378,6 +1375,510 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 );
               })}
               </div>
+
+              {/* MY CUSTOM VOCABULARY FOLDERS (Right inside Library, same card UX!) */}
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight">
+                      📁 {t("My Custom Folders", "Bộ từ của tôi")}
+                    </h2>
+                    <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                      {t(
+                        "Create your own topic folders, add words or import from Notebook, and study with Flashcards & Games.",
+                        "Tự tạo bộ từ theo chủ đề riêng, thêm từ mới hoặc lấy từ Sổ tay để ôn Flashcard & chơi Game.",
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreatingDeck((v) => !v)}
+                    className="btn-accent inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold shadow-sm transition hover:opacity-95"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{t("Create Folder", "Tạo bộ mới")}</span>
+                  </button>
+                </div>
+
+                {creatingDeck && (
+                  <form
+                    onSubmit={handleCreateDeck}
+                    className="luma-card p-3.5 sm:p-4 flex flex-wrap items-center gap-2.5"
+                  >
+                    <div className="flex items-center gap-1">
+                      {["💼", "🌿", "✈️", "🎯", "💡", "📚"].map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => setNewDeckEmoji(em)}
+                          className="h-8 w-8 rounded-lg text-sm transition"
+                          style={{
+                            backgroundColor:
+                              newDeckEmoji === em ? "var(--brand-primary-soft)" : "var(--bg-elevated)",
+                            border:
+                              newDeckEmoji === em
+                                ? "1px solid var(--brand-primary)"
+                                : "1px solid transparent",
+                          }}
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={newDeckName}
+                      onChange={(e) => setNewDeckName(e.target.value)}
+                      placeholder={t("Folder name (e.g. IT Interview, IELTS)...", "Tên bộ từ (VD: Phỏng vấn IT, IELTS)...")}
+                      className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newDeckName.trim()}
+                      className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
+                    >
+                      {t("Create", "Tạo bộ")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCreatingDeck(false)}
+                      className="rounded-xl px-3 py-2 text-[12.5px] font-semibold"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {t("Cancel", "Hủy")}
+                    </button>
+                  </form>
+                )}
+
+                {customDecks.length > 0 && (
+                  <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
+                    {customDecks.map((deckName) => {
+                      const itemsInDeck = allNotebookItems.filter(
+                        (item) => getItemDeckName(item) === deckName,
+                      );
+                      const masteredInDeck = itemsInDeck.filter(
+                        (item) => item.status === "MASTERED",
+                      ).length;
+                      const deckPct =
+                        itemsInDeck.length > 0
+                          ? Math.round((masteredInDeck / itemsInDeck.length) * 100)
+                          : 0;
+                      const firstSpace = deckName.indexOf(" ");
+                      const emoji = firstSpace > 0 ? deckName.slice(0, firstSpace) : "📁";
+                      const title = firstSpace > 0 ? deckName.slice(firstSpace + 1) : deckName;
+
+                      return (
+                        <div
+                          key={deckName}
+                          onClick={() => {
+                            setSelectedCustomDeck(deckName);
+                            setCustomDeckViewMode("list");
+                          }}
+                          className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
+                        >
+                          <div className="flex items-center gap-3.5">
+                            <div
+                              className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl text-2xl sm:text-3xl transition-transform duration-300 group-hover:scale-105"
+                              style={{ backgroundColor: "var(--brand-primary-soft)" }}
+                            >
+                              {emoji}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <span
+                                className="inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                              >
+                                {t("Custom Folder", "Bộ tự tạo")}
+                              </span>
+                              <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
+                                {title}
+                              </h3>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                            <div className="flex items-center justify-between text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                              <span>{itemsInDeck.length} {t("words", "từ")}</span>
+                              <span style={{ color: "var(--brand-primary-text)" }}>
+                                {t("Mastered", "Đã thuộc")} {masteredInDeck} ({deckPct}%)
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{
+                                    width: `${Math.max(deckPct, masteredInDeck > 0 ? 12 : 0)}%`,
+                                    backgroundColor: "var(--brand-primary)",
+                                  }}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedCustomDeck(deckName);
+                                  setCustomDeckViewMode("list");
+                                }}
+                                className="btn-accent inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold"
+                              >
+                                <span>{t("Open", "Mở bộ")}</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* CUSTOM FOLDER WORKSPACE (Same sleek UX as Track Topics!) */}
+          {selectedCustomDeck && !selectedTrack && (
+            <div className="space-y-4 page-enter">
+              <div className="luma-card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCustomDeck(null);
+                      setPickFromNotebookOpen(false);
+                    }}
+                    className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold shrink-0"
+                  >
+                    <span>← {t("Library", "Kho từ vựng")}</span>
+                  </button>
+                  <h2 className="text-[15px] sm:text-[17px] font-extrabold truncate">
+                    {selectedCustomDeck}
+                  </h2>
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    {customDeckItems.length} {t("words", "từ")}
+                  </span>
+                </div>
+
+                <div
+                  className="inline-flex rounded-xl border p-1 shrink-0"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  {(
+                    [
+                      { id: "list", label: t("List", "Danh sách") },
+                      { id: "flashcard", label: "Flashcard" },
+                      { id: "game", label: t("Games", "Chơi game") },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        if (m.id === "flashcard") {
+                          if (customDeckItems.length === 0) {
+                            onToast(t("Add at least 1 word first!", "Hãy thêm ít nhất 1 từ vào bộ trước nhé!"));
+                            return;
+                          }
+                          setReviewQueue([...customDeckItems]);
+                          setReviewIdx(0);
+                          setReviewFlipped(false);
+                          setReviewGuess("");
+                          setRemovedCount(0);
+                          setKeptCount(0);
+                          setSelectedCustomDeck(null);
+                          setSpace("notebook");
+                          setNotebookMode("review");
+                          return;
+                        }
+                        setCustomDeckViewMode(m.id);
+                      }}
+                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition"
+                      style={
+                        customDeckViewMode === m.id
+                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                          : { color: "var(--text-secondary)" }
+                      }
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {customDeckViewMode === "list" && (
+                <div className="space-y-4">
+                  {/* Add New Word (AI) OR Pick from Notebook */}
+                  <div className="luma-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-2.5">
+                    <form onSubmit={handleQuickAdd} className="flex flex-1 gap-2">
+                      <input
+                        type="text"
+                        value={quickTerm}
+                        onChange={(e) => setQuickTerm(e.target.value)}
+                        placeholder={t("Add new English word (AI auto-fills IPA & example)...", "Thêm từ tiếng Anh mới (AI tự lấy IPA & ví dụ)...")}
+                        className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                        style={{
+                          backgroundColor: "var(--bg-canvas)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={quickAddMutation.isPending || !quickTerm.trim()}
+                        className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0 disabled:opacity-60"
+                      >
+                        {quickAddMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Plus className="h-4 w-4" />
+                        )}
+                        <span>{t("Add Word", "Thêm từ")}</span>
+                      </button>
+                    </form>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickedNotebookIds([]);
+                        setPickSearch("");
+                        setPickFromNotebookOpen((v) => !v);
+                      }}
+                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0"
+                      style={{ color: "var(--brand-primary-text)" }}
+                    >
+                      <BookMarked className="h-4 w-4" />
+                      <span>{t("+ Pick from Notebook", "+ Lấy từ Sổ tay")}</span>
+                    </button>
+                  </div>
+
+                  {/* Pick from Notebook Drawer */}
+                  {pickFromNotebookOpen && (
+                    <div className="luma-card p-4 space-y-3 border-2" style={{ borderColor: "var(--brand-primary)" }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[13.5px] font-extrabold">
+                          {t("Select words from My Notebook", "Chọn từ có sẵn trong Sổ tay")}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPickFromNotebookOpen(false)}
+                          className="text-xs font-bold opacity-70 hover:opacity-100"
+                        >
+                          ✕ {t("Close", "Đóng")}
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={pickSearch}
+                        onChange={(e) => setPickSearch(e.target.value)}
+                        placeholder={t("Search Notebook words...", "Tìm từ trong Sổ tay...")}
+                        className="w-full rounded-xl border px-3 py-2 text-[12.5px] outline-none"
+                        style={{
+                          backgroundColor: "var(--bg-canvas)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      />
+                      <div className="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {allNotebookItems
+                          .filter((item) => getItemDeckName(item) !== selectedCustomDeck)
+                          .filter((item) =>
+                            !pickSearch.trim()
+                              ? true
+                              : item.term.toLowerCase().includes(pickSearch.toLowerCase()) ||
+                                item.viMeaning.toLowerCase().includes(pickSearch.toLowerCase()),
+                          )
+                          .map((item) => {
+                            const checked = pickedNotebookIds.includes(item.id);
+                            return (
+                              <label
+                                key={item.id}
+                                className="flex items-center gap-2.5 rounded-xl border px-3 py-2 cursor-pointer text-[12.5px]"
+                                style={{
+                                  backgroundColor: checked ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                                  borderColor: checked ? "var(--brand-primary)" : "var(--border-subtle)",
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setPickedNotebookIds((prev) =>
+                                      prev.includes(item.id)
+                                        ? prev.filter((id) => id !== item.id)
+                                        : [...prev, item.id],
+                                    )
+                                  }
+                                />
+                                <span className="font-bold">{item.term}</span>
+                                <span className="truncate opacity-75">— {item.viMeaning}</span>
+                              </label>
+                            );
+                          })}
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={pickedNotebookIds.length === 0}
+                          onClick={() => {
+                            const targetTag = `deck:${selectedCustomDeck}`;
+                            void Promise.all(
+                              pickedNotebookIds.map((id) => {
+                                const found = allNotebookItems.find((x) => x.id === id);
+                                const nextTags = Array.from(new Set([...(found?.tags ?? []), targetTag]));
+                                return apiClient.updateVocabulary(id, { tags: nextTags });
+                              }),
+                            ).then(() => {
+                              invalidateVocab();
+                              setPickFromNotebookOpen(false);
+                              onToast(
+                                t(
+                                  `Added ${pickedNotebookIds.length} word(s) to folder!`,
+                                  `Đã thêm ${pickedNotebookIds.length} từ vào bộ!`,
+                                ),
+                              );
+                            });
+                          }}
+                          className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
+                        >
+                          {t(`Add Selected (${pickedNotebookIds.length})`, `Thêm vào bộ (${pickedNotebookIds.length})`)}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Word Cards inside Folder */}
+                  {customDeckItems.length === 0 ? (
+                    <div className="luma-card p-8 text-center space-y-2">
+                      <div className="text-[14px] font-bold">
+                        {t("This folder has no words yet", "Bộ từ này chưa có từ nào")}
+                      </div>
+                      <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+                        {t(
+                          "Type a new English word above or click '+ Pick from Notebook' to fill this folder.",
+                          "Gõ từ mới ở ô bên trên hoặc bấm '+ Lấy từ Sổ tay' để thêm từ vào bộ nhé!",
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {customDeckItems.map((item) => (
+                        <div key={item.id} className="luma-card p-4 space-y-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[16px] font-extrabold">{item.term}</span>
+                                {item.cefrLevel && (
+                                  <span
+                                    className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                    style={{
+                                      backgroundColor: "var(--brand-primary-soft)",
+                                      color: "var(--brand-primary-text)",
+                                    }}
+                                  >
+                                    {item.cefrLevel}
+                                  </span>
+                                )}
+                              </div>
+                              {item.ipa && (
+                                <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                                  {item.ipa}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => speakText(item.term)}
+                                aria-label={t("Listen", "Nghe phát âm")}
+                                className="flex h-8 w-8 items-center justify-center rounded-xl"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                              >
+                                <Volume2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextTags = (item.tags ?? []).filter(
+                                    (tag) => tag !== `deck:${selectedCustomDeck}`,
+                                  );
+                                  updateDeckMutation.mutate({ id: item.id, tags: nextTags });
+                                }}
+                                title={t("Remove from folder (keeps in Notebook)", "Gỡ khỏi bộ (vẫn giữ ở Sổ tay)")}
+                                className="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold opacity-60 hover:opacity-100"
+                                style={{ color: "var(--text-muted)" }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+                          <div className="text-[13.5px] font-bold">{item.viMeaning}</div>
+                          {item.contexts?.[0]?.examples?.[0] && (
+                            <div
+                              className="rounded-xl px-3 py-1.5 text-[12px]"
+                              style={{
+                                backgroundColor: "var(--bg-elevated)",
+                                color: "var(--text-secondary)",
+                              }}
+                            >
+                              💬 {item.contexts[0].examples[0]}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {customDeckViewMode === "game" && (
+                <VocabGameArcade
+                  t={t}
+                  strictWords={true}
+                  title={`${selectedCustomDeck} · ${t("Game Arena", "Đấu trường")}`}
+                  words={customDeckItems.map((item) => ({
+                    term: item.term,
+                    meaningVi: item.viMeaning,
+                    ipa: item.ipa,
+                    pos: item.partOfSpeech,
+                    cefr: item.cefrLevel,
+                  }))}
+                  distractorPool={allLibraryWords}
+                  savedTermsSet={savedTermsSet}
+                  onWordResult={(term, ok) => {
+                    const match = customDeckItems.find(
+                      (item) => item.term.toLowerCase() === term.toLowerCase(),
+                    );
+                    if (match) {
+                      void apiClient
+                        .submitReview({
+                          userVocabularyId: match.id,
+                          rating: ok ? "GOOD" : "AGAIN",
+                        })
+                        .then(() => {
+                          invalidateVocab();
+                        })
+                        .catch(() => {});
+                    }
+                  }}
+                  onExit={() => setCustomDeckViewMode("list")}
+                />
+              )}
             </div>
           )}
 
@@ -2796,124 +3297,15 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {/* ================================================================= */}
       {space === "notebook" && notebookMode === "list" && (
         <div className="space-y-4">
-          {/* Custom Vocabulary Decks Bar (Quizlet-style Folders inside My Notebook) */}
-          <div className="luma-card p-3.5 sm:p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDeck(null);
-                  setQuickDeck("");
-                }}
-                className="rounded-full px-3.5 py-1.5 text-[12px] font-bold transition"
-                style={
-                  selectedDeck === null
-                    ? { backgroundColor: "var(--brand-primary)", color: "#ffffff" }
-                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                }
-              >
-                📚 {t("All Decks", "Tất cả bộ")} ({allNotebookItems.length})
-              </button>
-
-              {customDecks.map((deckName) => {
-                const count = allNotebookItems.filter((item) => getItemDeckName(item) === deckName).length;
-                const active = selectedDeck === deckName;
-                return (
-                  <button
-                    key={deckName}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDeck(deckName);
-                      setQuickDeck(deckName);
-                    }}
-                    className="rounded-full px-3.5 py-1.5 text-[12px] font-bold transition"
-                    style={
-                      active
-                        ? { backgroundColor: "var(--brand-primary)", color: "#ffffff" }
-                        : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                    }
-                  >
-                    {deckName} ({count})
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setCreatingDeck((v) => !v)}
-                className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-90"
-                style={{ color: "var(--brand-primary-text)" }}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>{t("New Deck", "Tạo bộ mới")}</span>
-              </button>
-            </div>
-
-            {creatingDeck && (
-              <form
-                onSubmit={handleCreateDeck}
-                className="flex flex-wrap items-center gap-2 pt-2 border-t"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                <div className="flex items-center gap-1">
-                  {["💼", "🌿", "✈️", "🎯", "💡", "📚"].map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => setNewDeckEmoji(em)}
-                      className="h-8 w-8 rounded-lg text-sm transition"
-                      style={{
-                        backgroundColor:
-                          newDeckEmoji === em ? "var(--brand-primary-soft)" : "var(--bg-elevated)",
-                        border:
-                          newDeckEmoji === em
-                            ? "1px solid var(--brand-primary)"
-                            : "1px solid transparent",
-                      }}
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  value={newDeckName}
-                  onChange={(e) => setNewDeckName(e.target.value)}
-                  placeholder={t("Deck name (e.g. IT Interview, IELTS)...", "Tên bộ từ (VD: Phỏng vấn IT, IELTS)...")}
-                  className="flex-1 min-w-[180px] rounded-xl border px-3 py-1.5 text-[12.5px] outline-none focus:border-[var(--brand-primary)]"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={!newDeckName.trim()}
-                  className="btn-accent rounded-xl px-4 py-1.5 text-[12.5px] font-bold disabled:opacity-50"
-                >
-                  {t("Create", "Tạo")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreatingDeck(false)}
-                  className="rounded-xl px-3 py-1.5 text-[12.5px] font-semibold"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {t("Cancel", "Hủy")}
-                </button>
-              </form>
-            )}
-          </div>
-
           {/* Compact Notebook Toolbar: Quick Add + Search + Actions */}
           <div className="luma-card p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: "all", label: `${t("All", "Tất cả")} (${deckScopedItems.length})` },
-                    { id: "learning", label: `${t("Learning", "Đang học")} (${deckLearningCount})` },
-                    { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${deckMasteredCount})` },
+                    { id: "all", label: `${t("All", "Tất cả")} (${allNotebookItems.length})` },
+                    { id: "learning", label: `${t("Learning", "Đang học")} (${learningCount})` },
+                    { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${masteredCount})` },
                   ] as const
                 ).map((tab) => {
                   const active = notebookStatusFilter === tab.id;
@@ -2942,7 +3334,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 <button
                   type="button"
                   onClick={startNotebookReview}
-                  disabled={deckScopedItems.length === 0}
+                  disabled={allNotebookItems.length === 0}
                   className="btn-accent inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-50"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
@@ -2952,11 +3344,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 <button
                   type="button"
                   onClick={() => setNotebookMode("game")}
-                  disabled={deckScopedItems.length < 1}
+                  disabled={allNotebookItems.length < 1}
                   className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-45"
                   style={{ backgroundColor: "var(--accent-lavender-action)" }}
                   title={
-                    deckScopedItems.length < 1
+                    allNotebookItems.length < 1
                       ? t("Save at least 1 word to play games", "Lưu ít nhất 1 từ vào sổ tay để chơi game")
                       : undefined
                   }
@@ -2969,52 +3361,30 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
             {/* Quick Add + Search Row */}
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2">
+              <form onSubmit={handleQuickAdd} className="flex gap-2">
                 <input
                   type="text"
                   value={quickTerm}
                   onChange={(e) => setQuickTerm(e.target.value)}
                   placeholder={t("Quick add a new English word...", "Thêm nhanh từ tiếng Anh mới...")}
-                  className="w-full sm:flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
                   style={{
                     backgroundColor: "var(--bg-surface-strong)",
                     borderColor: "var(--border-subtle)",
                   }}
                 />
-                <div className="flex items-center gap-2 shrink-0">
-                  {customDecks.length > 0 && (
-                    <select
-                      value={quickDeck || selectedDeck || ""}
-                      onChange={(e) => setQuickDeck(e.target.value)}
-                      className="flex-1 sm:flex-none sm:max-w-[150px] rounded-xl border px-2.5 py-2 text-[12px] font-semibold outline-none"
-                      style={{
-                        backgroundColor: "var(--bg-surface-strong)",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-secondary)",
-                      }}
-                      title={t("Save into deck", "Lưu vào bộ từ")}
-                    >
-                      <option value="">{t("General", "Chung")}</option>
-                      {customDecks.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+                <button
+                  type="submit"
+                  disabled={quickAddMutation.isPending || !quickTerm.trim()}
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-60"
+                >
+                  {quickAddMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
                   )}
-                  <button
-                    type="submit"
-                    disabled={quickAddMutation.isPending || !quickTerm.trim()}
-                    className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-60"
-                  >
-                    {quickAddMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                    <span>{t("Add", "Thêm")}</span>
-                  </button>
-                </div>
+                  <span>{t("Add", "Thêm")}</span>
+                </button>
               </form>
 
               <div className="relative">
@@ -3221,37 +3591,6 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         }}
                       >
                         💬 {item.contexts[0].examples[0]}
-                      </div>
-                    )}
-
-                    {/* Deck Selector on Card */}
-                    {customDecks.length > 0 && (
-                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11.5px]">
-                        <span style={{ color: "var(--text-muted)" }}>
-                          {t("Deck:", "Bộ từ:")}
-                        </span>
-                        <select
-                          value={getItemDeckName(item) ?? ""}
-                          onChange={(e) => {
-                            const nextDeck = e.target.value;
-                            const nonDeckTags = (item.tags ?? []).filter((tag) => !tag.startsWith("deck:"));
-                            const nextTags = nextDeck ? [...nonDeckTags, `deck:${nextDeck}`] : nonDeckTags;
-                            updateDeckMutation.mutate({ id: item.id, tags: nextTags });
-                          }}
-                          className="rounded-lg border px-2 py-1 text-[11.5px] font-semibold outline-none"
-                          style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          <option value="">{t("General", "Chung")}</option>
-                          {customDecks.map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </select>
                       </div>
                     )}
 
@@ -3685,13 +4024,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {space === "notebook" && notebookMode === "game" && (
         <VocabGameArcade
           t={t}
-          strictWords={Boolean(selectedDeck)}
-          title={
-            selectedDeck
-              ? `${selectedDeck} · ${t("Game Arena", "Đấu trường")}`
-              : t("My Notebook Game Arena", "Đấu trường Sổ tay của tôi")
-          }
-          words={deckScopedItems.map((item) => ({
+          title={t("My Notebook Game Arena", "Đấu trường Sổ tay của tôi")}
+          words={allNotebookItems.map((item) => ({
             term: item.term,
             meaningVi: item.viMeaning,
             ipa: item.ipa,
