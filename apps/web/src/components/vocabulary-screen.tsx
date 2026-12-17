@@ -375,6 +375,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; term: string } | null>(null);
+  const [pendingDeleteDeck, setPendingDeleteDeck] = useState<{ id: string; title: string; cardCount: number } | null>(null);
   const [submittingMastered, setSubmittingMastered] = useState(false);
 
   // Notebook Review session state
@@ -2129,8 +2130,15 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteCustomDeckMutation.mutate(activeCustomDeck.id)}
-                          className="rounded-xl px-3 py-1.5 text-[11.5px] font-semibold text-rose-500 hover:bg-rose-500/10"
+                          onClick={() =>
+                            setPendingDeleteDeck({
+                              id: activeCustomDeck.id,
+                              title: activeCustomDeck.title,
+                              cardCount: activeCustomDeck.words.length,
+                            })
+                          }
+                          disabled={deleteCustomDeckMutation.isPending}
+                          className="rounded-xl px-3 py-1.5 text-[11.5px] font-semibold text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
                         >
                           {t("Delete Folder", "Xóa bộ này")}
                         </button>
@@ -4766,6 +4774,29 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
             });
           }
           setPendingDelete(null);
+        }}
+      />
+
+      {/* Delete Custom Folder Confirmation Dialog */}
+      <ConfirmDialog
+        open={Boolean(pendingDeleteDeck)}
+        title={t("Delete this folder?", "Xóa bộ từ này?")}
+        description={
+          pendingDeleteDeck
+            ? t(
+                `Are you sure you want to delete "${pendingDeleteDeck.title}" (${pendingDeleteDeck.cardCount} words)? This action cannot be undone.`,
+                `Bạn có chắc muốn xóa bộ "${pendingDeleteDeck.title}" (${pendingDeleteDeck.cardCount} từ) không? Hành động này không thể hoàn tác.`,
+              )
+            : ""
+        }
+        confirmLabel={t("Delete Folder", "Xóa bộ này")}
+        cancelLabel={t("Cancel", "Hủy")}
+        onCancel={() => setPendingDeleteDeck(null)}
+        onConfirm={() => {
+          if (pendingDeleteDeck) {
+            deleteCustomDeckMutation.mutate(pendingDeleteDeck.id);
+          }
+          setPendingDeleteDeck(null);
         }}
       />
     </div>
