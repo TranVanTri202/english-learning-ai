@@ -39,6 +39,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Người phụ nữ nói máy in chính ở tầng 4 lại bị kẹt giấy ('jamming again').",
+        explanationEn: "The woman says the main printer on the 4th floor is 'jamming again'.",
       },
       {
         question: "What is scheduled to happen at 1:30?",
@@ -51,6 +52,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Người đàn ông cho biết kỹ thuật viên sẽ đến lúc 1:30 để thay con lăn giấy.",
+        explanationEn: "The man states a technician will arrive at 1:30 PM to replace the paper roller.",
       },
       {
         question: "What does the man suggest the woman do?",
@@ -63,6 +65,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy gợi ý dùng máy in ở phòng Marketing trên tầng 2.",
+        explanationEn: "He suggests using the printer in the Marketing room on the 2nd floor.",
       },
     ],
     isGenerated: false,
@@ -105,6 +108,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cô ấy gọi để thêm 5 suất ăn chay vào đơn đặt cơm trưa đã đặt trước.",
+        explanationEn: "She called to add five vegetarian meals to a pre-ordered lunch.",
       },
       {
         question: "Why can the restaurant easily accommodate the change?",
@@ -117,6 +121,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Nhân viên nói việc thêm món không thành vấn đề vì cô gọi trước hơn 24 giờ.",
+        explanationEn: "The staff said adding the meals was not a problem because she called more than 24 hours in advance.",
       },
       {
         question: "What does the woman ask the driver to do?",
@@ -129,6 +134,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô ấy nhờ tài xế gọi điện cho mình khi đến cổng East Gate.",
+        explanationEn: "She asked the driver to call her upon arrival at the East Gate.",
       },
     ],
     isGenerated: false,
@@ -176,6 +182,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy yêu cầu một phòng yên tĩnh xa thang máy.",
+        explanationEn: "He requested a quiet room away from the elevators.",
       },
       {
         question: "What does the hotel room overlook?",
@@ -188,6 +195,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Lễ tân thông báo có phòng góc tầng 8 nhìn ra sân trong ('overlooking the courtyard').",
+        explanationEn: "The receptionist informed them that a corner room on the 8th floor is available, 'overlooking the courtyard'.",
       },
       {
         question: "When does breakfast service end?",
@@ -195,6 +203,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 3,
         explanationVi:
           "Bữa sáng phục vụ từ 6:30 đến 10:00 sáng.",
+        explanationEn: "Breakfast is served from 6:30 AM to 10:00 AM.",
       },
     ],
     isGenerated: false,
@@ -237,6 +246,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Khách hàng nói phím cách ('space bar') bị kẹt khi gõ nhanh.",
+        explanationEn: "The customer said the 'space bar' gets stuck when typing quickly.",
       },
       {
         question: "Why can't the woman exchange the item immediately?",
@@ -249,6 +259,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cửa hàng vừa bán chiếc cuối cùng sáng nay nên tạm hết hàng.",
+        explanationEn: "The store just sold its last one this morning and is temporarily out of stock.",
       },
       {
         question: "What option does the woman offer besides a refund?",
@@ -261,6 +272,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô ấy đề nghị đặt hàng giao tận nhà vào thứ Tư.",
+        explanationEn: "She proposed scheduling a home delivery for Wednesday.",
       },
     ],
     isGenerated: false,
@@ -303,6 +315,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Họ đang chuẩn bị bộ tài liệu chào mừng cho 6 thực tập sinh mới.",
+        explanationEn: "They are preparing welcome kits for six new interns.",
       },
       {
         question: "What is the man waiting for?",
@@ -315,6 +328,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy đang chờ bộ phận an ninh kích hoạt thẻ ra vào tòa nhà.",
+        explanationEn: "He is waiting for security to activate his building access card.",
       },
       {
         question: "Why was the orientation room changed?",
@@ -327,6 +341,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Phòng được đổi sang Boardroom vì nhóm thực tập sinh đông hơn ('larger group size').",
+        explanationEn: "The room was changed to the Boardroom due to the 'larger group size' of interns.",
       },
     ],
     isGenerated: false,
@@ -369,6 +384,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Sương mù dày đặc ở cảng ('Heavy fog at the port') làm chậm việc bốc dỡ.",
+        explanationEn: "Heavy fog at the port is slowing down the unloading process.",
       },
       {
         question: "Where will the crew work tomorrow morning?",
@@ -381,6 +397,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Đội lắp đặt dự kiến bắt đầu thi công ở Greenway Hotel lúc 8 giờ sáng mai.",
+        explanationEn: "The installation team is scheduled to begin work at the Greenway Hotel at 8 AM tomorrow.",
       },
       {
         question: "When is the shipment expected at the warehouse?",
@@ -393,6 +410,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tài xế hứa giao thẳng đến kho trước 5 giờ chiều nay.",
+        explanationEn: "The driver promised direct delivery to the warehouse by 5 PM today.",
       },
     ],
     isGenerated: false,
@@ -430,6 +448,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô ấy giới thiệu mình gọi từ phòng Kế toán ('Accounting').",
+        explanationEn: "She introduced herself as calling from 'Accounting'.",
       },
       {
         question: "What happened right before the problem started?",
@@ -442,6 +461,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Sự cố xảy ra ngay sau bản cập nhật hệ thống tối qua.",
+        explanationEn: "The issue occurred shortly after last night's system update.",
       },
       {
         question: "What does the man tell the woman to do?",
@@ -454,6 +474,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy bảo cô ấy khởi động lại ứng dụng sau 2 phút.",
+        explanationEn: "He told her to restart the application after two minutes.",
       },
     ],
     isGenerated: false,
@@ -496,6 +517,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Metro Hall có ưu điểm là giá rẻ hơn ('cheaper').",
+        explanationEn: "Metro Hall has the advantage of being 'cheaper'.",
       },
       {
         question: "Why do they decide on the Riverside Convention Center?",
@@ -508,6 +530,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Họ cần các phòng nhỏ ('breakout rooms') cho các hội thảo song song.",
+        explanationEn: "They need 'breakout rooms' for parallel workshops.",
       },
       {
         question: "What will the woman do next?",
@@ -520,6 +543,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô ấy sẽ gọi cho Riverside hôm nay để chốt đặt chỗ.",
+        explanationEn: "She will call Riverside today to finalize the booking.",
       },
     ],
     isGenerated: false,
@@ -562,6 +586,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Công ty anh ấy vừa xếp một cuộc gọi khẩn với khách hàng trùng giờ hẹn.",
+        explanationEn: "His company just scheduled an urgent client call that conflicts with his appointment.",
       },
       {
         question: "When is the man's new appointment?",
@@ -574,6 +599,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy chọn lịch trống vào sáng thứ Sáu lúc 9:15.",
+        explanationEn: "He chose an available slot on Friday morning at 9:15 AM.",
       },
       {
         question: "What type of clinic did the man call?",
@@ -586,6 +612,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Người nghe máy xưng là 'Oakwood Dental Clinic' (phòng khám nha khoa).",
+        explanationEn: "The person who answered identified themselves as 'Oakwood Dental Clinic'.",
       },
     ],
     isGenerated: false,
@@ -628,6 +655,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Họ đang chạy quảng cáo cho dòng giày chạy bộ mùa hè ('summer running shoes').",
+        explanationEn: "They are running a promotion for their 'summer running shoes'.",
       },
       {
         question: "What trend does the woman report?",
@@ -640,6 +668,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tỷ lệ nhấp trên thiết bị di động tăng 18% so với năm ngoái.",
+        explanationEn: "Click-through rates on mobile devices have increased by 18% compared to last year.",
       },
       {
         question: "What do the speakers decide to do?",
@@ -652,6 +681,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Họ quyết định chuyển 30% ngân sách desktop sang quảng cáo di động.",
+        explanationEn: "They decided to shift 30% of their desktop budget to mobile advertising.",
       },
     ],
     isGenerated: false,
@@ -694,6 +724,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Thanh tra an toàn phát hiện dây cáp bị mòn ('worn cable').",
+        explanationEn: "The safety inspector found a worn cable.",
       },
       {
         question: "What is the woman's concern?",
@@ -706,6 +737,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Đội chuyển đồ rời đi lúc 3:30, trước khi thang máy hoạt động lại lúc 4:00.",
+        explanationEn: "The moving crew left at 3:30, before the elevators were back in service at 4:00.",
       },
       {
         question: "What solution does the man offer?",
@@ -718,6 +750,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy đề nghị cất ghế ở phòng kho tầng trệt qua đêm và đội của anh sẽ chuyển lên sáng mai.",
+        explanationEn: "He suggested storing the chairs in the ground-floor storage room overnight, and his team would move them upstairs tomorrow morning.",
       },
     ],
     isGenerated: false,
@@ -755,6 +788,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy muốn mở tài khoản doanh nghiệp cho tiệm bánh ('bakery').",
+        explanationEn: "He wants to open a business account for the bakery.",
       },
       {
         question: "How does the man have his registration document?",
@@ -767,6 +801,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy có bản kỹ thuật số lưu trên điện thoại.",
+        explanationEn: "He has a digital copy saved on his phone.",
       },
       {
         question: "What will the woman do with the emailed PDF?",
@@ -779,6 +814,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Nhân viên ngân hàng sẽ in bản PDF đó ra để lưu hồ sơ.",
+        explanationEn: "The bank teller will print out the PDF for the records.",
       },
     ],
     isGenerated: false,
@@ -821,6 +857,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Nhân viên chỉ dẫn Cổng 27 nằm ở khu West Wing.",
+        explanationEn: "The employee directed them to Gate 27 in the West Wing.",
       },
       {
         question: "How does the woman decide to reach the gate?",
@@ -833,6 +870,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cô ấy nói sẽ đi tàu trung chuyển ('take the shuttle').",
+        explanationEn: "She said she would take the shuttle.",
       },
       {
         question: "How soon will boarding begin?",
@@ -845,6 +883,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Nhân viên nói 25 phút nữa mới bắt đầu lên máy bay.",
+        explanationEn: "The agent said boarding wouldn't begin for another 25 minutes.",
       },
     ],
     isGenerated: false,
@@ -887,6 +926,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Ban biên tập đã chọn bức ảnh chụp đường chân trời thành phố ('city skyline').",
+        explanationEn: "The editorial team selected the photograph of the city skyline.",
       },
       {
         question: "When will the magazine be sent to the printer?",
@@ -894,6 +934,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Người đàn ông nhắc việc gửi file cho nhà in vào tối nay ('tonight').",
+        explanationEn: "The man reminded them to send the files to the printer tonight.",
       },
       {
         question: "What final change is needed?",
@@ -906,6 +947,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Tác giả yêu cầu rút ngắn tiêu đề phụ ('shorten the subtitle') cho vừa một dòng.",
+        explanationEn: "The author requested that the subtitle be shortened to fit on one line.",
       },
     ],
     isGenerated: false,
@@ -948,6 +990,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Gói Plus bao gồm các lớp tập nhóm không giới hạn như yoga mà cô ấy muốn tham gia.",
+        explanationEn: "The Plus package includes unlimited group classes like yoga, which she wants to join.",
       },
       {
         question: "What promotion is currently offered?",
@@ -960,6 +1003,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Phòng tập đang miễn phí đăng ký ('waiving the registration fee') trong tháng này.",
+        explanationEn: "The gym is waiving the registration fee this month.",
       },
       {
         question: "What bonus comes with the membership?",
@@ -972,6 +1016,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Hội viên mới được tặng một buổi tập miễn phí với huấn luyện viên cá nhân.",
+        explanationEn: "New members receive a complimentary session with a personal trainer.",
       },
     ],
     isGenerated: false,
@@ -1014,6 +1059,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Người môi giới nhắc đến công ty kiến trúc ('architecture firm') của cô ấy.",
+        explanationEn: "The broker mentioned her architecture firm.",
       },
       {
         question: "Which utility is NOT included in the rent?",
@@ -1021,6 +1067,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Tiền điện ('electricity') được tính hóa đơn riêng theo mức sử dụng.",
+        explanationEn: "Electricity is billed separately based on usage.",
       },
       {
         question: "What does the woman ask for at the end?",
@@ -1033,6 +1080,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô ấy nhờ gửi email bản nháp hợp đồng thuê để cố vấn pháp lý xem xét.",
+        explanationEn: "She asked to have the draft lease agreement emailed for her legal counsel to review.",
       },
     ],
     isGenerated: false,
@@ -1075,6 +1123,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Thanh tra an toàn khu vực ('regional safety inspector') vừa tới cổng chính.",
+        explanationEn: "The regional safety inspector has just arrived at the main entrance.",
       },
       {
         question: "What did the workers do an hour ago?",
@@ -1087,6 +1136,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Họ đã quét dọn sàn và sắp xếp giá dụng cụ xong cách đây 1 giờ.",
+        explanationEn: "They finished cleaning the floors and organizing the tool racks an hour ago.",
       },
       {
         question: "Where are the maintenance logbooks?",
@@ -1099,6 +1149,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Sổ nhật ký bảo trì đã được đặt trên bàn của giám sát viên.",
+        explanationEn: "The maintenance logbook has been placed on the supervisor's desk.",
       },
     ],
     isGenerated: false,
@@ -1141,6 +1192,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy đang tìm các bài báo địa phương từ thập niên 1970.",
+        explanationEn: "He is looking for local articles from the 1970s.",
       },
       {
         question: "Where should the man go?",
@@ -1153,6 +1205,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Thủ thư hướng dẫn lên khu Tra cứu (Reference Section) ở tầng 2.",
+        explanationEn: "The librarian directed him to the Reference Section on the second floor.",
       },
       {
         question: "How can the man keep copies of the articles?",
@@ -1165,6 +1218,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy có thể lưu vào USB hoặc tự gửi PDF qua email miễn phí.",
+        explanationEn: "He can save it to a USB drive or email himself the PDF for free.",
       },
     ],
     isGenerated: false,
@@ -1207,6 +1261,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cô ấy gọi báo xe của ông Chen đã sửa xong và có thể đến lấy.",
+        explanationEn: "She called to report that Mr. Chen's car was ready for pickup.",
       },
       {
         question: "What service was performed in addition to replacing brake pads?",
@@ -1219,6 +1274,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ngoài thay má phanh trước, gara còn đảo lốp ('rotated the tires').",
+        explanationEn: "In addition to replacing the front brake pads, the garage also rotated the tires.",
       },
       {
         question: "When will Mr. Chen pick up his vehicle?",
@@ -1231,6 +1287,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy sẽ qua lấy xe khoảng 5:15 chiều sau khi tan làm.",
+        explanationEn: "He will pick up the car around 5:15 PM after work.",
       },
     ],
     isGenerated: false,
@@ -1268,6 +1325,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Anh ấy đi chuyến tàu tốc hành lúc 10:30 tới Boston.",
+        explanationEn: "He took the 10:30 express train to Boston.",
       },
       {
         question: "Why does the man want to upgrade?",
@@ -1280,6 +1338,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Anh ấy có nhiều việc phải làm trên laptop suốt chuyến đi.",
+        explanationEn: "He has a lot of work to do on his laptop during the trip.",
       },
       {
         question: "Which car will the man sit in?",
@@ -1287,6 +1346,7 @@ export const CURATED_TOEIC_PART3: ToeicPart3ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Nhân viên bán vé cho biết còn ghế cạnh cửa sổ ở toa số 3 ('Car 3').",
+        explanationEn: "The ticket agent said there were still window seats available in Car 3.",
       },
     ],
     isGenerated: false,

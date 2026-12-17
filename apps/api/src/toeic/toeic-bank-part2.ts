@@ -16,6 +16,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Where",
     explanationVi:
       "Câu hỏi 'Where' hỏi vị trí. (A) trả lời đúng vị trí 'on your desk'. (B) lặp từ 'Sales' (bẫy); (C) trả lời Yes/No sai cho câu hỏi Wh-.",
+    explanationEn: "The question 'Where' asks for a location. (A) correctly answers with the location 'on your desk'. (B) repeats the word 'Sales' (a distractor); (C) gives a Yes/No answer, which is incorrect for a Wh- question.",
     isGenerated: false,
   },
   {
@@ -33,6 +34,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Who",
     explanationVi:
       "Câu hỏi 'Who' hỏi người phụ trách. (B) nêu tên và phòng ban của người dẫn dắt. (A) trả lời địa điểm/giờ; (C) trả lời số lượng.",
+    explanationEn: "The question 'Who' asks about the person in charge. (B) provides the name and department of the leader. (A) answers with a location/time; (C) answers with a quantity.",
     isGenerated: false,
   },
   {
@@ -50,6 +52,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Choice",
     explanationVi:
       "Câu hỏi lựa chọn 'A or B' không trả lời Yes/No. (C) chọn Thursday và nêu lý do phù hợp.",
+    explanationEn: "The 'A or B' choice question does not expect a Yes/No answer. (C) chooses Thursday and gives a suitable reason.",
     isGenerated: false,
   },
   {
@@ -67,6 +70,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Why",
     explanationVi:
       "Câu hỏi 'Why' hỏi lý do. (A) bắt đầu bằng 'Because...' giải thích số liệu ngân sách chưa sẵn sàng.",
+    explanationEn: "The question 'Why' asks for a reason. (A) starts with 'Because...' explaining that budget figures are not yet ready.",
     isGenerated: false,
   },
   {
@@ -84,6 +88,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Yes/No (Indirect)",
     explanationVi:
       "Dạng trả lời gián tiếp kinh điển trong TOEIC Part 2: không nói Yes/No mà chỉ ra người khác (Sarah) đang phụ trách việc đặt phòng. (C) bẫy đồng âm 'booked' / 'book'.",
+    explanationEn: "A classic indirect answer in TOEIC Part 2: instead of saying Yes/No, it indicates that someone else (Sarah) is handling the room booking. (C) is a homophone trap: 'booked' / 'book'.",
     isGenerated: false,
   },
   {
@@ -101,6 +106,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "How long",
     explanationVi:
       "Câu hỏi 'How long' hỏi khoảng thời gian. (A) trả lời 'About forty minutes...'.",
+    explanationEn: "The question 'How long' asks for a duration. (A) answers 'About forty minutes...'.",
     isGenerated: false,
   },
   {
@@ -118,6 +124,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Tag Question",
     explanationVi:
       "Câu hỏi đuôi kiểm tra xem đã nộp đơn chưa. (A) trả lời gián tiếp là chưa, sẽ nộp ngay sau bữa trưa.",
+    explanationEn: "The tag question checks if the application has been submitted. (A) indirectly answers no, stating it will be submitted right after lunch.",
     isGenerated: false,
   },
   {
@@ -135,6 +142,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Statement",
     explanationVi:
       "Câu trần thuật nêu sự cố máy chiếu hỏng. (A) đưa ra giải pháp hợp lý là chuyển phòng họp. (B) bẫy phát âm gần giống 'projector' / 'project'; (C) bẫy 'turning on' / 'turn left'.",
+    explanationEn: "A statement describes a broken projector. (A) offers a reasonable solution: to move to another meeting room. (B) is a pronunciation trap: 'projector' / 'project'; (C) is a 'turning on' / 'turn left' trap.",
     isGenerated: false,
   },
   {
@@ -152,6 +160,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "When",
     explanationVi:
       "Câu hỏi 'When' hỏi thời điểm hoàn thành. (A) trả lời 'By the end of next month'.",
+    explanationEn: "The question 'When' asks about the completion time. (A) answers 'By the end of next month'.",
     isGenerated: false,
   },
   {
@@ -169,6 +178,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Request",
     explanationVi:
       "Câu nhờ vả 'Could you help me...'. (A) đồng ý và đề nghị lấy xe đẩy trước. (C) bẫy âm gần giống 'storage' / 'store'.",
+    explanationEn: "The request 'Could you help me...'. (A) agrees and offers to get the trolley first. (C) is a near-homophone trap: 'storage' / 'store'.",
     isGenerated: false,
   },
   {
@@ -186,6 +196,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "How often",
     explanationVi:
       "Câu hỏi 'How often' hỏi tần suất. (A) trả lời 'Every fifteen minutes...'.",
+    explanationEn: "The question 'How often' asks about frequency. (A) answers 'Every fifteen minutes...'.",
     isGenerated: false,
   },
   {
@@ -203,6 +214,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Negative Question",
     explanationVi:
       "Câu hỏi phủ định 'Didn't Mr. Park say...'. (A) đính chính thông tin một cách tự nhiên. (B) bẫy âm 'retiring' / 'tires'; (C) lặp từ 'Park'.",
+    explanationEn: "The negative question 'Didn't Mr. Park say...'. (A) naturally corrects the information. (B) is a pronunciation trap: 'retiring' / 'tires'; (C) repeats the word 'Park'.",
     isGenerated: false,
   },
   {
@@ -220,6 +232,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "What (Indirect)",
     explanationVi:
       "Câu trả lời 'I'm not sure, you should ask...' là dạng đáp án đúng rất phổ biến trong Part 2 khi người trả lời không biết trực tiếp.",
+    explanationEn: "The answer 'I'm not sure, you should ask...' is a very common correct answer type in Part 2 when the respondent doesn't know directly.",
     isGenerated: false,
   },
   {
@@ -237,6 +250,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "How much (Indirect)",
     explanationVi:
       "Hỏi chi phí sửa chữa. (A) trả lời gián tiếp là kỹ thuật viên chưa gửi bảng báo giá (estimate).",
+    explanationEn: "Asks about the cost of repairs. (A) indirectly answers that the technician has not yet sent the estimate.",
     isGenerated: false,
   },
   {
@@ -254,6 +268,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Suggestion",
     explanationVi:
       "Câu đề xuất 'Should we...'. (A) đồng tình và nhận gửi email mời.",
+    explanationEn: "The suggestion 'Should we...'. (A) agrees and offers to send the invitation email.",
     isGenerated: false,
   },
   {
@@ -271,6 +286,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Which",
     explanationVi:
       "Câu hỏi 'Which' yêu cầu chọn 1 trong 2 mẫu vải. (A) chỉ rõ mẫu màu xanh đậm hơn ở bên phải.",
+    explanationEn: "The question 'Which' asks to choose one of two fabric samples. (A) specifies the darker blue sample on the right.",
     isGenerated: false,
   },
   {
@@ -288,6 +304,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Embedded Question",
     explanationVi:
       "Hỏi xem hiệu thuốc còn mở không. (A) cung cấp giờ mở cửa đến 9 giờ tối các ngày trong tuần.",
+    explanationEn: "Asks if the pharmacy is still open. (A) provides the opening hours until 9 PM on weekdays.",
     isGenerated: false,
   },
   {
@@ -305,6 +322,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Statement",
     explanationVi:
       "Câu trần thuật đề nghị đặt thêm mực in. (A) phản hồi hợp lý rằng vẫn còn 2 hộp dự phòng trong tủ vật tư.",
+    explanationEn: "A statement suggests ordering more printer ink. (A) responds reasonably that there are still two spare boxes in the supply closet.",
     isGenerated: false,
   },
   {
@@ -322,6 +340,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Whose",
     explanationVi:
       "Câu hỏi 'Whose' hỏi chữ ký của ai. (A) trả lời cần giám đốc tài chính ký duyệt.",
+    explanationEn: "The question 'Whose' asks whose signature is needed. (A) answers that the CFO's signature is required for approval.",
     isGenerated: false,
   },
   {
@@ -339,6 +358,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Why don't we (Suggestion)",
     explanationVi:
       "'Why don't we...' là lời đề nghị chứ không phải hỏi lý do. (A) đồng ý nghỉ giải lao. (C) bẫy đồng âm 'break' / 'broken'.",
+    explanationEn: "'Why don't we...' is a suggestion, not a question asking for a reason. (A) agrees to take a break. (C) is a homophone trap: 'break' / 'broken'.",
     isGenerated: false,
   },
   {
@@ -356,6 +376,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Where (Indirect)",
     explanationVi:
       "Hỏi tìm sách hướng dẫn ở đâu. (A) chỉ cách tải bản PDF từ website của hãng.",
+    explanationEn: "Asks where to find the user manual. (A) suggests downloading the PDF version from the company website.",
     isGenerated: false,
   },
   {
@@ -373,6 +394,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Yes/No",
     explanationVi:
       "(A) trả lời trực tiếp 'Yes' và báo hàng đã về kho cách đây 1 giờ. (C) bẫy từ 'customs' / 'custom-made'.",
+    explanationEn: "(A) answers directly 'Yes' and reports that the shipment arrived at the warehouse an hour ago. (C) is a trap with 'customs' / 'custom-made'.",
     isGenerated: false,
   },
   {
@@ -390,6 +412,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "How",
     explanationVi:
       "Hỏi buổi phỏng vấn diễn ra thế nào. (A) đánh giá rất tốt và khen hồ sơ năng lực của ứng viên.",
+    explanationEn: "Asks how the interview went. (A) assesses it very well and praises the candidate's qualifications.",
     isGenerated: false,
   },
   {
@@ -407,6 +430,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Offer",
     explanationVi:
       "Câu đề nghị giúp đỡ 'Would you like me to...'. (A) từ chối lịch sự vì đã có file trên máy tính bảng.",
+    explanationEn: "The offer of help 'Would you like me to...'. (A) politely declines, stating the file is already on the tablet.",
     isGenerated: false,
   },
   {
@@ -424,6 +448,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Who",
     explanationVi:
       "Hỏi ai có trách nhiệm khóa cửa. (A) nêu hai người có khả năng là Kevin hoặc bảo vệ ca đêm.",
+    explanationEn: "Asks who is responsible for locking up. (A) names two possibilities: Kevin or the night security guard.",
     isGenerated: false,
   },
   {
@@ -441,6 +466,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Yes/No",
     explanationVi:
       "Hỏi có mất phí đổi vé tàu không. (A) trả lời là không mất phí nếu đổi trong vòng 24 giờ. (C) bẫy đồng âm 'change' (đổi vé / tiền lẻ).",
+    explanationEn: "Asks if there is a fee to change a train ticket. (A) answers that there is no fee if the change is made within 24 hours. (C) is a homophone trap: 'change' (ticket / coins).",
     isGenerated: false,
   },
   {
@@ -458,6 +484,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "When",
     explanationVi:
       "Câu hỏi 'When' hỏi giờ giao đồ ăn trưa. (A) trả lời 'around eleven-thirty'.",
+    explanationEn: "The question 'When' asks for the lunch delivery time. (A) answers 'around eleven-thirty'.",
     isGenerated: false,
   },
   {
@@ -475,6 +502,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Negative Question",
     explanationVi:
       "Hỏi xem bãi đỗ xe có miễn phí cuối tuần không. (A) nêu điều kiện: chỉ miễn phí nếu được đóng dấu xác nhận ở quầy lễ tân.",
+    explanationEn: "Asks if the parking lot is free on weekends. (A) states the condition: it is only free if validated at the reception desk.",
     isGenerated: false,
   },
   {
@@ -492,6 +520,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "How many",
     explanationVi:
       "Hỏi số lượng người đăng ký. (A) trả lời con số cụ thể là 28 lượt đăng ký.",
+    explanationEn: "Asks for the number of registrants. (A) provides the specific number: 28 registrations.",
     isGenerated: false,
   },
   {
@@ -509,6 +538,7 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     questionType: "Statement",
     explanationVi:
       "Câu trần thuật báo chưa nhận được link họp online. (A) phản hồi sẽ chuyển tiếp lời mời lịch họp ngay.",
+    explanationEn: "A statement reports not receiving the online meeting link. (A) responds that the meeting invitation will be forwarded immediately.",
     isGenerated: false,
   },
 ];

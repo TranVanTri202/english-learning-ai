@@ -15,6 +15,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: một đồng nghiệp đang chỉ tay vào màn hình laptop trong buổi họp nhóm. (A) sai vì họ đang mở máy làm việc; (C) phòng có người họp; (D) không có ai treo biểu đồ.",
+    explanationEn: "Answer (B) is correct: a colleague is pointing at a laptop screen during a team meeting.",
     isGenerated: false,
   },
   {
@@ -31,6 +32,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: nhân viên pha chế đang rót cà phê vào ly phía sau quầy. (B) khách đang đứng chờ; (C) và (D) không có trong ảnh.",
+    explanationEn: "Answer (A) is correct: a barista is pouring coffee into a cup behind the counter.",
     isGenerated: false,
   },
   {
@@ -47,6 +49,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: người đi bộ đang băng qua đường trên vạch kẻ qua đường. (A), (C), (D) không đúng với bối cảnh ảnh.",
+    explanationEn: "Answer (B) is correct: pedestrians are crossing the street on a crosswalk.",
     isGenerated: false,
   },
   {
@@ -63,6 +66,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: một nhân viên kho đang đẩy xe hàng chất đầy thùng carton. (B), (C), (D) đều sai so với ảnh.",
+    explanationEn: "Answer (A) is correct: a warehouse worker is pushing a cart filled with cartons.",
     isGenerated: false,
   },
   {
@@ -79,6 +83,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: một người phụ nữ đang ngồi trên ghế gỗ công viên đọc sách.",
+    explanationEn: "Answer (B) is correct: a woman is sitting on a park bench reading a book.",
     isGenerated: false,
   },
   {
@@ -95,6 +100,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: hành khách đang kéo vali có bánh xe đi qua sảnh nhà ga sân bay.",
+    explanationEn: "Answer (A) is correct: a passenger is pulling a wheeled suitcase through an airport terminal.",
     isGenerated: false,
   },
   {
@@ -111,6 +117,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: thợ sửa xe đang cầm đèn pin kiểm tra khoang động cơ ô tô đang mở nắp.",
+    explanationEn: "Answer (B) is correct: a mechanic is holding a flashlight and inspecting the open engine compartment of a car.",
     isGenerated: false,
   },
   {
@@ -127,6 +134,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: hai đầu bếp mặc áo trắng đang bày món ăn lên đĩa tại quầy bếp inox.",
+    explanationEn: "Answer (B) is correct: two chefs in white coats are plating food at a stainless steel counter.",
     isGenerated: false,
   },
   {
@@ -143,6 +151,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: thủ thư đang xếp sách bìa cứng lên xe đẩy sách bằng gỗ trong lối đi thư viện.",
+    explanationEn: "Answer (A) is correct: a librarian is arranging hardcover books on a wooden book cart in a library aisle.",
     isGenerated: false,
   },
   {
@@ -159,6 +168,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: hành khách đang đứng chờ trên sân ga bên cạnh đoàn tàu đang dừng.",
+    explanationEn: "Answer (A) is correct: passengers are waiting on a platform next to a stopped train.",
     isGenerated: false,
   },
   {
@@ -175,6 +185,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Đáp án (B) đúng: người làm vườn đội mũ chống nắng đang dùng bình tưới tưới cho các chậu cây.",
+    explanationEn: "Answer (B) is correct: a gardener wearing a sun hat is watering potted plants with a watering can.",
     isGenerated: false,
   },
   {
@@ -191,6 +202,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng (luyện tập chi tiết vật thể/bị động): máy tính xách tay và sổ ghi chép đang được mở trên bàn họp.",
+    explanationEn: "Answer (A) is correct: a laptop and notebooks are open on a conference table.",
     isGenerated: false,
   },
   {
@@ -207,6 +219,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: nhân viên pha chế đeo tạp dề khi làm việc sau quầy.",
+    explanationEn: "Answer (A) is correct: a barista is wearing an apron while working behind the counter.",
     isGenerated: false,
   },
   {
@@ -223,6 +236,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: các tòa nhà cao tầng nằm dọc hai bên con phố.",
+    explanationEn: "Answer (A) is correct: tall buildings are situated on both sides of a street.",
     isGenerated: false,
   },
   {
@@ -239,6 +253,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: nhân viên kho mặc áo gile phản quang bảo hộ.",
+    explanationEn: "Answer (A) is correct: a warehouse worker is wearing a reflective safety vest.",
     isGenerated: false,
   },
   {
@@ -255,6 +270,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: hàng cây đổ bóng xuống lối đi trong công viên.",
+    explanationEn: "Answer (A) is correct: trees are casting shadows on a park pathway.",
     isGenerated: false,
   },
   {
@@ -271,6 +287,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: các ô cửa kính lớn chiếu sáng khu vực sảnh chờ sân bay.",
+    explanationEn: "Answer (A) is correct: large glass windows are illuminating an airport waiting area.",
     isGenerated: false,
   },
   {
@@ -287,6 +304,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng (dạng bị động đặc trưng Part 1): nắp capo của chiếc xe màu bạc đang được chống mở lên.",
+    explanationEn: "Answer (A) is correct: the hood of a silver car is propped open.",
     isGenerated: false,
   },
   {
@@ -303,6 +321,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: những chiếc đĩa trắng được xếp cạnh nhau trên mặt bàn bếp inox.",
+    explanationEn: "Answer (A) is correct: white plates are arranged next to each other on a stainless steel kitchen counter.",
     isGenerated: false,
   },
   {
@@ -319,6 +338,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: các hàng sách xếp đầy trên những kệ gỗ cao.",
+    explanationEn: "Answer (A) is correct: rows of books are filling tall wooden shelves.",
     isGenerated: false,
   },
   {
@@ -335,6 +355,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: nhiều người trên sân ga đang đeo ba lô.",
+    explanationEn: "Answer (A) is correct: many people on the platform are wearing backpacks.",
     isGenerated: false,
   },
   {
@@ -351,6 +372,7 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đáp án (A) đúng: các chậu cây được xếp trên chiếc bàn gỗ bên ngoài nhà kính.",
+    explanationEn: "Answer (A) is correct: potted plants are arranged on a wooden table outside a greenhouse.",
     isGenerated: false,
   },
 ];

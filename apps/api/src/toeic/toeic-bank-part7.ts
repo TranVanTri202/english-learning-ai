@@ -25,6 +25,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Thông báo báo trước về việc kiểm tra máy phát điện dự phòng bắt buộc vào thứ Bảy 19/10.",
+        explanationEn: "The announcement warns of mandatory backup generator testing on Saturday, October 19th.",
       },
       {
         question: "How long will each brief power shutoff last?",
@@ -37,6 +38,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Đoạn văn nêu rõ điện chính sẽ ngắt khoảng 5 phút mỗi lần ('approximately five minutes each time').",
+        explanationEn: "The text states that the main power will be shut off for 'approximately five minutes each time'.",
       },
       {
         question: "What should tenants do if they require continuous server access?",
@@ -49,6 +51,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Người thuê cần liên hệ Văn phòng Quản lý Tòa nhà qua số máy lẻ 4410 trước thứ Năm 17/10.",
+        explanationEn: "Tenants must contact the Building Management Office at extension 4410 by Thursday, October 17th.",
       },
     ],
     isGenerated: false,
@@ -77,6 +80,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tiệm bánh vừa khai trương một bếp thương mại rộng 6.000 feet vuông ở Khu công nghiệp Bắc.",
+        explanationEn: "The bakery has opened a new 6,000-square-foot commercial kitchen in the North Industrial Park.",
       },
       {
         question: "What will the new facility focus on?",
@@ -89,6 +93,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Bếp công nghiệp mới sẽ tập trung hoàn toàn vào các đơn hàng bán buôn (wholesale orders) cho khách sạn, cửa hàng tạp hóa và căng tin công ty.",
+        explanationEn: "The new commercial kitchen will focus entirely on wholesale orders for hotels, grocery stores, and corporate cafeterias.",
       },
       {
         question: "What is planned for next month?",
@@ -101,6 +106,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cô Alvarez dự định tuyển thêm 8 thợ làm bánh toàn thời gian vào tháng tới.",
+        explanationEn: "Ms. Alvarez plans to hire eight additional full-time bakers next month.",
       },
     ],
     isGenerated: false,
@@ -129,6 +135,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 3,
         explanationVi:
           "Mức phí tiêu chuẩn (Standard, sau 20/10) là $240.",
+        explanationEn: "The Standard fee (after October 20th) is $240.",
       },
       {
         question: "Where will half of Nova Design Studio's team go at 10:30 A.M.?",
@@ -141,6 +148,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "2 người dự Workshop A (Room 202) và 2 người dự Workshop B (Room 205) cùng lúc 10:30 A.M.",
+        explanationEn: "Two people attend Workshop A (Room 202) and two attend Workshop B (Room 205) simultaneously at 10:30 A.M.",
       },
       {
         question: "Why is David Chen eligible for the Early Bird rate?",
@@ -153,6 +161,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Email gửi ngày 15/10, trước hạn chót Early Bird là ngày 20/10.",
+        explanationEn: "The email was sent on October 15th, before the Early Bird deadline of October 20th.",
       },
       {
         question: "What dietary concern does Mr. Chen mention?",
@@ -165,6 +174,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Một thành viên trong nhóm bị dị ứng các loại hạt ('nut allergy').",
+        explanationEn: "A team member has a nut allergy.",
       },
     ],
     isGenerated: false,
@@ -193,6 +203,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Email viết ngày 9/3 nói hàng đã được giao 'yesterday morning' -> tức ngày 8/3 (đúng như dự kiến).",
+        explanationEn: "The email dated March 9th states the order was delivered 'yesterday morning,' which was March 8th (as expected).",
       },
       {
         question: "What problem does Hannah Park report?",
@@ -205,6 +216,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Đơn hàng đặt 4 ghế nhưng chỉ có 3 ghế được dỡ xuống xe, thiếu 1 chiếc.",
+        explanationEn: "The order was for four chairs, but only three were unloaded, meaning one is missing.",
       },
       {
         question: "Why does Brightline Law qualify for free assembly?",
@@ -217,6 +229,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ghi chú trên hóa đơn: đơn hàng trên $1,000 được miễn phí lắp ráp theo yêu cầu (tổng đơn là $1,220).",
+        explanationEn: "The invoice note indicates free assembly for orders over $1,000 (the total order was $1,220).",
       },
     ],
     isGenerated: false,
@@ -245,6 +258,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Maya hỏi về slide cho buổi thuyết trình lúc 11:00 A.M.",
+        explanationEn: "Maya is asking about the slides for the 11:00 A.M. presentation.",
       },
       {
         question: "What did Nina recently upload?",
@@ -257,6 +271,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Nina vừa tải lên bảng báo giá cuối cùng ('final pricing sheet').",
+        explanationEn: "Nina has uploaded the final pricing sheet.",
       },
       {
         question: "Why does Maya ask for a PDF on a USB drive?",
@@ -269,6 +284,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Phòng họp B trước đó bị rớt mạng Wi-Fi nên cần bản PDF dự phòng trên USB.",
+        explanationEn: "Meeting Room B previously lost Wi-Fi connection, requiring a backup PDF on a USB drive.",
       },
     ],
     isGenerated: false,
@@ -307,6 +323,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Xe trung chuyển chạy đến 10:00 P.M., trong khi chuyến bay của Daniel hạ cánh lúc 10:45 P.M.",
+        explanationEn: "The shuttle bus runs until 10:00 P.M., while Daniel's flight lands at 10:45 P.M.",
       },
       {
         question: "What perk did Mr. Kim receive at Harbor Spa?",
@@ -319,6 +336,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Khách ở Garden Villa được giảm 20% tại Harbor Spa (Passage 1 & 3).",
+        explanationEn: "Guests at Garden Villa receive a 20% discount at Harbor Spa (Passages 1 & 3).",
       },
       {
         question: "How did Mr. Kim travel from the airport to the resort?",
@@ -331,6 +349,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Lễ tân đã sắp xếp cho anh ấy đi taxi địa phương với mức giá cố định ('fixed rate').",
+        explanationEn: "The reception arranged a local taxi for him at a 'fixed rate'.",
       },
     ],
     isGenerated: false,
@@ -359,6 +378,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Một lô ấm đun nước Model BM-200 có thể bị lỏng ốc tay cầm ('loose handle screw').",
+        explanationEn: "A batch of Model BM-200 kettles may have a 'loose handle screw'.",
       },
       {
         question: "Which kettles are affected?",
@@ -371,6 +391,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Chỉ các sản phẩm có số seri bắt đầu bằng '24A' hoặc '24B' bị ảnh hưởng.",
+        explanationEn: "Only products with serial numbers starting with '24A' or '24B' are affected.",
       },
       {
         question: "What will affected customers receive?",
@@ -383,6 +404,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Khách hàng sẽ nhận được mẫu ấm mới BM-210 miễn phí kèm thẻ quà tặng điện tử trị giá $15.",
+        explanationEn: "Customers will receive a free new BM-210 kettle model with a $15 e-gift card.",
       },
     ],
     isGenerated: false,
@@ -411,6 +433,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Marcus đã làm trợ lý quản lý tồn kho trong 4 năm qua ('For the past four years').",
+        explanationEn: "Marcus has been the inventory management assistant for 'the past four years'.",
       },
       {
         question: "What did Marcus forget to include in his email?",
@@ -423,6 +446,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tin tuyển dụng yêu cầu gửi kèm CV và 2 người tham chiếu ('two professional references'), nhưng Marcus nói sẽ gửi sau khi có lịch phỏng vấn.",
+        explanationEn: "The job posting requested a CV and 'two professional references', but Marcus will send them after the interview is scheduled.",
       },
       {
         question: "What shift does the job require?",
@@ -435,6 +459,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Ca làm việc buổi sáng sớm từ 6:00 A.M. đến 2:30 P.M.",
+        explanationEn: "The early morning shift is from 6:00 A.M. to 2:30 P.M.",
       },
     ],
     isGenerated: false,
@@ -473,6 +498,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "30 người × $24 = $720, vượt quá ngân sách $600 được duyệt.",
+        explanationEn: "30 people × $24 = $720, exceeding the approved budget of $600.",
       },
       {
         question: "Why was the $35 delivery fee waived?",
@@ -485,6 +511,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Phí giao hàng được miễn cho đơn từ 25 người trở lên (đơn này đặt cho 30 người).",
+        explanationEn: "Delivery fees are waived for orders of 25 or more people (this order was for 30 people).",
       },
       {
         question: "How much money remained unused from the lunch budget?",
@@ -492,6 +519,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ngân sách $600 trừ đi hóa đơn $540 còn dư $60.",
+        explanationEn: "The $600 budget minus the $540 invoice leaves a $60 surplus.",
       },
     ],
     isGenerated: false,
@@ -520,6 +548,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Gói Individual ($65/năm) được tặng 2 vé khách giảm nửa giá mỗi năm.",
+        explanationEn: "The Individual plan ($65/year) includes two half-price guest tickets annually.",
       },
       {
         question: "What advantage do all members have for special exhibitions?",
@@ -532,6 +561,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tất cả hạng hội viên đều được vào ưu tiên các triển lãm đặc biệt mà không cần đặt vé theo khung giờ online.",
+        explanationEn: "All membership tiers receive priority access to special exhibitions without needing to book timed online tickets.",
       },
       {
         question: "What must members show to get a cafe discount?",
@@ -544,6 +574,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Hội viên xuất trình thẻ hội viên điện tử ('digital membership card') để được giảm 10% tại quán cà phê và cửa hàng quà tặng.",
+        explanationEn: "Members present their 'digital membership card' for a 10% discount at the cafe and gift shop.",
       },
     ],
     isGenerated: false,
@@ -572,6 +603,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Nhân viên làm việc trực tiếp tại văn phòng vào thứ Ba và thứ Tư ('Tuesdays and Wednesdays').",
+        explanationEn: "Staff work in the office on 'Tuesdays and Wednesdays'.",
       },
       {
         question: "What are the core online availability hours?",
@@ -584,6 +616,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Khung giờ online cốt lõi là 10:00 A.M. đến 3:00 P.M.",
+        explanationEn: "The core online hours are 10:00 A.M. to 3:00 P.M.",
       },
       {
         question: "What is the deadline to claim the home-office stipend?",
@@ -591,6 +624,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Hạn nộp hóa đơn nhận trợ cấp thiết bị làm việc tại nhà là ngày 15 tháng 2.",
+        explanationEn: "The deadline for submitting invoices for home office equipment subsidies is February 15th.",
       },
     ],
     isGenerated: false,
@@ -619,6 +653,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Công cụ lịch sử phiên bản ('version-history tool') đã cứu họ hai lần khi tệp CAD bị ghi đè nhầm.",
+        explanationEn: "The 'version-history tool' saved them twice when CAD files were mistakenly overwritten.",
       },
       {
         question: "What limitation does the reviewer mention?",
@@ -631,6 +666,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ứng dụng di động chưa hỗ trợ xem ngoại tuyến các mô hình 3D.",
+        explanationEn: "The mobile app does not yet support offline viewing of 3D models.",
       },
       {
         question: "How long has the studio used CloudSync?",
@@ -638,6 +674,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Họ đã chuyển dữ liệu sang CloudSync cách đây 6 tháng.",
+        explanationEn: "They migrated their data to CloudSync six months ago.",
       },
     ],
     isGenerated: false,
@@ -666,6 +703,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 3,
         explanationVi:
           "Mei Lin đi dự hội nghị nên giảng viên khách mời Clara Brooks sẽ dạy thay Sunrise Yoga thứ Tư này.",
+        explanationEn: "Mei Lin is attending a conference, so guest instructor Clara Brooks will teach Wednesday's Sunrise Yoga class.",
       },
       {
         question: "Where will Thursday's Core Pilates class take place?",
@@ -673,6 +711,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Studio B thay gương nên lớp Core Pilates thứ Năm chuyển sang Studio A.",
+        explanationEn: "Studio B is having its mirrors replaced, so Thursday's Core Pilates class will be moved to Studio A.",
       },
       {
         question: "What time does Thursday's Core Pilates class start?",
@@ -680,6 +719,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Lớp vẫn giữ giờ cũ ('at the usual time') là 12:15 P.M. theo lịch ở Passage 1.",
+        explanationEn: "The class will remain 'at the usual time' of 12:15 P.M. as scheduled in Passage 1.",
       },
     ],
     isGenerated: false,
@@ -713,6 +753,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Họ cần điện để chạy thử trực tiếp máy dán thùng tự động ('automated box sealer').",
+        explanationEn: "They need electricity to test-run the 'automated box sealer'.",
       },
       {
         question: "Which entrance should EcoBox's van use on May 2?",
@@ -725,6 +766,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Xe tải dài 16 feet (dưới 20 feet) nên dùng lối East Entrance (Gate C).",
+        explanationEn: "The truck is 16 feet long (under 20 feet), so it should use the East Entrance (Gate C).",
       },
       {
         question: "Did Lucas request the electrical hookup on time?",
@@ -737,6 +779,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Hạn chót là 22/4 và Lucas gửi email ngày 20/4 (sớm 2 ngày).",
+        explanationEn: "The deadline was April 22nd, and Lucas sent the email on April 20th (two days early).",
       },
     ],
     isGenerated: false,
@@ -765,6 +808,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ben đang giao hoa trang trí ('floral arrangements') cho sảnh.",
+        explanationEn: "Ben is delivering 'floral arrangements' to the lobby.",
       },
       {
         question: "Why must Ben change his route?",
@@ -777,6 +821,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Đường Oak Street đang bị chặn bởi một cuộc diễu hành ('blocked by a parade').",
+        explanationEn: "Oak Street is 'blocked by a parade'.",
       },
       {
         question: "Who will receive the delivery?",
@@ -784,6 +829,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cô Cho đang vào họp nên bảo Ben gặp Kevin ở quầy dịch vụ.",
+        explanationEn: "Ms. Cho is in a meeting, so she asked Ben to meet Kevin at the service desk.",
       },
     ],
     isGenerated: false,
@@ -822,6 +868,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Hội viên SkyClub Silver được miễn phí 2 kiện hành lý ký gửi trên mọi hạng vé.",
+        explanationEn: "SkyClub Silver members receive two free checked bags on all fare types.",
       },
       {
         question: "Why was Nadia charged $75 at the airport?",
@@ -834,6 +881,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Vali thứ hai nặng 25 kg, vượt mức 23 kg nên chịu phụ phí quá cân $75.",
+        explanationEn: "The second suitcase weighs 25 kg, exceeding the 23 kg limit, thus incurring a $75 overweight fee.",
       },
       {
         question: "Where is Flight SW-302 flying to?",
@@ -841,6 +889,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Chuyến bay SW-302 bay từ Chicago đến Denver.",
+        explanationEn: "Flight SW-302 travels from Chicago to Denver.",
       },
     ],
     isGenerated: false,
@@ -864,6 +913,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "12 xe buýt điện sẽ bắt đầu vận hành vào ngày 1 tháng 9.",
+        explanationEn: "Twelve electric buses will begin operating on September 1st.",
       },
       {
         question: "How much is the city expected to save on fuel each year?",
@@ -871,6 +921,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ước tính đội xe mới giúp tiết kiệm $140,000 tiền nhiên liệu mỗi năm.",
+        explanationEn: "The new fleet is estimated to save $140,000 in fuel costs annually.",
       },
       {
         question: "How often will the shuttles run during weekday rush hours?",
@@ -883,6 +934,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Tần suất phục vụ là mỗi 8 phút một chuyến vào giờ cao điểm ngày thường.",
+        explanationEn: "Service frequency is every 8 minutes during weekday peak hours.",
       },
     ],
     isGenerated: false,
@@ -911,6 +963,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 3,
         explanationVi:
           "Ethan duyệt cả 3 hạng mục: $280 + $190 + $210 = $680.",
+        explanationEn: "Ethan approved all three items: $280 + $190 + $210 = $680.",
       },
       {
         question: "Why does Ethan schedule the repair for Monday morning?",
@@ -923,6 +976,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Quán cà phê đóng cửa không đón khách vào thứ Hai nên tiện ngắt nước sửa chữa.",
+        explanationEn: "The coffee shop is closed on Mondays for maintenance, so water service will be temporarily shut off.",
       },
       {
         question: "How long is the plumbing repair expected to take?",
@@ -930,6 +984,7 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Ghi chú trên báo giá: công việc mất khoảng 3 giờ ('~3 hours').",
+        explanationEn: "Note on the quote: the work will take approximately 3 hours ('~3 hours').",
       },
     ],
     isGenerated: false,

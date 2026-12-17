@@ -10,6 +10,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Cần trạng từ 'promptly' (kịp thời, nhanh chóng) để bổ nghĩa cho động từ 'submitted'.",
+    explanationEn: "An adverb 'promptly' is needed to modify the verb 'submitted'.",
     isGenerated: false,
   },
   {
@@ -21,6 +22,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'postpone until + mốc thời gian' nghĩa là hoãn lại cho đến thời điểm nào đó.",
+    explanationEn: "'postpone until + a time' means to delay something until a specific point in time.",
     isGenerated: false,
   },
   {
@@ -32,6 +34,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Sau tính từ sở hữu 'her' cần một danh từ: 'dedication' (sự cống hiến).",
+    explanationEn: "A noun 'dedication' is required after the possessive adjective 'her'.",
     isGenerated: false,
   },
   {
@@ -43,6 +46,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Sau chỗ trống là cụm danh từ 'the heavy rainfall', nên dùng giới từ 'Despite' (mặc dù). 'Although' phải đi với mệnh đề.",
+    explanationEn: "The noun phrase 'the heavy rainfall' follows the blank, so the preposition 'Despite' (although) is appropriate. 'Although' must be followed by a clause.",
     isGenerated: false,
   },
   {
@@ -54,6 +58,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 3,
     explanationVi:
       "Cần đại từ phản thân 'themselves' làm tân ngữ cho 'register' khi chủ ngữ và tân ngữ là cùng một đối tượng.",
+    explanationEn: "The reflexive pronoun 'themselves' is needed as the object of 'register' when the subject and object are the same.",
     isGenerated: false,
   },
   {
@@ -65,6 +70,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Cấu trúc 'Since + mốc quá khứ, S + thì hiện tại hoàn thành (has increased)'.",
+    explanationEn: "The structure 'Since + a past time, S + present perfect (has increased)'.",
     isGenerated: false,
   },
   {
@@ -76,6 +82,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'review the invoice' (kiểm tra/xem xét hóa đơn) là cụm từ chuẩn ngữ cảnh.",
+    explanationEn: "'review the invoice' is the standard phrase in this context.",
     isGenerated: false,
   },
   {
@@ -87,6 +94,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Trước cụm danh từ 'lumbar support' cần tính từ 'exceptional' (vượt trội, đặc biệt tốt).",
+    explanationEn: "The adjective 'exceptional' is needed before the noun phrase 'lumbar support'.",
     isGenerated: false,
   },
   {
@@ -98,6 +106,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Thay thế cho danh từ chỉ người 'The architect' và làm chủ ngữ cho 'designed' -> dùng 'who'.",
+    explanationEn: "To replace the noun 'The architect' and act as the subject of 'designed', use 'who'.",
     isGenerated: false,
   },
   {
@@ -109,6 +118,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'In accordance with + danh từ' nghĩa là theo đúng quy định/chính sách nào đó.",
+    explanationEn: "'In accordance with + noun' means according to a specific rule or policy.",
     isGenerated: false,
   },
   {
@@ -120,6 +130,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 3,
     explanationVi:
       "Chủ ngữ 'files' (vật) nên động từ phải ở thể bị động: 'must be stored'.",
+    explanationEn: "The subject is 'files' (things), so the verb must be in the passive voice: 'must be stored'.",
     isGenerated: false,
   },
   {
@@ -131,6 +142,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'reduce travel time' = rút ngắn/giảm thời gian di chuyển.",
+    explanationEn: "'reduce travel time' means to shorten or decrease the time spent traveling.",
     isGenerated: false,
   },
   {
@@ -142,6 +154,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Bổ nghĩa cho động từ 'processes' và có 'than' -> dùng so sánh hơn của trạng từ: 'more efficiently'.",
+    explanationEn: "To modify the verb 'processes' and include 'than', use the comparative form of the adverb: 'more efficiently'.",
     isGenerated: false,
   },
   {
@@ -153,6 +166,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Đảo ngữ câu điều kiện loại 1: 'Should + S + V nguyên mẫu (experience)...'.",
+    explanationEn: "Inversion for the first conditional: 'Should + S + base verb (experience)...'.",
     isGenerated: false,
   },
   {
@@ -164,6 +178,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'relevant experience' = kinh nghiệm liên quan (collocation rất hay gặp trong TOEIC).",
+    explanationEn: "'relevant experience' is a common collocation in TOEIC.",
     isGenerated: false,
   },
   {
@@ -175,6 +190,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Chủ ngữ chính là danh từ số ít 'A complete list' (không phải 'speakers'), nên chia động từ số ít 'has been'.",
+    explanationEn: "The main subject is the singular noun 'A complete list' (not 'speakers'), so the singular verb 'has been' is used.",
     isGenerated: false,
   },
   {
@@ -186,6 +202,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Cấu trúc song song 'both A and B'. ('not only' phải đi với 'but also').",
+    explanationEn: "Parallel structure 'both A and B'. ('not only' must be followed by 'but also').",
     isGenerated: false,
   },
   {
@@ -197,6 +214,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'receive a full refund' = được hoàn lại toàn bộ tiền.",
+    explanationEn: "'receive a full refund' means to get all the money back.",
     isGenerated: false,
   },
   {
@@ -208,6 +226,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Động từ 'consider' luôn đi với V-ing: 'consider shifting'.",
+    explanationEn: "The verb 'consider' is always followed by a gerund: 'consider shifting'.",
     isGenerated: false,
   },
   {
@@ -219,6 +238,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'within 30 days' = trong vòng 30 ngày.",
+    explanationEn: "'within 30 days' means during a period of 30 days.",
     isGenerated: false,
   },
   {
@@ -230,6 +250,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Miêu tả cảm xúc của người ('Passengers') -> dùng tính từ đuôi -ed: 'confused'.",
+    explanationEn: "To describe the emotion of people ('Passengers'), use an -ed adjective: 'confused'.",
     isGenerated: false,
   },
   {
@@ -241,6 +262,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'conveniently located' = có vị trí thuận tiện (collocation chuẩn TOEIC).",
+    explanationEn: "'conveniently located' is a standard TOEIC collocation meaning situated in a handy or accessible place.",
     isGenerated: false,
   },
   {
@@ -252,6 +274,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 1,
     explanationVi:
       "Phải xin báo giá thứ 3 chứng tỏ cả 2 đề xuất đều không đạt yêu cầu -> dùng 'neither'.",
+    explanationEn: "Requesting a third quote implies the first two proposals were unsatisfactory, hence 'neither'.",
     isGenerated: false,
   },
   {
@@ -263,6 +286,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'before you leave' = trước khi bạn rời khỏi tòa nhà.",
+    explanationEn: "'before you leave' means prior to your departure from the building.",
     isGenerated: false,
   },
   {
@@ -274,6 +298,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "'resolve inquiries/issues' = giải quyết các yêu cầu/thắc mắc.",
+    explanationEn: "'resolve inquiries/issues' means to settle or find a solution for questions or problems.",
     isGenerated: false,
   },
   {
@@ -285,6 +310,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Trước cụm danh từ 'biodegradable packaging' cần đại từ quan hệ sở hữu 'whose' (bao bì của công ty khởi nghiệp đó).",
+    explanationEn: "Before the noun phrase 'biodegradable packaging', the possessive relative pronoun 'whose' is needed (the startup company's packaging).",
     isGenerated: false,
   },
   {
@@ -296,6 +322,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Thức giả định sau 'recommend that + S + (should) + V nguyên mẫu'. Ở đây là bị động nên là 'be repaired'.",
+    explanationEn: "The subjunctive mood after 'recommend that + S + (should) + base verb'. Here, it's passive, so 'be repaired'.",
     isGenerated: false,
   },
   {
@@ -307,6 +334,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 2,
     explanationVi:
       "Sau tính từ 'Regular' cần danh từ làm chủ ngữ: 'maintenance' (việc bảo trì).",
+    explanationEn: "After the adjective 'Regular', a noun is needed as the subject: 'maintenance'.",
     isGenerated: false,
   },
   {
@@ -318,6 +346,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Cụm cố định trong thông báo TOEIC: 'Until further notice' (Cho đến khi có thông báo mới).",
+    explanationEn: "A fixed phrase in TOEIC announcements: 'Until further notice'.",
     isGenerated: false,
   },
   {
@@ -329,6 +358,7 @@ export const CURATED_TOEIC_PART5: ToeicPart5ItemDto[] = [
     correctIndex: 0,
     explanationVi:
       "Cụm cố định 'take advantage of' = tận dụng.",
+    explanationEn: "The fixed phrase 'take advantage of' means to make good use of an opportunity.",
     isGenerated: false,
   },
 ];

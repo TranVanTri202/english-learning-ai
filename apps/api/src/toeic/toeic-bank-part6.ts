@@ -14,6 +14,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'will be' diễn tả kế hoạch tương lai tiếp diễn ở thể chủ động -> dùng V-ing: 'adding'.",
+        explanationEn: "After 'will be' indicating a future continuous plan in the active voice, use V-ing: 'adding'.",
       },
       {
         blankNumber: 2,
@@ -26,6 +27,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Câu trước nói về kỹ thuật viên lắp ổ điện và cáp mạng, câu sau nói về giảm thiểu gián đoạn -> câu chèn hợp lý nhất là báo trước sẽ có tiếng ồn khoan đục suốt buổi sáng.",
+        explanationEn: "The previous sentence discusses a technician installing electrical outlets and network cables, and the following sentence talks about minimizing disruption. Therefore, the most logical insertion is a warning about drilling noise throughout the morning.",
       },
       {
         blankNumber: 3,
@@ -33,6 +35,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Bổ nghĩa cho động từ 'work' cần trạng từ 'remotely' (làm việc từ xa).",
+        explanationEn: "To modify the verb 'work', an adverb is needed: 'remotely' (to work remotely).",
       },
       {
         blankNumber: 4,
@@ -40,6 +43,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Sau tính từ sở hữu 'your' cần danh từ: 'cooperation' (sự hợp tác).",
+        explanationEn: "A noun is required after the possessive adjective 'your': 'cooperation'.",
       },
     ],
     isGenerated: false,
@@ -57,6 +61,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'scheduled to' cần động từ nguyên mẫu: 'renew' (gia hạn).",
+        explanationEn: "The structure 'scheduled to' requires a bare infinitive: 'renew'.",
       },
       {
         blankNumber: 2,
@@ -64,6 +69,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Vế trước nói nếu không đổi gì thì tự động trừ tiền; vế sau nêu trường hợp ngược lại nếu muốn thêm tài khoản -> dùng 'However' (Tuy nhiên).",
+        explanationEn: "The preceding clause states that if nothing changes, payment will be deducted automatically. The following clause presents the opposite scenario if one wishes to add an account, thus 'However' is appropriate.",
       },
       {
         blankNumber: 3,
@@ -76,6 +82,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Câu trước nhắc đến việc thêm user seats -> câu tiếp theo giải thích cách tính phí cho các seats bổ sung đó.",
+        explanationEn: "The previous sentence mentions adding user seats, and the next sentence explains how additional seats are billed.",
       },
       {
         blankNumber: 4,
@@ -83,6 +90,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Bổ nghĩa cho động từ 'reply' cần trạng từ 'directly' (trả lời trực tiếp).",
+        explanationEn: "To modify the verb 'reply', an adverb is needed: 'directly' (to reply directly).",
       },
     ],
     isGenerated: false,
@@ -100,6 +108,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'to better + V nguyên mẫu' -> dùng 'serve' (phục vụ).",
+        explanationEn: "After 'to better + bare infinitive', use 'serve' (to better serve).",
       },
       {
         blankNumber: 2,
@@ -107,6 +116,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "'remain open until 9:30 P.M.' = tiếp tục mở cửa cho đến 9:30 tối.",
+        explanationEn: "'remain open until 9:30 P.M.' means to continue being open until 9:30 PM.",
       },
       {
         blankNumber: 3,
@@ -119,6 +129,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Đoạn văn nói về việc kéo dài giờ mở cửa buổi tối -> thông tin về bãi đỗ xe miễn phí sau 6 giờ tối liên kết mạch lạc nhất.",
+        explanationEn: "The passage discusses extending evening opening hours. Information about free parking after 6 PM connects most coherently.",
       },
       {
         blankNumber: 4,
@@ -126,6 +137,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "'enter through the doors' = đi vào qua cửa nào đó.",
+        explanationEn: "'enter through the doors' means to go in through a specific entrance.",
       },
     ],
     isGenerated: false,
@@ -143,6 +155,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Có mốc thời gian quá khứ 'yesterday afternoon' -> dùng quá khứ đơn 'arrived'.",
+        explanationEn: "The past time marker 'yesterday afternoon' requires the simple past tense: 'arrived'.",
       },
       {
         blankNumber: 2,
@@ -150,6 +163,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Trước danh từ 'items' mang nghĩa bị động (món hàng bị hư hỏng) -> dùng phân từ quá khứ làm tính từ: 'damaged'.",
+        explanationEn: "Before the noun 'items' in a passive sense (damaged goods), use the past participle as an adjective: 'damaged'.",
       },
       {
         blankNumber: 3,
@@ -162,6 +176,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Câu trước nói 2 trong 6 chiếc bát bị nứt -> câu bổ sung tự nhiên là 4 chiếc còn lại vẫn nguyên vẹn.",
+        explanationEn: "The previous sentence states that 2 out of 6 bowls were cracked. The natural follow-up is that the remaining 4 bowls were intact.",
       },
       {
         blankNumber: 4,
@@ -169,6 +184,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cấu trúc 'rather than' = thay vì.",
+        explanationEn: "'Rather than' means 'instead of'.",
       },
     ],
     isGenerated: false,
@@ -186,6 +202,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "'by the end of this quarter' = chậm nhất là vào cuối quý này.",
+        explanationEn: "'By the end of this quarter' means no later than the end of this quarter.",
       },
       {
         blankNumber: 2,
@@ -193,6 +210,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Sau giới từ 'at' trong 'aimed at' cần danh động từ V-ing: 'reducing'.",
+        explanationEn: "After the preposition 'at' in 'aimed at', a gerund (V-ing) is needed: 'reducing'.",
       },
       {
         blankNumber: 3,
@@ -205,6 +223,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Nói về ưu điểm của loại túi mới phân hủy sinh học nhưng vẫn giữ hạt cà phê tươi lâu đến 12 tháng.",
+        explanationEn: "The passage discusses the advantages of a new biodegradable bag that keeps coffee beans fresh for up to 12 months.",
       },
       {
         blankNumber: 4,
@@ -212,6 +231,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'their next' cần danh từ: 'purchase' (lần mua hàng tiếp theo).",
+        explanationEn: "After 'their next', a noun is required: 'purchase' (their next purchase).",
       },
     ],
     isGenerated: false,
@@ -229,6 +249,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Cấu trúc 'experience (in) + V-ing': 'experience designing...'.",
+        explanationEn: "The structure is 'experience (in) + V-ing': 'experience designing...'.",
       },
       {
         blankNumber: 2,
@@ -236,6 +257,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Cấu trúc song song sau 'include': 'conducting..., building..., and collaborating...'.",
+        explanationEn: "Parallel structure is needed after 'include': 'conducting..., building..., and collaborating...'.",
       },
       {
         blankNumber: 3,
@@ -248,6 +270,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Đoạn đang liệt kê yêu cầu và trách nhiệm chuyên môn của vị trí UX Designer -> câu bổ sung ưu tiên ứng viên am hiểu tiêu chuẩn khả năng tiếp cận (accessibility) rất hợp lý.",
+        explanationEn: "The text lists the qualifications and responsibilities for a UX Designer position, so adding a preference for candidates familiar with accessibility standards is logical.",
       },
       {
         blankNumber: 4,
@@ -255,6 +278,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 2,
         explanationVi:
           "Trước cụm danh từ 'hybrid work schedule' cần tính từ: 'flexible' (linh hoạt).",
+        explanationEn: "Before the noun phrase 'hybrid work schedule', an adjective is needed: 'flexible'.",
       },
     ],
     isGenerated: false,
@@ -272,6 +296,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Trước danh từ 'roadwork' cần tính từ mang nghĩa 'đã được lên lịch trước': 'scheduled'.",
+        explanationEn: "Before the noun 'roadwork', an adjective meaning 'previously arranged' is needed: 'scheduled'.",
       },
       {
         blankNumber: 2,
@@ -279,6 +304,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "'an alternate route' = một tuyến đường thay thế (cụm cố định trong TOEIC).",
+        explanationEn: "'An alternate route' is a fixed phrase meaning a substitute route.",
       },
       {
         blankNumber: 3,
@@ -291,6 +317,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Do phải đi đường vòng qua Highway 12 nên hệ quả ('As a result') là thời gian ra sân bay có thể tăng thêm 15 phút.",
+        explanationEn: "Because of the detour via Highway 12, 'as a result', travel time to the airport may increase by 15 minutes.",
       },
       {
         blankNumber: 4,
@@ -298,6 +325,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Cụm cố định 'at least' = ít nhất (ít nhất 24 giờ trước).",
+        explanationEn: "The fixed phrase 'at least' means a minimum of (at least 24 hours in advance).",
       },
     ],
     isGenerated: false,
@@ -315,6 +343,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 1,
         explanationVi:
           "Trước cụm danh từ 'health screenings' cần tính từ 'complimentary' (miễn phí).",
+        explanationEn: "Before the noun phrase 'health screenings', the adjective 'complimentary' (free) is needed.",
       },
       {
         blankNumber: 2,
@@ -327,6 +356,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Bổ sung thông tin về các hoạt động/tiện ích tại Ngày hội Sức khỏe (đồ ăn nhẹ lành mạnh và trà thảo mộc miễn phí).",
+        explanationEn: "This sentence adds information about activities/amenities at the Health Fair (complimentary healthy snacks and herbal tea).",
       },
       {
         blankNumber: 3,
@@ -334,6 +364,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'to' chỉ mục đích cần động từ nguyên mẫu 'win' (trúng thưởng).",
+        explanationEn: "After 'to', the infinitive verb 'win' (to win a prize) is needed to express purpose.",
       },
       {
         blankNumber: 4,
@@ -341,6 +372,7 @@ export const CURATED_TOEIC_PART6: ToeicPart6ItemDto[] = [
         correctIndex: 0,
         explanationVi:
           "Sau 'your' cần danh từ: 'well-being' (sức khỏe & hạnh phúc).",
+        explanationEn: "After 'your', the noun 'well-being' (health and happiness) is required.",
       },
     ],
     isGenerated: false,
