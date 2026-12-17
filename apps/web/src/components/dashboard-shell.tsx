@@ -544,6 +544,19 @@ export function DashboardShell() {
     }
   };
 
+  const handleToggleLang = () => {
+    const nextLang = lang === UiLanguage.VI ? UiLanguage.EN : UiLanguage.VI;
+    toggleLang();
+    if (user) {
+      void apiClient
+        .updateMyPreferences({ uiLanguage: nextLang })
+        .then((updatedPref) => setPreference(updatedPref))
+        .catch(() => {
+          // Ignore transient network errors
+        });
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await apiClient.logout();
@@ -973,7 +986,7 @@ export function DashboardShell() {
               >
                 <button
                   type="button"
-                  onClick={toggleLang}
+                  onClick={handleToggleLang}
                   className="flex h-8 min-w-[36px] sm:h-7 items-center justify-center rounded-full px-2.5 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ color: "var(--text-primary)" }}
                   title={t("Switch language", "Đổi ngôn ngữ")}

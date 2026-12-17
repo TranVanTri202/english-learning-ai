@@ -21,7 +21,16 @@ export const useUiStore = create<UiState>((set) => ({
   darkMode: true,
   accent: "lavender",
   sidebarCollapsed: false,
-  setLang: (lang) => set({ lang }),
+  setLang: (lang) => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("luma_lang", lang);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    set({ lang });
+  },
   setDarkMode: (darkMode) => {
     if (typeof window !== "undefined") {
       try {
@@ -34,9 +43,17 @@ export const useUiStore = create<UiState>((set) => ({
   },
   setAccent: (accent) => set({ accent }),
   toggleLang: () =>
-    set((state) => ({
-      lang: state.lang === UiLanguage.VI ? UiLanguage.EN : UiLanguage.VI,
-    })),
+    set((state) => {
+      const next = state.lang === UiLanguage.VI ? UiLanguage.EN : UiLanguage.VI;
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("luma_lang", next);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return { lang: next };
+    }),
   toggleDarkMode: () =>
     set((state) => {
       const next = !state.darkMode;
