@@ -19,7 +19,7 @@ interface UiState {
 export const useUiStore = create<UiState>((set) => ({
   lang: UiLanguage.VI,
   darkMode: true,
-  accent: "sage",
+  accent: "lavender",
   sidebarCollapsed: false,
   setLang: (lang) => set({ lang }),
   setDarkMode: (darkMode) => {

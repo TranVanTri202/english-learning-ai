@@ -49,7 +49,7 @@ export type GameStatsDto = z.infer<typeof gameStatsSchema>;
 export const userPreferenceSchema = z.object({
   uiLanguage: uiLanguageSchema,
   theme: themeSchema,
-  themeAccent: themeAccentSchema.optional().default("sage"),
+  themeAccent: themeAccentSchema.optional().default("lavender"),
   aiCoachHidden: z.boolean().optional().default(false),
   vocabTopicRatings: vocabTopicRatingsSchema.optional().default({}),
   studySecondsByDate: z.record(z.string(), z.number().int().min(0)).optional().default({}),

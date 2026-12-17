@@ -39,8 +39,8 @@ function normalizeRatings(raw: unknown): Record<string, TopicRatingValue> {
 }
 
 function normalizeAccent(raw: string | null | undefined): "sage" | "lavender" | "noel" | "tet" {
-  if (raw === "lavender" || raw === "noel" || raw === "tet") return raw;
-  return "sage";
+  if (raw === "sage" || raw === "noel" || raw === "tet") return raw;
+  return "lavender";
 }
 
 function normalizeIntMap(raw: unknown): Record<string, number> {
@@ -188,7 +188,7 @@ export class UsersService {
         userId,
         uiLanguage: dto.uiLanguage ?? "vi",
         theme: dto.theme ?? "dark",
-        themeAccent: dto.themeAccent ?? "sage",
+        themeAccent: dto.themeAccent ?? "lavender",
         aiCoachHidden: dto.aiCoachHidden ?? false,
         vocabTopicRatings: dto.vocabTopicRatings ?? {},
         studySecondsByDate: dto.studySecondsByDate ?? {},

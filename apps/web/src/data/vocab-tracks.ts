@@ -5,7 +5,6 @@ import type {
 import { BASIC_VOCAB_TOPICS_PART1 } from "./vocab-basic-topics-part1";
 import { BASIC_VOCAB_TOPICS_PART2 } from "./vocab-basic-topics-part2";
 import { TOEIC_VOCAB_TOPICS } from "./vocab-toeic-topics";
-import { IELTS_VOCAB_TOPICS } from "./vocab-ielts-topics";
 import { COMMON_VOCAB_TOPICS } from "./vocab-common-topics";
 import { COMM_VOCAB_TOPICS_PART1 } from "./vocab-comm-topics-part1";
 import { COMM_VOCAB_TOPICS_PART2 } from "./vocab-comm-topics-part2";
@@ -68,19 +67,6 @@ export const VOCAB_TRACKS: VocabTrack[] = [
     accentColor: "#4E7E6A",
     softBg: "rgba(107, 157, 137, 0.12)",
     topics: TOEIC_VOCAB_TOPICS,
-  },
-  {
-    id: "ielts",
-    badge: "AWL & Band 6.5–8.5",
-    titleVi: "IELTS Học thuật",
-    titleEn: "IELTS Academic",
-    descriptionVi:
-      "200 từ vựng học thuật chuẩn Academic Word List (AWL — Averil Coxhead) & Cambridge IELTS cho Reading và Writing Band 6.5–8.5.",
-    descriptionEn:
-      "200 core Academic Word List (AWL) & Cambridge IELTS words tailored for Band 6.5–8.5 Reading and Writing.",
-    accentColor: "#6D67B0",
-    softBg: "rgba(166, 161, 217, 0.16)",
-    topics: IELTS_VOCAB_TOPICS,
   },
   {
     id: "common",

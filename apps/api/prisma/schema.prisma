@@ -145,7 +145,7 @@ model UserPreference {
   userId            String    @unique
   uiLanguage        String    @default("vi")
   theme             String    @default("dark")
-  themeAccent       String    @default("sage")
+  themeAccent       String    @default("lavender")
   aiCoachHidden         Boolean   @default(false)
   vocabTopicRatings     Json      @default("{}")
   studySecondsByDate    Json      @default("{}")

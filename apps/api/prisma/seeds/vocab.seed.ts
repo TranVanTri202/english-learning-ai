@@ -6,6 +6,11 @@ export async function seedVocab(prisma: PrismaClient): Promise<{
   topics: number;
   words: number;
 }> {
+  const validSlugs = VOCAB_TRACKS.map((t) => t.id);
+  await prisma.vocabTrackCatalog.deleteMany({
+    where: { slug: { notIn: validSlugs } },
+  });
+
   let trackCount = 0;
   let topicCount = 0;
   let wordCount = 0;

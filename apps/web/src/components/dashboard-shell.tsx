@@ -214,6 +214,18 @@ export function DashboardShell() {
   const [proactiveAlert, setProactiveAlert] = useState<ProactiveCoachAlert | null>(
     null,
   );
+  const [listeningInitialMode, setListeningInitialMode] = useState<
+    "LISTEN_AND_READ" | "DICTATION" | undefined
+  >(undefined);
+  const [toeicResumeExam, setToeicResumeExam] = useState(false);
+  const [translationLessonTopic, setTranslationLessonTopic] = useState<string | null>(null);
+  const [translationLessonLevel, setTranslationLessonLevel] = useState<CefrLevel | null>(null);
+
+  useEffect(() => {
+    if (activeTab !== "overview" && showCelebration) {
+      setShowCelebration(false);
+    }
+  }, [activeTab, showCelebration]);
 
   // Track real daily study time & sync directly to PostgreSQL DB when actively studying
   useEffect(() => {
@@ -330,7 +342,7 @@ export function DashboardShell() {
             if (auth.user.preference) {
               setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
               setDarkMode(auth.user.preference.theme === "dark");
-              const dbAccent = (auth.user.preference.themeAccent ?? "sage") as ThemeAccent;
+              const dbAccent = (auth.user.preference.themeAccent ?? "lavender") as ThemeAccent;
               setAccent(dbAccent);
               document.documentElement.dataset.accent = dbAccent;
               setAiCoachHidden(Boolean(auth.user.preference.aiCoachHidden));
@@ -581,6 +593,14 @@ export function DashboardShell() {
   const selectTab = (id: NavTabId) => {
     if (id === "listening") {
       setSelectedLessonId(null);
+      setListeningInitialMode(undefined);
+    }
+    if (id !== "toeic") {
+      setToeicResumeExam(false);
+    }
+    if (id !== "translation") {
+      setTranslationLessonTopic(null);
+      setTranslationLessonLevel(null);
     }
     setActiveTab(id);
     if (typeof window !== "undefined") {
@@ -840,7 +860,7 @@ export function DashboardShell() {
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border bg-white/70 dark:bg-white/5"
+                className="lg:hidden flex h-10 w-10 items-center justify-center rounded-full border bg-white/70 dark:bg-white/5"
                 style={{ borderColor: "var(--border-subtle)" }}
                 aria-label="Open menu"
               >
@@ -948,13 +968,13 @@ export function DashboardShell() {
 
               {/* Unified Control Pill: Lang + Dark/Light */}
               <div
-                className="flex h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+                className="flex h-10 sm:h-9 items-center gap-1 rounded-full border bg-white/70 dark:bg-white/5 px-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
                 style={{ borderColor: "var(--border-glass)" }}
               >
                 <button
                   type="button"
                   onClick={toggleLang}
-                  className="flex h-7 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex h-8 min-w-[36px] sm:h-7 items-center justify-center rounded-full px-2.5 text-[11.5px] font-extrabold transition hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ color: "var(--text-primary)" }}
                   title={t("Switch language", "Đổi ngôn ngữ")}
                 >
@@ -966,7 +986,7 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={handleToggleDarkMode}
-                  className="flex h-7 w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
+                  className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
                   style={{ color: "var(--text-secondary)" }}
                   aria-label="Toggle theme"
                   title={darkMode ? t("Light mode", "Chế độ sáng") : t("Dark mode", "Chế độ tối")}
@@ -979,7 +999,7 @@ export function DashboardShell() {
                 <div className="relative">
                   <button
                     onClick={() => setUserMenuOpen((prev) => !prev)}
-                    className="flex h-9 items-center gap-2 p-1 md:pl-1 md:pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
+                    className="flex h-10 sm:h-9 items-center gap-2 p-1 md:pl-1 md:pr-3 rounded-full border bg-white/75 dark:bg-white/5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition hover:bg-white dark:hover:bg-white/10"
                     style={{ borderColor: "var(--border-glass)" }}
                   >
                     {user.avatarUrl ? (
@@ -1140,7 +1160,7 @@ export function DashboardShell() {
           className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
               ? "px-0 py-0 pb-0 lg:px-6 lg:py-6 lg:pb-10 space-y-0 lg:space-y-5"
-              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-32 lg:pb-24 space-y-4 sm:space-y-6"
+              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-20 lg:pb-10 space-y-4 sm:space-y-6"
           }`}
         >
           {!initialized ? (
@@ -1166,6 +1186,7 @@ export function DashboardShell() {
             <div className="w-full">
               <TodayHome
                 t={t}
+                isLoading={!progressQuery.data || lessonsQuery.isLoading}
                 userName={user.fullName}
                 cefrLevel={user.preference?.cefrLevel ?? "B1"}
                 studiedMinutes={Math.floor(studiedSeconds / 60)}
@@ -1175,11 +1196,27 @@ export function DashboardShell() {
                 savedVocabCount={progressQuery.data?.vocabularyLearned ?? 0}
                 weeklyActivity={progressQuery.data?.weeklyActivity}
                 readyLessons={readyLessons}
-                onOpenLesson={(lessonId) => {
+                onOpenLesson={(lessonId, mode) => {
+                  setListeningInitialMode(mode);
                   setSelectedLessonId(lessonId);
                   setActiveTab("listening");
+                  if (typeof window !== "undefined") {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set("tab", "listening");
+                    window.history.pushState({ tab: "listening" }, "", url.toString());
+                    window.scrollTo({ top: 0, behavior: "instant" });
+                  }
                 }}
-                onNavigate={(tab) => setActiveTab(tab)}
+                onResumeToeicTest={() => {
+                  setToeicResumeExam(true);
+                  selectTab("toeic");
+                }}
+                onTranslateLesson={(lesson) => {
+                  setTranslationLessonTopic(lesson.title);
+                  setTranslationLessonLevel((lesson.cefrLevel as CefrLevel) ?? null);
+                  selectTab("translation");
+                }}
+                onNavigate={(tab) => selectTab(tab)}
               />
             </div>
             ) : activeTab === "create" ? (
@@ -1354,7 +1391,11 @@ export function DashboardShell() {
               selectedLessonId ? (
                 <ListeningWorkspace
                   lessonId={selectedLessonId}
-                  onBack={() => setSelectedLessonId(null)}
+                  initialMode={listeningInitialMode}
+                  onBack={() => {
+                    setSelectedLessonId(null);
+                    setListeningInitialMode(undefined);
+                  }}
                   t={t}
                   onToast={showToast}
                 />
@@ -1389,7 +1430,7 @@ export function DashboardShell() {
                     : 0;
 
                 return (
-                  <section className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+                  <section className="space-y-3.5 sm:space-y-5 pb-2 page-enter">
                     {/* ROW 1: HERO BANNER (8 cols) + LISTENING PROGRESS CARD (4 cols) */}
                     <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
                       {/* Hero Banner Card */}
@@ -2161,6 +2202,7 @@ export function DashboardShell() {
                 t={t}
                 onToast={showToast}
                 onFocusModeChange={setToeicFocused}
+                initialResumeExam={toeicResumeExam}
               />
             ) : activeTab === "vocabulary" ? (
               <VocabularyScreen
@@ -2188,6 +2230,8 @@ export function DashboardShell() {
               <TranslationScreen
                 t={t}
                 defaultLevel={user.preference?.cefrLevel ?? "A2"}
+                initialLessonTopic={translationLessonTopic}
+                initialLessonLevel={translationLessonLevel}
                 onToast={showToast}
                 onFocusModeChange={setSpeakingFocused}
               />
@@ -2604,7 +2648,7 @@ export function DashboardShell() {
       )}
 
       <GoalCelebration
-        active={showCelebration}
+        active={showCelebration && activeTab === "overview"}
         onDone={() => setShowCelebration(false)}
       />
 
