@@ -329,7 +329,25 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     }
   });
   const [creatingDeck, setCreatingDeck] = useState(false);
-  const [newDeckEmoji, setNewDeckEmoji] = useState("💼");
+  const DEFAULT_DECK_COVER = "/illustrations/vocab-hero-books.jpg";
+  const PRESET_DECK_COVERS = [
+    "/illustrations/vocab-hero-books.jpg",
+    "/illustrations/vocab-basic.jpg",
+    "/illustrations/vocab-toeic.jpg",
+    "/illustrations/vocab-ielts.jpg",
+    "/illustrations/vocab-common.jpg",
+    "/illustrations/vocab-comm.jpg",
+  ];
+  const [newDeckCover, setNewDeckCover] = useState(DEFAULT_DECK_COVER);
+  const [deckCovers, setDeckCovers] = useState<Record<string, string>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      const raw = window.localStorage.getItem("luma_custom_vocab_deck_covers");
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
   const [newDeckName, setNewDeckName] = useState("");
 
   useEffect(() => {
@@ -413,13 +431,38 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     return allNotebookItems.filter((item) => getItemDeckName(item) === selectedCustomDeck);
   }, [allNotebookItems, selectedCustomDeck]);
 
+  const handleUploadDeckCover = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      onToast(t("Please select an image file", "Vui lòng chọn file ảnh hợp lệ"));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        setNewDeckCover(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleCreateDeck = (e: FormEvent) => {
     e.preventDefault();
-    const cleaned = newDeckName.trim().slice(0, 30);
+    const cleaned = newDeckName.trim().slice(0, 32);
     if (!cleaned) return;
-    const fullName = `${newDeckEmoji} ${cleaned}`;
-    if (!customDecks.includes(fullName)) {
-      const next = [...savedDecks, fullName];
+    if (!customDecks.includes(cleaned)) {
+      const next = [...savedDecks, cleaned];
       setSavedDecks(next);
       try {
         window.localStorage.setItem("luma_custom_vocab_decks", JSON.stringify(next));
@@ -427,11 +470,19 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         // ignore storage quota errors
       }
     }
-    setSelectedCustomDeck(fullName);
+    const nextCovers = { ...deckCovers, [cleaned]: newDeckCover || DEFAULT_DECK_COVER };
+    setDeckCovers(nextCovers);
+    try {
+      window.localStorage.setItem("luma_custom_vocab_deck_covers", JSON.stringify(nextCovers));
+    } catch {
+      // ignore storage quota errors
+    }
+    setSelectedCustomDeck(cleaned);
     setCustomDeckViewMode("list");
     setNewDeckName("");
+    setNewDeckCover(DEFAULT_DECK_COVER);
     setCreatingDeck(false);
-    onToast(t(`Created folder "${fullName}"`, `Đã tạo bộ từ "${fullName}"`));
+    onToast(t(`Created folder "${cleaned}"`, `Đã tạo bộ từ "${cleaned}"`));
   };
 
   const filteredNotebookItems = useMemo(() => {
@@ -1403,54 +1454,79 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 {creatingDeck && (
                   <form
                     onSubmit={handleCreateDeck}
-                    className="luma-card p-3.5 sm:p-4 flex flex-wrap items-center gap-2.5"
+                    className="luma-card p-4 space-y-3"
                   >
-                    <div className="flex items-center gap-1">
-                      {["💼", "🌿", "✈️", "🎯", "💡", "📚"].map((em) => (
-                        <button
-                          key={em}
-                          type="button"
-                          onClick={() => setNewDeckEmoji(em)}
-                          className="h-8 w-8 rounded-lg text-sm transition"
-                          style={{
-                            backgroundColor:
-                              newDeckEmoji === em ? "var(--brand-primary-soft)" : "var(--bg-elevated)",
-                            border:
-                              newDeckEmoji === em
-                                ? "1px solid var(--brand-primary)"
-                                : "1px solid transparent",
-                          }}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <img
+                        src={newDeckCover}
+                        alt="Cover preview"
+                        className="h-14 w-14 rounded-2xl object-cover border shrink-0"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                        {PRESET_DECK_COVERS.map((imgUrl) => (
+                          <button
+                            key={imgUrl}
+                            type="button"
+                            onClick={() => setNewDeckCover(imgUrl)}
+                            className="h-11 w-11 rounded-xl overflow-hidden transition hover:scale-105"
+                            style={{
+                              border:
+                                newDeckCover === imgUrl
+                                  ? "2px solid var(--brand-primary)"
+                                  : "1px solid var(--border-subtle)",
+                            }}
+                            title={t("Choose preset cover", "Chọn ảnh bìa có sẵn")}
+                          >
+                            <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                          </button>
+                        ))}
+                        <label
+                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold cursor-pointer transition hover:opacity-90"
+                          style={{ color: "var(--brand-primary-text)" }}
                         >
-                          {em}
-                        </button>
-                      ))}
+                          <span>📷 {t("Upload image", "Tải ảnh lên")}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadDeckCover(file);
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={newDeckName}
-                      onChange={(e) => setNewDeckName(e.target.value)}
-                      placeholder={t("Folder name (e.g. IT Interview, IELTS)...", "Tên bộ từ (VD: Phỏng vấn IT, IELTS)...")}
-                      className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-                      style={{
-                        backgroundColor: "var(--bg-canvas)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      disabled={!newDeckName.trim()}
-                      className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
-                    >
-                      {t("Create", "Tạo bộ")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCreatingDeck(false)}
-                      className="rounded-xl px-3 py-2 text-[12.5px] font-semibold"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {t("Cancel", "Hủy")}
-                    </button>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={newDeckName}
+                        onChange={(e) => setNewDeckName(e.target.value)}
+                        placeholder={t("Folder name (e.g. IT Interview, IELTS)...", "Tên bộ từ (VD: Phỏng vấn IT, IELTS)...")}
+                        className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                        style={{
+                          backgroundColor: "var(--bg-canvas)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!newDeckName.trim()}
+                        className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
+                      >
+                        {t("Create", "Tạo bộ")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCreatingDeck(false)}
+                        className="rounded-xl px-3 py-2 text-[12.5px] font-semibold"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {t("Cancel", "Hủy")}
+                      </button>
+                    </div>
                   </form>
                 )}
 
@@ -1467,9 +1543,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         itemsInDeck.length > 0
                           ? Math.round((masteredInDeck / itemsInDeck.length) * 100)
                           : 0;
-                      const firstSpace = deckName.indexOf(" ");
-                      const emoji = firstSpace > 0 ? deckName.slice(0, firstSpace) : "📁";
-                      const title = firstSpace > 0 ? deckName.slice(firstSpace + 1) : deckName;
+                      const coverSrc = deckCovers[deckName] || DEFAULT_DECK_COVER;
 
                       return (
                         <div
@@ -1480,12 +1554,16 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           }}
                           className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
                         >
-                          <div className="flex items-center gap-3.5">
+                          <div className="flex items-center gap-3.5 sm:gap-4">
                             <div
-                              className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl text-2xl sm:text-3xl transition-transform duration-300 group-hover:scale-105"
+                              className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
                               style={{ backgroundColor: "var(--brand-primary-soft)" }}
                             >
-                              {emoji}
+                              <img
+                                src={coverSrc}
+                                alt={deckName}
+                                className="h-full w-full object-cover"
+                              />
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
                               <span
@@ -1498,7 +1576,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                 {t("Custom Folder", "Bộ tự tạo")}
                               </span>
                               <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
-                                {title}
+                                {deckName}
                               </h3>
                             </div>
                           </div>
