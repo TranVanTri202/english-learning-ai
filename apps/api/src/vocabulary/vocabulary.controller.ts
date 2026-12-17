@@ -200,6 +200,15 @@ export class VocabularyController {
     return this.vocabularyService.aiGenerateCustomDeckWords(user.id, id, dto);
   }
 
+  @Post("decks/:id/clone")
+  @ApiOperation({ summary: "Clone a public community deck into user's own private decks" })
+  cloneDeck(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+  ): Promise<CustomVocabDeckDto> {
+    return this.vocabularyService.cloneCustomDeck(user.id, id);
+  }
+
   @Patch(":id")
   @ApiOperation({ summary: "Update saved vocabulary tags, notes, or status" })
   update(

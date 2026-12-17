@@ -984,4 +984,28 @@ export class VocabularyService {
     });
     return this.toCustomDeckDto(updated, userId);
   }
+
+  async cloneCustomDeck(userId: string, id: string): Promise<CustomVocabDeckDto> {
+    const source = await this.prisma.customVocabDeck.findFirst({
+      where: {
+        id,
+        OR: [{ isPublic: true }, { userId }],
+      },
+    });
+    if (!source) {
+      throw new NotFoundException("Public custom deck not found");
+    }
+
+    const cloned = await this.prisma.customVocabDeck.create({
+      data: {
+        userId,
+        title: source.title,
+        coverImage: source.coverImage,
+        isPublic: false,
+        wordsJson: source.wordsJson as Prisma.InputJsonValue,
+      },
+      include: { user: { select: { fullName: true } } },
+    });
+    return this.toCustomDeckDto(cloned, userId);
+  }
 }

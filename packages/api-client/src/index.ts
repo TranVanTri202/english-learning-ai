@@ -676,6 +676,13 @@ export class ApiClient {
     });
   }
 
+  cloneCustomDeck(id: string): Promise<CustomVocabDeckDto> {
+    return this.request(`/vocabulary/decks/${encodeURIComponent(id)}/clone`, {
+      method: "POST",
+      schema: customVocabDeckSchema,
+    });
+  }
+
   getVocabCatalogTracks(): Promise<{
     tracks: Array<{
       id: string;

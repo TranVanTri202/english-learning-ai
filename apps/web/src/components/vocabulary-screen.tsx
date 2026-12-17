@@ -346,6 +346,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [newDeckCover, setNewDeckCover] = useState(DEFAULT_DECK_COVER);
   const [newDeckIsPublic, setNewDeckIsPublic] = useState(false);
   const [newDeckName, setNewDeckName] = useState("");
+  const [addToolsOpen, setAddToolsOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [bulkImportText, setBulkImportText] = useState("");
   const [aiGenOpen, setAiGenOpen] = useState(false);
@@ -477,6 +478,24 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
       setSelectedCustomDeck(null);
       onToast(t("Deleted folder", "Đã xóa bộ từ"));
+    },
+  });
+
+  const cloneCustomDeckMutation = useMutation({
+    mutationFn: (id: string) => apiClient.cloneCustomDeck(id),
+    onSuccess: (cloned) => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+      setSelectedCustomDeck(cloned.id);
+      setCustomDeckViewMode("list");
+      onToast(
+        t(
+          `Saved "${cloned.title}" to your own folders!`,
+          `Đã lưu bộ "${cloned.title}" về danh sách riêng của bạn!`,
+        ),
+      );
+    },
+    onError: (err) => {
+      onToast(err instanceof Error ? err.message : t("Could not clone folder", "Không lưu được bộ từ"));
     },
   });
 
@@ -1639,15 +1658,24 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             <img src={deck.coverImage} alt={deck.title} className="h-full w-full object-cover" />
                           </div>
                           <div className="min-w-0 flex-1 space-y-1">
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateCustomDeckMutation.mutate({
+                                  id: deck.id,
+                                  isPublic: !deck.isPublic,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide transition hover:opacity-85"
                               style={{
                                 backgroundColor: deck.isPublic ? "var(--status-success-soft)" : "var(--brand-primary-soft)",
                                 color: deck.isPublic ? "var(--status-success-text)" : "var(--brand-primary-text)",
                               }}
+                              title={t("Click to switch Public / Private", "Bấm để chuyển Công khai / Riêng tư")}
                             >
                               {deck.isPublic ? `🌐 ${t("Public", "Công khai")}` : `🔒 ${t("Private", "Riêng tư")}`}
-                            </span>
+                            </button>
                             <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
                               {deck.title}
                             </h3>
@@ -1716,14 +1744,29 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               </h3>
                             </div>
                           </div>
-                          <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
                             <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
                               {deck.words.length} {t("words", "từ")}
                             </span>
-                            <span className="btn-accent inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold">
-                              <span>{t("Study", "Học ngay")}</span>
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={cloneCustomDeckMutation.isPending}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  cloneCustomDeckMutation.mutate(deck.id);
+                                }}
+                                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
+                                style={{ color: "var(--brand-primary-text)" }}
+                                title={t("Save a copy to your own folders", "Lưu bản sao về bộ từ của bạn")}
+                              >
+                                <span>📥 {t("Save Copy", "Lưu về")}</span>
+                              </button>
+                              <span className="btn-accent inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold">
+                                <span>{t("Study", "Học ngay")}</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </span>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -1771,6 +1814,17 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!activeCustomDeck.isOwner && (
+                    <button
+                      type="button"
+                      disabled={cloneCustomDeckMutation.isPending}
+                      onClick={() => cloneCustomDeckMutation.mutate(activeCustomDeck.id)}
+                      className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
+                      style={{ color: "var(--brand-primary-text)" }}
+                    >
+                      <span>📥 {t("Save to My Folders", "Lưu thành bộ của tôi")}</span>
+                    </button>
+                  )}
                   {activeCustomDeck.isOwner && (
                     <button
                       type="button"
@@ -1892,83 +1946,101 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
               {customDeckViewMode === "list" && (
                 <div className="space-y-4">
-                  {/* Owner Tools: Single Add + Bulk 100+ Paste + AI Generate 20/50/100 + Pick from Notebook */}
+                  {/* Collapsible Owner Add-Words Bar (collapsed by default on mobile so learning comes first!) */}
                   {activeCustomDeck.isOwner && (
-                    <div className="luma-card p-3.5 sm:p-4 space-y-3">
-                      <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2">
-                        <input
-                          type="text"
-                          value={quickTerm}
-                          onChange={(e) => setQuickTerm(e.target.value)}
-                          placeholder={t("Add 1 word (or paste comma-separated words)...", "Thêm 1 từ (hoặc gõ nhiều từ cách nhau dấu phẩy)...")}
-                          className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAddToolsOpen((v) => !v)}
+                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition hover:opacity-90"
                           style={{
-                            backgroundColor: "var(--bg-canvas)",
-                            borderColor: "var(--border-subtle)",
+                            color: "var(--brand-primary-text)",
+                            borderColor: addToolsOpen ? "var(--brand-primary)" : undefined,
                           }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={bulkAddDeckWordsMutation.isPending || !quickTerm.trim()}
-                          className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0 disabled:opacity-60"
                         >
-                          {bulkAddDeckWordsMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Plus className="h-4 w-4" />
-                          )}
-                          <span>{t("Add Word", "Thêm từ")}</span>
-                        </button>
-                      </form>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAiGenOpen((v) => !v);
-                            setBulkImportOpen(false);
-                            setPickFromNotebookOpen(false);
-                          }}
-                          className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>{t("AI Generate 20–100 Words", "✨ AI tạo nhanh 20–100 từ")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBulkImportOpen((v) => !v);
-                            setAiGenOpen(false);
-                            setPickFromNotebookOpen(false);
-                          }}
-                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
-                          style={{ color: "var(--brand-primary-text)" }}
-                        >
-                          <span>📋 {t("Bulk Paste (100+)", "Dán hàng loạt (100+ từ)")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPickedNotebookIds([]);
-                            setPickSearch("");
-                            setPickFromNotebookOpen((v) => !v);
-                            setAiGenOpen(false);
-                            setBulkImportOpen(false);
-                          }}
-                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
-                          style={{ color: "var(--brand-primary-text)" }}
-                        >
-                          <BookMarked className="h-3.5 w-3.5" />
-                          <span>{t("+ Pick from Notebook", "+ Lấy từ Sổ tay")}</span>
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{t("Add Words / Bulk AI (100+)", "Thêm từ / AI tạo 100 từ")}</span>
+                          <span className="text-[10px] opacity-75">{addToolsOpen ? "▲" : "▾"}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteCustomDeckMutation.mutate(activeCustomDeck.id)}
-                          className="ml-auto rounded-xl px-3 py-2 text-[11.5px] font-semibold text-rose-500 hover:bg-rose-500/10"
+                          className="rounded-xl px-3 py-1.5 text-[11.5px] font-semibold text-rose-500 hover:bg-rose-500/10"
                         >
                           {t("Delete Folder", "Xóa bộ này")}
                         </button>
                       </div>
+
+                      {addToolsOpen && (
+                        <div className="luma-card p-3.5 sm:p-4 space-y-3">
+                          <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value={quickTerm}
+                              onChange={(e) => setQuickTerm(e.target.value)}
+                              placeholder={t("Add 1 word (or paste comma-separated words)...", "Thêm 1 từ (hoặc gõ nhiều từ cách nhau dấu phẩy)...")}
+                              className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                              style={{
+                                backgroundColor: "var(--bg-canvas)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                            />
+                            <button
+                              type="submit"
+                              disabled={bulkAddDeckWordsMutation.isPending || !quickTerm.trim()}
+                              className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0 disabled:opacity-60"
+                            >
+                              {bulkAddDeckWordsMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Plus className="h-4 w-4" />
+                              )}
+                              <span>{t("Add Word", "Thêm từ")}</span>
+                            </button>
+                          </form>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAiGenOpen((v) => !v);
+                                setBulkImportOpen(false);
+                                setPickFromNotebookOpen(false);
+                              }}
+                              className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                            >
+                              <Sparkles className="h-3.5 w-3.5" />
+                              <span>{t("AI Generate 20–100 Words", "✨ AI tạo nhanh 20–100 từ")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBulkImportOpen((v) => !v);
+                                setAiGenOpen(false);
+                                setPickFromNotebookOpen(false);
+                              }}
+                              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                              style={{ color: "var(--brand-primary-text)" }}
+                            >
+                              <span>📋 {t("Bulk Paste (100+)", "Dán hàng loạt (100+ từ)")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPickedNotebookIds([]);
+                                setPickSearch("");
+                                setPickFromNotebookOpen((v) => !v);
+                                setAiGenOpen(false);
+                                setBulkImportOpen(false);
+                              }}
+                              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                              style={{ color: "var(--brand-primary-text)" }}
+                            >
+                              <BookMarked className="h-3.5 w-3.5" />
+                              <span>{t("+ Pick from Notebook", "+ Lấy từ Sổ tay")}</span>
+                            </button>
+                          </div>
 
                       {/* AI Bulk Generator Drawer (20 / 50 / 100 words) */}
                       {aiGenOpen && (
@@ -2081,6 +2153,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               )}
                             </button>
                           </div>
+                        </div>
+                      )}
                         </div>
                       )}
                     </div>
