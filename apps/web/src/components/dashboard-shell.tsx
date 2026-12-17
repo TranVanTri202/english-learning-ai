@@ -300,11 +300,21 @@ export function DashboardShell() {
     if (studiedMinutes < goalMinutes) return;
 
     const todayDate = new Date().toISOString().slice(0, 10);
-    if (celebratedDate === todayDate) return;
+    const storageKey = `luma-goal-celebrated-${user.id}`;
+    const alreadyCelebratedToday =
+      celebratedDate === todayDate ||
+      (typeof window !== "undefined" && window.localStorage.getItem(storageKey) === todayDate);
+    if (alreadyCelebratedToday) {
+      if (celebratedDate !== todayDate) setCelebratedDate(todayDate);
+      return;
+    }
 
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(storageKey, todayDate);
+    }
     setCelebratedDate(todayDate);
     setShowCelebration(true);
-    playSuccessSound();
+    playSuccessSound(false);
     setProactiveAlert({
       id: `goal-${todayDate}`,
       bubbleText:
