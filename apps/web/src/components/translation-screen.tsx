@@ -1470,54 +1470,39 @@ export function TranslationScreen({
                 </section>
               </div>
 
-              {/* Row 2: Continue Practicing (5 cols) + Collapsible AI Topic Generator (7 cols) */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-                {/* Continue Practicing Card */}
-                <section className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-                      <span
-                        className="flex h-6 w-6 items-center justify-center rounded-full"
-                        style={{ backgroundColor: "var(--brand-primary)", color: "#ffffff" }}
-                      >
-                        <Play className="h-3 w-3 fill-current ml-0.5" />
-                      </span>
-                      <span>{t("Continue Practicing", "Tiếp tục luyện dịch")}</span>
-                    </div>
-                    <span
-                      className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                      style={{
-                        backgroundColor: activeLevelMeta.badgeBg,
-                        color: activeLevelMeta.badgeColor,
-                      }}
-                    >
-                      {activeLevelMeta.level}
-                    </span>
-                  </div>
-
-                  <div
-                    className="flex items-center gap-3.5 rounded-2xl border p-3"
-                    style={{
-                      backgroundColor: "var(--bg-elevated)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
+              {/* Row 2: Continue Practicing (Full-width compact strip) + Collapsible AI Topic Generator */}
+              <div className="space-y-3.5">
+                {/* Continue Practicing Card — Compact Horizontal Strip */}
+                <section className="luma-card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     <img
                       src={activeLevelMeta.icon}
                       alt={activeLevelMeta.level}
-                      className="h-14 w-16 shrink-0 rounded-xl object-cover shadow-xs"
+                      className="h-12 w-14 sm:h-14 sm:w-16 shrink-0 rounded-xl object-cover shadow-xs"
                     />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="truncate text-[13.5px] font-extrabold leading-snug">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
+                          <Play className="h-3 w-3 fill-current" />
+                          {t("Continue Practicing", "Tiếp tục luyện dịch")}
+                        </span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                          style={{
+                            backgroundColor: activeLevelMeta.badgeBg,
+                            color: activeLevelMeta.badgeColor,
+                          }}
+                        >
+                          {activeLevelMeta.level}
+                        </span>
+                      </div>
+                      <div className="truncate text-[14px] sm:text-[15px] font-extrabold leading-snug">
                         {activeLevelMeta.level} • {t(activeLevelMeta.nameEn, activeLevelMeta.nameVi)}
                       </div>
-                      <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
-                        {activePackDone}/{activePackTotal} {t("sentences completed", "câu hoàn thành")}
-                      </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5 max-w-md">
                         <div
                           className="h-1.5 flex-1 overflow-hidden rounded-full"
-                          style={{ backgroundColor: "var(--bg-surface-strong)" }}
+                          style={{ backgroundColor: "var(--bg-elevated)" }}
                         >
                           <div
                             className="h-full rounded-full transition-all"
@@ -1527,24 +1512,25 @@ export function TranslationScreen({
                             }}
                           />
                         </div>
-                        <span className="text-[11px] font-extrabold shrink-0" style={{ color: "var(--brand-primary-text)" }}>
-                          {activePackPct}%
+                        <span className="text-[11px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                          {activePackDone}/{activePackTotal} ({activePackPct}%)
                         </span>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openLevelPack(activeLevelMeta.level)}
-                      className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:scale-105"
-                      title={t("Continue", "Tiếp tục")}
-                    >
-                      <Play className="h-4 w-4 fill-current ml-0.5" />
-                    </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openLevelPack(activeLevelMeta.level)}
+                    className="btn-accent inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <span>{t("Continue", "Tiếp tục học")}</span>
+                  </button>
                 </section>
 
-                {/* Inline AI Topic Generator Card (collapsible dropdown on desktop & mobile) */}
-                <section className="luma-card lg:col-span-7 p-4 sm:p-5">
+                {/* Inline AI Topic Generator Card (Full-width collapsible bar) */}
+                <section className="luma-card p-3.5 sm:px-5 sm:py-4">
                   <button
                     type="button"
                     onClick={() => setMobileAiOpen((v) => !v)}
