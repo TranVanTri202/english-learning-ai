@@ -354,6 +354,15 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     return set;
   }, [allNotebookItems]);
 
+  const notebookDueCount = useMemo(
+    () =>
+      allNotebookItems.filter(
+        (item) =>
+          item.status !== "MASTERED" &&
+          (!item.nextDueAt || new Date(item.nextDueAt).getTime() <= Date.now()),
+      ).length,
+    [allNotebookItems],
+  );
   const learningCount = useMemo(
     () => allNotebookItems.filter((item) => item.status !== "MASTERED").length,
     [allNotebookItems],
@@ -769,12 +778,47 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         const ratingKey = e.key;
         window.setTimeout(() => {
           rateTopicWord(currentWord.term, ratingKey, total);
-        }, 0);
+        }, 80);
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [space, libraryDueReviewOpen, libraryDueQueue, selectedTopic, topicViewMode, topicCardFlipped, topicCardIdx]);
+
+  // Keyboard shortcuts Space (flip) & 1-4 (rate) in Notebook Review
+  useEffect(() => {
+    if (space !== "notebook" || notebookMode !== "review" || reviewIdx >= reviewQueue.length) {
+      return;
+    }
+    const current = reviewQueue[reviewIdx];
+    if (!current) return;
+
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (e.code === "Space" && !reviewFlipped) {
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        setReviewFlipped(true);
+        return;
+      }
+      if (reviewFlipped && (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4")) {
+        e.preventDefault();
+        e.stopPropagation();
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        const key = e.key;
+        window.setTimeout(() => {
+          if (key === "1") {
+            handleReviewKeep();
+          } else {
+            void handleReviewMastered(current);
+          }
+        }, 80);
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [space, notebookMode, reviewFlipped, reviewIdx, reviewQueue]);
 
   const isFocusStudying =
     (space === "library" && (Boolean(selectedTrack) || libraryDueReviewOpen || libraryDueGameOpen)) ||
@@ -1036,7 +1080,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain" />
                 </div>
                 <div className="text-[13px] font-extrabold leading-tight">
-                  {dueLibraryWords.length}
+                  {dueLibraryWords.length + notebookDueCount}
                 </div>
                 <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
                   {t("Due", "Đến hạn")}
@@ -2947,6 +2991,18 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       </p>
                     )}
 
+                    {item.contexts?.[0]?.examples?.[0] && (
+                      <div
+                        className="rounded-xl px-3 py-2 text-[12px] leading-relaxed"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        💬 {item.contexts[0].examples[0]}
+                      </div>
+                    )}
+
                     {/* Inline personal note */}
                     {editingNoteId === item.id ? (
                       <div className="flex items-center gap-1.5 pt-1">
@@ -3056,7 +3112,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       : { color: "var(--text-secondary)" }
                   }
                 >
-                  Anh → Việt
+                  {t("EN → VI", "Anh → Việt")}
                 </button>
                 <button
                   type="button"
@@ -3072,7 +3128,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       : { color: "var(--text-secondary)" }
                   }
                 >
-                  Việt → Anh
+                  {t("VI → EN", "Việt → Anh")}
                 </button>
               </div>
               <span className="text-[12.5px] font-bold" style={{ color: "var(--text-muted)" }}>
@@ -3252,6 +3308,18 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           >
                             {current.enDefinition}
                           </p>
+                        )}
+
+                        {current.contexts?.[0]?.examples?.[0] && (
+                          <div
+                            className="rounded-2xl p-3 text-[13px] leading-relaxed"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            💬 {current.contexts[0].examples[0]}
+                          </div>
                         )}
 
                         {current.note && (

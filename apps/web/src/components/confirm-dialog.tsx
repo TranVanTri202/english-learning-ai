@@ -65,13 +65,13 @@ export function ConfirmDialog({
           <div className="flex-1 min-w-0">
             <h3
               className="text-[15px] font-bold leading-snug"
-              style={{ color: "var(--text-primary)" }}
+              style={{ color: darkMode ? "#f8fafc" : "#0f172a" }}
             >
               {title}
             </h3>
             <p
               className="mt-1 text-[13px] leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
+              style={{ color: darkMode ? "#cbd5e1" : "#475569" }}
             >
               {description}
             </p>
@@ -81,7 +81,7 @@ export function ConfirmDialog({
             disabled={loading}
             onClick={onCancel}
             className="rounded-lg p-1 transition hover:opacity-80 disabled:opacity-40"
-            style={{ color: "var(--text-muted)" }}
+            style={{ color: darkMode ? "#94a3b8" : "#64748b" }}
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -95,9 +95,9 @@ export function ConfirmDialog({
             onClick={onCancel}
             className="rounded-xl border px-4 py-2 text-[13px] font-semibold transition hover:opacity-85 disabled:opacity-50"
             style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
+              backgroundColor: darkMode ? "#1e293b" : "#f1f5f9",
+              borderColor: darkMode ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.12)",
+              color: darkMode ? "#f8fafc" : "#0f172a",
             }}
           >
             {cancelLabel}
