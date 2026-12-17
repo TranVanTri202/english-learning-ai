@@ -1876,7 +1876,7 @@ export function SpeakingScreen({
                 }}
               >
                 <Mic className="h-3.5 w-3.5" />
-                <span>{t("AI Speaking Studio", "Luyện nói AI")}</span>
+                <span>{t("AI Speaking Studio", "Giao tiếp AI")}</span>
               </span>
 
               <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
