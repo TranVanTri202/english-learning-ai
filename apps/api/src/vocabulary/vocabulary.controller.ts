@@ -14,17 +14,27 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   addCoreVocabularySchema,
+  aiGenerateDeckWordsSchema,
+  bulkAddDeckWordsSchema,
+  createCustomDeckSchema,
   quickAddVocabularySchema,
   saveVocabularySchema,
+  updateCustomDeckSchema,
   updateUserVocabularySchema,
   vocabularyLookupRequestSchema,
   type AddCoreVocabularyDto,
   type AddCoreVocabularyResultDto,
+  type AiGenerateDeckWordsDto,
+  type BulkAddDeckWordsDto,
   type CoreVocabularyListDto,
+  type CreateCustomDeckDto,
+  type CustomDeckListDto,
+  type CustomVocabDeckDto,
   type PaginatedVocabularyDto,
   type QuickAddVocabularyDto,
   type QuickAddVocabularyResultDto,
   type SaveVocabularyDto,
+  type UpdateCustomDeckDto,
   type UpdateUserVocabularyDto,
   type UserVocabularyItemDto,
   type VocabularyLookupRequestDto,
@@ -134,6 +144,60 @@ export class VocabularyController {
       status,
       dueOnly: dueOnly === "true",
     });
+  }
+
+  @Get("decks")
+  @ApiOperation({ summary: "List user's custom decks and community public decks" })
+  listDecks(@CurrentUser() user: AuthenticatedUser): Promise<CustomDeckListDto> {
+    return this.vocabularyService.listCustomDecks(user.id);
+  }
+
+  @Post("decks")
+  @ApiOperation({ summary: "Create a custom vocabulary deck" })
+  createDeck(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(createCustomDeckSchema)) dto: CreateCustomDeckDto,
+  ): Promise<CustomVocabDeckDto> {
+    return this.vocabularyService.createCustomDeck(user.id, dto);
+  }
+
+  @Patch("decks/:id")
+  @ApiOperation({ summary: "Update a custom deck (title, cover, public/private share, words)" })
+  updateDeck(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(updateCustomDeckSchema)) dto: UpdateCustomDeckDto,
+  ): Promise<CustomVocabDeckDto> {
+    return this.vocabularyService.updateCustomDeck(user.id, id, dto);
+  }
+
+  @Delete("decks/:id")
+  @ApiOperation({ summary: "Delete a custom deck" })
+  deleteDeck(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+  ): Promise<{ deleted: boolean }> {
+    return this.vocabularyService.deleteCustomDeck(user.id, id);
+  }
+
+  @Post("decks/:id/bulk-add")
+  @ApiOperation({ summary: "Bulk-add up to 150 pasted words into a custom deck" })
+  bulkAddDeckWords(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(bulkAddDeckWordsSchema)) dto: BulkAddDeckWordsDto,
+  ): Promise<CustomVocabDeckDto> {
+    return this.vocabularyService.bulkAddCustomDeckWords(user.id, id, dto);
+  }
+
+  @Post("decks/:id/ai-generate")
+  @ApiOperation({ summary: "AI-generate 20/50/100 words by topic into a custom deck" })
+  aiGenerateDeckWords(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(aiGenerateDeckWordsSchema)) dto: AiGenerateDeckWordsDto,
+  ): Promise<CustomVocabDeckDto> {
+    return this.vocabularyService.aiGenerateCustomDeckWords(user.id, id, dto);
   }
 
   @Patch(":id")

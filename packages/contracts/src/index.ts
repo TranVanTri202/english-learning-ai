@@ -1224,6 +1224,75 @@ export const sendSpeakingTurnResponseSchema = z.object({
 
 export type SendSpeakingTurnResponseDto = z.infer<typeof sendSpeakingTurnResponseSchema>;
 
+// =========================================================================
+// CUSTOM VOCABULARY DECKS (Shareable Public/Private + Bulk 100+ Words)
+// =========================================================================
+
+export const customDeckWordSchema = z.object({
+  term: z.string().trim().min(1).max(120),
+  ipa: z.string().nullable().optional().default(""),
+  pos: z.string().nullable().optional().default("word"),
+  cefr: z.string().nullable().optional().default("B1"),
+  meaningVi: z.string().trim().min(1).max(300),
+  exampleEn: z.string().optional().default(""),
+  exampleVi: z.string().optional().default(""),
+});
+
+export type CustomDeckWordDto = z.infer<typeof customDeckWordSchema>;
+
+export const customVocabDeckSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  authorName: z.string(),
+  title: z.string(),
+  coverImage: z.string(),
+  isPublic: z.boolean(),
+  isOwner: z.boolean(),
+  words: z.array(customDeckWordSchema),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type CustomVocabDeckDto = z.infer<typeof customVocabDeckSchema>;
+
+export const customDeckListSchema = z.object({
+  mine: z.array(customVocabDeckSchema),
+  community: z.array(customVocabDeckSchema),
+});
+
+export type CustomDeckListDto = z.infer<typeof customDeckListSchema>;
+
+export const createCustomDeckSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  coverImage: z.string().max(100_000).optional(),
+  isPublic: z.boolean().optional().default(false),
+});
+
+export type CreateCustomDeckDto = z.infer<typeof createCustomDeckSchema>;
+
+export const updateCustomDeckSchema = z.object({
+  title: z.string().trim().min(1).max(80).optional(),
+  coverImage: z.string().max(100_000).optional(),
+  isPublic: z.boolean().optional(),
+  words: z.array(customDeckWordSchema).max(500).optional(),
+});
+
+export type UpdateCustomDeckDto = z.infer<typeof updateCustomDeckSchema>;
+
+export const bulkAddDeckWordsSchema = z.object({
+  rawText: z.string().trim().min(1).max(20_000),
+});
+
+export type BulkAddDeckWordsDto = z.infer<typeof bulkAddDeckWordsSchema>;
+
+export const aiGenerateDeckWordsSchema = z.object({
+  topic: z.string().trim().min(2).max(160),
+  cefrLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]).optional().default("B1"),
+  count: z.coerce.number().int().min(10).max(100).optional().default(20),
+});
+
+export type AiGenerateDeckWordsDto = z.infer<typeof aiGenerateDeckWordsSchema>;
+
 
 
 

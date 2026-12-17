@@ -135,6 +135,7 @@ model User {
   writingAttempts           WritingAttempt[]
   learningMistakes    LearningMistake[]
   speakingSessions    SpeakingSession[]
+  customVocabDecks    CustomVocabDeck[]
 
   @@index([email])
 }
@@ -645,6 +646,22 @@ model VocabWordCatalog {
   @@index([topicId, sortOrder])
   @@index([topicId, cefr])
   @@index([normalizedTerm])
+}
+
+model CustomVocabDeck {
+  id         String   @id @default(cuid())
+  userId     String
+  title      String
+  coverImage String   @default("/illustrations/vocab-hero-books.jpg")
+  isPublic   Boolean  @default(false)
+  wordsJson  Json     @default("[]")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([isPublic, updatedAt])
 }
 
 

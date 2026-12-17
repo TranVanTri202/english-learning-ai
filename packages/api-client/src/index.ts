@@ -4,6 +4,8 @@ import {
   checkListeningResultSchema,
   checkListeningWordResultSchema,
   coreVocabularyListSchema,
+  customDeckListSchema,
+  customVocabDeckSchema,
   healthResponseSchema,
   lessonSchema,
   listeningExerciseSetSchema,
@@ -43,6 +45,12 @@ import {
   type AddCoreVocabularyResultDto,
   type AiTaskConfigDto,
   type AuthResponseDto,
+  type AiGenerateDeckWordsDto,
+  type BulkAddDeckWordsDto,
+  type CreateCustomDeckDto,
+  type CustomDeckListDto,
+  type CustomVocabDeckDto,
+  type UpdateCustomDeckDto,
   type CheckListeningDto,
   type CheckListeningResultDto,
   type CheckListeningWordDto,
@@ -620,6 +628,51 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: quickAddVocabularyResultSchema,
+    });
+  }
+
+  listCustomDecks(): Promise<CustomDeckListDto> {
+    return this.request("/vocabulary/decks", {
+      method: "GET",
+      schema: customDeckListSchema,
+    });
+  }
+
+  createCustomDeck(dto: CreateCustomDeckDto): Promise<CustomVocabDeckDto> {
+    return this.request("/vocabulary/decks", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: customVocabDeckSchema,
+    });
+  }
+
+  updateCustomDeck(id: string, dto: UpdateCustomDeckDto): Promise<CustomVocabDeckDto> {
+    return this.request(`/vocabulary/decks/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: customVocabDeckSchema,
+    });
+  }
+
+  deleteCustomDeck(id: string): Promise<{ deleted: boolean }> {
+    return this.request(`/vocabulary/decks/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
+
+  bulkAddCustomDeckWords(id: string, dto: BulkAddDeckWordsDto): Promise<CustomVocabDeckDto> {
+    return this.request(`/vocabulary/decks/${encodeURIComponent(id)}/bulk-add`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: customVocabDeckSchema,
+    });
+  }
+
+  aiGenerateCustomDeckWords(id: string, dto: AiGenerateDeckWordsDto): Promise<CustomVocabDeckDto> {
+    return this.request(`/vocabulary/decks/${encodeURIComponent(id)}/ai-generate`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: customVocabDeckSchema,
     });
   }
 

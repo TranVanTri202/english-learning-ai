@@ -3,11 +3,18 @@ import { ConfigService } from "@nestjs/config";
 import type {
   AddCoreVocabularyDto,
   AddCoreVocabularyResultDto,
+  AiGenerateDeckWordsDto,
+  BulkAddDeckWordsDto,
   CoreVocabularyListDto,
+  CreateCustomDeckDto,
+  CustomDeckListDto,
+  CustomDeckWordDto,
+  CustomVocabDeckDto,
   PaginatedVocabularyDto,
   QuickAddVocabularyDto,
   QuickAddVocabularyResultDto,
   SaveVocabularyDto,
+  UpdateCustomDeckDto,
   UpdateUserVocabularyDto,
   UserVocabularyItemDto,
   VocabularyLookupRequestDto,
@@ -640,5 +647,341 @@ export class VocabularyService {
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     };
+  }
+
+  private toCustomDeckDto(
+    row: {
+      id: string;
+      userId: string;
+      title: string;
+      coverImage: string;
+      isPublic: boolean;
+      wordsJson: Prisma.JsonValue;
+      createdAt: Date;
+      updatedAt: Date;
+      user?: { fullName: string } | null;
+    },
+    currentUserId: string,
+  ): CustomVocabDeckDto {
+    const rawWords = (Array.isArray(row.wordsJson) ? row.wordsJson : []) as unknown[];
+    const words: CustomDeckWordDto[] = rawWords
+      .filter((w): w is Record<string, unknown> => Boolean(w && typeof w === "object" && !Array.isArray(w)))
+      .map((w) => ({
+        term: String(w.term ?? "").trim(),
+        ipa: typeof w.ipa === "string" ? w.ipa : "",
+        pos: typeof w.pos === "string" ? w.pos : "word",
+        cefr: typeof w.cefr === "string" ? w.cefr : "B1",
+        meaningVi: String(w.meaningVi ?? "").trim() || String(w.term ?? ""),
+        exampleEn: typeof w.exampleEn === "string" ? w.exampleEn : "",
+        exampleVi: typeof w.exampleVi === "string" ? w.exampleVi : "",
+      }))
+      .filter((w) => w.term.length > 0);
+
+    return {
+      id: row.id,
+      userId: row.userId,
+      authorName: row.user?.fullName ?? "Luma Learner",
+      title: row.title,
+      coverImage: row.coverImage,
+      isPublic: row.isPublic,
+      isOwner: row.userId === currentUserId,
+      words,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async listCustomDecks(userId: string): Promise<CustomDeckListDto> {
+    const [mineRows, communityRows] = await Promise.all([
+      this.prisma.customVocabDeck.findMany({
+        where: { userId },
+        include: { user: { select: { fullName: true } } },
+        orderBy: { updatedAt: "desc" },
+      }),
+      this.prisma.customVocabDeck.findMany({
+        where: { isPublic: true, NOT: { userId } },
+        include: { user: { select: { fullName: true } } },
+        orderBy: { updatedAt: "desc" },
+        take: 40,
+      }),
+    ]);
+
+    return {
+      mine: mineRows.map((r) => this.toCustomDeckDto(r, userId)),
+      community: communityRows.map((r) => this.toCustomDeckDto(r, userId)),
+    };
+  }
+
+  async createCustomDeck(
+    userId: string,
+    dto: CreateCustomDeckDto,
+  ): Promise<CustomVocabDeckDto> {
+    const created = await this.prisma.customVocabDeck.create({
+      data: {
+        userId,
+        title: dto.title.trim(),
+        coverImage: dto.coverImage?.trim() || "/illustrations/vocab-hero-books.jpg",
+        isPublic: dto.isPublic ?? false,
+        wordsJson: [] as unknown as Prisma.InputJsonValue,
+      },
+      include: { user: { select: { fullName: true } } },
+    });
+    return this.toCustomDeckDto(created, userId);
+  }
+
+  async updateCustomDeck(
+    userId: string,
+    id: string,
+    dto: UpdateCustomDeckDto,
+  ): Promise<CustomVocabDeckDto> {
+    const existing = await this.prisma.customVocabDeck.findFirst({
+      where: { id, userId },
+    });
+    if (!existing) {
+      throw new NotFoundException("Custom vocabulary deck not found");
+    }
+
+    const updated = await this.prisma.customVocabDeck.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.coverImage !== undefined ? { coverImage: dto.coverImage.trim() } : {}),
+        ...(dto.isPublic !== undefined ? { isPublic: dto.isPublic } : {}),
+        ...(dto.words !== undefined
+          ? { wordsJson: dto.words as unknown as Prisma.InputJsonValue }
+          : {}),
+      },
+      include: { user: { select: { fullName: true } } },
+    });
+    return this.toCustomDeckDto(updated, userId);
+  }
+
+  async deleteCustomDeck(userId: string, id: string): Promise<{ deleted: boolean }> {
+    const existing = await this.prisma.customVocabDeck.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException("Custom vocabulary deck not found");
+    }
+    await this.prisma.customVocabDeck.delete({ where: { id: existing.id } });
+    return { deleted: true };
+  }
+
+  async bulkAddCustomDeckWords(
+    userId: string,
+    id: string,
+    dto: BulkAddDeckWordsDto,
+  ): Promise<CustomVocabDeckDto> {
+    const existing = await this.prisma.customVocabDeck.findFirst({
+      where: { id, userId },
+      include: { user: { select: { fullName: true } } },
+    });
+    if (!existing) {
+      throw new NotFoundException("Custom vocabulary deck not found");
+    }
+
+    const currentWords = this.toCustomDeckDto(existing, userId).words;
+    const seen = new Set(currentWords.map((w) => w.term.toLowerCase()));
+
+    // Parse lines or comma-separated tokens (supports "word - meaning" or plain "word")
+    const rawEntries = dto.rawText
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 150);
+
+    const parsedEntries: Array<{ term: string; customMeaning?: string }> = [];
+    for (const entry of rawEntries) {
+      const sepMatch = entry.match(/^([^:–\-|]+?)\s*[:–\-|]\s*(.+)$/);
+      const term = (sepMatch ? sepMatch[1] : entry)?.trim() ?? "";
+      const customMeaning = sepMatch ? sepMatch[2]?.trim() : undefined;
+      if (term && !seen.has(term.toLowerCase())) {
+        seen.add(term.toLowerCase());
+        parsedEntries.push({ term, customMeaning });
+      }
+    }
+
+    if (parsedEntries.length === 0) {
+      return this.toCustomDeckDto(existing, userId);
+    }
+
+    const keys = parsedEntries.map((e) => normalizeVocabKey(e.term));
+    const catalogRows = await this.prisma.vocabWordCatalog.findMany({
+      where: { normalizedTerm: { in: keys } },
+    });
+    const catalogMap = new Map(catalogRows.map((r) => [r.normalizedTerm, r]));
+
+    const resolvedMap = new Map<string, CustomDeckWordDto>();
+    const missingEntries: Array<{ term: string; customMeaning?: string }> = [];
+
+    for (const entry of parsedEntries) {
+      const k = normalizeVocabKey(entry.term);
+      const cat = catalogMap.get(k);
+      if (cat) {
+        resolvedMap.set(k, {
+          term: cat.term,
+          ipa: cat.ipa,
+          pos: cat.pos,
+          cefr: cat.cefr,
+          meaningVi: entry.customMeaning || cat.meaningVi,
+          exampleEn: cat.exampleEn,
+          exampleVi: cat.exampleVi,
+        });
+      } else {
+        missingEntries.push(entry);
+      }
+    }
+
+    const hasOpenRouter = Boolean(this.configService.get<string>("OPENROUTER_API_KEY"));
+    if (missingEntries.length > 0 && hasOpenRouter) {
+      const aiChunkSchema = z.object({
+        words: z.array(
+          z.object({
+            term: z.string().min(1),
+            ipa: z.string().optional().default(""),
+            pos: z.string().optional().default("word"),
+            cefr: z.string().optional().default("B1"),
+            meaningVi: z.string().min(1),
+            exampleEn: z.string().optional().default(""),
+            exampleVi: z.string().optional().default(""),
+          }),
+        ),
+      });
+
+      const chunks: Array<typeof missingEntries> = [];
+      for (let i = 0; i < missingEntries.length; i += 25) {
+        chunks.push(missingEntries.slice(i, i + 25));
+      }
+
+      await Promise.all(
+        chunks.map(async (chunk) => {
+          try {
+            const res = await this.openRouter.generateStructuredJson({
+              task: "vocabulary_lookup",
+              systemPrompt:
+                "You are an English-Vietnamese vocabulary dictionary builder. For every word/phrase in the list, return accurate IPA, part of speech (pos), CEFR level (A1-C2), concise Vietnamese meaning (`meaningVi`), and 1 practical bilingual example (`exampleEn`, `exampleVi`). " +
+                "Strict JSON: { words: [{ term, ipa, pos, cefr, meaningVi, exampleEn, exampleVi }] }.",
+              userPrompt: `Words:\n${chunk
+                .map((c) => (c.customMeaning ? `${c.term} (${c.customMeaning})` : c.term))
+                .join("\n")}`,
+              schema: aiChunkSchema,
+              context: { userId },
+              timeoutMs: 25_000,
+              maxTokens: 1800,
+            });
+            for (const w of res.words) {
+              resolvedMap.set(normalizeVocabKey(w.term), w);
+            }
+          } catch {
+            // fallback below handles any missing entries
+          }
+        }),
+      );
+    }
+
+    const addedWords: CustomDeckWordDto[] = parsedEntries.map((entry) => {
+      const k = normalizeVocabKey(entry.term);
+      return (
+        resolvedMap.get(k) ?? {
+          term: entry.term,
+          ipa: "",
+          pos: entry.term.includes(" ") ? "phrase" : "word",
+          cefr: "B1",
+          meaningVi: entry.customMeaning || entry.term,
+          exampleEn: "",
+          exampleVi: "",
+        }
+      );
+    });
+
+    const merged = [...currentWords, ...addedWords].slice(0, 500);
+    const updated = await this.prisma.customVocabDeck.update({
+      where: { id: existing.id },
+      data: { wordsJson: merged as unknown as Prisma.InputJsonValue },
+      include: { user: { select: { fullName: true } } },
+    });
+    return this.toCustomDeckDto(updated, userId);
+  }
+
+  async aiGenerateCustomDeckWords(
+    userId: string,
+    id: string,
+    dto: AiGenerateDeckWordsDto,
+  ): Promise<CustomVocabDeckDto> {
+    const existing = await this.prisma.customVocabDeck.findFirst({
+      where: { id, userId },
+      include: { user: { select: { fullName: true } } },
+    });
+    if (!existing) {
+      throw new NotFoundException("Custom vocabulary deck not found");
+    }
+
+    const currentWords = this.toCustomDeckDto(existing, userId).words;
+    const seen = new Set(currentWords.map((w) => w.term.toLowerCase()));
+
+    const aiGenSchema = z.object({
+      words: z.array(
+        z.object({
+          term: z.string().min(1),
+          ipa: z.string().optional().default(""),
+          pos: z.string().optional().default("word"),
+          cefr: z.string().optional().default(dto.cefrLevel),
+          meaningVi: z.string().min(1),
+          exampleEn: z.string().optional().default(""),
+          exampleVi: z.string().optional().default(""),
+        }),
+      ),
+    });
+
+    const targetCount = Math.min(100, Math.max(10, dto.count));
+    const batchSize = 25;
+    const batchCount = Math.ceil(targetCount / batchSize);
+
+    const batches = await Promise.all(
+      Array.from({ length: batchCount }, async (_, idx) => {
+        const subCount = Math.min(batchSize, targetCount - idx * batchSize);
+        const subFocus =
+          batchCount > 1 ? ` (sub-batch ${idx + 1}/${batchCount} — choose distinct high-frequency words)` : "";
+        return this.openRouter.generateStructuredJson({
+          task: "vocabulary_lookup",
+          systemPrompt:
+            `You are an expert English curriculum designer for Vietnamese learners at CEFR ${dto.cefrLevel}. ` +
+            `Generate ${subCount} practical, high-frequency English words/collocations for the requested topic${subFocus}. ` +
+            "Return strict JSON: { words: [{ term, ipa, pos, cefr, meaningVi, exampleEn, exampleVi }] }.",
+          userPrompt: `Topic: <topic>${dto.topic}</topic>\nTarget count: ${subCount}\nAvoid duplicates with: ${Array.from(seen).slice(0, 30).join(", ")}`,
+          schema: aiGenSchema,
+          context: { userId },
+          timeoutMs: 30_000,
+          maxTokens: 2000,
+        });
+      }),
+    );
+
+    const newlyAdded: CustomDeckWordDto[] = [];
+    for (const batch of batches) {
+      for (const w of batch.words) {
+        const cleanTerm = w.term.trim();
+        if (!cleanTerm || seen.has(cleanTerm.toLowerCase())) continue;
+        seen.add(cleanTerm.toLowerCase());
+        newlyAdded.push({
+          term: cleanTerm,
+          ipa: w.ipa ?? "",
+          pos: w.pos ?? "word",
+          cefr: w.cefr || dto.cefrLevel,
+          meaningVi: w.meaningVi.trim(),
+          exampleEn: w.exampleEn ?? "",
+          exampleVi: w.exampleVi ?? "",
+        });
+      }
+    }
+
+    const merged = [...currentWords, ...newlyAdded].slice(0, 500);
+    const updated = await this.prisma.customVocabDeck.update({
+      where: { id: existing.id },
+      data: { wordsJson: merged as unknown as Prisma.InputJsonValue },
+      include: { user: { select: { fullName: true } } },
+    });
+    return this.toCustomDeckDto(updated, userId);
   }
 }

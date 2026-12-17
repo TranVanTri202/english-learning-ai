@@ -330,32 +330,28 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     }
   });
   const [creatingDeck, setCreatingDeck] = useState(false);
-  const DEFAULT_DECK_COVER = "/illustrations/vocab-hero-books.jpg";
+  const DEFAULT_DECK_COVER = "/illustrations/decks/deck-travel.jpg";
   const PRESET_DECK_COVERS = [
+    "/illustrations/decks/deck-travel.jpg",
+    "/illustrations/decks/deck-tech.jpg",
+    "/illustrations/decks/deck-food.jpg",
+    "/illustrations/decks/deck-nature.jpg",
     "/illustrations/vocab-hero-books.jpg",
     "/illustrations/vocab-basic.jpg",
     "/illustrations/vocab-toeic.jpg",
     "/illustrations/vocab-ielts.jpg",
     "/illustrations/vocab-common.jpg",
     "/illustrations/vocab-comm.jpg",
-    "/illustrations/hero-speaking.jpg",
-    "/illustrations/hero-listening.jpg",
-    "/illustrations/cefr-b1.jpg",
-    "/illustrations/cefr-c1.jpg",
-    "/illustrations/luma-happy.jpg",
-    "/illustrations/luma-celebrate.jpg",
   ];
   const [newDeckCover, setNewDeckCover] = useState(DEFAULT_DECK_COVER);
-  const [deckCovers, setDeckCovers] = useState<Record<string, string>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      const raw = window.localStorage.getItem("luma_custom_vocab_deck_covers");
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [newDeckIsPublic, setNewDeckIsPublic] = useState(false);
   const [newDeckName, setNewDeckName] = useState("");
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [bulkImportText, setBulkImportText] = useState("");
+  const [aiGenOpen, setAiGenOpen] = useState(false);
+  const [aiGenTopic, setAiGenTopic] = useState("");
+  const [aiGenLevel, setAiGenLevel] = useState<"A1" | "A2" | "B1" | "B2" | "C1" | "C2">("B1");
+  const [aiGenCount, setAiGenCount] = useState<20 | 50 | 100>(50);
 
   useEffect(() => {
     const isFocused =
@@ -416,27 +412,116 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     [allNotebookItems],
   );
 
-  const customDecks = useMemo(() => {
-    const set = new Set<string>(savedDecks);
-    for (const item of allNotebookItems) {
-      for (const tag of item.tags ?? []) {
-        if (tag.startsWith("deck:") && tag.slice(5).trim()) {
-          set.add(tag.slice(5).trim());
-        }
-      }
-    }
-    return Array.from(set);
-  }, [savedDecks, allNotebookItems]);
+  const decksQuery = useQuery({
+    queryKey: ["vocab-custom-decks"],
+    queryFn: () => apiClient.listCustomDecks(),
+  });
 
-  const getItemDeckName = (item: (typeof allNotebookItems)[number]): string | null => {
-    const deckTag = (item.tags ?? []).find((tag) => tag.startsWith("deck:"));
-    return deckTag ? deckTag.slice(5).trim() || null : null;
-  };
+  const myCustomDecks = useMemo(() => decksQuery.data?.mine ?? [], [decksQuery.data?.mine]);
+  const communityDecks = useMemo(() => decksQuery.data?.community ?? [], [decksQuery.data?.community]);
+  const allKnownDecks = useMemo(
+    () => [...myCustomDecks, ...communityDecks],
+    [myCustomDecks, communityDecks],
+  );
+  const activeCustomDeck = useMemo(
+    () => allKnownDecks.find((d) => d.id === selectedCustomDeck) ?? null,
+    [allKnownDecks, selectedCustomDeck],
+  );
 
-  const customDeckItems = useMemo(() => {
-    if (!selectedCustomDeck) return [];
-    return allNotebookItems.filter((item) => getItemDeckName(item) === selectedCustomDeck);
-  }, [allNotebookItems, selectedCustomDeck]);
+  const createDeckMutation = useMutation({
+    mutationFn: (payload: { title: string; coverImage: string; isPublic: boolean }) =>
+      apiClient.createCustomDeck(payload),
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+      setSelectedCustomDeck(created.id);
+      setCustomDeckViewMode("list");
+      setNewDeckName("");
+      setNewDeckCover(DEFAULT_DECK_COVER);
+      setNewDeckIsPublic(false);
+      setCreatingDeck(false);
+      onToast(t(`Created folder "${created.title}"`, `Đã tạo bộ từ "${created.title}"`));
+    },
+    onError: (err) => {
+      onToast(err instanceof Error ? err.message : t("Failed to create folder", "Không tạo được bộ từ"));
+    },
+  });
+
+  const updateCustomDeckMutation = useMutation({
+    mutationFn: (payload: {
+      id: string;
+      title?: string;
+      isPublic?: boolean;
+      words?: Array<{
+        term: string;
+        ipa: string | null;
+        pos: string | null;
+        cefr: string | null;
+        meaningVi: string;
+        exampleEn: string;
+        exampleVi: string;
+      }>;
+    }) =>
+      apiClient.updateCustomDeck(payload.id, {
+        title: payload.title,
+        isPublic: payload.isPublic,
+        words: payload.words,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+    },
+  });
+
+  const deleteCustomDeckMutation = useMutation({
+    mutationFn: (id: string) => apiClient.deleteCustomDeck(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+      setSelectedCustomDeck(null);
+      onToast(t("Deleted folder", "Đã xóa bộ từ"));
+    },
+  });
+
+  const bulkAddDeckWordsMutation = useMutation({
+    mutationFn: (payload: { id: string; rawText: string }) =>
+      apiClient.bulkAddCustomDeckWords(payload.id, { rawText: payload.rawText }),
+    onSuccess: (updated) => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+      setQuickTerm("");
+      setBulkImportText("");
+      setBulkImportOpen(false);
+      onToast(
+        t(
+          `Updated "${updated.title}" (${updated.words.length} words total)!`,
+          `Đã cập nhật bộ "${updated.title}" (tổng ${updated.words.length} từ)!`,
+        ),
+      );
+    },
+    onError: (err) => {
+      onToast(err instanceof Error ? err.message : t("Bulk import failed", "Không thể nhập hàng loạt lúc này"));
+    },
+  });
+
+  const aiGenerateDeckWordsMutation = useMutation({
+    mutationFn: (payload: { id: string; topic: string; cefrLevel: "A1" | "A2" | "B1" | "B2" | "C1" | "C2"; count: number }) =>
+      apiClient.aiGenerateCustomDeckWords(payload.id, {
+        topic: payload.topic,
+        cefrLevel: payload.cefrLevel,
+        count: payload.count,
+      }),
+    onSuccess: (updated) => {
+      void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
+      setAiGenOpen(false);
+      setAiGenTopic("");
+      onToast(
+        t(
+          `AI generated words for "${updated.title}" (${updated.words.length} words total)!`,
+          `AI đã thêm xong từ mới vào "${updated.title}" (tổng ${updated.words.length} từ)!`,
+        ),
+      );
+    },
+    onError: (err) => {
+      onToast(err instanceof Error ? err.message : t("AI generation failed", "AI tạm thời bận, thử lại nhé!"));
+    },
+  });
 
   const handleUploadDeckCover = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -466,30 +551,13 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
   const handleCreateDeck = (e: FormEvent) => {
     e.preventDefault();
-    const cleaned = newDeckName.trim().slice(0, 32);
-    if (!cleaned) return;
-    if (!customDecks.includes(cleaned)) {
-      const next = [...savedDecks, cleaned];
-      setSavedDecks(next);
-      try {
-        window.localStorage.setItem("luma_custom_vocab_decks", JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
-    }
-    const nextCovers = { ...deckCovers, [cleaned]: newDeckCover || DEFAULT_DECK_COVER };
-    setDeckCovers(nextCovers);
-    try {
-      window.localStorage.setItem("luma_custom_vocab_deck_covers", JSON.stringify(nextCovers));
-    } catch {
-      // ignore storage quota errors
-    }
-    setSelectedCustomDeck(cleaned);
-    setCustomDeckViewMode("list");
-    setNewDeckName("");
-    setNewDeckCover(DEFAULT_DECK_COVER);
-    setCreatingDeck(false);
-    onToast(t(`Created folder "${cleaned}"`, `Đã tạo bộ từ "${cleaned}"`));
+    const cleaned = newDeckName.trim().slice(0, 60);
+    if (!cleaned || createDeckMutation.isPending) return;
+    createDeckMutation.mutate({
+      title: cleaned,
+      coverImage: newDeckCover || DEFAULT_DECK_COVER,
+      isPublic: newDeckIsPublic,
+    });
   };
 
   const filteredNotebookItems = useMemo(() => {
@@ -723,10 +791,16 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const handleQuickAdd = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = quickTerm.trim();
-    if (!cleaned || quickAddMutation.isPending) return;
+    if (!cleaned) return;
+    if (space === "library" && activeCustomDeck && activeCustomDeck.isOwner) {
+      if (bulkAddDeckWordsMutation.isPending) return;
+      bulkAddDeckWordsMutation.mutate({ id: activeCustomDeck.id, rawText: cleaned });
+      return;
+    }
+    if (quickAddMutation.isPending) return;
     quickAddMutation.mutate({
       term: cleaned,
-      deckName: space === "library" && selectedCustomDeck ? selectedCustomDeck : "",
+      deckName: "",
     });
   };
 
@@ -1434,8 +1508,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               })}
               </div>
 
-              {/* MY CUSTOM VOCABULARY FOLDERS (Right inside Library, same card UX!) */}
-              <div className="space-y-3 pt-2">
+              {/* MY CUSTOM VOCABULARY FOLDERS + COMMUNITY SHARED FOLDERS */}
+              <div className="space-y-4 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight">
@@ -1443,8 +1517,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     </h2>
                     <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
                       {t(
-                        "Create your own topic folders, add words or import from Notebook, and study with Flashcards & Games.",
-                        "Tự tạo bộ từ theo chủ đề riêng, thêm từ mới hoặc lấy từ Sổ tay để ôn Flashcard & chơi Game.",
+                        "Create topic folders, bulk-add 100+ words or AI-generate, and share publicly with learners.",
+                        "Tự tạo bộ từ theo chủ đề, thêm nhanh 100+ từ bằng AI/Paste và chia sẻ công khai cho mọi người cùng học.",
                       )}
                     </p>
                   </div>
@@ -1459,10 +1533,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 </div>
 
                 {creatingDeck && (
-                  <form
-                    onSubmit={handleCreateDeck}
-                    className="luma-card p-4 space-y-3"
-                  >
+                  <form onSubmit={handleCreateDeck} className="luma-card p-4 space-y-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <img
                         src={newDeckCover}
@@ -1519,11 +1590,23 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         }}
                       />
                       <button
+                        type="button"
+                        onClick={() => setNewDeckIsPublic((v) => !v)}
+                        className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition"
+                        style={{
+                          color: newDeckIsPublic ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                          borderColor: newDeckIsPublic ? "var(--brand-primary)" : undefined,
+                        }}
+                      >
+                        <span>{newDeckIsPublic ? "🌐" : "🔒"}</span>
+                        <span>{newDeckIsPublic ? t("Public", "Công khai") : t("Private", "Riêng tư")}</span>
+                      </button>
+                      <button
                         type="submit"
-                        disabled={!newDeckName.trim()}
+                        disabled={!newDeckName.trim() || createDeckMutation.isPending}
                         className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
                       >
-                        {t("Create", "Tạo bộ")}
+                        {createDeckMutation.isPending ? t("Creating...", "Đang tạo...") : t("Create", "Tạo bộ")}
                       </button>
                       <button
                         type="button"
@@ -1537,26 +1620,79 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   </form>
                 )}
 
-                {customDecks.length > 0 && (
+                {myCustomDecks.length > 0 && (
                   <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
-                    {customDecks.map((deckName) => {
-                      const itemsInDeck = allNotebookItems.filter(
-                        (item) => getItemDeckName(item) === deckName,
-                      );
-                      const masteredInDeck = itemsInDeck.filter(
-                        (item) => item.status === "MASTERED",
-                      ).length;
-                      const deckPct =
-                        itemsInDeck.length > 0
-                          ? Math.round((masteredInDeck / itemsInDeck.length) * 100)
-                          : 0;
-                      const coverSrc = deckCovers[deckName] || DEFAULT_DECK_COVER;
+                    {myCustomDecks.map((deck) => (
+                      <div
+                        key={deck.id}
+                        onClick={() => {
+                          setSelectedCustomDeck(deck.id);
+                          setCustomDeckViewMode("list");
+                        }}
+                        className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
+                      >
+                        <div className="flex items-center gap-3.5 sm:gap-4">
+                          <div
+                            className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
+                            style={{ backgroundColor: "var(--brand-primary-soft)" }}
+                          >
+                            <img src={deck.coverImage} alt={deck.title} className="h-full w-full object-cover" />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
+                              style={{
+                                backgroundColor: deck.isPublic ? "var(--status-success-soft)" : "var(--brand-primary-soft)",
+                                color: deck.isPublic ? "var(--status-success-text)" : "var(--brand-primary-text)",
+                              }}
+                            >
+                              {deck.isPublic ? `🌐 ${t("Public", "Công khai")}` : `🔒 ${t("Private", "Riêng tư")}`}
+                            </span>
+                            <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
+                              {deck.title}
+                            </h3>
+                          </div>
+                        </div>
 
-                      return (
+                        <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                          <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                            {deck.words.length} {t("words", "từ")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedCustomDeck(deck.id);
+                              setCustomDeckViewMode("list");
+                            }}
+                            className="btn-accent inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold"
+                          >
+                            <span>{t("Open", "Mở bộ")}</span>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* COMMUNITY SHARED FOLDERS */}
+                {communityDecks.length > 0 && (
+                  <div className="space-y-3 pt-3">
+                    <div>
+                      <h2 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight">
+                        🌐 {t("Community Shared Folders", "Bộ từ cộng đồng chia sẻ")}
+                      </h2>
+                      <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                        {t("Practice vocabulary sets shared publicly by other learners.", "Học và luyện tập các bộ từ được cộng đồng chia sẻ công khai.")}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
+                      {communityDecks.map((deck) => (
                         <div
-                          key={deckName}
+                          key={deck.id}
                           onClick={() => {
-                            setSelectedCustomDeck(deckName);
+                            setSelectedCustomDeck(deck.id);
                             setCustomDeckViewMode("list");
                           }}
                           className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
@@ -1566,70 +1702,40 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-transform duration-300 group-hover:scale-105"
                               style={{ backgroundColor: "var(--brand-primary-soft)" }}
                             >
-                              <img
-                                src={coverSrc}
-                                alt={deckName}
-                                className="h-full w-full object-cover"
-                              />
+                              <img src={deck.coverImage} alt={deck.title} className="h-full w-full object-cover" />
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
                               <span
-                                className="inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide"
-                                style={{
-                                  backgroundColor: "var(--brand-primary-soft)",
-                                  color: "var(--brand-primary-text)",
-                                }}
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold"
+                                style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
                               >
-                                {t("Custom Folder", "Bộ tự tạo")}
+                                🌐 {deck.authorName}
                               </span>
                               <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
-                                {deckName}
+                                {deck.title}
                               </h3>
                             </div>
                           </div>
-
-                          <div className="space-y-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                            <div className="flex items-center justify-between text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                              <span>{itemsInDeck.length} {t("words", "từ")}</span>
-                              <span style={{ color: "var(--brand-primary-text)" }}>
-                                {t("Mastered", "Đã thuộc")} {masteredInDeck} ({deckPct}%)
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                                <div
-                                  className="h-full rounded-full transition-all"
-                                  style={{
-                                    width: `${Math.max(deckPct, masteredInDeck > 0 ? 12 : 0)}%`,
-                                    backgroundColor: "var(--brand-primary)",
-                                  }}
-                                />
-                              </div>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedCustomDeck(deckName);
-                                  setCustomDeckViewMode("list");
-                                }}
-                                className="btn-accent inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold"
-                              >
-                                <span>{t("Open", "Mở bộ")}</span>
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                          <div className="flex items-center justify-between pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                            <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                              {deck.words.length} {t("words", "từ")}
+                            </span>
+                            <span className="btn-accent inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold">
+                              <span>{t("Study", "Học ngay")}</span>
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </span>
                           </div>
                         </div>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* CUSTOM FOLDER WORKSPACE (Same sleek UX as Track Topics!) */}
-          {selectedCustomDeck && !selectedTrack && (
+          {/* CUSTOM FOLDER WORKSPACE (Owner + Community Shared Study!) */}
+          {activeCustomDeck && !selectedTrack && (
             <div className="space-y-4 page-enter">
               <div className="luma-card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1638,13 +1744,20 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     onClick={() => {
                       setSelectedCustomDeck(null);
                       setPickFromNotebookOpen(false);
+                      setBulkImportOpen(false);
+                      setAiGenOpen(false);
                     }}
                     className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold shrink-0"
                   >
                     <span>← {t("Library", "Kho từ vựng")}</span>
                   </button>
+                  <img
+                    src={activeCustomDeck.coverImage}
+                    alt={activeCustomDeck.title}
+                    className="h-8 w-8 rounded-lg object-cover shrink-0"
+                  />
                   <h2 className="text-[15px] sm:text-[17px] font-extrabold truncate">
-                    {selectedCustomDeck}
+                    {activeCustomDeck.title}
                   </h2>
                   <span
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0"
@@ -1653,106 +1766,328 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       color: "var(--brand-primary-text)",
                     }}
                   >
-                    {customDeckItems.length} {t("words", "từ")}
+                    {activeCustomDeck.words.length} {t("words", "từ")}
                   </span>
                 </div>
 
-                <div
-                  className="inline-flex rounded-xl border p-1 shrink-0"
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  {(
-                    [
-                      { id: "list", label: t("List", "Danh sách") },
-                      { id: "flashcard", label: "Flashcard" },
-                      { id: "game", label: t("Games", "Chơi game") },
-                    ] as const
-                  ).map((m) => (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {activeCustomDeck.isOwner && (
                     <button
-                      key={m.id}
                       type="button"
-                      onClick={() => {
-                        if (m.id === "flashcard") {
-                          if (customDeckItems.length === 0) {
-                            onToast(t("Add at least 1 word first!", "Hãy thêm ít nhất 1 từ vào bộ trước nhé!"));
+                      onClick={() =>
+                        updateCustomDeckMutation.mutate({
+                          id: activeCustomDeck.id,
+                          isPublic: !activeCustomDeck.isPublic,
+                        })
+                      }
+                      className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition"
+                      style={{
+                        color: activeCustomDeck.isPublic
+                          ? "var(--status-success-text)"
+                          : "var(--text-secondary)",
+                        borderColor: activeCustomDeck.isPublic
+                          ? "var(--status-success-text)"
+                          : undefined,
+                      }}
+                      title={t("Toggle Public / Private sharing", "Chuyển chế độ Công khai / Riêng tư")}
+                    >
+                      <span>{activeCustomDeck.isPublic ? "🌐" : "🔒"}</span>
+                      <span>
+                        {activeCustomDeck.isPublic
+                          ? t("Public", "Đang công khai")
+                          : t("Private", "Riêng tư")}
+                      </span>
+                    </button>
+                  )}
+
+                  <div
+                    className="inline-flex rounded-xl border p-1"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    {(
+                      [
+                        { id: "list", label: t("List", "Danh sách") },
+                        { id: "flashcard", label: "Flashcard" },
+                        { id: "game", label: t("Games", "Chơi game") },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          if (m.id === "flashcard") {
+                            if (activeCustomDeck.words.length === 0) {
+                              onToast(t("Add at least 1 word first!", "Hãy thêm ít nhất 1 từ vào bộ trước nhé!"));
+                              return;
+                            }
+                            const nowIso = new Date().toISOString();
+                            const mappedQueue = activeCustomDeck.words.map((w, idx) => ({
+                              id: `deck-${activeCustomDeck.id}-${idx}`,
+                              vocabularyItemId: `deck-item-${activeCustomDeck.id}-${idx}`,
+                              term: w.term,
+                              lemma: w.term,
+                              ipa: w.ipa ?? null,
+                              partOfSpeech: w.pos ?? "word",
+                              viMeaning: w.meaningVi,
+                              enDefinition: w.exampleEn ? `${w.exampleEn}${w.exampleVi ? ` (${w.exampleVi})` : ""}` : "",
+                              collocations: [],
+                              synonyms: [],
+                              cefrLevel: (w.cefr as "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | null) ?? "B1",
+                              status: "LEARNING" as const,
+                              reps: 0,
+                              createdAt: nowIso,
+                              difficulty: 0,
+                              lapses: 0,
+                              stability: 0,
+                              note: null,
+                              tags: [],
+                              nextDueAt: nowIso,
+                              lastReviewedAt: null,
+                              contexts: w.exampleEn
+                                ? [
+                                    {
+                                      id: `ctx-${idx}`,
+                                      lessonId: null,
+                                      sentenceId: null,
+                                      contextExplanation: null,
+                                      originalSentence: w.exampleEn,
+                                      viSentence: w.exampleVi ?? null,
+                                      examples: [
+                                        `${w.exampleEn}${w.exampleVi ? ` (${w.exampleVi})` : ""}`,
+                                      ],
+                                    },
+                                  ]
+                                : [],
+                            }));
+                            setReviewQueue(mappedQueue);
+                            setReviewIdx(0);
+                            setReviewFlipped(false);
+                            setReviewGuess("");
+                            setRemovedCount(0);
+                            setKeptCount(0);
+                            setReviewSourceFolder(activeCustomDeck.id);
+                            setSelectedCustomDeck(null);
+                            setSpace("notebook");
+                            setNotebookMode("review");
                             return;
                           }
-                          setReviewQueue([...customDeckItems]);
-                          setReviewIdx(0);
-                          setReviewFlipped(false);
-                          setReviewGuess("");
-                          setRemovedCount(0);
-                          setKeptCount(0);
-                          setReviewSourceFolder(selectedCustomDeck);
-                          setSelectedCustomDeck(null);
-                          setSpace("notebook");
-                          setNotebookMode("review");
-                          return;
+                          setCustomDeckViewMode(m.id);
+                        }}
+                        className="rounded-lg px-3 py-1 text-[12px] font-bold transition"
+                        style={
+                          customDeckViewMode === m.id
+                            ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                            : { color: "var(--text-secondary)" }
                         }
-                        setCustomDeckViewMode(m.id);
-                      }}
-                      className="rounded-lg px-3 py-1 text-[12px] font-bold transition"
-                      style={
-                        customDeckViewMode === m.id
-                          ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                          : { color: "var(--text-secondary)" }
-                      }
-                    >
-                      {m.label}
-                    </button>
-                  ))}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {customDeckViewMode === "list" && (
                 <div className="space-y-4">
-                  {/* Add New Word (AI) OR Pick from Notebook */}
-                  <div className="luma-card p-3.5 sm:p-4 flex flex-col sm:flex-row gap-2.5">
-                    <form onSubmit={handleQuickAdd} className="flex flex-1 gap-2">
-                      <input
-                        type="text"
-                        value={quickTerm}
-                        onChange={(e) => setQuickTerm(e.target.value)}
-                        placeholder={t("Add new English word (AI auto-fills IPA & example)...", "Thêm từ tiếng Anh mới (AI tự lấy IPA & ví dụ)...")}
-                        className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      />
-                      <button
-                        type="submit"
-                        disabled={quickAddMutation.isPending || !quickTerm.trim()}
-                        className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0 disabled:opacity-60"
-                      >
-                        {quickAddMutation.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Plus className="h-4 w-4" />
-                        )}
-                        <span>{t("Add Word", "Thêm từ")}</span>
-                      </button>
-                    </form>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPickedNotebookIds([]);
-                        setPickSearch("");
-                        setPickFromNotebookOpen((v) => !v);
-                      }}
-                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    >
-                      <BookMarked className="h-4 w-4" />
-                      <span>{t("+ Pick from Notebook", "+ Lấy từ Sổ tay")}</span>
-                    </button>
-                  </div>
+                  {/* Owner Tools: Single Add + Bulk 100+ Paste + AI Generate 20/50/100 + Pick from Notebook */}
+                  {activeCustomDeck.isOwner && (
+                    <div className="luma-card p-3.5 sm:p-4 space-y-3">
+                      <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={quickTerm}
+                          onChange={(e) => setQuickTerm(e.target.value)}
+                          placeholder={t("Add 1 word (or paste comma-separated words)...", "Thêm 1 từ (hoặc gõ nhiều từ cách nhau dấu phẩy)...")}
+                          className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none focus:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={bulkAddDeckWordsMutation.isPending || !quickTerm.trim()}
+                          className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shrink-0 disabled:opacity-60"
+                        >
+                          {bulkAddDeckWordsMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                          <span>{t("Add Word", "Thêm từ")}</span>
+                        </button>
+                      </form>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAiGenOpen((v) => !v);
+                            setBulkImportOpen(false);
+                            setPickFromNotebookOpen(false);
+                          }}
+                          className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>{t("AI Generate 20–100 Words", "✨ AI tạo nhanh 20–100 từ")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBulkImportOpen((v) => !v);
+                            setAiGenOpen(false);
+                            setPickFromNotebookOpen(false);
+                          }}
+                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                          style={{ color: "var(--brand-primary-text)" }}
+                        >
+                          <span>📋 {t("Bulk Paste (100+)", "Dán hàng loạt (100+ từ)")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPickedNotebookIds([]);
+                            setPickSearch("");
+                            setPickFromNotebookOpen((v) => !v);
+                            setAiGenOpen(false);
+                            setBulkImportOpen(false);
+                          }}
+                          className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-bold"
+                          style={{ color: "var(--brand-primary-text)" }}
+                        >
+                          <BookMarked className="h-3.5 w-3.5" />
+                          <span>{t("+ Pick from Notebook", "+ Lấy từ Sổ tay")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCustomDeckMutation.mutate(activeCustomDeck.id)}
+                          className="ml-auto rounded-xl px-3 py-2 text-[11.5px] font-semibold text-rose-500 hover:bg-rose-500/10"
+                        >
+                          {t("Delete Folder", "Xóa bộ này")}
+                        </button>
+                      </div>
+
+                      {/* AI Bulk Generator Drawer (20 / 50 / 100 words) */}
+                      {aiGenOpen && (
+                        <div
+                          className="rounded-2xl border p-3.5 space-y-2.5"
+                          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--brand-primary)" }}
+                        >
+                          <div className="text-[12.5px] font-extrabold">
+                            ✨ {t("AI Bulk Vocabulary Generator (up to 100 words)", "AI tự sinh bộ từ vựng theo chủ đề (tới 100 từ)")}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              value={aiGenTopic}
+                              onChange={(e) => setAiGenTopic(e.target.value)}
+                              placeholder={t("Topic (e.g. Backend Engineering, IELTS Environment, Business Travel)...", "Chủ đề (VD: Phỏng vấn Backend, IELTS Môi trường, Du lịch)...")}
+                              className="flex-1 min-w-[200px] rounded-xl border px-3 py-2 text-[12.5px] outline-none"
+                              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                            />
+                            <select
+                              value={aiGenLevel}
+                              onChange={(e) => setAiGenLevel(e.target.value as "A1" | "A2" | "B1" | "B2" | "C1" | "C2")}
+                              className="rounded-xl border px-2.5 py-2 text-[12px] font-bold"
+                              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                            >
+                              {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((lvl) => (
+                                <option key={lvl} value={lvl}>{lvl}</option>
+                              ))}
+                            </select>
+                            <select
+                              value={aiGenCount}
+                              onChange={(e) => setAiGenCount(Number(e.target.value) as 20 | 50 | 100)}
+                              className="rounded-xl border px-2.5 py-2 text-[12px] font-bold"
+                              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                            >
+                              <option value={20}>{t("20 words", "20 từ")}</option>
+                              <option value={50}>{t("50 words", "50 từ")}</option>
+                              <option value={100}>{t("100 words", "100 từ")}</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!aiGenTopic.trim() || aiGenerateDeckWordsMutation.isPending}
+                              onClick={() =>
+                                aiGenerateDeckWordsMutation.mutate({
+                                  id: activeCustomDeck.id,
+                                  topic: aiGenTopic.trim(),
+                                  cefrLevel: aiGenLevel,
+                                  count: aiGenCount,
+                                })
+                              }
+                              className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
+                            >
+                              {aiGenerateDeckWordsMutation.isPending ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  <span>{t("Generating...", "Đang tạo...")}</span>
+                                </>
+                              ) : (
+                                <span>{t("Generate Now", "Tạo ngay")}</span>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Bulk Paste 100+ Words Drawer */}
+                      {bulkImportOpen && (
+                        <div
+                          className="rounded-2xl border p-3.5 space-y-2.5"
+                          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--brand-primary)" }}
+                        >
+                          <div className="text-[12.5px] font-extrabold">
+                            📋 {t("Paste up to 150 words (one per line or comma-separated; optional 'word - meaning')", "Dán tối đa 150 từ (mỗi dòng 1 từ hoặc cách nhau dấu phẩy; có thể kèm 'từ - nghĩa')")}
+                          </div>
+                          <textarea
+                            rows={5}
+                            value={bulkImportText}
+                            onChange={(e) => setBulkImportText(e.target.value)}
+                            placeholder={"resilient\npragmatic - thực tế\nmitigate, streamline, deploy"}
+                            className="w-full rounded-xl border p-3 text-[12.5px] outline-none"
+                            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setBulkImportOpen(false)}
+                              className="rounded-xl px-3 py-1.5 text-[12px] font-semibold"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {t("Cancel", "Hủy")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!bulkImportText.trim() || bulkAddDeckWordsMutation.isPending}
+                              onClick={() =>
+                                bulkAddDeckWordsMutation.mutate({
+                                  id: activeCustomDeck.id,
+                                  rawText: bulkImportText,
+                                })
+                              }
+                              className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-[12.5px] font-bold disabled:opacity-50"
+                            >
+                              {bulkAddDeckWordsMutation.isPending ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  <span>{t("Importing...", "Đang nhập...")}</span>
+                                </>
+                              ) : (
+                                <span>{t("Import All Words", "Nhập toàn bộ")}</span>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Pick from Notebook Drawer */}
-                  {pickFromNotebookOpen && (
+                  {pickFromNotebookOpen && activeCustomDeck.isOwner && (
                     <div className="luma-card p-4 space-y-3 border-2" style={{ borderColor: "var(--brand-primary)" }}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="text-[13.5px] font-extrabold">
@@ -1779,7 +2114,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       />
                       <div className="max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {allNotebookItems
-                          .filter((item) => getItemDeckName(item) !== selectedCustomDeck)
+                          .filter(
+                            (item) =>
+                              !activeCustomDeck.words.some(
+                                (w) => w.term.toLowerCase() === item.term.toLowerCase(),
+                              ),
+                          )
                           .filter((item) =>
                             !pickSearch.trim()
                               ? true
@@ -1819,23 +2159,34 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           type="button"
                           disabled={pickedNotebookIds.length === 0}
                           onClick={() => {
-                            const targetTag = `deck:${selectedCustomDeck}`;
-                            void Promise.all(
-                              pickedNotebookIds.map((id) => {
-                                const found = allNotebookItems.find((x) => x.id === id);
-                                const nextTags = Array.from(new Set([...(found?.tags ?? []), targetTag]));
-                                return apiClient.updateVocabulary(id, { tags: nextTags });
-                              }),
-                            ).then(() => {
-                              invalidateVocab();
-                              setPickFromNotebookOpen(false);
-                              onToast(
-                                t(
-                                  `Added ${pickedNotebookIds.length} word(s) to folder!`,
-                                  `Đã thêm ${pickedNotebookIds.length} từ vào bộ!`,
-                                ),
-                              );
-                            });
+                            const pickedWords = allNotebookItems
+                              .filter((x) => pickedNotebookIds.includes(x.id))
+                              .map((x) => ({
+                                term: x.term,
+                                ipa: x.ipa ?? "",
+                                pos: x.partOfSpeech ?? "word",
+                                cefr: x.cefrLevel ?? "B1",
+                                meaningVi: x.viMeaning,
+                                exampleEn: x.contexts?.[0]?.originalSentence ?? "",
+                                exampleVi: x.contexts?.[0]?.viSentence ?? "",
+                              }));
+                            updateCustomDeckMutation.mutate(
+                              {
+                                id: activeCustomDeck.id,
+                                words: [...activeCustomDeck.words, ...pickedWords],
+                              },
+                              {
+                                onSuccess: () => {
+                                  setPickFromNotebookOpen(false);
+                                  onToast(
+                                    t(
+                                      `Added ${pickedWords.length} word(s) to folder!`,
+                                      `Đã thêm ${pickedWords.length} từ vào bộ!`,
+                                    ),
+                                  );
+                                },
+                              },
+                            );
                           }}
                           className="btn-accent rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
                         >
@@ -1846,27 +2197,27 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   )}
 
                   {/* Word Cards inside Folder */}
-                  {customDeckItems.length === 0 ? (
+                  {activeCustomDeck.words.length === 0 ? (
                     <div className="luma-card p-8 text-center space-y-2">
                       <div className="text-[14px] font-bold">
                         {t("This folder has no words yet", "Bộ từ này chưa có từ nào")}
                       </div>
                       <p className="text-[12.5px]" style={{ color: "var(--text-muted)" }}>
                         {t(
-                          "Type a new English word above or click '+ Pick from Notebook' to fill this folder.",
-                          "Gõ từ mới ở ô bên trên hoặc bấm '+ Lấy từ Sổ tay' để thêm từ vào bộ nhé!",
+                          "Use AI Generate (up to 100 words), Bulk Paste, or Pick from Notebook above!",
+                          "Dùng nút AI tạo nhanh (tới 100 từ), Dán hàng loạt hoặc Lấy từ Sổ tay ở phía trên nhé!",
                         )}
                       </p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {customDeckItems.map((item) => (
-                        <div key={item.id} className="luma-card p-4 space-y-2">
+                      {activeCustomDeck.words.map((item, idx) => (
+                        <div key={`${item.term}-${idx}`} className="luma-card p-4 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="text-[16px] font-extrabold">{item.term}</span>
-                                {item.cefrLevel && (
+                                {item.cefr && (
                                   <span
                                     className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                                     style={{
@@ -1874,7 +2225,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                       color: "var(--brand-primary-text)",
                                     }}
                                   >
-                                    {item.cefrLevel}
+                                    {item.cefr}
                                   </span>
                                 )}
                               </div>
@@ -1897,24 +2248,27 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               >
                                 <Volume2 className="h-4 w-4" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const nextTags = (item.tags ?? []).filter(
-                                    (tag) => tag !== `deck:${selectedCustomDeck}`,
-                                  );
-                                  updateDeckMutation.mutate({ id: item.id, tags: nextTags });
-                                }}
-                                title={t("Remove from folder (keeps in Notebook)", "Gỡ khỏi bộ (vẫn giữ ở Sổ tay)")}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold opacity-60 hover:opacity-100"
-                                style={{ color: "var(--text-muted)" }}
-                              >
-                                ✕
-                              </button>
+                              {activeCustomDeck.isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const nextWords = activeCustomDeck.words.filter((_, i) => i !== idx);
+                                    updateCustomDeckMutation.mutate({
+                                      id: activeCustomDeck.id,
+                                      words: nextWords,
+                                    });
+                                  }}
+                                  title={t("Remove from folder", "Xóa khỏi bộ này")}
+                                  className="flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold opacity-60 hover:opacity-100"
+                                  style={{ color: "var(--text-muted)" }}
+                                >
+                                  ✕
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <div className="text-[13.5px] font-bold">{item.viMeaning}</div>
-                          {item.contexts?.[0]?.examples?.[0] && (
+                          <div className="text-[13.5px] font-bold">{item.meaningVi}</div>
+                          {item.exampleEn && (
                             <div
                               className="rounded-xl px-3 py-1.5 text-[12px]"
                               style={{
@@ -1922,7 +2276,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                 color: "var(--text-secondary)",
                               }}
                             >
-                              💬 {item.contexts[0].examples[0]}
+                              💬 {item.exampleEn}
+                              {item.exampleVi ? ` (${item.exampleVi})` : ""}
                             </div>
                           )}
                         </div>
@@ -1936,38 +2291,21 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 <VocabGameArcade
                   t={t}
                   strictWords={true}
-                  title={`${selectedCustomDeck} · ${t("Game Arena", "Đấu trường")}`}
-                  words={customDeckItems.map((item) => ({
+                  title={`${activeCustomDeck.title} · ${t("Game Arena", "Đấu trường")}`}
+                  words={activeCustomDeck.words.map((item) => ({
                     term: item.term,
-                    meaningVi: item.viMeaning,
+                    meaningVi: item.meaningVi,
                     ipa: item.ipa,
-                    pos: item.partOfSpeech,
-                    cefr: item.cefrLevel,
+                    pos: item.pos,
+                    cefr: item.cefr,
                   }))}
                   distractorPool={allLibraryWords}
                   savedTermsSet={savedTermsSet}
-                  onWordResult={(term, ok) => {
-                    const match = customDeckItems.find(
-                      (item) => item.term.toLowerCase() === term.toLowerCase(),
-                    );
-                    if (match) {
-                      void apiClient
-                        .submitReview({
-                          userVocabularyId: match.id,
-                          rating: ok ? "GOOD" : "AGAIN",
-                        })
-                        .then(() => {
-                          invalidateVocab();
-                        })
-                        .catch(() => {});
-                    }
-                  }}
                   onExit={() => setCustomDeckViewMode("list")}
                 />
               )}
             </div>
           )}
-
           {/* LIBRARY DUE REVIEW SESSION (Spaced Repetition Queue for Library Tracks) */}
           {libraryDueSummaryCount !== null && !libraryDueReviewOpen && (
             <div className="luma-card p-6 sm:p-8 text-center space-y-4">
