@@ -1245,6 +1245,7 @@ export const customVocabDeckSchema = z.object({
   userId: z.string(),
   authorName: z.string(),
   title: z.string(),
+  description: z.string().optional().default(""),
   coverImage: z.string(),
   isPublic: z.boolean(),
   isOwner: z.boolean(),
@@ -1264,6 +1265,7 @@ export type CustomDeckListDto = z.infer<typeof customDeckListSchema>;
 
 export const createCustomDeckSchema = z.object({
   title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(240).optional().default(""),
   coverImage: z.string().max(100_000).optional(),
   isPublic: z.boolean().optional().default(false),
 });
@@ -1272,6 +1274,7 @@ export type CreateCustomDeckDto = z.infer<typeof createCustomDeckSchema>;
 
 export const updateCustomDeckSchema = z.object({
   title: z.string().trim().min(1).max(80).optional(),
+  description: z.string().trim().max(240).optional(),
   coverImage: z.string().max(100_000).optional(),
   isPublic: z.boolean().optional(),
   words: z.array(customDeckWordSchema).max(500).optional(),

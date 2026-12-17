@@ -346,6 +346,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [newDeckCover, setNewDeckCover] = useState(DEFAULT_DECK_COVER);
   const [newDeckIsPublic, setNewDeckIsPublic] = useState(false);
   const [newDeckName, setNewDeckName] = useState("");
+  const [newDeckDesc, setNewDeckDesc] = useState("");
+  const [editingDeckOpen, setEditingDeckOpen] = useState(false);
+  const [editDeckTitle, setEditDeckTitle] = useState("");
+  const [editDeckDesc, setEditDeckDesc] = useState("");
+  const [editDeckCover, setEditDeckCover] = useState(DEFAULT_DECK_COVER);
   const [addToolsOpen, setAddToolsOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [bulkImportText, setBulkImportText] = useState("");
@@ -430,13 +435,14 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   );
 
   const createDeckMutation = useMutation({
-    mutationFn: (payload: { title: string; coverImage: string; isPublic: boolean }) =>
+    mutationFn: (payload: { title: string; description: string; coverImage: string; isPublic: boolean }) =>
       apiClient.createCustomDeck(payload),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
       setSelectedCustomDeck(created.id);
       setCustomDeckViewMode("list");
       setNewDeckName("");
+      setNewDeckDesc("");
       setNewDeckCover(DEFAULT_DECK_COVER);
       setNewDeckIsPublic(false);
       setCreatingDeck(false);
@@ -451,6 +457,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     mutationFn: (payload: {
       id: string;
       title?: string;
+      description?: string;
+      coverImage?: string;
       isPublic?: boolean;
       words?: Array<{
         term: string;
@@ -464,6 +472,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     }) =>
       apiClient.updateCustomDeck(payload.id, {
         title: payload.title,
+        description: payload.description,
+        coverImage: payload.coverImage,
         isPublic: payload.isPublic,
         words: payload.words,
       }),
@@ -542,7 +552,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     },
   });
 
-  const handleUploadDeckCover = (file: File) => {
+  const handleUploadDeckCover = (file: File, onDone?: (dataUrl: string) => void) => {
     if (!file.type.startsWith("image/")) {
       onToast(t("Please select an image file", "Vui lòng chọn file ảnh hợp lệ"));
       return;
@@ -561,7 +571,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
         ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        setNewDeckCover(canvas.toDataURL("image/jpeg", 0.82));
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        if (onDone) {
+          onDone(dataUrl);
+        } else {
+          setNewDeckCover(dataUrl);
+        }
       };
       img.src = String(reader.result);
     };
@@ -574,6 +589,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     if (!cleaned || createDeckMutation.isPending) return;
     createDeckMutation.mutate({
       title: cleaned,
+      description: newDeckDesc.trim().slice(0, 240),
       coverImage: newDeckCover || DEFAULT_DECK_COVER,
       isPublic: newDeckIsPublic,
     });
@@ -1636,6 +1652,18 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         {t("Cancel", "Hủy")}
                       </button>
                     </div>
+
+                    <input
+                      type="text"
+                      value={newDeckDesc}
+                      onChange={(e) => setNewDeckDesc(e.target.value)}
+                      placeholder={t("Short description (optional, e.g. Core terms for Backend interviews)...", "Mô tả ngắn (không bắt buộc, VD: Từ vựng cốt lõi phỏng vấn Backend)...")}
+                      className="w-full rounded-xl border px-3 py-2 text-[12.5px] outline-none focus:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    />
                   </form>
                 )}
 
@@ -1679,6 +1707,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
                               {deck.title}
                             </h3>
+                            {deck.description && (
+                              <p className="line-clamp-2 text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                                {deck.description}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -1742,6 +1775,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               <h3 className="text-[16px] sm:text-[18px] font-extrabold tracking-tight truncate">
                                 {deck.title}
                               </h3>
+                              {deck.description && (
+                                <p className="line-clamp-2 text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                                  {deck.description}
+                                </p>
+                              )}
                             </div>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
@@ -1826,32 +1864,48 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     </button>
                   )}
                   {activeCustomDeck.isOwner && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateCustomDeckMutation.mutate({
-                          id: activeCustomDeck.id,
-                          isPublic: !activeCustomDeck.isPublic,
-                        })
-                      }
-                      className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition"
-                      style={{
-                        color: activeCustomDeck.isPublic
-                          ? "var(--status-success-text)"
-                          : "var(--text-secondary)",
-                        borderColor: activeCustomDeck.isPublic
-                          ? "var(--status-success-text)"
-                          : undefined,
-                      }}
-                      title={t("Toggle Public / Private sharing", "Chuyển chế độ Công khai / Riêng tư")}
-                    >
-                      <span>{activeCustomDeck.isPublic ? "🌐" : "🔒"}</span>
-                      <span>
-                        {activeCustomDeck.isPublic
-                          ? t("Public", "Đang công khai")
-                          : t("Private", "Riêng tư")}
-                      </span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditDeckTitle(activeCustomDeck.title);
+                          setEditDeckDesc(activeCustomDeck.description ?? "");
+                          setEditDeckCover(activeCustomDeck.coverImage);
+                          setEditingDeckOpen((v) => !v);
+                        }}
+                        className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
+                        style={{ color: "var(--brand-primary-text)" }}
+                        title={t("Edit folder name, description & cover", "Sửa tên, mô tả & ảnh bìa")}
+                      >
+                        <span>✏️ {t("Edit", "Sửa")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateCustomDeckMutation.mutate({
+                            id: activeCustomDeck.id,
+                            isPublic: !activeCustomDeck.isPublic,
+                          })
+                        }
+                        className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold transition"
+                        style={{
+                          color: activeCustomDeck.isPublic
+                            ? "var(--status-success-text)"
+                            : "var(--text-secondary)",
+                          borderColor: activeCustomDeck.isPublic
+                            ? "var(--status-success-text)"
+                            : undefined,
+                        }}
+                        title={t("Toggle Public / Private sharing", "Chuyển chế độ Công khai / Riêng tư")}
+                      >
+                        <span>{activeCustomDeck.isPublic ? "🌐" : "🔒"}</span>
+                        <span>
+                          {activeCustomDeck.isPublic
+                            ? t("Public", "Đang công khai")
+                            : t("Private", "Riêng tư")}
+                        </span>
+                      </button>
+                    </>
                   )}
 
                   <div
@@ -1943,6 +1997,116 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   </div>
                 </div>
               </div>
+
+              {editingDeckOpen && activeCustomDeck.isOwner && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!editDeckTitle.trim()) return;
+                    updateCustomDeckMutation.mutate(
+                      {
+                        id: activeCustomDeck.id,
+                        title: editDeckTitle.trim().slice(0, 60),
+                        description: editDeckDesc.trim().slice(0, 240),
+                        coverImage: editDeckCover,
+                      },
+                      {
+                        onSuccess: () => {
+                          setEditingDeckOpen(false);
+                          onToast(t("Folder updated!", "Đã cập nhật bộ từ!"));
+                        },
+                      },
+                    );
+                  }}
+                  className="luma-card p-4 space-y-3 border-2"
+                  style={{ borderColor: "var(--brand-primary)" }}
+                >
+                  <div className="flex items-center justify-between text-[13px] font-extrabold">
+                    <span>✏️ {t("Edit Folder Details", "Chỉnh sửa thông tin bộ từ")}</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDeckOpen(false)}
+                      className="text-xs opacity-60 hover:opacity-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <img
+                      src={editDeckCover}
+                      alt="Cover preview"
+                      className="h-14 w-14 rounded-2xl object-cover border shrink-0"
+                      style={{ borderColor: "var(--border-subtle)" }}
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                      {PRESET_DECK_COVERS.map((imgUrl) => (
+                        <button
+                          key={imgUrl}
+                          type="button"
+                          onClick={() => setEditDeckCover(imgUrl)}
+                          className="h-10 w-10 rounded-xl overflow-hidden transition hover:scale-105"
+                          style={{
+                            border:
+                              editDeckCover === imgUrl
+                                ? "2px solid var(--brand-primary)"
+                                : "1px solid var(--border-subtle)",
+                          }}
+                        >
+                          <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                      <label
+                        className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold cursor-pointer"
+                        style={{ color: "var(--brand-primary-text)" }}
+                      >
+                        <span>📷 {t("Upload", "Tải ảnh")}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUploadDeckCover(file, setEditDeckCover);
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={editDeckTitle}
+                    onChange={(e) => setEditDeckTitle(e.target.value)}
+                    placeholder={t("Folder name", "Tên bộ từ")}
+                    className="w-full rounded-xl border px-3 py-2 text-[13px] outline-none"
+                    style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                  />
+                  <input
+                    type="text"
+                    value={editDeckDesc}
+                    onChange={(e) => setEditDeckDesc(e.target.value)}
+                    placeholder={t("Short description...", "Mô tả ngắn...")}
+                    className="w-full rounded-xl border px-3 py-2 text-[12.5px] outline-none"
+                    style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingDeckOpen(false)}
+                      className="rounded-xl px-3 py-1.5 text-[12px] font-semibold"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {t("Cancel", "Hủy")}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!editDeckTitle.trim() || updateCustomDeckMutation.isPending}
+                      className="btn-accent rounded-xl px-4 py-1.5 text-[12.5px] font-bold disabled:opacity-50"
+                    >
+                      {t("Save Changes", "Lưu thay đổi")}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {customDeckViewMode === "list" && (
                 <div className="space-y-4">

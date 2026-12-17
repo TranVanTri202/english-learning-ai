@@ -649,10 +649,11 @@ model VocabWordCatalog {
 }
 
 model CustomVocabDeck {
-  id         String   @id @default(cuid())
-  userId     String
-  title      String
-  coverImage String   @default("/illustrations/vocab-hero-books.jpg")
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String   @default("")
+  coverImage  String   @default("/illustrations/vocab-hero-books.jpg")
   isPublic   Boolean  @default(false)
   wordsJson  Json     @default("[]")
   createdAt  DateTime @default(now())

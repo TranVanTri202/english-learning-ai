@@ -654,6 +654,7 @@ export class VocabularyService {
       id: string;
       userId: string;
       title: string;
+      description: string;
       coverImage: string;
       isPublic: boolean;
       wordsJson: Prisma.JsonValue;
@@ -682,6 +683,7 @@ export class VocabularyService {
       userId: row.userId,
       authorName: row.user?.fullName ?? "Luma Learner",
       title: row.title,
+      description: row.description ?? "",
       coverImage: row.coverImage,
       isPublic: row.isPublic,
       isOwner: row.userId === currentUserId,
@@ -720,6 +722,7 @@ export class VocabularyService {
       data: {
         userId,
         title: dto.title.trim(),
+        description: dto.description?.trim() ?? "",
         coverImage: dto.coverImage?.trim() || "/illustrations/vocab-hero-books.jpg",
         isPublic: dto.isPublic ?? false,
         wordsJson: [] as unknown as Prisma.InputJsonValue,
@@ -745,6 +748,7 @@ export class VocabularyService {
       where: { id: existing.id },
       data: {
         ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
         ...(dto.coverImage !== undefined ? { coverImage: dto.coverImage.trim() } : {}),
         ...(dto.isPublic !== undefined ? { isPublic: dto.isPublic } : {}),
         ...(dto.words !== undefined
@@ -1000,6 +1004,7 @@ export class VocabularyService {
       data: {
         userId,
         title: source.title,
+        description: source.description,
         coverImage: source.coverImage,
         isPublic: false,
         wordsJson: source.wordsJson as Prisma.InputJsonValue,
