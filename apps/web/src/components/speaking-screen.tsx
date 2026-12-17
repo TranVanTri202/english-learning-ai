@@ -696,6 +696,7 @@ export function SpeakingScreen({
   };
 
   const preferredVoice = useVoiceStore((s) => s.voice);
+  const setPreferredVoice = useVoiceStore((s) => s.setVoice);
   const speechRate = useVoiceStore((s) => s.rate);
   const setSpeechRate = useVoiceStore((s) => s.setRate);
   const recordWrong = useGamificationStore((s) => s.recordWrong);
@@ -3018,17 +3019,58 @@ export function SpeakingScreen({
                     </span>
                   </button>
 
-                  {/* Voice source */}
-                  <button
-                    type="button"
-                    onClick={() => setUseCharacterVoices(!useCharacterVoices)}
-                    className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[12px] font-semibold transition hover:bg-black/5 dark:hover:bg-white/5"
-                  >
-                    <span>🎙️ {t("AI Voice", "Giọng nhân vật")}</span>
-                    <span className="text-[11px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
-                      {useCharacterVoices ? activeScenario.personaName : t("Settings", "Cài đặt")}
-                    </span>
-                  </button>
+                  {/* Voice selector */}
+                  <div className="space-y-1.5 px-2.5 py-1.5">
+                    <div className="flex items-center justify-between text-[12px] font-semibold">
+                      <span>🎙️ {t("AI Voice", "Giọng AI")}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const { voice, pitch } = resolvePartnerVoice(activeSession);
+                          const sample =
+                            VOICE_OPTIONS.find((v) => v.id === voice)?.sampleEn ??
+                            "Hi there! Let's practice English together today.";
+                          speakText(sample, speechRate, voice, undefined, pitch ? { pitch } : undefined);
+                        }}
+                        className="rounded-lg px-2 py-0.5 text-[10.5px] font-bold transition hover:opacity-85"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                        title={t("Preview current voice", "Nghe thử giọng hiện tại")}
+                      >
+                        🔊 {t("Test", "Nghe thử")}
+                      </button>
+                    </div>
+                    <select
+                      aria-label={t("Select AI voice", "Chọn giọng AI")}
+                      value={useCharacterVoices ? "__character__" : preferredVoice}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "__character__") {
+                          setUseCharacterVoices(true);
+                        } else {
+                          setUseCharacterVoices(false);
+                          setPreferredVoice(val as NeuralVoice);
+                        }
+                      }}
+                      className="w-full rounded-xl border px-2.5 py-1.5 text-[12px] font-semibold outline-none transition focus:ring-1"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <option value="__character__">
+                        ✨ {t("Character:", "Theo nhân vật:")} {activeScenario.personaName}
+                      </option>
+                      {VOICE_OPTIONS.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.name} ({v.accent} · {v.gender === "female" ? t("Female", "Nữ") : t("Male", "Nam")})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   {/* Restart */}
                   <button
