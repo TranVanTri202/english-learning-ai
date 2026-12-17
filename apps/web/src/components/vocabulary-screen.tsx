@@ -314,6 +314,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   // Notebook state
   const [notebookMode, setNotebookMode] = useState<"list" | "review" | "game">("list");
   const [selectedCustomDeck, setSelectedCustomDeck] = useState<string | null>(null);
+  const [reviewSourceFolder, setReviewSourceFolder] = useState<string | null>(null);
   const [customDeckViewMode, setCustomDeckViewMode] = useState<"list" | "flashcard" | "game">("list");
   const [pickFromNotebookOpen, setPickFromNotebookOpen] = useState(false);
   const [pickedNotebookIds, setPickedNotebookIds] = useState<string[]>([]);
@@ -337,6 +338,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     "/illustrations/vocab-ielts.jpg",
     "/illustrations/vocab-common.jpg",
     "/illustrations/vocab-comm.jpg",
+    "/illustrations/hero-speaking.jpg",
+    "/illustrations/hero-listening.jpg",
+    "/illustrations/cefr-b1.jpg",
+    "/illustrations/cefr-c1.jpg",
+    "/illustrations/luma-happy.jpg",
+    "/illustrations/luma-celebrate.jpg",
   ];
   const [newDeckCover, setNewDeckCover] = useState(DEFAULT_DECK_COVER);
   const [deckCovers, setDeckCovers] = useState<Record<string, string>>(() => {
@@ -1679,6 +1686,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           setReviewGuess("");
                           setRemovedCount(0);
                           setKeptCount(0);
+                          setReviewSourceFolder(selectedCustomDeck);
                           setSelectedCustomDeck(null);
                           setSpace("notebook");
                           setNotebookMode("review");
@@ -3743,19 +3751,27 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {space === "notebook" && notebookMode === "review" && (
         <div className="mx-auto max-w-5xl space-y-4 page-enter">
           {/* Compact Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                onClick={() => setNotebookMode("list")}
-                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
+                onClick={() => {
+                  setNotebookMode("list");
+                  if (reviewSourceFolder) {
+                    setSpace("library");
+                    setSelectedCustomDeck(reviewSourceFolder);
+                    setCustomDeckViewMode("list");
+                    setReviewSourceFolder(null);
+                  }
+                }}
+                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 sm:px-3 py-1.5 text-[12px] font-bold shrink-0 transition hover:opacity-80"
                 style={{ color: "var(--text-secondary)" }}
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{t("Back to Notebook", "Quay lại Sổ tay")}</span>
+                <span>{t("Back", "Quay lại")}</span>
               </button>
-              <span className="text-[14px] font-extrabold hidden sm:inline">
-                {t("Notebook Review", "Ôn tập Sổ tay")}
+              <span className="text-[14px] font-extrabold hidden sm:inline truncate">
+                {reviewSourceFolder ?? t("Notebook Review", "Ôn tập Sổ tay")}
               </span>
             </div>
 
@@ -4088,11 +4104,23 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               </p>
               <button
                 type="button"
-                onClick={() => setNotebookMode("list")}
+                onClick={() => {
+                  setNotebookMode("list");
+                  if (reviewSourceFolder) {
+                    setSpace("library");
+                    setSelectedCustomDeck(reviewSourceFolder);
+                    setCustomDeckViewMode("list");
+                    setReviewSourceFolder(null);
+                  }
+                }}
                 className="btn-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[13.5px] font-bold"
               >
                 <BookMarked className="h-4 w-4" />
-                <span>{t("Back to Notebook", "Về lại Sổ tay")}</span>
+                <span>
+                  {reviewSourceFolder
+                    ? t(`Back to ${reviewSourceFolder}`, `Về lại bộ ${reviewSourceFolder}`)
+                    : t("Back to Notebook", "Về lại Sổ tay")}
+                </span>
               </button>
             </div>
           )}
