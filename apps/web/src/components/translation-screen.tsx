@@ -1470,10 +1470,10 @@ export function TranslationScreen({
                 </section>
               </div>
 
-              {/* Row 2: Continue Practicing (5 cols) + Inline AI Topic Generator (7 cols) */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Row 2: Continue Practicing (5 cols) + Collapsible AI Topic Generator (7 cols) */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
                 {/* Continue Practicing Card */}
-                <section className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <section className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
                       <span
@@ -1543,22 +1543,27 @@ export function TranslationScreen({
                   </div>
                 </section>
 
-                {/* Inline AI Topic Generator Card (collapsible dropdown on mobile) */}
-                <section className="luma-card lg:col-span-7 p-3.5 sm:p-5 sm:space-y-3">
+                {/* Inline AI Topic Generator Card (collapsible dropdown on desktop & mobile) */}
+                <section className="luma-card lg:col-span-7 p-4 sm:p-5">
                   <button
                     type="button"
                     onClick={() => setMobileAiOpen((v) => !v)}
-                    className="w-full flex items-center sm:items-start justify-between gap-2.5 text-left sm:pointer-events-none"
+                    className="w-full flex items-center justify-between gap-3 text-left"
                     aria-expanded={mobileAiOpen}
                   >
-                    <div className="flex items-center sm:items-start gap-2.5 min-w-0">
-                      <Sparkles className="h-5 w-5 shrink-0 sm:mt-0.5" style={{ color: "var(--accent-lavender)" }} />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                        style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                      >
+                        <Sparkles className="h-4 w-4" />
+                      </span>
                       <div className="min-w-0">
                         <div className="text-[14.5px] font-extrabold leading-tight truncate">
                           {t("Create Custom AI Translation", "Luyện dịch theo chủ đề với AI")}
                         </div>
                         <div
-                          className={`${mobileAiOpen ? "block" : "hidden"} sm:block text-[12px] mt-0.5`}
+                          className="text-[12px] mt-0.5 truncate"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {t(
@@ -1569,16 +1574,16 @@ export function TranslationScreen({
                       </div>
                     </div>
                     <span
-                      className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold btn-ai-magic"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-bold btn-ai-magic"
                     >
-                      <span>{mobileAiOpen ? t("Hide", "Thu gọn") : t("Create", "Tạo AI")}</span>
+                      <span>{mobileAiOpen ? t("Hide", "Thu gọn") : t("Create AI", "Tạo bài AI")}</span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiOpen ? "rotate-180" : ""}`}
                       />
                     </span>
                   </button>
 
-                  <div className={`${mobileAiOpen ? "block pt-3" : "hidden"} sm:block sm:pt-0 space-y-3`}>
+                  <div className={`${mobileAiOpen ? "block pt-3.5" : "hidden"} space-y-3`}>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
