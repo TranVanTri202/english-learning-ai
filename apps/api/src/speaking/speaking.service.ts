@@ -312,8 +312,8 @@ export class SpeakingService {
       .slice(0, 32);
     const scenarioId = `custom-${slug || "scenario"}-${Date.now()}`;
 
-    const goalsEn = generated.goalsEn.slice(0, 3);
-    const goalsVi = generated.goalsVi.slice(0, goalsEn.length);
+    const goalsEn = dto.freeTalk ? [] : generated.goalsEn.slice(0, 3);
+    const goalsVi = dto.freeTalk ? [] : generated.goalsVi.slice(0, goalsEn.length);
     while (goalsVi.length < goalsEn.length) {
       goalsVi.push(goalsEn[goalsVi.length]!);
     }

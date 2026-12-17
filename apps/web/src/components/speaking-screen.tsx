@@ -1076,6 +1076,7 @@ export function SpeakingScreen({
       apiClient.createCustomSpeakingSession({
         prompt,
         cefrLevel: selectedLevel,
+        freeTalk: false,
       }),
     onSuccess: (session) => {
       stopSpeech();
@@ -1300,7 +1301,7 @@ export function SpeakingScreen({
           </div>
 
           {/* Key Stats */}
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className={`grid gap-2.5 ${summarySession.goalsEn.length > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
             <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
               <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
                 {t("AI Score", "Điểm AI")}
@@ -1310,14 +1311,16 @@ export function SpeakingScreen({
                 <span className="text-[11px] font-semibold opacity-70">/100</span>
               </div>
             </div>
-            <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-              <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                {t("Goals", "Mục tiêu")}
+            {summarySession.goalsEn.length > 0 && (
+              <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                  {t("Goals", "Mục tiêu")}
+                </div>
+                <div className="mt-0.5 text-xl font-extrabold" style={{ color: "var(--status-success-text)" }}>
+                  {summarySession.completedGoalIndices.length}/{summarySession.goalsEn.length}
+                </div>
               </div>
-              <div className="mt-0.5 text-xl font-extrabold" style={{ color: "var(--status-success-text)" }}>
-                {summarySession.completedGoalIndices.length}/{summarySession.goalsEn.length}
-              </div>
-            </div>
+            )}
             <div className="rounded-2xl p-3 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
               <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
                 {t("Turns", "Lượt nói")}
@@ -1326,22 +1329,24 @@ export function SpeakingScreen({
             </div>
           </div>
 
-          {/* 4-Dimension Speaking Breakdown */}
+          {/* 3-or-4 Dimension Speaking Breakdown */}
           {(() => {
             const avg = summarySession.averageScore ?? 0;
-            const goalPct =
-              summarySession.goalsEn.length > 0
-                ? Math.round(
-                    (summarySession.completedGoalIndices.length /
-                      summarySession.goalsEn.length) *
-                      100,
-                  )
-                : avg;
+            const hasGoals = summarySession.goalsEn.length > 0;
+            const goalPct = hasGoals
+              ? Math.round(
+                  (summarySession.completedGoalIndices.length /
+                    summarySession.goalsEn.length) *
+                    100,
+                )
+              : avg;
             const dims = [
               { label: t("Grammar", "Ngữ pháp"), value: Math.min(100, avg) },
               { label: t("Vocabulary", "Từ vựng"), value: Math.min(100, Math.round(avg * 0.96 + 4)) },
               { label: t("Naturalness", "Độ tự nhiên"), value: Math.min(100, avg) },
-              { label: t("Goals", "Hoàn thành mục tiêu"), value: goalPct },
+              ...(hasGoals
+                ? [{ label: t("Goals", "Hoàn thành mục tiêu"), value: goalPct }]
+                : []),
             ];
             return (
               <div
@@ -1352,9 +1357,11 @@ export function SpeakingScreen({
                 }}
               >
                 <div className="text-[12px] font-extrabold">
-                  {t("Skill Breakdown", "Chi tiết 4 tiêu chí")}
+                  {hasGoals
+                    ? t("Skill Breakdown", "Chi tiết 4 tiêu chí")
+                    : t("Skill Breakdown (Free Talk)", "Chi tiết 3 tiêu chí (Tự do)")}
                 </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                <div className={`grid gap-x-4 gap-y-2 ${hasGoals ? "grid-cols-2" : "grid-cols-1 sm:grid-cols-3"}`}>
                   {dims.map((d) => (
                     <div key={d.label} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px] font-semibold">
@@ -1908,6 +1915,49 @@ export function SpeakingScreen({
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   <span>{t("Start Speaking", "Bắt đầu luyện nói")}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={startSessionMutation.isPending}
+                  onClick={() => {
+                    startScenario({
+                      id: `free-talk-${Date.now()}`,
+                      category: "daily",
+                      titleEn: "Free Talk (No Goals)",
+                      titleVi: "Trò chuyện tự do (Không mục tiêu)",
+                      descEn: "Chat naturally on any topic without fixed goals.",
+                      descVi: "Nói chuyện tự nhiên về bất kỳ chủ đề nào, muốn dừng lúc nào cũng được.",
+                      personaName: "Emma",
+                      personaRole: "Friendly Conversation Partner",
+                      aiRole:
+                        "A warm, natural native English friend having an open-ended, relaxed conversation with the learner on whatever topic they bring up.",
+                      level: selectedLevel,
+                      accentBg: "rgba(20, 184, 166, 0.14)",
+                      accentColor: "#0F766E",
+                      emoji: "💬",
+                      image: "/illustrations/speaking-friends.jpg",
+                      openingEn:
+                        "Hey there! How's your day going so far? We can talk about anything on your mind—work, hobbies, movies, or just random thoughts!",
+                      openingVi:
+                        "Chào bạn! Hôm nay của bạn thế nào? Mình có thể trò chuyện thoải mái về bất kỳ điều gì bạn thích nhé!",
+                      goalsEn: [],
+                      goalsVi: [],
+                      starterReplies: [
+                        "Pretty good! I had a busy morning, how about you?",
+                        "I'd love to chat about a movie I watched recently.",
+                      ],
+                      usefulVocab: [],
+                    });
+                  }}
+                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90 disabled:opacity-70"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  <span>{t("Free Talk (No Goals)", "Nói chuyện tự do")}</span>
                 </button>
 
                 <button
@@ -2826,16 +2876,18 @@ export function SpeakingScreen({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setMobilePopup("context")}
-              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11.5px] font-bold"
-              style={{ color: "var(--brand-primary-text)" }}
-              title={t("Goals", "Mục tiêu")}
-            >
-              <Target className="h-3.5 w-3.5" />
-              <span>{completedGoalIndices.length}/{totalGoals}</span>
-            </button>
+            {totalGoals > 0 && (
+              <button
+                type="button"
+                onClick={() => setMobilePopup("context")}
+                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11.5px] font-bold"
+                style={{ color: "var(--brand-primary-text)" }}
+                title={t("Goals", "Mục tiêu")}
+              >
+                <Target className="h-3.5 w-3.5" />
+                <span>{completedGoalIndices.length}/{totalGoals}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setMobilePopup("feedback")}

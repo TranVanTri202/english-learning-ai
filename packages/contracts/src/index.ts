@@ -1205,8 +1205,9 @@ export const startSpeakingSessionSchema = z.object({
 export type StartSpeakingSessionDto = z.infer<typeof startSpeakingSessionSchema>;
 
 export const createCustomSpeakingSessionSchema = z.object({
-  prompt: z.string().trim().min(2).max(300),
+  prompt: z.string().trim().max(300).default(""),
   cefrLevel: cefrLevelSchema.default("B1"),
+  freeTalk: z.boolean().optional().default(false),
 });
 
 export type CreateCustomSpeakingSessionDto = z.infer<
