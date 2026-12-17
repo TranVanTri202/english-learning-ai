@@ -153,6 +153,234 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "viPrompt": "Cảm ơn rất nhiều, chúc bạn một ngày tốt lành!",
         "referenceEn": "Thank you very much, have a nice day!",
         "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x1",
+        "viPrompt": "Tôi tên là Lan và tôi hai mươi lăm tuổi.",
+        "referenceEn": "My name is Lan and I am twenty-five years old.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x2",
+        "viPrompt": "Hôm nay trời nắng và rất ấm áp.",
+        "referenceEn": "Today it is sunny and very warm.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x3",
+        "viPrompt": "Bàn làm việc của tôi ở cạnh cửa sổ.",
+        "referenceEn": "My desk is next to the window.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x4",
+        "viPrompt": "Cô ấy là giáo viên tiếng Anh ở trường tôi.",
+        "referenceEn": "She is an English teacher at my school.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x5",
+        "viPrompt": "Chúng tôi có hai con mèo màu trắng.",
+        "referenceEn": "We have two white cats.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x6",
+        "viPrompt": "Bạn sống ở thành phố nào?",
+        "referenceEn": "Which city do you live in?",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x7",
+        "viPrompt": "Tôi không uống cà phê vào buổi tối.",
+        "referenceEn": "I do not drink coffee in the evening.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x8",
+        "viPrompt": "Anh ấy đi làm lúc tám giờ sáng.",
+        "referenceEn": "He goes to work at eight o'clock in the morning.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x9",
+        "viPrompt": "Quyển sách này rất hay và dễ hiểu.",
+        "referenceEn": "This book is very good and easy to understand.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x10",
+        "viPrompt": "Phòng khách của nhà tôi rất rộng.",
+        "referenceEn": "My living room is very large.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x11",
+        "viPrompt": "Tôi thích ăn trái cây tươi mỗi ngày.",
+        "referenceEn": "I like eating fresh fruit every day.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x12",
+        "viPrompt": "Xe buýt số 10 dừng ngay trước công ty.",
+        "referenceEn": "Bus number 10 stops right in front of the company.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x13",
+        "viPrompt": "Chị gái tôi đang nấu bữa trưa trong bếp.",
+        "referenceEn": "My older sister is cooking lunch in the kitchen.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x14",
+        "viPrompt": "Bạn có anh chị em nào không?",
+        "referenceEn": "Do you have any brothers or sisters?",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x15",
+        "viPrompt": "Ngày mai là thứ Bảy, tôi không phải đi làm.",
+        "referenceEn": "Tomorrow is Saturday, so I do not have to go to work.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x16",
+        "viPrompt": "Tôi cần mua một cây bút mới và hai quyển vở.",
+        "referenceEn": "I need to buy a new pen and two notebooks.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x17",
+        "viPrompt": "Nhà vệ sinh ở tầng hai, bên tay phải.",
+        "referenceEn": "The restroom is on the second floor, on the right.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x18",
+        "viPrompt": "Mùa hè ở đây thường rất nóng.",
+        "referenceEn": "Summer here is usually very hot.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x19",
+        "viPrompt": "Tôi rất thích nghe nhạc trước khi ngủ.",
+        "referenceEn": "I really like listening to music before sleeping.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x20",
+        "viPrompt": "Con chó nhỏ đang chạy trong vườn.",
+        "referenceEn": "The small dog is running in the garden.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x21",
+        "viPrompt": "Xin lỗi, bây giờ là mấy giờ rồi ạ?",
+        "referenceEn": "Excuse me, what time is it now?",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x22",
+        "viPrompt": "Tôi uống hai lít nước mỗi ngày.",
+        "referenceEn": "I drink two liters of water every day.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x23",
+        "viPrompt": "Áo khoác của bạn màu đỏ rất đẹp.",
+        "referenceEn": "Your red jacket is very nice.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x24",
+        "viPrompt": "Chúng tôi ăn cơm tối lúc bảy giờ.",
+        "referenceEn": "We eat dinner at seven o'clock.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x25",
+        "viPrompt": "Tôi có một cuộc hẹn với nha sĩ vào thứ Tư.",
+        "referenceEn": "I have an appointment with the dentist on Wednesday.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x26",
+        "viPrompt": "Siêu thị ở đối diện ngân hàng.",
+        "referenceEn": "The supermarket is opposite the bank.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x27",
+        "viPrompt": "Anh ấy có thể bơi rất giỏi.",
+        "referenceEn": "He can swim very well.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x28",
+        "viPrompt": "Tôi thường đi bộ đến trạm xe buýt.",
+        "referenceEn": "I usually walk to the bus stop.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x29",
+        "viPrompt": "Điện thoại của tôi đang ở trên bàn.",
+        "referenceEn": "My phone is on the table.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x30",
+        "viPrompt": "Bạn muốn uống trà nóng hay nước cam?",
+        "referenceEn": "Do you want to drink hot tea or orange juice?",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x31",
+        "viPrompt": "Cuối tuần tôi hay đi dạo cùng bạn bè.",
+        "referenceEn": "On weekends I often go for a walk with friends.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x32",
+        "viPrompt": "Bức ảnh này chụp gia đình tôi năm ngoái.",
+        "referenceEn": "This photo shows my family last year.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x33",
+        "viPrompt": "Tôi đang học từ vựng mới mỗi buổi tối.",
+        "referenceEn": "I am learning new vocabulary every evening.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x34",
+        "viPrompt": "Đừng quên đóng cửa trước khi ra ngoài.",
+        "referenceEn": "Do not forget to close the door before going out.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x35",
+        "viPrompt": "Hôm nay tôi cảm thấy rất vui và khỏe.",
+        "referenceEn": "Today I feel very happy and healthy.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x36",
+        "viPrompt": "Cửa hàng bánh ngọt mở cửa suốt cả tuần.",
+        "referenceEn": "The bakery is open all week.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x37",
+        "viPrompt": "Tôi thích màu xanh lá cây hơn màu vàng.",
+        "referenceEn": "I prefer green to yellow.",
+        "cefrLevel": "A1"
+      },
+      {
+        "id": "a1-x38",
+        "viPrompt": "Hẹn gặp lại bạn vào sáng thứ Hai nhé!",
+        "referenceEn": "See you again on Monday morning!",
+        "cefrLevel": "A1"
       }
     ]
   },
@@ -304,6 +532,222 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "id": "a2-h8",
         "viPrompt": "Nếu trời không mưa ngày mai, chúng ta sẽ đi dã ngoại nhé.",
         "referenceEn": "If it doesn't rain tomorrow, we will go on a picnic.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x1",
+        "viPrompt": "Cuối tuần trước tôi đã đi xem phim với hai người bạn thân.",
+        "referenceEn": "Last weekend I went to see a movie with two close friends.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x2",
+        "viPrompt": "Bạn đã bao giờ đi du lịch đến Đà Nẵng chưa?",
+        "referenceEn": "Have you ever traveled to Da Nang?",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x3",
+        "viPrompt": "Tôi đang tìm một căn hộ nhỏ gần ga tàu điện.",
+        "referenceEn": "I am looking for a small apartment near the train station.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x4",
+        "viPrompt": "Thời tiết hôm nay mát mẻ hơn hôm qua nhiều.",
+        "referenceEn": "The weather today is much cooler than yesterday.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x5",
+        "viPrompt": "Tôi quên mang theo ô nên bị ướt hết trên đường về.",
+        "referenceEn": "I forgot to bring my umbrella, so I got completely wet on the way home.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x6",
+        "viPrompt": "Chúng tôi dự định tổ chức tiệc sinh nhật vào tối thứ Sáu.",
+        "referenceEn": "We plan to hold a birthday party on Friday night.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x7",
+        "viPrompt": "Bạn có thể nói chậm hơn một chút được không?",
+        "referenceEn": "Could you speak a little more slowly?",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x8",
+        "viPrompt": "Chiếc máy tính xách tay này nhẹ hơn chiếc cũ của tôi.",
+        "referenceEn": "This laptop is lighter than my old one.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x9",
+        "viPrompt": "Tôi phải ở lại văn phòng muộn hôm nay để hoàn thành bài thuyết trình.",
+        "referenceEn": "I have to stay at the office late today to finish the presentation.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x10",
+        "viPrompt": "Khi tôi đến sân bay, trời bắt đầu mưa to.",
+        "referenceEn": "When I arrived at the airport, it started raining heavily.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x11",
+        "viPrompt": "Tôi thích tự nấu ăn ở nhà hơn là đi ăn ngoài mỗi ngày.",
+        "referenceEn": "I prefer cooking at home to eating out every day.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x12",
+        "viPrompt": "Bạn mất bao lâu để đi từ nhà đến chỗ làm?",
+        "referenceEn": "How long does it take you to get from home to work?",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x13",
+        "viPrompt": "Chúng tôi đã đặt bàn cho bốn người lúc bảy giờ tối.",
+        "referenceEn": "We reserved a table for four people at seven in the evening.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x14",
+        "viPrompt": "Tháng sau tôi sẽ tham gia một khóa học nấu ăn.",
+        "referenceEn": "Next month I am going to join a cooking class.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x15",
+        "viPrompt": "Tôi không tìm thấy chìa khóa xe ở đâu cả.",
+        "referenceEn": "I cannot find my car keys anywhere.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x16",
+        "viPrompt": "Bức thư này được gửi từ văn phòng ở Singapore.",
+        "referenceEn": "This letter was sent from the office in Singapore.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x17",
+        "viPrompt": "Nếu bạn mệt, hãy nghỉ ngơi khoảng mười lăm phút nhé.",
+        "referenceEn": "If you are tired, take a rest for about fifteen minutes.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x18",
+        "viPrompt": "Tôi thường nghe podcast tiếng Anh khi đang rửa bát.",
+        "referenceEn": "I usually listen to English podcasts while washing the dishes.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x19",
+        "viPrompt": "Giá vé máy bay vào mùa hè thường đắt hơn mùa thu.",
+        "referenceEn": "Flight tickets in summer are usually more expensive than in autumn.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x20",
+        "viPrompt": "Anh ấy đã giúp tôi sửa lỗi mạng trên máy tính.",
+        "referenceEn": "He helped me fix the network error on my computer.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x21",
+        "viPrompt": "Đừng lo lắng quá, mọi chuyện rồi sẽ ổn thôi.",
+        "referenceEn": "Do not worry too much; everything will be fine.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x22",
+        "viPrompt": "Tôi vừa nhận được tin nhắn từ đồng nghiệp cũ.",
+        "referenceEn": "I just received a text message from a former colleague.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x23",
+        "viPrompt": "Khách sạn này có hồ bơi và phòng tập thể dục miễn phí.",
+        "referenceEn": "This hotel has a free swimming pool and gym.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x24",
+        "viPrompt": "Tôi muốn đổi cái áo này sang cỡ lớn hơn.",
+        "referenceEn": "I would like to exchange this shirt for a larger size.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x25",
+        "viPrompt": "Sáng nay đường phố rất đông vì có hội chợ.",
+        "referenceEn": "This morning the streets were very crowded because of a fair.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x26",
+        "viPrompt": "Bạn có muốn thử món tráng miệng đặc biệt hôm nay không?",
+        "referenceEn": "Would you like to try today's special dessert?",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x27",
+        "viPrompt": "Tôi cần sạc điện thoại trước khi ra khỏi nhà.",
+        "referenceEn": "I need to charge my phone before leaving home.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x28",
+        "viPrompt": "Cô ấy học tiếng Anh rất chăm chỉ để chuẩn bị đi du học.",
+        "referenceEn": "She studies English very hard to prepare for studying abroad.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x29",
+        "viPrompt": "Chúng tôi đã chụp rất nhiều ảnh đẹp ở bảo tàng.",
+        "referenceEn": "We took a lot of nice photos at the museum.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x30",
+        "viPrompt": "Làm ơn cho tôi hóa đơn thanh toán, cảm ơn.",
+        "referenceEn": "Please bring me the bill, thank you.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x31",
+        "viPrompt": "Tôi thích đọc truyện ngắn trước giờ đi ngủ để thư giãn.",
+        "referenceEn": "I like reading short stories before bedtime to relax.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x32",
+        "viPrompt": "Xe lửa sẽ khởi hành trong vòng mười phút nữa.",
+        "referenceEn": "The train will depart in ten minutes.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x33",
+        "viPrompt": "Bạn có biết quán cà phê nào yên tĩnh quanh đây không?",
+        "referenceEn": "Do you know any quiet coffee shops around here?",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x34",
+        "viPrompt": "Tôi đã mất gần một tiếng để tìm chỗ đỗ xe.",
+        "referenceEn": "It took me nearly an hour to find a parking space.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x35",
+        "viPrompt": "Cuối năm nay gia đình tôi sẽ đi du lịch cùng nhau.",
+        "referenceEn": "At the end of this year my family will travel together.",
+        "cefrLevel": "A2"
+      },
+      {
+        "id": "a2-x36",
+        "viPrompt": "Cảm ơn bạn rất nhiều vì đã đón tôi ở sân bay.",
+        "referenceEn": "Thank you very much for picking me up at the airport.",
         "cefrLevel": "A2"
       }
     ]
@@ -457,6 +901,222 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "viPrompt": "Cảm ơn anh chị đã dành thời gian phỏng vấn tôi ngày hôm nay.",
         "referenceEn": "Thank you for taking the time to interview me today.",
         "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x1",
+        "viPrompt": "Tôi đã chuyển sang bộ phận thiết kế sản phẩm từ đầu năm nay.",
+        "referenceEn": "I moved to the product design department at the beginning of this year.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x2",
+        "viPrompt": "Nếu chúng ta không đặt hàng sớm, kho có thể hết linh kiện vào tuần tới.",
+        "referenceEn": "If we do not place the order early, the warehouse may run out of parts next week.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x3",
+        "viPrompt": "Bạn có thể giải thích rõ hơn về lý do thay đổi lịch trình không?",
+        "referenceEn": "Could you explain more clearly why the schedule was changed?",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x4",
+        "viPrompt": "Nhờ sự hỗ trợ của cả nhóm, dự án đã hoàn thành trước thời hạn.",
+        "referenceEn": "Thanks to the whole team's support, the project was completed ahead of schedule.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x5",
+        "viPrompt": "Tôi nghĩ chúng ta nên khảo sát ý kiến người dùng trước khi ra mắt tính năng mới.",
+        "referenceEn": "I think we should survey user feedback before launching the new feature.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x6",
+        "viPrompt": "Khách hàng phản hồi rằng giao diện mới dễ sử dụng hơn nhiều.",
+        "referenceEn": "Customers reported that the new interface is much easier to use.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x7",
+        "viPrompt": "Tôi vẫn chưa nhận được xác nhận đặt phòng từ khách sạn.",
+        "referenceEn": "I still have not received the booking confirmation from the hotel.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x8",
+        "viPrompt": "Khi làm việc nhóm, việc lắng nghe ý kiến khác biệt rất quan trọng.",
+        "referenceEn": "When working in a team, listening to different opinions is very important.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x9",
+        "viPrompt": "Chi phí vận chuyển đã tăng nhẹ trong quý vừa qua.",
+        "referenceEn": "Shipping costs increased slightly during the past quarter.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x10",
+        "viPrompt": "Nếu tôi có thêm thời gian, tôi sẽ kiểm tra lại toàn bộ số liệu.",
+        "referenceEn": "If I had more time, I would double-check all the figures.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x11",
+        "viPrompt": "Chúng tôi đang tìm kiếm một nhà cung cấp có thể giao hàng đúng hẹn.",
+        "referenceEn": "We are looking for a supplier who can deliver on time.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x12",
+        "viPrompt": "Bản hợp đồng này cần được phòng pháp chế xem xét trước khi ký.",
+        "referenceEn": "This contract needs to be reviewed by the legal department before signing.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x13",
+        "viPrompt": "Tôi khuyên bạn nên sao lưu dữ liệu quan trọng lên đám mây mỗi tuần.",
+        "referenceEn": "I recommend backing up important data to the cloud every week.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x14",
+        "viPrompt": "Mặc dù gặp một số sự cố kỹ thuật, buổi hội thảo vẫn diễn ra suôn sẻ.",
+        "referenceEn": "Although there were some technical issues, the workshop still went smoothly.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x15",
+        "viPrompt": "Bạn đã chuẩn bị xong tài liệu cho buổi đào tạo ngày mai chưa?",
+        "referenceEn": "Have you finished preparing the materials for tomorrow's training session?",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x16",
+        "viPrompt": "Tôi thích làm việc ở môi trường cho phép nhân viên chủ động giờ giấc.",
+        "referenceEn": "I enjoy working in an environment that allows employees flexible hours.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x17",
+        "viPrompt": "Đừng ngần ngại liên hệ với tôi nếu bạn cần thêm thông tin.",
+        "referenceEn": "Do not hesitate to contact me if you need further information.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x18",
+        "viPrompt": "Việc đặt mục tiêu nhỏ mỗi ngày giúp tôi duy trì động lực học tập.",
+        "referenceEn": "Setting small daily goals helps me stay motivated to learn.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x19",
+        "viPrompt": "Hội nghị năm nay thu hút hơn hai trăm khách mời từ khắp cả nước.",
+        "referenceEn": "This year's conference attracted over two hundred guests from across the country.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x20",
+        "viPrompt": "Tôi vừa cập nhật lại lịch họp trên hệ thống để tránh trùng giờ.",
+        "referenceEn": "I just updated the meeting schedule on the system to avoid time conflicts.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x21",
+        "viPrompt": "Nếu trời tiếp tục mưa lớn, sự kiện ngoài trời sẽ được chuyển vào hội trường.",
+        "referenceEn": "If it keeps raining heavily, the outdoor event will be moved into the hall.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x22",
+        "viPrompt": "Kỹ năng giao tiếp rõ ràng giúp giảm đáng kể hiểu lầm nơi công sở.",
+        "referenceEn": "Clear communication skills significantly reduce misunderstandings at work.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x23",
+        "viPrompt": "Tôi dự định lấy chứng chỉ tiếng Anh quốc tế vào cuối mùa thu.",
+        "referenceEn": "I plan to earn an international English certificate by late autumn.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x24",
+        "viPrompt": "Hệ thống thanh toán sẽ tạm ngừng hoạt động ba mươi phút để bảo trì.",
+        "referenceEn": "The payment system will be temporarily unavailable for thirty minutes for maintenance.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x25",
+        "viPrompt": "Nhân viên mới sẽ được hướng dẫn quy trình làm việc trong tuần đầu tiên.",
+        "referenceEn": "New employees will be guided through the workflow during their first week.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x26",
+        "viPrompt": "Chúng tôi đánh giá cao sự kiên nhẫn của quý khách trong lúc chờ đợi.",
+        "referenceEn": "We appreciate your patience while waiting.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x27",
+        "viPrompt": "Tôi đã học được nhiều kinh nghiệm thực tế từ dự án vừa rồi.",
+        "referenceEn": "I learned a lot of practical experience from the recent project.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x28",
+        "viPrompt": "Hãy đảm bảo rằng mọi thiết bị đã được tắt trước khi rời văn phòng.",
+        "referenceEn": "Please make sure all equipment is turned off before leaving the office.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x29",
+        "viPrompt": "Việc đọc tin tức kinh doanh mỗi sáng giúp tôi nắm bắt xu hướng thị trường.",
+        "referenceEn": "Reading business news every morning helps me keep up with market trends.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x30",
+        "viPrompt": "Chúng ta cần tìm giải pháp tiết kiệm thời gian hơn cho quy trình đóng gói.",
+        "referenceEn": "We need to find a more time-saving solution for the packing process.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x31",
+        "viPrompt": "Anh ấy đề nghị hoãn chuyến công tác sang tuần sau để hoàn tất hồ sơ.",
+        "referenceEn": "He suggested postponing the business trip until next week to finish the paperwork.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x32",
+        "viPrompt": "Tôi rất vui khi thấy kết quả kiểm tra tháng này tiến bộ rõ rệt.",
+        "referenceEn": "I am very glad to see clear progress in this month's test results.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x33",
+        "viPrompt": "Khóa học trực tuyến này phù hợp cho những người đi làm bận rộn.",
+        "referenceEn": "This online course is suitable for busy working professionals.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x34",
+        "viPrompt": "Bạn có biết ai phụ trách đặt vé máy bay cho đoàn không?",
+        "referenceEn": "Do you know who is in charge of booking flights for the group?",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x35",
+        "viPrompt": "Tôi sẽ kiểm tra lại kho hàng và báo lại cho bạn trước trưa nay.",
+        "referenceEn": "I will check the warehouse inventory and get back to you before noon.",
+        "cefrLevel": "B1"
+      },
+      {
+        "id": "b1-x36",
+        "viPrompt": "Sau khi tốt nghiệp, cô ấy muốn làm việc trong ngành thương mại điện tử.",
+        "referenceEn": "After graduating, she wants to work in the e-commerce industry.",
+        "cefrLevel": "B1"
       }
     ]
   },
@@ -609,6 +1269,222 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "viPrompt": "Tiết kiệm điện và nước tại văn phòng giúp doanh nghiệp vừa giảm chi phí vừa bảo vệ hành tinh.",
         "referenceEn": "Saving electricity and water at the office helps businesses cut costs while protecting the planet.",
         "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x1",
+        "viPrompt": "Việc áp dụng quy trình kiểm thử tự động đã giúp giảm một nửa số lỗi phát sinh sau khi phát hành.",
+        "referenceEn": "Adopting automated testing processes has cut post-release bugs in half.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x2",
+        "viPrompt": "Dù ngân sách bị cắt giảm, nhóm vẫn xoay xở để giữ nguyên chất lượng dịch vụ.",
+        "referenceEn": "Even though the budget was cut, the team still managed to maintain service quality.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x3",
+        "viPrompt": "Người tiêu dùng ngày càng quan tâm đến nguồn gốc và quy trình sản xuất của thực phẩm.",
+        "referenceEn": "Consumers are increasingly concerned about the origin and production process of food.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x4",
+        "viPrompt": "Sự chậm trễ trong khâu phê duyệt đã khiến chiến dịch quảng cáo bị lùi lại hai tuần.",
+        "referenceEn": "Delays in the approval stage pushed the advertising campaign back by two weeks.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x5",
+        "viPrompt": "Bất kỳ thay đổi nào về điều khoản hợp đồng đều phải được hai bên xác nhận bằng văn bản.",
+        "referenceEn": "Any changes to the contract terms must be confirmed in writing by both parties.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x6",
+        "viPrompt": "Nhờ phân tích dữ liệu hành vi khách hàng, công ty đã tối ưu được tỷ lệ giữ chân người dùng.",
+        "referenceEn": "By analyzing customer behavior data, the company optimized its user retention rate.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x7",
+        "viPrompt": "Không phải lúc nào công nghệ mới nhất cũng là lựa chọn phù hợp nhất cho doanh nghiệp nhỏ.",
+        "referenceEn": "The latest technology is not always the most suitable option for a small business.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x8",
+        "viPrompt": "Sự thiếu hụt nhân lực có tay nghề cao đang tạo ra thách thức lớn cho ngành sản xuất.",
+        "referenceEn": "A shortage of skilled labor is creating a major challenge for the manufacturing sector.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x9",
+        "viPrompt": "Nếu được triển khai đúng cách, chương trình đào tạo nội bộ sẽ nâng cao năng suất đáng kể.",
+        "referenceEn": "If implemented properly, the internal training program will significantly boost productivity.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x10",
+        "viPrompt": "Cô ấy được đánh giá cao nhờ khả năng giữ bình tĩnh khi xử lý khủng hoảng truyền thông.",
+        "referenceEn": "She is highly regarded for her ability to stay calm when handling media crises.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x11",
+        "viPrompt": "Thị trường bất động sản đang có dấu hiệu phục hồi sau giai đoạn trầm lắng kéo dài.",
+        "referenceEn": "The real estate market is showing signs of recovery after a prolonged slowdown.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x12",
+        "viPrompt": "Việc tiêu chuẩn hóa tài liệu hướng dẫn giúp nhân viên mới hòa nhập nhanh hơn rất nhiều.",
+        "referenceEn": "Standardizing documentation helps new hires onboard much more quickly.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x13",
+        "viPrompt": "Nhiều chuyên gia cảnh báo rằng làm việc quá sức kéo dài sẽ làm suy giảm khả năng sáng tạo.",
+        "referenceEn": "Many experts warn that prolonged overwork diminishes creativity.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x14",
+        "viPrompt": "Để thu hút nhân tài trẻ, doanh nghiệp cần xây dựng văn hóa phản hồi minh bạch.",
+        "referenceEn": "To attract young talent, companies need to build a culture of transparent feedback.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x15",
+        "viPrompt": "Dựa trên phản hồi từ đợt thử nghiệm, chúng tôi đã đơn giản hóa màn hình thanh toán.",
+        "referenceEn": "Based on feedback from the pilot test, we simplified the checkout screen.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x16",
+        "viPrompt": "Một kế hoạch dự phòng rõ ràng sẽ giảm thiểu rủi ro khi chuỗi cung ứng bị gián đoạn.",
+        "referenceEn": "A clear contingency plan minimizes risk when supply chains are disrupted.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x17",
+        "viPrompt": "Tính linh hoạt trong chính sách đổi trả là yếu tố giúp tăng niềm tin khi mua sắm trực tuyến.",
+        "referenceEn": "Flexibility in return policies is a key factor in building trust for online shopping.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x18",
+        "viPrompt": "Thay vì mở rộng ồ ạt, thương hiệu này chọn tập trung nâng cao trải nghiệm tại các cửa hàng hiện có.",
+        "referenceEn": "Instead of expanding rapidly, the brand chose to focus on improving experiences at existing stores.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x19",
+        "viPrompt": "Càng nhiều dữ liệu được lưu trữ trên đám mây, yêu cầu về bảo mật mạng càng trở nên khắt khe.",
+        "referenceEn": "The more data is stored in the cloud, the stricter cybersecurity requirements become.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x20",
+        "viPrompt": "Cuộc khảo sát cho thấy phần lớn nhân viên ưu tiên phúc lợi sức khỏe hơn tiền thưởng ngắn hạn.",
+        "referenceEn": "The survey showed that most employees prioritize health benefits over short-term bonuses.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x21",
+        "viPrompt": "Việc đầu tư vào năng lượng mặt trời giúp nhà máy tiết kiệm hàng tỷ đồng tiền điện mỗi năm.",
+        "referenceEn": "Investing in solar energy helps the factory save billions of dong in electricity costs each year.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x22",
+        "viPrompt": "Khả năng truyền đạt ý tưởng kỹ thuật bằng ngôn ngữ đơn giản là một lợi thế rất lớn.",
+        "referenceEn": "The ability to explain technical ideas in plain language is a huge advantage.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x23",
+        "viPrompt": "Nếu không có cơ chế giám sát hiệu quả, quy định mới khó có thể phát huy tác dụng.",
+        "referenceEn": "Without an effective monitoring mechanism, the new regulation is unlikely to take effect.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x24",
+        "viPrompt": "Sự kết hợp giữa học trực tuyến và thực hành trực tiếp mang lại kết quả vượt trội.",
+        "referenceEn": "Combining online learning with hands-on practice yields superior results.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x25",
+        "viPrompt": "Họ đã đàm phán suốt ba ngày trước khi đạt được thỏa thuận phân phối độc quyền.",
+        "referenceEn": "They negotiated for three days before reaching an exclusive distribution agreement.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x26",
+        "viPrompt": "Áp lực cạnh tranh buộc các nhà bán lẻ truyền thống phải đổi mới mô hình kinh doanh.",
+        "referenceEn": "Competitive pressure is forcing traditional retailers to innovate their business models.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x27",
+        "viPrompt": "Bản cập nhật phần mềm lần này tập trung vào cải thiện tốc độ và độ ổn định.",
+        "referenceEn": "This software update focuses on improving speed and stability.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x28",
+        "viPrompt": "Không ít dự án thất bại chỉ vì thiếu sự thống nhất mục tiêu ngay từ giai đoạn đầu.",
+        "referenceEn": "Quite a few projects fail simply due to a lack of aligned goals from the start.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x29",
+        "viPrompt": "Việc khuyến khích nhân viên đóng góp ý kiến giúp phát hiện sớm nhiều lỗ hổng vận hành.",
+        "referenceEn": "Encouraging employees to share feedback helps identify operational gaps early.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x30",
+        "viPrompt": "Tỷ lệ hài lòng của khách hàng đã đạt mức cao nhất trong vòng năm năm trở lại đây.",
+        "referenceEn": "The customer satisfaction rate has reached its highest level in the past five years.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x31",
+        "viPrompt": "Chúng tôi cam kết sử dụng nguyên liệu có nguồn gốc rõ ràng và thân thiện với môi trường.",
+        "referenceEn": "We are committed to using traceable and environmentally friendly ingredients.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x32",
+        "viPrompt": "Khi đối mặt với biến động kinh tế, việc quản trị dòng tiền chặt chẽ trở nên tối quan trọng.",
+        "referenceEn": "When facing economic volatility, strict cash flow management becomes paramount.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x33",
+        "viPrompt": "Những kỹ năng mềm như đàm phán và quản lý thời gian ngày càng được nhà tuyển dụng coi trọng.",
+        "referenceEn": "Soft skills such as negotiation and time management are increasingly valued by employers.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x34",
+        "viPrompt": "Bài nghiên cứu này cung cấp bằng chứng thuyết phục về lợi ích của việc ngủ đủ giấc.",
+        "referenceEn": "This research paper provides compelling evidence on the benefits of getting enough sleep.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x35",
+        "viPrompt": "Sự phối hợp nhịp nhàng giữa các phòng ban là chìa khóa dẫn đến thành công của chiến dịch.",
+        "referenceEn": "Smooth coordination among departments is the key to the campaign's success.",
+        "cefrLevel": "B2"
+      },
+      {
+        "id": "b2-x36",
+        "viPrompt": "Mục tiêu dài hạn của chúng tôi là xây dựng một nền tảng học tập tiếp cận được cho mọi người.",
+        "referenceEn": "Our long-term goal is to build a learning platform accessible to everyone.",
+        "cefrLevel": "B2"
       }
     ]
   },
@@ -748,6 +1624,234 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "id": "c1-d8",
         "viPrompt": "Việc trì hoãn quyết định quan trọng chỉ khiến chi phí khắc phục về sau tăng gấp bội.",
         "referenceEn": "Delaying critical decisions only compounds the eventual cost of remediation.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x1",
+        "viPrompt": "Không chỉ tối ưu hóa chi phí vận hành, hệ thống mới còn giảm thiểu đáng kể sai sót do nhập liệu thủ công.",
+        "referenceEn": "Not only does the new system optimize operational costs, but it also significantly reduces manual data-entry errors.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x2",
+        "viPrompt": "Chính sự thiếu nhất quán trong thông điệp truyền thông đã làm xói mòn niềm tin của cổ đông.",
+        "referenceEn": "It was precisely the inconsistency in corporate messaging that eroded shareholder confidence.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x3",
+        "viPrompt": "Dù các chỉ số tăng trưởng ngắn hạn rất ấn tượng, bài toán giữ chân người dùng mới là thước đo thực chất.",
+        "referenceEn": "Impressive as short-term growth metrics may be, user retention remains the true benchmark.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x4",
+        "viPrompt": "Nếu không giải quyết triệt để nút thắt ở khâu kiểm duyệt, toàn bộ quy trình sẽ tiếp tục bị đình trệ.",
+        "referenceEn": "Unless the bottleneck in the review stage is resolved, the entire workflow will remain stalled.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x5",
+        "viPrompt": "Báo cáo kiểm toán độc lập đã phơi bày hàng loạt lỗ hổng trong cơ chế quản trị rủi ro.",
+        "referenceEn": "The independent audit report exposed a series of vulnerabilities in the risk-governance framework.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x6",
+        "viPrompt": "Việc áp đặt các tiêu chuẩn cứng nhắc lên mọi thị trường địa phương hiếm khi mang lại hiệu quả lâu dài.",
+        "referenceEn": "Imposing rigid standards across every local market rarely yields lasting results.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x7",
+        "viPrompt": "Chưa bao giờ nhu cầu về nguồn nhân lực am hiểu cả công nghệ lẫn quản trị lại cấp thiết như hiện nay.",
+        "referenceEn": "Never before has the demand for talent fluent in both technology and management been so urgent.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x8",
+        "viPrompt": "Bằng cách tái cấu trúc danh mục sản phẩm, doanh nghiệp đã chuyển hướng nguồn lực sang các phân khúc sinh lời cao hơn.",
+        "referenceEn": "By restructuring its product portfolio, the company redirected resources toward higher-margin segments.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x9",
+        "viPrompt": "Những giả định lạc quan quá mức về tốc độ tăng trưởng đã dẫn đến tình trạng dư thừa công suất.",
+        "referenceEn": "Overly optimistic assumptions about growth rates led to severe excess capacity.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x10",
+        "viPrompt": "Một nền văn hóa doanh nghiệp lành mạnh đòi hỏi sự cân bằng tinh tế giữa kỷ luật và tính cởi mở.",
+        "referenceEn": "A healthy corporate culture requires a delicate balance between discipline and openness.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x11",
+        "viPrompt": "Trước khi phê duyệt khoản đầu tư quy mô lớn này, hội đồng quản trị yêu cầu một phân tích kịch bản toàn diện.",
+        "referenceEn": "Before approving this large-scale investment, the board requested a comprehensive scenario analysis.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x12",
+        "viPrompt": "Sự trỗi dậy của các nền tảng số đang tái định hình hoàn toàn cán cân quyền lực trong ngành bán lẻ.",
+        "referenceEn": "The rise of digital platforms is fundamentally reshaping the balance of power in retail.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x13",
+        "viPrompt": "Dù nhận được nhiều lời khen từ giới chuyên môn, sản phẩm vẫn chật vật tìm chỗ đứng trên thị trường đại chúng.",
+        "referenceEn": "Despite earning praise from experts, the product struggled to gain traction in the mass market.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x14",
+        "viPrompt": "Việc đánh giá hiệu suất chỉ dựa trên số giờ làm việc tại văn phòng đã trở nên lỗi thời.",
+        "referenceEn": "Evaluating performance solely by hours spent in the office has become obsolete.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x15",
+        "viPrompt": "Chỉ sau khi tiến hành thử nghiệm mù đôi, nhóm nghiên cứu mới loại bỏ được thiên kiến xác nhận.",
+        "referenceEn": "Only after conducting a double-blind trial did the research team eliminate confirmation bias.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x16",
+        "viPrompt": "Các nhà hoạch định chính sách phải cân nhắc kỹ giữa mục tiêu tăng trưởng nhanh và ổn định vĩ mô.",
+        "referenceEn": "Policymakers must carefully weigh rapid growth targets against macroeconomic stability.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x17",
+        "viPrompt": "Sự minh bạch về thuật toán đang trở thành yêu cầu pháp lý bắt buộc tại nhiều quốc gia phát triển.",
+        "referenceEn": "Algorithmic transparency is becoming a mandatory legal requirement across many developed nations.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x18",
+        "viPrompt": "Khả năng tổng hợp thông tin đa chiều giúp nhà quản lý đưa ra quyết định sáng suốt hơn trong bối cảnh bất định.",
+        "referenceEn": "The ability to synthesize multi-dimensional information enables managers to make sounder decisions amid uncertainty.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x19",
+        "viPrompt": "Thay vì đối đầu trực diện, công ty lựa chọn chiến lược hợp tác bổ trợ với các đối tác bản địa.",
+        "referenceEn": "Rather than confronting competitors head-on, the company opted for complementary partnerships with local players.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x20",
+        "viPrompt": "Mối liên hệ nhân quả giữa hai biến số này vẫn cần thêm dữ liệu thực nghiệm để khẳng định.",
+        "referenceEn": "The causal link between these two variables still requires further empirical data to substantiate.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x21",
+        "viPrompt": "Quá trình chuyển đổi sang kinh tế tuần hoàn đòi hỏi sự đồng bộ từ khâu thiết kế đến thu hồi sản phẩm.",
+        "referenceEn": "Transitioning to a circular economy demands alignment from product design through end-of-life recovery.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x22",
+        "viPrompt": "Những bài học rút ra từ thất bại ban đầu đã đặt nền móng vững chắc cho thành công sau này.",
+        "referenceEn": "Lessons drawn from early setbacks laid a solid foundation for subsequent success.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x23",
+        "viPrompt": "Việc lạm dụng các thuật ngữ chuyên ngành đôi khi khiến người nghe khó nắm bắt thông điệp cốt lõi.",
+        "referenceEn": "Overusing technical jargon can occasionally obscure the core message for listeners.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x24",
+        "viPrompt": "Một cuộc đàm phán thành công không nhất thiết phải có kẻ thắng người thua mà nên hướng tới giá trị cộng hưởng.",
+        "referenceEn": "A successful negotiation need not produce a winner and a loser; rather, it should aim for mutual value creation.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x25",
+        "viPrompt": "Khi chuỗi cung ứng toàn cầu ngày càng phân mảnh, tính tự chủ về công nghệ lõi trở thành ưu tiên chiến lược.",
+        "referenceEn": "As global supply chains grow increasingly fragmented, autonomy in core technologies becomes a strategic priority.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x26",
+        "viPrompt": "Bất chấp những biến động địa chính trị, dòng vốn đầu tư vào năng lượng sạch vẫn duy trì đà tăng trưởng ổn định.",
+        "referenceEn": "Despite geopolitical turbulence, capital inflows into clean energy maintained steady momentum.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x27",
+        "viPrompt": "Sự khác biệt về kỳ vọng giữa các thế hệ trong lực lượng lao động đòi hỏi phương thức lãnh đạo linh hoạt hơn.",
+        "referenceEn": "Generational differences in workplace expectations call for a more adaptable leadership style.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x28",
+        "viPrompt": "Không có công thức chung nào đảm bảo thành công cho mọi mô hình khởi nghiệp.",
+        "referenceEn": "There is no universal formula that guarantees success for every startup model.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x29",
+        "viPrompt": "Việc đầu tư bài bản vào nghiên cứu và phát triển là yếu tố sống còn để duy trì biên lợi nhuận.",
+        "referenceEn": "Disciplined investment in research and development is vital to sustaining profit margins.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x30",
+        "viPrompt": "Tài liệu đề xuất đã chỉ ra những hệ lụy dài hạn nếu tiếp tục trì hoãn cải cách hệ thống.",
+        "referenceEn": "The proposal paper outlined the long-term repercussions of further delaying systemic reform.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x31",
+        "viPrompt": "Cần thận trọng khi ngoại suy xu hướng tương lai chỉ từ dữ liệu của một giai đoạn bất thường.",
+        "referenceEn": "Caution is warranted when extrapolating future trends solely from data gathered during an anomalous period.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x32",
+        "viPrompt": "Việc chuẩn hóa quy trình phản hồi giúp rút ngắn đáng kể chu kỳ cải tiến sản phẩm.",
+        "referenceEn": "Streamlining feedback loops significantly shortens the product iteration cycle.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x33",
+        "viPrompt": "Mỗi quyết định phân bổ ngân sách đều phản ánh rõ thứ tự ưu tiên thực sự của tổ chức.",
+        "referenceEn": "Every budget allocation decision clearly reflects an organization's true priorities.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x34",
+        "viPrompt": "Để giữ vững uy tín thương hiệu, doanh nghiệp phải hành động nhất quán với những giá trị đã tuyên bố.",
+        "referenceEn": "To preserve brand credibility, a company must act consistently with its stated values.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x35",
+        "viPrompt": "Sự kết hợp giữa tư duy phản biện và lòng thấu cảm tạo nên phẩm chất của một người cố vấn xuất sắc.",
+        "referenceEn": "Combining critical thinking with empathy defines an exceptional mentor.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x36",
+        "viPrompt": "Báo cáo thường niên năm nay nhấn mạnh cam kết giảm một nửa lượng khí thải vào năm 2030.",
+        "referenceEn": "This year's annual report underscores the commitment to halving emissions by 2030.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x37",
+        "viPrompt": "Chỉ khi mọi bên liên quan cùng chia sẻ trách nhiệm, sáng kiến cộng đồng mới có thể duy trì bền vững.",
+        "referenceEn": "Only when all stakeholders share accountability can community initiatives remain sustainable.",
+        "cefrLevel": "C1"
+      },
+      {
+        "id": "c1-x38",
+        "viPrompt": "Độ tin cậy của hệ thống được kiểm chứng qua hàng triệu giao dịch mỗi ngày mà không gặp gián đoạn.",
+        "referenceEn": "The system's reliability has been proven across millions of daily transactions without interruption.",
         "cefrLevel": "C1"
       }
     ]
@@ -900,6 +2004,222 @@ export const CURATED_TRANSLATION_PACKS: CuratedTranslationPack[] = [
         "id": "c2-e10",
         "viPrompt": "Dù lập luận sắc bén đến đâu, bài viết vẫn cần dẫn chứng thực tế để tạo sức nặng thuyết phục.",
         "referenceEn": "However incisive the argument may be, the essay still requires concrete evidence to carry persuasive weight.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x1",
+        "viPrompt": "Điều đáng suy ngẫm không nằm ở bản thân công nghệ, mà ở cách con người lựa chọn sử dụng nó cho mục đích nào.",
+        "referenceEn": "What warrants reflection lies not in technology itself, but in the ends to which humanity chooses to deploy it.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x2",
+        "viPrompt": "Những lời hứa hẹn hào nhoáng thường che mờ thực tế rằng mọi chuyển biến bền vững đều đòi hỏi nỗ lực bền bỉ.",
+        "referenceEn": "Grandiose promises often obscure the reality that every lasting transformation demands patient, sustained effort.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x3",
+        "viPrompt": "Sự tinh tế trong giao tiếp đôi khi thể hiện ở việc biết khi nào nên lên tiếng và lúc nào cần giữ im lặng.",
+        "referenceEn": "Tact in communication often lies in knowing both when to speak up and when to hold one's tongue.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x4",
+        "viPrompt": "Dưới lăng kính của sử học, những sự kiện tưởng chừng ngẫu nhiên lại gắn kết với nhau bằng một logic lạnh lùng.",
+        "referenceEn": "Through the lens of history, seemingly random events are bound together by a sobering logic.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x5",
+        "viPrompt": "Một tác phẩm lớn không đưa ra câu trả lời đóng khung, mà khơi gợi nơi người đọc những câu hỏi day dứt.",
+        "referenceEn": "A great work does not hand out tidy answers; instead, it stirs lingering questions in the reader's mind.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x6",
+        "viPrompt": "Chính sự dung hòa giữa lý trí sắc sảo và trực giác nhạy bén đã giúp bà đưa ra quyết định táo bạo ấy.",
+        "referenceEn": "It was precisely the marriage of sharp intellect and keen intuition that enabled her to make that bold call.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x7",
+        "viPrompt": "Khi lợi ích ngắn hạn lấn át tầm nhìn dài hạn, cái giá phải trả thường đến muộn nhưng vô cùng đắt đỏ.",
+        "referenceEn": "When short-term gain eclipses long-term foresight, the price paid may arrive late, yet prove exorbitant.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x8",
+        "viPrompt": "Sự im lặng đồng thuận đôi khi còn nguy hiểm hơn cả những cuộc tranh luận gay gắt công khai.",
+        "referenceEn": "Tacit acquiescence can at times prove far more perilous than open, heated debate.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x9",
+        "viPrompt": "Ông ấy sở hữu khả năng hiếm có trong việc chuyển hóa những bất đồng sâu sắc thành động lực đổi mới.",
+        "referenceEn": "He possesses a rare gift for channeling deep-seated disagreements into a catalyst for renewal.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x10",
+        "viPrompt": "Trong thế giới tràn ngập tiếng ồn, sự điềm tĩnh và chiều sâu tư duy trở thành thứ xa xỉ đích thực.",
+        "referenceEn": "In a world saturated with noise, composure and depth of thought have become genuine luxuries.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x11",
+        "viPrompt": "Bề ngoài tưởng như một nhượng bộ nhỏ, nhưng thực chất đó là nước cờ chiến lược làm thay đổi toàn bộ cục diện.",
+        "referenceEn": "On the surface it looked like a minor concession, yet in reality it was a strategic gambit that altered the entire landscape.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x12",
+        "viPrompt": "Không có nền văn minh nào có thể đứng vững nếu đánh mất khả năng tự phản tỉnh trước những sai lầm của chính mình.",
+        "referenceEn": "No civilization can endure once it loses the capacity for self-examination in the face of its own errors.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x13",
+        "viPrompt": "Vẻ đẹp của ngôn từ không nằm ở sự cầu kỳ hoa mỹ, mà ở khả năng chạm thẳng vào bản chất của sự việc.",
+        "referenceEn": "The beauty of language lies not in ornate flourish, but in its power to cut straight to the heart of the matter.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x14",
+        "viPrompt": "Những định kiến ăn sâu hiếm khi bị lung lay bởi số liệu khô khan; chúng chỉ tan rã khi con người thực sự đối thoại.",
+        "referenceEn": "Deeply entrenched prejudices are rarely shaken by dry statistics; they dissolve only when people engage in genuine dialogue.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x15",
+        "viPrompt": "Cuộc cải tổ này, nói một cách dè dặt nhất, cũng là phép thử khắc nghiệt đối với bản lĩnh của ban điều hành.",
+        "referenceEn": "This overhaul is, to put it mildly, a severe test of the executive team's mettle.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x16",
+        "viPrompt": "Sự phong phú của trải nghiệm sống khiến giọng văn của tác giả vừa từng trải lại vừa giàu lòng trắc ẩn.",
+        "referenceEn": "The richness of lived experience lends the author's prose a voice at once seasoned and deeply compassionate.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x17",
+        "viPrompt": "Giữa hai thái cực bảo thủ và cực đoan, con đường trung dung đòi hỏi sự tỉnh táo lớn nhất.",
+        "referenceEn": "Between the poles of rigid conservatism and extremism, the middle path demands the greatest clarity of mind.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x18",
+        "viPrompt": "Một khi hệ thống mất đi tính chính danh trong mắt công chúng, mọi nỗ lực vá víu kỹ thuật đều trở nên vô nghĩa.",
+        "referenceEn": "Once an institution forfeits public legitimacy, no amount of technical patching can restore its standing.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x19",
+        "viPrompt": "Ánh hào quang của thành công ban đầu dễ khiến người ta nhầm lẫn giữa may mắn thời thế và năng lực thực thụ.",
+        "referenceEn": "The glow of early triumph easily tempts people to mistake favorable timing for genuine mastery.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x20",
+        "viPrompt": "Điều làm nên tầm vóc của một tư tưởng lớn là khả năng vượt qua giới hạn của thời đại mà nó ra đời.",
+        "referenceEn": "What defines the stature of a great idea is its capacity to transcend the confines of the era that birthed it.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x21",
+        "viPrompt": "Khi mọi lập luận đều được mài giũa đến độ sắc bén, cuộc đối thoại trở thành nghệ thuật của tư duy.",
+        "referenceEn": "When every argument is honed to a fine edge, dialogue becomes an art of thought.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x22",
+        "viPrompt": "Sự hào phóng thực sự không phô trương, mà lặng lẽ nâng đỡ người khác đúng lúc họ cần nhất.",
+        "referenceEn": "True generosity never seeks applause; it quietly lifts others at the very moment they need it most.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x23",
+        "viPrompt": "Chính những khoảng lặng giữa các câu nói mới là nơi chứa đựng nhiều thông điệp nhất.",
+        "referenceEn": "It is often in the pauses between words that the deepest meaning resides.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x24",
+        "viPrompt": "Nhìn lại chặng đường mười năm, những lựa chọn khó khăn nhất hóa ra lại là những quyết định sáng suốt nhất.",
+        "referenceEn": "Looking back over a decade, the hardest choices turned out to be the wisest ones.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x25",
+        "viPrompt": "Không ít sáng kiến táo bạo bị khai tử không phải vì thiếu ý tưởng, mà vì thiếu kiên nhẫn chờ đợi kết quả.",
+        "referenceEn": "Many bold initiatives perish not from a poverty of ideas, but from impatience for results.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x26",
+        "viPrompt": "Sự tự do đích thực luôn song hành cùng ý thức trách nhiệm đối với cộng đồng xung quanh.",
+        "referenceEn": "Genuine freedom always walks hand in hand with a sense of responsibility toward the wider community.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x27",
+        "viPrompt": "Nếu chỉ đo lường cuộc sống bằng những gì có thể đong đếm được, ta sẽ bỏ lỡ phần giá trị nhất của nó.",
+        "referenceEn": "If we measure life solely by what can be quantified, we risk missing what makes it most worthwhile.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x28",
+        "viPrompt": "Cách một xã hội đối xử với những người yếu thế phản ánh trung thực nhất thước đo văn minh của xã hội đó.",
+        "referenceEn": "How a society treats its most vulnerable members offers the truest measure of its civilization.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x29",
+        "viPrompt": "Từ đống tro tàn của khủng hoảng, những mô hình kinh doanh kiên cường nhất đã âm thầm hình thành.",
+        "referenceEn": "From the ashes of crisis, the most resilient business models quietly took shape.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x30",
+        "viPrompt": "Sức mạnh của một câu chuyện hay nằm ở chỗ nó khiến ta nhận ra chính mình trong hoàn cảnh của người khác.",
+        "referenceEn": "The power of a compelling story lies in how it lets us recognize ourselves in someone else's shoes.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x31",
+        "viPrompt": "Khi niềm đam mê được dẫn dắt bởi kỷ luật, giới hạn của năng lực cá nhân sẽ liên tục được mở rộng.",
+        "referenceEn": "When passion is guided by discipline, the boundaries of personal capability continually expand.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x32",
+        "viPrompt": "Mọi cuộc cách mạng tri thức đều bắt đầu từ việc dám đặt câu hỏi cho những điều lâu nay vẫn được coi là hiển nhiên.",
+        "referenceEn": "Every revolution in knowledge begins with daring to question what has long been taken for granted.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x33",
+        "viPrompt": "Sự khiêm tốn trước tri thức mênh mông giúp người học không bao giờ ngừng tiến bộ.",
+        "referenceEn": "Humility before the vastness of knowledge ensures a learner never ceases to grow.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x34",
+        "viPrompt": "Một bản dịch xuất sắc không chỉ trung thành với nguyên tác mà còn thổi được hồn tự nhiên của ngôn ngữ đích.",
+        "referenceEn": "An accomplished translation is not merely faithful to the original; it breathes the natural cadence of the target tongue.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x35",
+        "viPrompt": "Khi đối diện với nghịch cảnh, thái độ bình thản chính là chiếc neo giữ cho tâm trí không bị cuốn trôi.",
+        "referenceEn": "In the face of adversity, equanimity serves as the anchor that keeps the mind from drifting.",
+        "cefrLevel": "C2"
+      },
+      {
+        "id": "c2-x36",
+        "viPrompt": "Cuối cùng, di sản bền vững nhất mà mỗi người để lại là những giá trị tích cực họ đã gieo vào cuộc đời người khác.",
+        "referenceEn": "In the end, the most enduring legacy anyone leaves is the positive imprint made on the lives of others.",
         "cefrLevel": "C2"
       }
     ]
