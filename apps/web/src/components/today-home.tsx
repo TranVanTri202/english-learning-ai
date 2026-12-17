@@ -22,6 +22,7 @@ import { useUiStore } from "@/stores/ui-store";
 
 interface TodayHomeProps {
   t: (en: string, vi: string) => string;
+  isLoading?: boolean;
   userName: string;
   cefrLevel: string;
   studiedMinutes: number;
@@ -31,7 +32,9 @@ interface TodayHomeProps {
   savedVocabCount: number;
   weeklyActivity?: Array<{ date: string; attemptsCount: number }>;
   readyLessons: LessonDto[];
-  onOpenLesson: (lessonId: string) => void;
+  onOpenLesson: (lessonId: string, mode?: "LISTEN_AND_READ" | "DICTATION") => void;
+  onResumeToeicTest?: () => void;
+  onTranslateLesson?: (lesson: LessonDto) => void;
   onNavigate: (
     tab:
       | "create"
@@ -95,6 +98,7 @@ function formatDuration(seconds: number | null | undefined): string {
 
 export function TodayHome({
   t,
+  isLoading = false,
   userName,
   cefrLevel,
   studiedMinutes,
@@ -105,6 +109,8 @@ export function TodayHome({
   weeklyActivity = [],
   readyLessons,
   onOpenLesson,
+  onResumeToeicTest,
+  onTranslateLesson,
   onNavigate,
 }: TodayHomeProps) {
   const goalPercent = Math.min(
@@ -128,7 +134,15 @@ export function TodayHome({
   const isTet = accent === "tet";
   const greeting = getGreetingInfo(t);
   const hasDueWarning = dueReviewCount > 0;
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = [
+    t("Mon", "T2"),
+    t("Tue", "T3"),
+    t("Wed", "T4"),
+    t("Thu", "T5"),
+    t("Fri", "T6"),
+    t("Sat", "T7"),
+    t("Sun", "CN"),
+  ];
   const nowDate = new Date();
   const todayMonIdx = (nowDate.getDay() + 6) % 7; // 0 = Mon ... 6 = Sun
   const mondayDate = new Date(nowDate);
@@ -191,7 +205,7 @@ export function TodayHome({
       {pausedToeicDraft && (
         <button
           type="button"
-          onClick={() => onNavigate("toeic")}
+          onClick={() => (onResumeToeicTest ? onResumeToeicTest() : onNavigate("toeic"))}
           className="w-full luma-card p-3.5 sm:p-4 flex items-center justify-between gap-3 border text-left transition hover:opacity-95"
           style={{
             backgroundColor: "var(--accent-warm-soft)",
@@ -211,13 +225,13 @@ export function TodayHome({
               >
                 {t("Paused TOEIC Exam", "Bài thi TOEIC đang tạm dừng")}
               </div>
-              <div className="text-[13.5px] font-extrabold truncate">
+              <div className="text-[12.5px] sm:text-[13.5px] font-extrabold leading-snug line-clamp-2">
                 TOEIC {pausedToeicDraft.examMode} · Part {pausedToeicDraft.activePart} ({pausedToeicDraft.answered}{" "}
                 {t("answered", "câu đã làm")})
               </div>
             </div>
           </div>
-          <span className="btn-accent shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-extrabold">
+          <span className="btn-accent inline-flex min-h-[40px] items-center shrink-0 rounded-full px-3.5 py-2 text-[12px] font-extrabold">
             {t("Resume", "Làm tiếp")} →
           </span>
         </button>
@@ -295,9 +309,13 @@ export function TodayHome({
                   alt=""
                   className="h-5 w-4 object-contain shrink-0"
                 />
-                <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
-                  {streakDays} {t(streakDays === 1 ? "day" : "days", "ngày")}
-                </span>
+                {isLoading ? (
+                  <span className="inline-block h-4 w-12 rounded-md bg-slate-400/20 animate-pulse" />
+                ) : (
+                  <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
+                    {streakDays} {t(streakDays === 1 ? "day" : "days", "ngày")}
+                  </span>
+                )}
               </div>
               <div className="hidden sm:flex items-center gap-1 pt-0.5">
                 {weekDayStates.map(({ label, active, isToday }) => (
@@ -357,14 +375,21 @@ export function TodayHome({
                 <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
                   {t("Progress", "Tiến độ")}
                 </div>
-                <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
-                  {goalPercent}%<span className="hidden sm:inline"> {t("done", "hoàn thành")}</span>
-                </div>
-                <div className="hidden sm:block text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
-                  {remainingMinutes > 0
-                    ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
-                    : t("Daily goal reached!", "Đã đạt mục tiêu!")}
-                </div>
+                {isLoading ? (
+                  <div className="mt-1 h-4 w-16 rounded-md bg-slate-400/20 animate-pulse" />
+                ) : (
+                  <>
+                    <div className="text-[13px] sm:text-[14.5px] font-extrabold truncate">
+                      {studiedMinutes}/{dailyGoal} {t("min", "p")}
+                      <span className="hidden sm:inline font-semibold opacity-75"> · {goalPercent}%</span>
+                    </div>
+                    <div className="hidden sm:block text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                      {remainingMinutes > 0
+                        ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
+                        : t("Daily goal reached!", "Đã đạt mục tiêu!")}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -374,9 +399,13 @@ export function TodayHome({
                 <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
                   {t("Vocabulary", "Từ vựng")}
                 </div>
-                <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
-                  {savedVocabCount} {t("words", "từ")}
-                </div>
+                {isLoading ? (
+                  <div className="mt-1 h-4 w-14 rounded-md bg-slate-400/20 animate-pulse" />
+                ) : (
+                  <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
+                    {savedVocabCount} {t("words", "từ")}
+                  </div>
+                )}
                 <span
                   className="hidden sm:inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
                   style={{
@@ -428,7 +457,7 @@ export function TodayHome({
           <button
             type="button"
             onClick={() => onNavigate("create")}
-            className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+            className="glass-pill inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3.5 py-2 text-[12px] font-bold transition hover:opacity-85"
             style={{ color: "var(--brand-primary-text)" }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -437,14 +466,28 @@ export function TodayHome({
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {/* Mission 1: Listening */}
+          {/* Mission 1: Listening (Dictation deep-link) */}
           <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[14.5px] font-bold">
-                <span>{t("Listen & Dictate", "Nghe & chép lại")}</span>
-                <span className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
-                  · 5 {t("min", "phút")}
-                </span>
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span>{t("Listen & Dictate", "Nghe & chép lại")}</span>
+                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
+                    · 5 {t("min", "phút")}
+                  </span>
+                </div>
+                {isAllLessonsCompleted && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                    style={{
+                      backgroundColor: "var(--status-success-soft)",
+                      color: "var(--status-success-text)",
+                    }}
+                  >
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span>{t("Done", "Xong")}</span>
+                  </span>
+                )}
               </div>
               <p className="truncate text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
                 {latestLesson
@@ -456,12 +499,12 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() =>
-                  latestLesson ? onOpenLesson(latestLesson.id) : onNavigate("listening")
+                  latestLesson ? onOpenLesson(latestLesson.id, "DICTATION") : onNavigate("listening")
                 }
-                className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                className="btn-primary inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>{t("Start", "Bắt đầu")}</span>
+                <span>{isAllLessonsCompleted ? t("Practice Again", "Luyện lại") : t("Start", "Bắt đầu")}</span>
               </button>
               <div
                 className="h-1.5 flex-1 overflow-hidden rounded-full"
@@ -494,11 +537,11 @@ export function TodayHome({
             <div>
               <button
                 type="button"
-                onClick={() => onNavigate("toeic")}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                onClick={() => (pausedToeicDraft && onResumeToeicTest ? onResumeToeicTest() : onNavigate("toeic"))}
+                className="btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>{t("Start", "Bắt đầu")}</span>
+                <span>{pausedToeicDraft ? t("Resume", "Làm tiếp") : t("Start", "Bắt đầu")}</span>
               </button>
             </div>
           </div>
@@ -542,7 +585,7 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
+                className="btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
@@ -638,8 +681,10 @@ export function TodayHome({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigate("translation")}
-                    className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition hover:opacity-85"
+                    onClick={() =>
+                      onTranslateLesson ? onTranslateLesson(latestLesson) : onNavigate("translation")
+                    }
+                    className="glass-pill inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition hover:opacity-85"
                   >
                     <Languages className="h-4 w-4" />
                     <span>{t("Translate", "Luyện dịch")}</span>
@@ -713,21 +758,27 @@ export function TodayHome({
 
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div
-                className="text-3xl font-black tracking-tight"
-                style={{
-                  color: hasDueWarning ? "var(--brand-primary-text)" : "var(--status-success-text)",
-                }}
-              >
-                {dueReviewCount} <span className="text-lg font-bold">{t("words", "từ")}</span>
-              </div>
+              {isLoading ? (
+                <div className="h-9 w-24 rounded-lg bg-slate-400/20 animate-pulse" />
+              ) : (
+                <div
+                  className="text-3xl font-black tracking-tight"
+                  style={{
+                    color: hasDueWarning ? "var(--brand-primary-text)" : "var(--status-success-text)",
+                  }}
+                >
+                  {dueReviewCount} <span className="text-lg font-bold">{t("words", "từ")}</span>
+                </div>
+              )}
               <div
                 className="mt-0.5 text-[12px] font-medium"
                 style={{ color: "var(--text-secondary)" }}
               >
-                {hasDueWarning
-                  ? t("due for review today", "đến hạn ôn tập hôm nay")
-                  : t("no overdue words today", "không có từ quá hạn")}
+                {isLoading
+                  ? t("checking review queue...", "đang kiểm tra từ cần ôn...")
+                  : hasDueWarning
+                    ? t("due for review today", "đến hạn ôn tập hôm nay")
+                    : t("no overdue words today", "không có từ quá hạn")}
               </div>
             </div>
 
@@ -804,7 +855,7 @@ export function TodayHome({
             <button
               type="button"
               onClick={() => onNavigate("listening")}
-              className="glass-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+              className="glass-pill inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3.5 py-2 text-[12px] font-bold transition hover:opacity-85"
               style={{ color: "var(--brand-primary-text)" }}
             >
               <span>{t("View all", "Xem tất cả")}</span>

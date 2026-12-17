@@ -38,19 +38,26 @@ import { useGamificationStore } from "@/stores/gamification-store";
 
 interface ListeningWorkspaceProps {
   lessonId: string;
+  initialMode?: ListeningModeApi;
   onBack?: () => void;
   t: (en: string, vi: string) => string;
   onToast: (msg: string) => void;
 }
 
-export function ListeningWorkspace({ lessonId, onBack, t, onToast }: ListeningWorkspaceProps) {
+export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }: ListeningWorkspaceProps) {
   const queryClient = useQueryClient();
   const recordCorrect = useGamificationStore((s) => s.recordCorrect);
   const recordWrong = useGamificationStore((s) => s.recordWrong);
   const savedListeningPositions = useAuthStore((s) => s.user?.preference?.listeningPositions);
   const setAuthUser = useAuthStore((s) => s.setUser);
 
-  const [mode, setMode] = useState<ListeningModeApi>("LISTEN_AND_READ");
+  const [mode, setMode] = useState<ListeningModeApi>(initialMode ?? "LISTEN_AND_READ");
+
+  useEffect(() => {
+    if (initialMode) {
+      setMode(initialMode);
+    }
+  }, [initialMode, lessonId]);
   const [subtitleLayout, setSubtitleLayout] = useState<"side" | "bottom">(() => {
     if (typeof window === "undefined") return "side";
     return window.localStorage.getItem("luma_sub_layout") === "bottom" ? "bottom" : "side";

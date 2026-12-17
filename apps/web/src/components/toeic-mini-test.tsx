@@ -26,6 +26,7 @@ import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/sp
 interface ToeicMiniTestProps {
   bank: ToeicBankResponseDto;
   rate: number;
+  initialAutoResume?: boolean;
   t: (en: string, vi: string) => string;
   onExit: () => void;
   onCompleted: () => void;
@@ -154,6 +155,7 @@ function buildPart7ForTargetQuestions(
 export function ToeicMiniTest({
   bank,
   rate,
+  initialAutoResume = false,
   t,
   onExit,
   onCompleted,
@@ -187,8 +189,18 @@ export function ToeicMiniTest({
   };
 
   useEffect(() => {
-    setSavedDraft(loadToeicDraft());
-  }, []);
+    const draft = loadToeicDraft();
+    setSavedDraft(draft);
+    if (initialAutoResume && draft) {
+      setExamMode(draft.examMode);
+      setTestPreset(draft.testPreset);
+      setActivePart(draft.activePart);
+      setSecondsLeft(draft.secondsLeft);
+      setAnswers(draft.answers);
+      setSubmitted(false);
+      setPhase("exam");
+    }
+  }, [initialAutoResume]);
 
   const testSet = useMemo(() => {
     const isFull = examMode === "full";

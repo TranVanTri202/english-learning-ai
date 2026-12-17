@@ -139,6 +139,22 @@ export function AiCoachWidget({
     },
   ]);
 
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === "welcome"
+          ? {
+              ...m,
+              content:
+                uiLanguage === "vi"
+                  ? "Chào bạn! Mình là Luma AI Coach. Mình nắm rõ streak, điểm yếu, từ vựng hay quên và toàn bộ chức năng trong app. Bạn muốn hỏi gì nào?"
+                  : "Hi! I'm Luma AI Coach. I know your streak, weak spots, due words, and every feature in Luma AI. How can I help?",
+            }
+          : m,
+      ),
+    );
+  }, [uiLanguage]);
+
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -248,19 +264,13 @@ export function AiCoachWidget({
   return (
     <div
       className={`fixed z-40 flex flex-col items-end ${
-        pos ? "" : "bottom-20 right-4 lg:bottom-5 lg:right-5"
+        open || !pos ? "bottom-20 right-4 lg:bottom-5 lg:right-5" : ""
       }`}
-      style={
-        open
-          ? { right: 16, bottom: 20 }
-          : pos
-            ? { right: pos.right, bottom: pos.bottom }
-            : undefined
-      }
+      style={!open && pos ? { right: pos.right, bottom: pos.bottom } : undefined}
     >
       {open && (
         <div
-          className="mb-3 flex h-[480px] max-h-[calc(100dvh-10rem)] lg:max-h-[76vh] w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+          className="mb-3 flex h-[460px] max-h-[calc(100dvh-11.5rem)] lg:max-h-[76vh] w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
@@ -268,7 +278,7 @@ export function AiCoachWidget({
         >
           {/* Header */}
           <div
-            className="flex items-center justify-between border-b px-4 py-3"
+            className="flex shrink-0 items-center justify-between border-b px-4 py-3"
             style={{
               backgroundColor: "var(--bg-elevated)",
               borderColor: "var(--border-subtle)",
