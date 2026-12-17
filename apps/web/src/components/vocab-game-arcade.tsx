@@ -48,6 +48,7 @@ interface VocabGameArcadeProps {
   onWordResult?: (term: string, isCorrect: boolean) => void;
   onSaveWord?: (word: GameVocabWord) => void;
   onExit: () => void;
+  strictWords?: boolean;
 }
 
 interface GameSummary {
@@ -103,6 +104,7 @@ export function VocabGameArcade({
   onWordResult,
   onSaveWord,
   onExit,
+  strictWords = false,
 }: VocabGameArcadeProps) {
   const [activeGame, setActiveGame] = useState<VocabGameId | null>(null);
   const [summary, setSummary] = useState<GameSummary | null>(null);
@@ -120,14 +122,14 @@ export function VocabGameArcade({
     [primaryPool, distractorPool],
   );
 
-  // Ensure every game always has enough words (borrowing seamlessly from track pool for small topics)
+  // Ensure every game always has enough words (unless strictWords is enabled for a custom deck)
   const playableWords = useMemo(() => {
-    if (primaryPool.length >= 6) return primaryPool;
+    if (strictWords || primaryPool.length >= 6) return primaryPool;
     const extra = fullPool.filter(
       (w) => !primaryPool.some((p) => p.term.toLowerCase() === w.term.toLowerCase()),
     );
     return [...primaryPool, ...shuffle(extra).slice(0, Math.max(0, 8 - primaryPool.length))];
-  }, [primaryPool, fullPool]);
+  }, [primaryPool, fullPool, strictWords]);
 
   const finishGame = useCallback(
     (result: Omit<GameSummary, "isNewBest">) => {

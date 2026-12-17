@@ -409,6 +409,15 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     return allNotebookItems.filter((item) => getItemDeckName(item) === selectedDeck);
   }, [allNotebookItems, selectedDeck]);
 
+  const deckLearningCount = useMemo(
+    () => deckScopedItems.filter((item) => item.status !== "MASTERED").length,
+    [deckScopedItems],
+  );
+  const deckMasteredCount = useMemo(
+    () => deckScopedItems.filter((item) => item.status === "MASTERED").length,
+    [deckScopedItems],
+  );
+
   const handleCreateDeck = (e: FormEvent) => {
     e.preventDefault();
     const cleaned = newDeckName.trim().slice(0, 30);
@@ -2902,9 +2911,9 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: "all", label: `${t("All", "Tất cả")} (${allNotebookItems.length})` },
-                    { id: "learning", label: `${t("Learning", "Đang học")} (${learningCount})` },
-                    { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${masteredCount})` },
+                    { id: "all", label: `${t("All", "Tất cả")} (${deckScopedItems.length})` },
+                    { id: "learning", label: `${t("Learning", "Đang học")} (${deckLearningCount})` },
+                    { id: "mastered", label: `${t("Mastered", "Đã thuộc")} (${deckMasteredCount})` },
                   ] as const
                 ).map((tab) => {
                   const active = notebookStatusFilter === tab.id;
@@ -2960,50 +2969,52 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
             {/* Quick Add + Search Row */}
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              <form onSubmit={handleQuickAdd} className="flex gap-2">
+              <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={quickTerm}
                   onChange={(e) => setQuickTerm(e.target.value)}
                   placeholder={t("Quick add a new English word...", "Thêm nhanh từ tiếng Anh mới...")}
-                  className="flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  className="w-full sm:flex-1 min-w-0 rounded-xl border px-3.5 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
                   style={{
                     backgroundColor: "var(--bg-surface-strong)",
                     borderColor: "var(--border-subtle)",
                   }}
                 />
-                {customDecks.length > 0 && (
-                  <select
-                    value={quickDeck || selectedDeck || ""}
-                    onChange={(e) => setQuickDeck(e.target.value)}
-                    className="max-w-[130px] rounded-xl border px-2 py-2 text-[12px] font-semibold outline-none"
-                    style={{
-                      backgroundColor: "var(--bg-surface-strong)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--text-secondary)",
-                    }}
-                    title={t("Save into deck", "Lưu vào bộ từ")}
-                  >
-                    <option value="">{t("General", "Chung")}</option>
-                    {customDecks.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <button
-                  type="submit"
-                  disabled={quickAddMutation.isPending || !quickTerm.trim()}
-                  className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-60"
-                >
-                  {quickAddMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Plus className="h-4 w-4" />
+                <div className="flex items-center gap-2 shrink-0">
+                  {customDecks.length > 0 && (
+                    <select
+                      value={quickDeck || selectedDeck || ""}
+                      onChange={(e) => setQuickDeck(e.target.value)}
+                      className="flex-1 sm:flex-none sm:max-w-[150px] rounded-xl border px-2.5 py-2 text-[12px] font-semibold outline-none"
+                      style={{
+                        backgroundColor: "var(--bg-surface-strong)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }}
+                      title={t("Save into deck", "Lưu vào bộ từ")}
+                    >
+                      <option value="">{t("General", "Chung")}</option>
+                      {customDecks.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
                   )}
-                  <span>{t("Add", "Thêm")}</span>
-                </button>
+                  <button
+                    type="submit"
+                    disabled={quickAddMutation.isPending || !quickTerm.trim()}
+                    className="btn-accent inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-60"
+                  >
+                    {quickAddMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                    <span>{t("Add", "Thêm")}</span>
+                  </button>
+                </div>
               </form>
 
               <div className="relative">
@@ -3674,6 +3685,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {space === "notebook" && notebookMode === "game" && (
         <VocabGameArcade
           t={t}
+          strictWords={Boolean(selectedDeck)}
           title={
             selectedDeck
               ? `${selectedDeck} · ${t("Game Arena", "Đấu trường")}`
