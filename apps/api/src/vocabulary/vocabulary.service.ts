@@ -493,6 +493,23 @@ export class VocabularyService {
         },
       });
       if (existing) {
+        const incomingTags = dto.tags?.filter(Boolean) ?? [];
+        if (incomingTags.length > 0) {
+          const mergedTags = Array.from(new Set([...existing.tags, ...incomingTags]));
+          const updated = await this.prisma.userVocabulary.update({
+            where: { id: existing.id },
+            data: { tags: mergedTags },
+            include: {
+              vocabularyItem: {
+                include: { contexts: { orderBy: { createdAt: "desc" }, take: 3 } },
+              },
+            },
+          });
+          return {
+            item: toUserVocabularyDto(updated),
+            alreadyExisted: true,
+          };
+        }
         return {
           item: toUserVocabularyDto(existing),
           alreadyExisted: true,
@@ -502,6 +519,7 @@ export class VocabularyService {
 
     const saved = await this.saveForUser(userId, {
       vocabularyItemId: lookupRes.vocabularyItemId,
+      tags: dto.tags,
     });
     return { item: saved, alreadyExisted: false };
   }

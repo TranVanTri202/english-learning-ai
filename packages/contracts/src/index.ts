@@ -531,6 +531,7 @@ export type AddCoreVocabularyResultDto = z.infer<typeof addCoreVocabularyResultS
 
 export const quickAddVocabularySchema = z.object({
   term: z.string().trim().min(1).max(120),
+  tags: z.array(z.string().trim().max(40)).optional(),
 });
 
 export type QuickAddVocabularyDto = z.infer<typeof quickAddVocabularySchema>;
