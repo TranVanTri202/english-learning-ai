@@ -2830,17 +2830,33 @@ export function SpeakingScreen({
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="relative shrink-0">
+            <div className="relative shrink-0 overflow-visible">
+              {isAiSpeaking && (
+                <>
+                  <span
+                    className="luma-speak-halo pointer-events-none absolute -inset-1 rounded-full border-2"
+                    style={{ borderColor: "var(--brand-primary)" }}
+                  />
+                  <span
+                    className="luma-speak-halo-delay-1 pointer-events-none absolute -inset-1 rounded-full border"
+                    style={{ borderColor: "var(--brand-primary)" }}
+                  />
+                </>
+              )}
               {activeScenario.image ? (
                 <img
                   src={activeScenario.image}
                   alt={activeScenario.personaName}
-                  className="h-9 w-9 rounded-full object-cover object-top border"
+                  className={`relative h-9 w-9 rounded-full object-cover object-top border transition-transform duration-300 ${
+                    isAiSpeaking ? "scale-[1.04]" : ""
+                  }`}
                   style={{ borderColor: "var(--brand-primary)" }}
                 />
               ) : (
                 <div
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-base border"
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-full text-base border transition-transform duration-300 ${
+                    isAiSpeaking ? "scale-[1.04]" : ""
+                  }`}
                   style={{
                     backgroundColor: "var(--brand-primary-soft)",
                     borderColor: "var(--brand-primary)",
@@ -2849,13 +2865,24 @@ export function SpeakingScreen({
                   {activeScenario.emoji}
                 </div>
               )}
-              <span
-                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2"
-                style={{
-                  backgroundColor: "#22c55e",
-                  borderColor: "var(--bg-surface)",
-                }}
-              />
+              {isAiSpeaking ? (
+                <span
+                  className="pointer-events-none absolute -bottom-0.5 -right-0.5 z-10 flex h-4 w-4 items-center justify-center gap-[1.5px] rounded-full shadow-sm"
+                  style={{ backgroundColor: "var(--brand-primary)" }}
+                >
+                  <span className="luma-voice-bar h-2 w-[2px] rounded-full bg-white" style={{ animationDelay: "0ms" }} />
+                  <span className="luma-voice-bar h-2.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "140ms" }} />
+                  <span className="luma-voice-bar h-1.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "280ms" }} />
+                </span>
+              ) : (
+                <span
+                  className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2"
+                  style={{
+                    backgroundColor: "#22c55e",
+                    borderColor: "var(--bg-surface)",
+                  }}
+                />
+              )}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -3107,20 +3134,29 @@ export function SpeakingScreen({
               <div key={m.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
                 <div className={`flex items-end gap-2 max-w-[92%] ${isUser ? "justify-end" : "justify-start"}`}>
                   {!isUser && (
-                    <div className="relative shrink-0 mb-0.5">
+                    <div className="relative shrink-0 mb-0.5 overflow-visible">
                       {isThisMsgSpeaking && (
                         <>
                           <span
-                            className="luma-speak-halo pointer-events-none absolute -inset-1.5 rounded-full border-2"
+                            className="luma-speak-halo pointer-events-none absolute -inset-1 rounded-full border-2"
                             style={{ borderColor: "var(--brand-primary)" }}
                           />
                           <span
-                            className="pointer-events-none absolute -bottom-1 -right-1 z-10 flex h-4 w-4 items-center justify-center gap-[1.5px] rounded-full shadow"
+                            className="luma-speak-halo-delay-1 pointer-events-none absolute -inset-1 rounded-full border-[1.5px]"
+                            style={{ borderColor: "var(--brand-primary)" }}
+                          />
+                          <span
+                            className="luma-speak-halo-delay-2 pointer-events-none absolute -inset-1 rounded-full border"
+                            style={{ borderColor: "var(--brand-primary)" }}
+                          />
+                          <span
+                            className="pointer-events-none absolute -bottom-1 -right-1 z-10 flex h-4.5 w-4.5 items-center justify-center gap-[1.5px] rounded-full px-0.5 shadow-md"
                             style={{ backgroundColor: "var(--brand-primary)" }}
                           >
                             <span className="luma-voice-bar h-2 w-[2px] rounded-full bg-white" style={{ animationDelay: "0ms" }} />
-                            <span className="luma-voice-bar h-2.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "120ms" }} />
-                            <span className="luma-voice-bar h-1.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "240ms" }} />
+                            <span className="luma-voice-bar h-3 w-[2px] rounded-full bg-white" style={{ animationDelay: "120ms" }} />
+                            <span className="luma-voice-bar h-2.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "240ms" }} />
+                            <span className="luma-voice-bar h-1.5 w-[2px] rounded-full bg-white" style={{ animationDelay: "360ms" }} />
                           </span>
                         </>
                       )}
@@ -3128,7 +3164,9 @@ export function SpeakingScreen({
                         <img
                           src={activeScenario.image}
                           alt={activeScenario.personaName}
-                          className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover object-top border"
+                          className={`relative h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover object-top border transition-transform duration-300 ${
+                            isThisMsgSpeaking ? "scale-[1.06]" : ""
+                          }`}
                           style={{
                             borderColor: isThisMsgSpeaking
                               ? "var(--brand-primary)"
@@ -3137,7 +3175,9 @@ export function SpeakingScreen({
                         />
                       ) : (
                         <div
-                          className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-sm border"
+                          className={`relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-sm border transition-transform duration-300 ${
+                            isThisMsgSpeaking ? "scale-[1.06]" : ""
+                          }`}
                           style={{
                             backgroundColor: "var(--brand-primary-soft)",
                             borderColor: isThisMsgSpeaking
@@ -3151,7 +3191,9 @@ export function SpeakingScreen({
                     </div>
                   )}
                   <div
-                    className="rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed"
+                    className={`rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed transition-all duration-300 ${
+                      isThisMsgSpeaking ? "ring-1" : ""
+                    }`}
                     style={
                       isUser
                         ? {
@@ -3161,6 +3203,12 @@ export function SpeakingScreen({
                         : {
                             backgroundColor: "var(--bg-elevated)",
                             color: "var(--text-primary)",
+                            ...(isThisMsgSpeaking
+                              ? {
+                                  boxShadow: "0 4px 20px -4px rgba(107, 157, 137, 0.25)",
+                                  borderColor: "var(--brand-primary)",
+                                }
+                              : {}),
                           }
                     }
                   >
@@ -3169,12 +3217,55 @@ export function SpeakingScreen({
                       <button
                         type="button"
                         onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold text-white transition hover:opacity-90"
+                        className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-[12px] font-bold text-white transition hover:opacity-95 ${
+                          isThisMsgSpeaking ? "luma-speak-glow" : ""
+                        }`}
                         style={{ backgroundColor: "var(--brand-primary)" }}
                       >
-                        <Volume2 className="h-3.5 w-3.5" />
-                        <span>{t("Listen", "Nghe AI nói")}</span>
+                        {isThisMsgSpeaking ? (
+                          <span className="inline-flex h-4 items-center gap-[2px]" aria-hidden="true">
+                            <span className="luma-voice-bar h-2 w-[2.5px] rounded-full bg-white" style={{ animationDelay: "0ms" }} />
+                            <span className="luma-voice-bar h-3.5 w-[2.5px] rounded-full bg-white" style={{ animationDelay: "110ms" }} />
+                            <span className="luma-voice-bar h-4 w-[2.5px] rounded-full bg-white" style={{ animationDelay: "220ms" }} />
+                            <span className="luma-voice-bar h-3 w-[2.5px] rounded-full bg-white" style={{ animationDelay: "330ms" }} />
+                            <span className="luma-voice-bar h-2 w-[2.5px] rounded-full bg-white" style={{ animationDelay: "440ms" }} />
+                          </span>
+                        ) : (
+                          <Volume2 className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isThisMsgSpeaking
+                            ? t("Speaking...", "AI đang nói...")
+                            : t("Listen", "Nghe AI nói")}
+                        </span>
                       </button>
+                      {isThisMsgSpeaking && (
+                        <div
+                          className="inline-flex h-6 items-center gap-[3px] rounded-xl px-2.5"
+                          style={{ backgroundColor: "var(--brand-primary-soft)" }}
+                          aria-hidden="true"
+                        >
+                          {[
+                            { h: "h-2", d: "0ms" },
+                            { h: "h-3.5", d: "90ms" },
+                            { h: "h-4.5", d: "180ms" },
+                            { h: "h-3", d: "270ms" },
+                            { h: "h-5", d: "360ms" },
+                            { h: "h-3.5", d: "450ms" },
+                            { h: "h-4", d: "540ms" },
+                            { h: "h-2.5", d: "630ms" },
+                          ].map((bar, idx) => (
+                            <span
+                              key={idx}
+                              className={`luma-voice-bar ${bar.h} w-[2.5px] rounded-full`}
+                              style={{
+                                backgroundColor: "var(--brand-primary)",
+                                animationDelay: bar.d,
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -3231,10 +3322,28 @@ export function SpeakingScreen({
                               ? speakText(m.content)
                               : speakPartnerLine(m.content, activeSession, m.id)
                           }
-                          className="opacity-65 hover:opacity-100"
+                          className={
+                            isThisMsgSpeaking
+                              ? "inline-flex items-center gap-[2px] rounded-md px-1.5 py-1"
+                              : "opacity-65 hover:opacity-100"
+                          }
+                          style={
+                            isThisMsgSpeaking
+                              ? { backgroundColor: "var(--brand-primary-soft)" }
+                              : undefined
+                          }
                           title={t("Listen", "Nghe lại")}
                         >
-                          <Volume2 className="h-3.5 w-3.5" />
+                          {isThisMsgSpeaking ? (
+                            <span className="inline-flex h-3.5 items-center gap-[2px]" aria-hidden="true">
+                              <span className="luma-voice-bar h-2 w-[2px] rounded-full" style={{ backgroundColor: "var(--brand-primary)", animationDelay: "0ms" }} />
+                              <span className="luma-voice-bar h-3.5 w-[2px] rounded-full" style={{ backgroundColor: "var(--brand-primary)", animationDelay: "110ms" }} />
+                              <span className="luma-voice-bar h-2.5 w-[2px] rounded-full" style={{ backgroundColor: "var(--brand-primary)", animationDelay: "220ms" }} />
+                              <span className="luma-voice-bar h-1.5 w-[2px] rounded-full" style={{ backgroundColor: "var(--brand-primary)", animationDelay: "330ms" }} />
+                            </span>
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          )}
                         </button>
                       </div>
                     </div>
