@@ -42,6 +42,12 @@ export class SpeakingController {
     return this.speakingService.generateRoleplayTurn(user.id, dto);
   }
 
+  @Get("scenarios")
+  @ApiOperation({ summary: "List curated speaking scenarios stored in DB" })
+  listScenarios() {
+    return this.speakingService.listCuratedScenarios();
+  }
+
   @Get("sessions")
   @ApiOperation({ summary: "List all in-progress and completed speaking sessions stored in DB" })
   listSessions(@CurrentUser() user: AuthenticatedUser) {

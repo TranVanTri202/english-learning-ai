@@ -1,4 +1,9 @@
 import { PrismaClient, type CefrLevel } from "@prisma/client";
+import { seedReading } from "./seeds/reading.seed";
+import { seedSpeaking } from "./seeds/speaking.seed";
+import { seedToeic } from "./seeds/toeic.seed";
+import { seedTranslation } from "./seeds/translation.seed";
+import { seedVocab } from "./seeds/vocab.seed";
 
 const prisma = new PrismaClient();
 
@@ -253,8 +258,16 @@ async function main() {
   }
 
   console.log(
-    `[seed] Starter lessons complete: ${createdCount} created, ${skippedCount} already existed.`,
+    `[seed:listening] Starter lessons complete: ${createdCount} created, ${skippedCount} already existed.`,
   );
+
+  await seedVocab(prisma);
+  await seedToeic(prisma);
+  await seedSpeaking(prisma);
+  await seedTranslation(prisma);
+  await seedReading(prisma);
+
+  console.log("[seed] All starter learning datasets seeded successfully.");
 }
 
 main()

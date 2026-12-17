@@ -211,7 +211,10 @@ export class ToeicService {
   ) {}
 
   async getBank(userId: string): Promise<ToeicBankResponseDto> {
-    const [generated, attempts] = await Promise.all([
+    const [curatedRows, generated, attempts] = await Promise.all([
+      this.prisma.toeicCuratedItem.findMany({
+        orderBy: [{ part: "asc" }, { sortOrder: "asc" }],
+      }),
       this.prisma.generatedToeicItem.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -314,14 +317,33 @@ export class ToeicService {
       }
     }
 
+    const dbPart1: ToeicPart1ItemDto[] = [];
+    const dbPart2: ToeicPart2ItemDto[] = [];
+    const dbPart3: ToeicPart3ItemDto[] = [];
+    const dbPart4: ToeicPart4ItemDto[] = [];
+    const dbPart5: ToeicPart5ItemDto[] = [];
+    const dbPart6: ToeicPart6ItemDto[] = [];
+    const dbPart7: ToeicPart7ItemDto[] = [];
+
+    for (const row of curatedRows) {
+      const p = row.payloadJson as Record<string, unknown>;
+      if (row.part === 1) dbPart1.push(p as unknown as ToeicPart1ItemDto);
+      else if (row.part === 2) dbPart2.push(p as unknown as ToeicPart2ItemDto);
+      else if (row.part === 3) dbPart3.push(p as unknown as ToeicPart3ItemDto);
+      else if (row.part === 4) dbPart4.push(p as unknown as ToeicPart4ItemDto);
+      else if (row.part === 5) dbPart5.push(p as unknown as ToeicPart5ItemDto);
+      else if (row.part === 6) dbPart6.push(p as unknown as ToeicPart6ItemDto);
+      else if (row.part === 7) dbPart7.push(p as unknown as ToeicPart7ItemDto);
+    }
+
     return {
-      part1: [...genPart1, ...CURATED_TOEIC_PART1],
-      part2: [...genPart2, ...CURATED_TOEIC_PART2],
-      part3: [...genPart3, ...CURATED_TOEIC_PART3],
-      part4: [...genPart4, ...CURATED_TOEIC_PART4],
-      part5: [...genPart5, ...CURATED_TOEIC_PART5],
-      part6: [...genPart6, ...CURATED_TOEIC_PART6],
-      part7: [...genPart7, ...CURATED_TOEIC_PART7],
+      part1: [...genPart1, ...(dbPart1.length > 0 ? dbPart1 : CURATED_TOEIC_PART1)],
+      part2: [...genPart2, ...(dbPart2.length > 0 ? dbPart2 : CURATED_TOEIC_PART2)],
+      part3: [...genPart3, ...(dbPart3.length > 0 ? dbPart3 : CURATED_TOEIC_PART3)],
+      part4: [...genPart4, ...(dbPart4.length > 0 ? dbPart4 : CURATED_TOEIC_PART4)],
+      part5: [...genPart5, ...(dbPart5.length > 0 ? dbPart5 : CURATED_TOEIC_PART5)],
+      part6: [...genPart6, ...(dbPart6.length > 0 ? dbPart6 : CURATED_TOEIC_PART6)],
+      part7: [...genPart7, ...(dbPart7.length > 0 ? dbPart7 : CURATED_TOEIC_PART7)],
       completedIds: Array.from(completedSet),
       wrongIds,
       partAccuracy,

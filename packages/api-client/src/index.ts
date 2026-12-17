@@ -990,6 +990,18 @@ export class ApiClient {
     });
   }
 
+  listSpeakingScenarios(): Promise<Array<Record<string, unknown>>> {
+    return this.request("/speaking/scenarios", {
+      method: "GET",
+      schema: {
+        parse: (data: unknown) => {
+          if (!Array.isArray(data)) throw new Error("Expected speaking scenarios array");
+          return data as Array<Record<string, unknown>>;
+        },
+      },
+    });
+  }
+
   listSpeakingSessions(): Promise<SpeakingSessionDto[]> {
     return this.request("/speaking/sessions", {
       method: "GET",

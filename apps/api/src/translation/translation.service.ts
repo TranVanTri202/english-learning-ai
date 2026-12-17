@@ -98,7 +98,17 @@ export class TranslationService {
       generatedByPack.set(row.packId, list);
     }
 
-    return CURATED_TRANSLATION_PACKS.map((pack) => {
+    const curatedRows = await this.prisma.translationCuratedPack.findMany({
+      orderBy: { sortOrder: "asc" },
+    });
+    const curatedPacks =
+      curatedRows.length > 0
+        ? curatedRows.map(
+            (r) => r.payloadJson as unknown as (typeof CURATED_TRANSLATION_PACKS)[number],
+          )
+        : CURATED_TRANSLATION_PACKS;
+
+    return curatedPacks.map((pack) => {
       const extra = generatedByPack.get(pack.id) ?? [];
       return {
         id: pack.id,
@@ -492,7 +502,12 @@ export class TranslationService {
     userId: string,
     dto: EvaluatePackTranslationDto,
   ): Promise<TranslationEvaluationResultDto> {
-    const pack = CURATED_TRANSLATION_PACKS.find((p) => p.id === dto.packId);
+    const curatedRow = await this.prisma.translationCuratedPack.findUnique({
+      where: { id: dto.packId },
+    });
+    const pack = curatedRow
+      ? (curatedRow.payloadJson as unknown as (typeof CURATED_TRANSLATION_PACKS)[number])
+      : CURATED_TRANSLATION_PACKS.find((p) => p.id === dto.packId);
     const curatedItem = pack?.items.find((i) => i.id === dto.itemId);
     const dbItem = curatedItem
       ? null
@@ -520,7 +535,12 @@ export class TranslationService {
     userId: string,
     dto: GenerateTranslationPackDto,
   ): Promise<GenerateTranslationPackResultDto> {
-    const pack = CURATED_TRANSLATION_PACKS.find((p) => p.id === dto.packId);
+    const curatedRow = await this.prisma.translationCuratedPack.findUnique({
+      where: { id: dto.packId },
+    });
+    const pack = curatedRow
+      ? (curatedRow.payloadJson as unknown as (typeof CURATED_TRANSLATION_PACKS)[number])
+      : CURATED_TRANSLATION_PACKS.find((p) => p.id === dto.packId);
     if (!pack) {
       throw new NotFoundException("Translation pack not found");
     }

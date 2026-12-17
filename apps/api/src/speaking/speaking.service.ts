@@ -590,4 +590,11 @@ export class SpeakingService {
       throw error;
     }
   }
+
+  async listCuratedScenarios(): Promise<unknown[]> {
+    const rows = await this.prisma.speakingCuratedScenario.findMany({
+      orderBy: { sortOrder: "asc" },
+    });
+    return rows.map((r) => r.payloadJson);
+  }
 }

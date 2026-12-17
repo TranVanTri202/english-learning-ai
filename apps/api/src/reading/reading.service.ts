@@ -157,7 +157,15 @@ export class ReadingService {
       }>,
     }));
 
-    return [...mappedGenerated, ...CURATED_READING_STORIES];
+    const curatedRows = await this.prisma.readingCuratedStory.findMany({
+      orderBy: { sortOrder: "asc" },
+    });
+    const curatedStories =
+      curatedRows.length > 0
+        ? curatedRows.map((r) => r.payloadJson as unknown as ReadingStoryDto)
+        : CURATED_READING_STORIES;
+
+    return [...mappedGenerated, ...curatedStories];
   }
 
   async generateStory(

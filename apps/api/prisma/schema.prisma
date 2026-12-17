@@ -665,6 +665,51 @@ model CustomVocabDeck {
   @@index([isPublic, updatedAt])
 }
 
+model ToeicCuratedItem {
+  id          String   @id
+  part        Int
+  sortOrder   Int      @default(0)
+  payloadJson Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([part, sortOrder])
+}
+
+model TranslationCuratedPack {
+  id          String    @id
+  cefrLevel   CefrLevel
+  sortOrder   Int       @default(0)
+  payloadJson Json
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([cefrLevel, sortOrder])
+}
+
+model ReadingCuratedStory {
+  id          String    @id
+  cefrLevel   CefrLevel
+  sortOrder   Int       @default(0)
+  payloadJson Json
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([cefrLevel, sortOrder])
+}
+
+model SpeakingCuratedScenario {
+  id          String    @id
+  category    String
+  cefrLevel   CefrLevel
+  sortOrder   Int       @default(0)
+  payloadJson Json
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([category, sortOrder])
+}
+
 
 
 

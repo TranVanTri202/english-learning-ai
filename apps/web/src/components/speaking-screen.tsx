@@ -737,19 +737,35 @@ export function SpeakingScreen({
     [allSessions],
   );
 
+  const [scenariosList, setScenariosList] = useState<RoleplayScenario[]>(SCENARIOS);
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .listSpeakingScenarios()
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          setScenariosList(rows as unknown as RoleplayScenario[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const customInProgressSessions = useMemo(() => {
-    const presetIds = new Set(SCENARIOS.map((s) => s.id));
+    const presetIds = new Set(scenariosList.map((s) => s.id));
     return allSessions.filter(
       (s) => s.status === "IN_PROGRESS" && !presetIds.has(s.scenarioId),
     );
-  }, [allSessions]);
+  }, [allSessions, scenariosList]);
 
   const customCompletedSessions = useMemo(() => {
-    const presetIds = new Set(SCENARIOS.map((s) => s.id));
+    const presetIds = new Set(scenariosList.map((s) => s.id));
     return allSessions.filter(
       (s) => s.status === "COMPLETED" && !presetIds.has(s.scenarioId),
     );
-  }, [allSessions]);
+  }, [allSessions, scenariosList]);
 
   const inProgressSessions = useMemo(
     () => allSessions.filter((s) => s.status === "IN_PROGRESS"),
@@ -1778,7 +1794,7 @@ export function SpeakingScreen({
 
     const filteredByCategory = categories.map((cat) => ({
       cat,
-      items: SCENARIOS.filter((s) => s.category === cat.id && matchesBuiltInScenario(s)),
+      items: scenariosList.filter((s) => s.category === cat.id && matchesBuiltInScenario(s)),
     }));
     const hasAnyVisibleScenario =
       filteredCustomSessions.length > 0 ||
