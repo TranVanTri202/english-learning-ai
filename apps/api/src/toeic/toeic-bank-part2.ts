@@ -541,4 +541,344 @@ export const CURATED_TOEIC_PART2: ToeicPart2ItemDto[] = [
     explanationEn: "A statement reports not receiving the online meeting link. (A) responds that the meeting invitation will be forwarded immediately.",
     isGenerated: false,
   },
+  {
+    "id": "p2-31",
+    "part": 2,
+    "questionVoice": "en-US-AndrewNeural",
+    "responseVoice": "en-US-AriaNeural",
+    "questionText": "When is the quarterly sales report due?",
+    "responses": [
+      "It's scheduled for next Friday.",
+      "The sales have been quite strong this quarter.",
+      "I haven't seen the report yet."
+    ],
+    "correctIndex": 0,
+    "questionType": "Wh-question (When)",
+    "explanationVi": "Câu hỏi hỏi về thời gian. Câu trả lời A cung cấp thông tin về thời gian cụ thể (thứ Sáu tuần tới). Câu B nói về kết quả bán hàng, không liên quan đến thời hạn. Câu C nói về việc chưa nhận được báo cáo, không trực tiếp trả lời câu hỏi về thời hạn.",
+    "explanationEn": "The question asks about a specific time. Response A provides a specific time (next Friday). Response B discusses sales performance, which is not directly related to the deadline. Response C states the report hasn't been received, not directly answering the deadline question.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-32",
+    "part": 2,
+    "questionVoice": "en-GB-RyanNeural",
+    "responseVoice": "en-GB-SoniaNeural",
+    "questionText": "Could you please forward me the meeting minutes from yesterday?",
+    "responses": [
+      "Yes, I can do that right away.",
+      "I'm sorry, I didn't attend the meeting.",
+      "The minutes were very detailed."
+    ],
+    "correctIndex": 0,
+    "questionType": "Yes/No Indirect",
+    "explanationVi": "Câu hỏi là một yêu cầu lịch sự. Câu trả lời A đồng ý thực hiện yêu cầu. Câu B từ chối vì không tham dự, cũng là một phản hồi hợp lý nhưng A là phản hồi trực tiếp nhất cho việc thực hiện yêu cầu. Câu C nhận xét về nội dung biên bản, không phải là hành động thực hiện yêu cầu.",
+    "explanationEn": "The question is a polite request. Response A agrees to fulfill the request. Response B declines due to non-attendance, which is also a valid response, but A is the most direct confirmation of action. Response C comments on the content of the minutes, not a confirmation of action.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-33",
+    "part": 2,
+    "questionVoice": "en-AU-WilliamNeural",
+    "responseVoice": "en-AU-NatashaNeural",
+    "questionText": "Are we going to order lunch for the team meeting, or should everyone bring their own?",
+    "responses": [
+      "I'll bring some sandwiches.",
+      "Let's order in; it's more convenient.",
+      "The meeting is scheduled for 2 PM."
+    ],
+    "correctIndex": 1,
+    "questionType": "Choice",
+    "explanationVi": "Câu hỏi đưa ra hai lựa chọn. Câu trả lời B chọn một trong hai lựa chọn được đưa ra. Câu A chỉ nói về việc mang đồ ăn của bản thân, không đưa ra quyết định cho cả nhóm. Câu C đưa ra thông tin về thời gian cuộc họp, không liên quan đến lựa chọn ăn uống.",
+    "explanationEn": "The question presents two options. Response B chooses one of the offered options. Response A only mentions bringing personal food, not making a group decision. Response C provides information about the meeting time, which is irrelevant to the food choice.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-34",
+    "part": 2,
+    "questionVoice": "en-CA-LiamNeural",
+    "responseVoice": "en-CA-ClaraNeural",
+    "questionText": "The new printer isn't working, is it?",
+    "responses": [
+      "No, it's been malfunctioning since this morning.",
+      "I think it's working perfectly.",
+      "Did you try turning it off and on again?"
+    ],
+    "correctIndex": 0,
+    "questionType": "Tag Question",
+    "explanationVi": "Câu hỏi đuôi mang tính khẳng định tiêu cực. Câu trả lời A đồng ý với nhận định và đưa ra thêm thông tin. Câu B phủ nhận nhận định ban đầu. Câu C đưa ra một câu hỏi khác.",
+    "explanationEn": "The question is a negative tag question. Response A agrees with the statement and provides additional information. Response B contradicts the initial statement. Response C asks another question.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-35",
+    "part": 2,
+    "questionVoice": "en-US-AndrewNeural",
+    "responseVoice": "en-US-AriaNeural",
+    "questionText": "You haven't finished the presentation slides yet, have you?",
+    "responses": [
+      "Yes, I have.",
+      "No, I'm still working on them.",
+      "The presentation is scheduled for tomorrow."
+    ],
+    "correctIndex": 1,
+    "questionType": "Negative Question",
+    "explanationVi": "Câu hỏi phủ định mong đợi câu trả lời khẳng định sự thật (chưa hoàn thành). Câu trả lời B khẳng định rằng vẫn đang làm, phù hợp với ý định của câu hỏi. Câu A trả lời 'Yes' nhưng ý nghĩa là 'Yes, I haven't finished', có thể gây nhầm lẫn. Câu C đưa thông tin về lịch trình.",
+    "explanationEn": "The negative question expects confirmation of the negative (not finished). Response B confirms that work is still in progress, aligning with the question's intent. Response A answers 'Yes', which in this context means 'Yes, I haven't finished', but can be ambiguous. Response C provides scheduling information.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-36",
+    "part": 2,
+    "questionVoice": "en-GB-RyanNeural",
+    "responseVoice": "en-GB-SoniaNeural",
+    "questionText": "The client meeting has been moved to 3 PM.",
+    "responses": [
+      "Okay, I'll update my calendar.",
+      "What time was it originally?",
+      "I'm glad the meeting is confirmed."
+    ],
+    "correctIndex": 0,
+    "questionType": "Statement",
+    "explanationVi": "Đây là một câu thông báo. Câu trả lời A cho thấy sự tiếp nhận thông tin và hành động tương ứng. Câu B hỏi lại thông tin đã bị bỏ qua. Câu C thể hiện sự vui mừng nhưng không trực tiếp phản hồi thông báo.",
+    "explanationEn": "This is a statement. Response A indicates receipt of the information and a corresponding action. Response B asks for information that was omitted. Response C expresses pleasure but doesn't directly respond to the announcement.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-37",
+    "part": 2,
+    "questionVoice": "en-AU-WilliamNeural",
+    "responseVoice": "en-AU-NatashaNeural",
+    "questionText": "Where can I find the latest marketing brochures?",
+    "responses": [
+      "They are on the shelf by the reception desk.",
+      "The marketing team is responsible for them.",
+      "I'll print some for you."
+    ],
+    "correctIndex": 0,
+    "questionType": "Wh-question (Where)",
+    "explanationVi": "Câu hỏi hỏi về địa điểm. Câu trả lời A cung cấp địa điểm cụ thể. Câu B nói về bộ phận chịu trách nhiệm, không phải địa điểm. Câu C đề nghị in ấn, không phải thông tin về địa điểm.",
+    "explanationEn": "The question asks for a location. Response A provides a specific location. Response B mentions the responsible department, not the location. Response C offers to print them, not information about where they are located.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-38",
+    "part": 2,
+    "questionVoice": "en-CA-LiamNeural",
+    "responseVoice": "en-CA-ClaraNeural",
+    "questionText": "Have you received the invoice for the office supplies?",
+    "responses": [
+      "I'm still waiting for it.",
+      "The office supplies were very expensive.",
+      "Yes, I'll forward it to accounting."
+    ],
+    "correctIndex": 0,
+    "questionType": "Yes/No Indirect",
+    "explanationVi": "Câu hỏi có/không. Câu trả lời A cho biết chưa nhận được. Câu B nhận xét về chi phí, không trực tiếp trả lời. Câu C trả lời 'Yes' nhưng lại đề cập đến việc chuyển tiếp, ngụ ý đã nhận được, nhưng A là câu trả lời trực tiếp và rõ ràng nhất cho việc 'chưa nhận'.",
+    "explanationEn": "This is a yes/no question. Response A states it hasn't been received yet. Response B comments on the cost, not a direct answer. Response C answers 'Yes' but then mentions forwarding it, implying receipt, however, A is the most direct and clear answer to 'not yet received'.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-39",
+    "part": 2,
+    "questionVoice": "en-US-AndrewNeural",
+    "responseVoice": "en-US-AriaNeural",
+    "questionText": "Should we book a conference room for the training session, or can we use the main auditorium?",
+    "responses": [
+      "The auditorium is available.",
+      "I'll book a conference room.",
+      "The training session is mandatory."
+    ],
+    "correctIndex": 0,
+    "questionType": "Choice",
+    "explanationVi": "Câu hỏi đưa ra hai lựa chọn. Câu trả lời A chọn một trong hai lựa chọn (sử dụng hội trường). Câu B chọn lựa chọn còn lại (đặt phòng hội nghị). Cả A và B đều là câu trả lời hợp lệ cho lựa chọn. Tuy nhiên, A trực tiếp trả lời về khả năng sử dụng hội trường.",
+    "explanationEn": "The question presents two options. Response A chooses one of the options (use the auditorium). Response B chooses the other option (book a conference room). Both A and B are valid responses to the choice. However, A directly addresses the availability of the auditorium.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-40",
+    "part": 2,
+    "questionVoice": "en-GB-RyanNeural",
+    "responseVoice": "en-GB-SoniaNeural",
+    "questionText": "This new software is quite complicated, isn't it?",
+    "responses": [
+      "Yes, it is a bit challenging.",
+      "I found it very easy to use.",
+      "When will the update be released?"
+    ],
+    "correctIndex": 0,
+    "questionType": "Tag Question",
+    "explanationVi": "Câu hỏi đuôi mang tính khẳng định. Câu trả lời A đồng ý với nhận định. Câu B không đồng ý. Câu C hỏi về bản cập nhật.",
+    "explanationEn": "This is an affirmative tag question. Response A agrees with the statement. Response B disagrees. Response C asks about an update.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-41",
+    "part": 2,
+    "questionVoice": "en-AU-WilliamNeural",
+    "responseVoice": "en-AU-NatashaNeural",
+    "questionText": "You didn't send out the company newsletter this week, did you?",
+    "responses": [
+      "No, I haven't had a chance yet.",
+      "Yes, I sent it out on Monday.",
+      "The newsletter is usually sent on Fridays."
+    ],
+    "correctIndex": 0,
+    "questionType": "Negative Question",
+    "explanationVi": "Câu hỏi phủ định mong đợi câu trả lời khẳng định sự thật (chưa gửi). Câu trả lời A khẳng định rằng chưa có cơ hội gửi, phù hợp với ý định của câu hỏi. Câu B trả lời 'Yes' nhưng ý nghĩa là 'Yes, I did send it', mâu thuẫn với câu hỏi. Câu C đưa thông tin chung về lịch gửi.",
+    "explanationEn": "The negative question expects confirmation of the negative (didn't send). Response A confirms that there hasn't been a chance to send it yet, aligning with the question's intent. Response B answers 'Yes', implying 'Yes, I did send it', contradicting the question. Response C provides general information about the newsletter schedule.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-42",
+    "part": 2,
+    "questionVoice": "en-CA-LiamNeural",
+    "responseVoice": "en-CA-ClaraNeural",
+    "questionText": "The flight to London has been delayed by two hours.",
+    "responses": [
+      "Oh no, that's inconvenient.",
+      "What time is the new departure time?",
+      "I hope the flight is on time."
+    ],
+    "correctIndex": 0,
+    "questionType": "Statement",
+    "explanationVi": "Đây là một câu thông báo. Câu trả lời A thể hiện sự không hài lòng hoặc bất tiện, là một phản ứng hợp lý với thông báo. Câu B hỏi thêm thông tin chi tiết. Câu C thể hiện mong muốn trái ngược với thông báo.",
+    "explanationEn": "This is a statement. Response A expresses inconvenience, which is a logical reaction to the announcement. Response B asks for more details. Response C expresses a wish contrary to the announcement.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-43",
+    "part": 2,
+    "questionVoice": "en-US-AndrewNeural",
+    "responseVoice": "en-US-AriaNeural",
+    "questionText": "How much is this laptop?",
+    "responses": [
+      "It's currently on sale for $999.",
+      "This model is very popular.",
+      "I'm looking for a new laptop."
+    ],
+    "correctIndex": 0,
+    "questionType": "Wh-question (How much)",
+    "explanationVi": "Câu hỏi hỏi về giá cả. Câu trả lời A cung cấp thông tin về giá. Câu B nói về sự phổ biến, không phải giá. Câu C nói về nhu cầu cá nhân.",
+    "explanationEn": "The question asks about price. Response A provides the price information. Response B talks about popularity, not price. Response C states a personal need.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-44",
+    "part": 2,
+    "questionVoice": "en-GB-RyanNeural",
+    "responseVoice": "en-GB-SoniaNeural",
+    "questionText": "Do you know if the new employee has arrived yet?",
+    "responses": [
+      "I haven't seen them yet.",
+      "Yes, they arrived about an hour ago.",
+      "What is their name?"
+    ],
+    "correctIndex": 0,
+    "questionType": "Yes/No Indirect",
+    "explanationVi": "Câu hỏi có/không gián tiếp. Câu trả lời A cho biết chưa thấy, là một phản hồi hợp lý. Câu B trả lời 'Yes' và cung cấp thông tin chi tiết. Câu C hỏi thêm thông tin không liên quan trực tiếp đến việc đã đến hay chưa.",
+    "explanationEn": "This is an indirect yes/no question. Response A states they haven't been seen yet, which is a reasonable response. Response B answers 'Yes' and provides details. Response C asks for unrelated information.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-45",
+    "part": 2,
+    "questionVoice": "en-AU-WilliamNeural",
+    "responseVoice": "en-AU-NatashaNeural",
+    "questionText": "Would you prefer to meet on Tuesday or Wednesday?",
+    "responses": [
+      "Either day works for me.",
+      "I'd prefer Tuesday.",
+      "Let's meet at the office."
+    ],
+    "correctIndex": 0,
+    "questionType": "Choice",
+    "explanationVi": "Câu hỏi đưa ra hai lựa chọn. Câu trả lời A thể hiện sự linh hoạt và chấp nhận cả hai lựa chọn. Câu B chọn một trong hai. Câu C đưa ra một đề xuất khác về địa điểm.",
+    "explanationEn": "The question presents two options. Response A shows flexibility and accepts either option. Response B chooses one of the two. Response C suggests a different location.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-46",
+    "part": 2,
+    "questionVoice": "en-CA-LiamNeural",
+    "responseVoice": "en-CA-ClaraNeural",
+    "questionText": "The train is running late, isn't it?",
+    "responses": [
+      "Yes, it's about 15 minutes behind schedule.",
+      "No, the train is on time.",
+      "Did you buy a ticket?"
+    ],
+    "correctIndex": 0,
+    "questionType": "Tag Question",
+    "explanationVi": "Câu hỏi đuôi mang tính khẳng định. Câu trả lời A đồng ý và cung cấp thông tin cụ thể về sự chậm trễ. Câu B phủ nhận. Câu C hỏi về việc mua vé.",
+    "explanationEn": "This is an affirmative tag question. Response A agrees and provides specific information about the delay. Response B disagrees. Response C asks about buying a ticket.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-47",
+    "part": 2,
+    "questionVoice": "en-US-AndrewNeural",
+    "responseVoice": "en-US-AriaNeural",
+    "questionText": "You haven't booked the hotel for the conference, have you?",
+    "responses": [
+      "No, I haven't had a chance to do that yet.",
+      "Yes, the booking is confirmed.",
+      "The conference is next month."
+    ],
+    "correctIndex": 0,
+    "questionType": "Negative Question",
+    "explanationVi": "Câu hỏi phủ định mong đợi câu trả lời khẳng định sự thật (chưa đặt). Câu trả lời A khẳng định rằng chưa có cơ hội đặt, phù hợp với ý định của câu hỏi. Câu B trả lời 'Yes' nhưng ý nghĩa là 'Yes, I have booked it', mâu thuẫn với câu hỏi. Câu C đưa thông tin về thời gian hội nghị.",
+    "explanationEn": "The negative question expects confirmation of the negative (haven't booked). Response A confirms that there hasn't been a chance to book yet, aligning with the question's intent. Response B answers 'Yes', implying 'Yes, I have booked it', contradicting the question. Response C provides information about the conference timing.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-48",
+    "part": 2,
+    "questionVoice": "en-GB-RyanNeural",
+    "responseVoice": "en-GB-SoniaNeural",
+    "questionText": "We need to finalize the budget by the end of the week.",
+    "responses": [
+      "Understood. I'll prioritize that.",
+      "What is the current budget?",
+      "The end of the week is too soon."
+    ],
+    "correctIndex": 0,
+    "questionType": "Statement",
+    "explanationVi": "Đây là một câu thông báo về yêu cầu. Câu trả lời A cho thấy sự tiếp nhận và cam kết hành động. Câu B hỏi thêm thông tin chi tiết. Câu C bày tỏ sự không đồng ý về thời hạn.",
+    "explanationEn": "This is a statement about a requirement. Response A indicates receipt and commitment to action. Response B asks for more details. Response C expresses disagreement with the deadline.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-49",
+    "part": 2,
+    "questionVoice": "en-AU-WilliamNeural",
+    "responseVoice": "en-AU-NatashaNeural",
+    "questionText": "What time does the store close today?",
+    "responses": [
+      "It closes at 9 PM.",
+      "The store is very busy.",
+      "I need to buy some groceries."
+    ],
+    "correctIndex": 0,
+    "questionType": "Wh-question (What time)",
+    "explanationVi": "Câu hỏi hỏi về thời gian. Câu trả lời A cung cấp thông tin về thời gian đóng cửa. Câu B nói về sự đông đúc, không phải thời gian. Câu C nói về nhu cầu mua sắm cá nhân.",
+    "explanationEn": "The question asks about time. Response A provides the closing time. Response B talks about busyness, not time. Response C states a personal shopping need.",
+    "isGenerated": false
+  },
+  {
+    "id": "p2-50",
+    "part": 2,
+    "questionVoice": "en-CA-LiamNeural",
+    "responseVoice": "en-CA-ClaraNeural",
+    "questionText": "Did you manage to get a refund for the faulty product?",
+    "responses": [
+      "Yes, I received the refund yesterday.",
+      "I'm still trying to get one.",
+      "The product was quite expensive."
+    ],
+    "correctIndex": 0,
+    "questionType": "Yes/No Indirect",
+    "explanationVi": "Câu hỏi có/không. Câu trả lời A trả lời 'Yes' và cung cấp thông tin về thời điểm nhận được. Câu B cho biết vẫn đang cố gắng, cũng là một phản hồi hợp lý nhưng A trực tiếp xác nhận đã thành công. Câu C nhận xét về giá sản phẩm.",
+    "explanationEn": "This is a yes/no question. Response A answers 'Yes' and provides information about when the refund was received. Response B states they are still trying, which is also a reasonable response, but A directly confirms success.",
+    "isGenerated": false
+  },
 ];

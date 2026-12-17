@@ -290,6 +290,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
   const [miniTestMode, setMiniTestMode] = useState(false);
   const [showEstInfo, setShowEstInfo] = useState(false);
   const [showDictationPractice, setShowDictationPractice] = useState(false);
+  const [listVisibleLimit, setListVisibleLimit] = useState(18);
 
   const isEnMode = t("__EN__", "__VI__") === "__EN__";
   const formatExplanation = (
@@ -415,6 +416,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
     setPart(nextPart);
     setInPractice(true);
     setShowQuestionList(false);
+    setListVisibleLimit(18);
   };
 
   const currentList = useMemo(() => {
@@ -1105,8 +1107,8 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                   <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {t(
-                      "Practice all 7 authentic ETS parts (150+ sets · 290+ questions) with detailed explanations and 200-question mock exams.",
-                      "Luyện đủ 7 Part bám sát đề thật ETS (150+ bài · 290+ câu hỏi) kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
+                      "Practice all 7 authentic ETS parts (227 sets · 430+ questions) with detailed explanations and 200-question mock exams.",
+                      "Luyện đủ 7 Part bám sát đề thật ETS (227 bài · 430+ câu hỏi) kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
                     )}
                   </p>
 
@@ -1855,7 +1857,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
                             <button
                               key={tab.id}
                               type="button"
-                              onClick={() => setItemFilter(tab.id)}
+                              onClick={() => {
+                                setItemFilter(tab.id);
+                                setListVisibleLimit(18);
+                              }}
                               className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition"
                               style={{
                                 backgroundColor: active ? "var(--bg-surface-strong)" : "transparent",
@@ -1903,36 +1908,69 @@ export function ToeicScreen({ t, onToast, onFocusModeChange }: ToeicScreenProps)
 
                     {/* Question Jump Grid */}
                     {visibleEntries.length > 0 ? (
-                      <div className="flex max-h-44 flex-wrap items-center gap-1.5 overflow-y-auto pr-1">
-                        {visibleEntries.map(({ item, idx, isDone, isWrong }) => {
-                          const isActive = idx === currentIndex;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                goToIndex(idx);
-                                setShowQuestionList(false);
-                              }}
-                              className="inline-flex h-8 min-w-[36px] items-center justify-center rounded-xl px-2 text-xs font-bold transition"
-                              style={
-                                isActive
-                                  ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                                  : isWrong
-                                    ? {
-                                        backgroundColor: "rgba(244, 63, 94, 0.14)",
-                                        color: "#E11D48",
-                                        border: "1px solid rgba(244, 63, 94, 0.35)",
-                                      }
-                                    : isDone
-                                      ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
-                                      : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                              }
-                            >
-                              {idx + 1}
-                            </button>
-                          );
-                        })}
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {visibleEntries
+                            .slice(0, listVisibleLimit)
+                            .map(({ item, idx, isDone, isWrong }) => {
+                              const isActive = idx === currentIndex;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => {
+                                    goToIndex(idx);
+                                    setShowQuestionList(false);
+                                  }}
+                                  className="inline-flex h-8 min-w-[36px] items-center justify-center rounded-xl px-2 text-xs font-bold transition"
+                                  style={
+                                    isActive
+                                      ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                      : isWrong
+                                        ? {
+                                            backgroundColor: "rgba(244, 63, 94, 0.14)",
+                                            color: "#E11D48",
+                                            border: "1px solid rgba(244, 63, 94, 0.35)",
+                                          }
+                                        : isDone
+                                          ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
+                                          : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                                  }
+                                >
+                                  {idx + 1}
+                                </button>
+                              );
+                            })}
+                        </div>
+                        {(visibleEntries.length > listVisibleLimit || listVisibleLimit > 18) && (
+                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                            {visibleEntries.length > listVisibleLimit && (
+                              <button
+                                type="button"
+                                onClick={() => setListVisibleLimit((n) => n + 24)}
+                                className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-bold transition hover:opacity-85"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                              >
+                                {t(
+                                  `Show more (+${Math.min(24, visibleEntries.length - listVisibleLimit)} · ${visibleEntries.length - listVisibleLimit} left)`,
+                                  `Xem thêm (+${Math.min(24, visibleEntries.length - listVisibleLimit)} · còn ${visibleEntries.length - listVisibleLimit})`,
+                                )}
+                              </button>
+                            )}
+                            {listVisibleLimit > 18 && visibleEntries.length > 18 && (
+                              <button
+                                type="button"
+                                onClick={() => setListVisibleLimit(18)}
+                                className="glass-pill rounded-full px-3 py-1 text-[11.5px] font-bold hover:opacity-85"
+                              >
+                                {t("Collapse", "Thu gọn")}
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div

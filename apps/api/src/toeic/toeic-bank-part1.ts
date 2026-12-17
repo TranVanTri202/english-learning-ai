@@ -375,4 +375,132 @@ export const CURATED_TOEIC_PART1: ToeicPart1ItemDto[] = [
     explanationEn: "Answer (A) is correct: potted plants are arranged on a wooden table outside a greenhouse.",
     isGenerated: false,
   },
+  {
+    "id": "p1-23",
+    "part": 1,
+    "imageUrl": "/toeic/part1-1.jpg",
+    "voice": "en-CA-LiamNeural",
+    "statements": [
+      "Colleagues are gathered around a conference table.",
+      "The office is dimly lit.",
+      "Everyone is looking at their phones.",
+      "They are discussing a printed document."
+    ],
+    "correctIndex": 0,
+    "explanationVi": "Người nói đang mô tả cảnh mọi người quây quần quanh bàn họp, một hành động phù hợp với hình ảnh.",
+    "explanationEn": "The speaker describes people gathering around a table, which accurately reflects the scene.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-24",
+    "part": 1,
+    "imageUrl": "/toeic/part1-2.jpg",
+    "voice": "en-CA-ClaraNeural",
+    "statements": [
+      "A customer is making coffee.",
+      "The barista is cleaning the espresso machine.",
+      "The barista is pouring a drink for a customer.",
+      "The cafe is empty."
+    ],
+    "correctIndex": 2,
+    "explanationVi": "Người nói mô tả chính xác hành động của nhân viên pha chế đang rót đồ uống cho khách.",
+    "explanationEn": "The speaker accurately describes the action of the barista pouring a drink for a customer.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-25",
+    "part": 1,
+    "imageUrl": "/toeic/part1-4.jpg",
+    "voice": "en-US-AndrewNeural",
+    "statements": [
+      "A worker is unloading boxes from a truck.",
+      "The worker is operating a forklift.",
+      "A warehouse employee is moving items on a cart.",
+      "The shelves are empty."
+    ],
+    "correctIndex": 2,
+    "explanationVi": "Người nói mô tả đúng hành động của nhân viên kho hàng đang đẩy xe chở hàng.",
+    "explanationEn": "The speaker correctly describes the warehouse employee moving items on a cart.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-26",
+    "part": 1,
+    "imageUrl": "/toeic/part1-5.jpg",
+    "voice": "en-US-AriaNeural",
+    "statements": [
+      "A woman is jogging in the park.",
+      "She is sitting on a bench and reading a book.",
+      "The woman is sleeping on the bench.",
+      "It is raining in the park."
+    ],
+    "correctIndex": 1,
+    "explanationVi": "Người nói mô tả chính xác hành động của người phụ nữ đang ngồi đọc sách trên ghế đá.",
+    "explanationEn": "The speaker accurately describes the woman sitting on a bench and reading a book.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-27",
+    "part": 1,
+    "imageUrl": "/toeic/part1-6.jpg",
+    "voice": "en-GB-RyanNeural",
+    "statements": [
+      "A person is checking in for a flight.",
+      "A traveler is pulling luggage through an airport.",
+      "The airport is very crowded.",
+      "The traveler is sleeping on a bench."
+    ],
+    "correctIndex": 1,
+    "explanationVi": "Người nói mô tả đúng hành động của hành khách đang kéo vali trong khu vực sân bay.",
+    "explanationEn": "The speaker correctly describes a traveler pulling luggage through an airport.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-28",
+    "part": 1,
+    "imageUrl": "/toeic/part1-7.jpg",
+    "voice": "en-GB-SoniaNeural",
+    "statements": [
+      "A mechanic is washing a car.",
+      "The mechanic is working on a car's engine.",
+      "The car is parked outside.",
+      "The mechanic is changing the tires."
+    ],
+    "correctIndex": 1,
+    "explanationVi": "Người nói mô tả chính xác hành động của người thợ máy đang kiểm tra động cơ ô tô.",
+    "explanationEn": "The speaker accurately describes the mechanic inspecting the car's engine.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-29",
+    "part": 1,
+    "imageUrl": "/toeic/part1-8.jpg",
+    "voice": "en-AU-WilliamNeural",
+    "statements": [
+      "Chefs are eating a meal.",
+      "The chefs are preparing food on plates.",
+      "The chefs are cleaning the kitchen.",
+      "The restaurant is closed."
+    ],
+    "correctIndex": 1,
+    "explanationVi": "Người nói mô tả đúng hành động của các đầu bếp đang bày biện thức ăn ra đĩa.",
+    "explanationEn": "The speaker correctly describes the chefs plating food.",
+    "isGenerated": false
+  },
+  {
+    "id": "p1-30",
+    "part": 1,
+    "imageUrl": "/toeic/part1-9.jpg",
+    "voice": "en-AU-NatashaNeural",
+    "statements": [
+      "A librarian is checking out books.",
+      "The librarian is organizing books on a cart.",
+      "The library is very noisy.",
+      "The librarian is reading a magazine."
+    ],
+    "correctIndex": 1,
+    "explanationVi": "Người nói mô tả chính xác hành động của thủ thư đang sắp xếp sách lên xe đẩy.",
+    "explanationEn": "The speaker accurately describes the librarian organizing books onto a cart.",
+    "isGenerated": false
+  },
 ];

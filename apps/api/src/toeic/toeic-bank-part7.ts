@@ -1115,4 +1115,269 @@ export const CURATED_TOEIC_PART7: ToeicPart7ItemDto[] = [
     ],
     isGenerated: false,
   },
+  {
+    id: "p7-21",
+    part: 7,
+    passageType: "Single",
+    title: "Notice · Museum Membership Perks Update",
+    passages: [
+      {
+        label: "Member Bulletin",
+        content:
+          "CITY ART MUSEUM — MEMBERSHIP UPDATE\nStarting July 1, all Annual Plus members will enjoy early-access entry every Sunday from 9:00 A.M. to 10:00 A.M., one hour before general admission opens. In addition, members receive a 15% discount at the Museum Bookstore and two complimentary guest passes per year. Guest passes must be redeemed at the front ticket counter and cannot be applied to special ticketed exhibitions.",
+      },
+    ],
+    questions: [
+      {
+        question: "What time does the museum open for general admission on Sundays?",
+        options: ["8:00 A.M.", "9:00 A.M.", "10:00 A.M.", "11:00 A.M."],
+        correctIndex: 2,
+        explanationVi: "Hội viên được vào sớm từ 9:00–10:00 sáng, sớm hơn 1 giờ so với giờ mở cửa chung (10:00 A.M.).",
+        explanationEn: "Early access is 9:00–10:00 A.M., one hour before general admission opens at 10:00 A.M.",
+      },
+      {
+        question: "What restriction applies to the complimentary guest passes?",
+        options: [
+          "They expire after 30 days.",
+          "They cannot be used for special ticketed exhibitions.",
+          "They are only valid on weekdays.",
+          "They must be booked online only.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Vé mời khách không áp dụng cho các triển lãm bán vé riêng ('special ticketed exhibitions').",
+        explanationEn: "Guest passes cannot be applied to special ticketed exhibitions.",
+      },
+      {
+        question: "What discount do Annual Plus members receive at the bookstore?",
+        options: ["10%", "15%", "20%", "25%"],
+        correctIndex: 1,
+        explanationVi: "Hội viên được giảm 15% tại hiệu sách của bảo tàng.",
+        explanationEn: "Members receive a 15% discount at the Museum Bookstore.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-22",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Shipping Invoice & Damage Claim Email",
+    passages: [
+      {
+        label: "Passage 1: Invoice #INV-774",
+        content:
+          "WESTCOAST OFFICE SUPPLY\nInvoice #INV-774 · Shipped: April 8\nBuyer: BrightPath Tutoring Center\nItems:\n- 6 Ergonomic Mesh Chairs @ $160 = $960\n- 2 Standing Desk Converters @ $210 = $420\nShipping: Free (Orders over $1,000)\nTotal Paid: $1,380",
+      },
+      {
+        label: "Passage 2: Email",
+        content:
+          "To: support@westcoastsupply.com\nFrom: Linda Gomez <lgomez@brightpathtutoring.com>\nSubject: Damaged Item in Order #INV-774\n\nHello,\nOur order arrived this morning, and the standing desk converters are in perfect condition. However, two of the six ergonomic mesh chairs had cracked armrests upon opening the boxes. Could you send two replacement chairs right away? Photos of the damage are attached.",
+      },
+    ],
+    questions: [
+      {
+        question: "Why was shipping free on Invoice #INV-774?",
+        options: [
+          "BrightPath is a recurring VIP member.",
+          "The order total exceeded $1,000.",
+          "The items were picked up in store.",
+          "It was part of a holiday promotion.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Hóa đơn ghi miễn phí vận chuyển cho đơn hàng trên $1,000 (tổng đơn là $1,380).",
+        explanationEn: "Shipping is free on orders over $1,000, and this order totaled $1,380.",
+      },
+      {
+        question: "Which items arrived damaged?",
+        options: [
+          "Both standing desk converters",
+          "Two of the ergonomic mesh chairs",
+          "All six mesh chairs",
+          "One desk converter and one chair",
+        ],
+        correctIndex: 1,
+        explanationVi: "Linda cho biết 2 trong số 6 ghế lưới bị nứt tay vịn.",
+        explanationEn: "Linda reports that two of the six ergonomic mesh chairs had cracked armrests.",
+      },
+      {
+        question: "What did Linda attach to her email?",
+        options: [
+          "A copy of the wire transfer",
+          "Photos of the damaged chairs",
+          "A revised purchase order",
+          "A courier tracking receipt",
+        ],
+        correctIndex: 1,
+        explanationVi: "Cô đã đính kèm ảnh chụp phần ghế bị hư hỏng.",
+        explanationEn: "She attached photos of the damage.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-23",
+    part: 7,
+    passageType: "Single",
+    title: "Job Posting · Bilingual Customer Success Specialist",
+    passages: [
+      {
+        label: "Career Opportunity",
+        content:
+          "CLOUDFLOW SOFTWARE — NOW HIRING\nPosition: Customer Success Specialist (Hybrid — 3 days in office)\nLocation: Austin, TX\n\nResponsibilities:\n• Onboard new small-business clients via video walkthroughs\n• Respond to billing and feature inquiries within 4 business hours\n• Collaborate with Product Engineering to report recurring bugs\n\nRequirements:\n• 2+ years in B2B SaaS support or account management\n• Fluency in English and either Spanish or Vietnamese\n• Strong spreadsheet and CRM reporting skills",
+      },
+    ],
+    questions: [
+      {
+        question: "What is the work arrangement for this role?",
+        options: [
+          "100% remote",
+          "Hybrid with 3 days in office",
+          "Full-time on-site 5 days a week",
+          "Part-time weekend shifts",
+        ],
+        correctIndex: 1,
+        explanationVi: "Tin tuyển dụng ghi 'Hybrid — 3 days in office'.",
+        explanationEn: "The posting specifies a hybrid schedule with 3 days in the office.",
+      },
+      {
+        question: "How quickly must inquiries be answered?",
+        options: [
+          "Within 1 hour",
+          "Within 4 business hours",
+          "Within 24 hours",
+          "Within 2 business days",
+        ],
+        correctIndex: 1,
+        explanationVi: "Nhân viên cần phản hồi các yêu cầu trong vòng 4 giờ làm việc.",
+        explanationEn: "Specialists must respond to inquiries within 4 business hours.",
+      },
+      {
+        question: "Which language combination satisfies the requirement?",
+        options: [
+          "English and French",
+          "English and German",
+          "English and Vietnamese",
+          "Spanish and Japanese only",
+        ],
+        correctIndex: 2,
+        explanationVi: "Yêu cầu thành thạo tiếng Anh và tiếng Tây Ban Nha hoặc tiếng Việt.",
+        explanationEn: "Applicants must be fluent in English and either Spanish or Vietnamese.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-24",
+    part: 7,
+    passageType: "Double",
+    title: "Double Passage · Fitness Club Schedule & Member Email",
+    passages: [
+      {
+        label: "Passage 1: Harbor Fit Studio — Group Class Timetable",
+        content:
+          "• Morning Power Yoga: Mon / Wed / Fri at 7:00 A.M. (Studio A)\n• Spin & Cardio Burn: Tue / Thu at 6:00 P.M. (Cycle Room)\n• Core & Mobility: Sat at 9:30 A.M. (Studio B)\nNote: Studio A closes for floor refinishing on Wednesday, August 14. Morning Power Yoga will move to Studio B that day.",
+      },
+      {
+        label: "Passage 2: Email",
+        content:
+          "To: members@harborfit.com\nFrom: Jason Park <jpark@email.com>\nSubject: August 14 Class Question\n\nHi Harbor Fit Team,\nI usually attend Morning Power Yoga on Wednesdays before work. Since Studio A is being refinished on August 14, will the 7:00 A.M. class still have enough space in Studio B, or do I need to reserve a mat spot in advance?",
+      },
+    ],
+    questions: [
+      {
+        question: "Why is Studio A closed on August 14?",
+        options: [
+          "For air-conditioning repair",
+          "For floor refinishing",
+          "For a private tournament",
+          "For instructor training",
+        ],
+        correctIndex: 1,
+        explanationVi: "Ghi chú cho biết Studio A đóng cửa để làm mới sàn ('floor refinishing') vào ngày 14/8.",
+        explanationEn: "The timetable notes that Studio A closes for floor refinishing on August 14.",
+      },
+      {
+        question: "Where will Morning Power Yoga be held on August 14?",
+        options: ["Studio A", "Studio B", "Cycle Room", "Outdoor Terrace"],
+        correctIndex: 1,
+        explanationVi: "Lớp Yoga sáng hôm đó sẽ chuyển sang Studio B.",
+        explanationEn: "Morning Power Yoga will move to Studio B that day.",
+      },
+      {
+        question: "What does Jason Park want to know?",
+        options: [
+          "Whether the class time changed to 9:30 A.M.",
+          "Whether he needs to reserve a spot in Studio B",
+          "Whether his membership fee will be refunded",
+          "Whether Spin & Cardio is canceled",
+        ],
+        correctIndex: 1,
+        explanationVi: "Jason hỏi liệu Studio B có đủ chỗ không hay anh cần đặt trước thảm tập.",
+        explanationEn: "Jason asks whether Studio B has enough space or if he needs to reserve a mat spot in advance.",
+      },
+    ],
+    isGenerated: false,
+  },
+  {
+    id: "p7-25",
+    part: 7,
+    passageType: "Triple",
+    title: "Triple Passage · Product Warranty, Receipt & Support Chat",
+    passages: [
+      {
+        label: "Passage 1: AeroBrew Warranty Card",
+        content:
+          "AEROBREW PRO ESPRESSO MACHINE — 2-YEAR LIMITED WARRANTY\nCovers pump, heating element, and digital control board against manufacturing defects for 24 months from purchase date. Excludes accidental drops or water-scale buildup from using unfiltered tap water.",
+      },
+      {
+        label: "Passage 2: Store Receipt",
+        content:
+          "BEAN & CO. APPLIANCES\nPurchase Date: March 12, 2025\nItem: AeroBrew Pro Espresso Machine (Serial #AB-9021)\nPrice: $349.00 · Payment: Visa ****4812",
+      },
+      {
+        label: "Passage 3: Support Chat (November 4, 2025)",
+        content:
+          "Customer (Claire): Hi, my AeroBrew Pro (#AB-9021) stopped heating water this morning. I always use filtered water and descale monthly.\nAgent (Sam): Sorry to hear that! Since you bought it in March 2025 and it's a heating element issue, it's fully covered. Please upload your receipt photo so I can email a prepaid UPS return label.",
+      },
+    ],
+    questions: [
+      {
+        question: "What is NOT covered under the AeroBrew warranty?",
+        options: [
+          "A defective heating element",
+          "A faulty water pump",
+          "Scale buildup from unfiltered tap water",
+          "Digital control board failure",
+        ],
+        correctIndex: 2,
+        explanationVi: "Thẻ bảo hành loại trừ lỗi do rơi vỡ hoặc cặn vôi từ việc dùng nước máy chưa lọc.",
+        explanationEn: "The warranty excludes accidental drops and scale buildup from using unfiltered tap water.",
+      },
+      {
+        question: "Why is Claire's machine eligible for free warranty service?",
+        options: [
+          "She bought an extended 5-year plan.",
+          "It is within 2 years of purchase and uses filtered water.",
+          "Bean & Co. offers lifetime refunds.",
+          "The serial number is under recall.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Máy mua tháng 3/2025 (còn trong hạn 2 năm), lỗi bộ phận làm nóng và cô luôn dùng nước lọc.",
+        explanationEn: "The machine was purchased in March 2025 (within 2 years), has a heating element defect, and used filtered water.",
+      },
+      {
+        question: "What must Claire do to receive a prepaid return label?",
+        options: [
+          "Pay a $25 inspection fee",
+          "Upload a photo of her purchase receipt",
+          "Drop the machine off at Bean & Co.",
+          "Call UPS directly",
+        ],
+        correctIndex: 1,
+        explanationVi: "Nhân viên Sam yêu cầu Claire tải ảnh hóa đơn mua hàng lên để gửi nhãn hoàn trả UPS miễn phí.",
+        explanationEn: "Agent Sam asks Claire to upload a photo of her receipt so he can email a prepaid UPS return label.",
+      },
+    ],
+    isGenerated: false,
+  },
 ];
