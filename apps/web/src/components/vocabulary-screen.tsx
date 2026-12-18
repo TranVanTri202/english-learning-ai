@@ -1335,7 +1335,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain" />
                 </div>
                 <div className="text-[13px] font-extrabold leading-tight">
-                  {dueLibraryWords.length + notebookDueCount}
+                  {space === "notebook" ? notebookDueCount : dueLibraryWords.length}
                 </div>
                 <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
                   {t("Due", "Đến hạn")}
