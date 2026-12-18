@@ -2750,6 +2750,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
           {!selectedTrack && libraryDueGameOpen && (
             <VocabGameArcade
               t={t}
+              strictWords={true}
               title={t("Due Vocabulary Arcade", "Ôn từ đến hạn bằng Trò chơi")}
               words={libraryDueQueue}
               distractorPool={allLibraryWords}
