@@ -3228,14 +3228,14 @@ export function SpeakingScreen({
                           }
                     }
                   >
-                  {!isUser && blindMode && !revealedTextIds[m.id] ? (
-                    <div className="min-w-[240px] sm:min-w-[330px] max-w-[440px] space-y-2.5 py-0.5">
-                      {/* Top Row: Play Pill + Gradient Waveform */}
-                      <div className="flex items-center gap-3">
+                  {!isUser && blindMode ? (
+                    <div className="min-w-[215px] sm:min-w-[270px] max-w-[380px] space-y-2 py-0.5">
+                      {/* Compact Voice Row: Play Pill + Gradient Waveform */}
+                      <div className="flex items-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-extrabold text-white shadow-md transition hover:brightness-110 active:scale-[0.98] ${
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-[0.98] ${
                             isThisMsgSpeaking ? "luma-speak-glow" : ""
                           }`}
                           style={{
@@ -3243,22 +3243,22 @@ export function SpeakingScreen({
                               "linear-gradient(135deg, var(--brand-primary) 0%, #4f46e5 100%)",
                           }}
                         >
-                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <Play className="h-3 w-3 fill-current" />
                           <span>
                             {isThisMsgSpeaking
-                              ? t("Speaking...", "Đang nói...")
-                              : t("Listen to AI", "Nghe AI nói")}
+                              ? t("Speaking", "Đang nói")
+                              : t("Play", "Nghe")}
                           </span>
                         </button>
 
-                        {/* Symmetric Gradient Waveform */}
+                        {/* Compact Symmetric Gradient Waveform */}
                         <div
-                          className="flex flex-1 items-center justify-center gap-[2.5px] h-9 overflow-hidden px-1"
+                          className="flex flex-1 items-center justify-center gap-[2px] h-7 overflow-hidden px-0.5"
                           aria-hidden="true"
                         >
                           {[
-                            22, 38, 62, 44, 82, 56, 30, 48, 72, 92, 66,
-                            36, 54, 88, 70, 42, 78, 52, 34, 58, 36, 20,
+                            24, 44, 68, 42, 86, 58, 34, 76, 94, 62,
+                            40, 84, 56, 36, 66, 38, 22,
                           ].map((pct, i) => (
                             <span
                               key={i}
@@ -3280,34 +3280,72 @@ export function SpeakingScreen({
                         </div>
                       </div>
 
-                      {/* Bottom Row: 0.8x Speed · Show Text */}
-                      <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                      {/* Compact Controls: Speed Cycle · Show/Hide Text · VI */}
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
+                            const rates = [0.8, 1, 1.2];
+                            const idx = rates.findIndex((r) => Math.abs(r - speechRate) < 0.05);
+                            const nextRate = rates[(idx + 1) % rates.length]!;
+                            setSpeechRate(nextRate);
                             setPlayingMsgId(m.id);
                             const { voice, pitch } = resolvePartnerVoice(activeSession);
-                            speakText(m.content, 0.8, voice, undefined, pitch ? { pitch } : undefined);
+                            speakText(m.content, nextRate, voice, undefined, pitch ? { pitch } : undefined);
                           }}
-                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold transition hover:opacity-90"
+                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition hover:opacity-90"
                           style={{ color: "var(--text-secondary)" }}
-                          title={t("Listen slowly (0.8x)", "Nghe chậm 0.8x")}
+                          title={t("Change speed (0.8x / 1x / 1.2x)", "Đổi tốc độ đọc (0.8x / 1x / 1.2x)")}
                         >
-                          <Zap className="h-3 w-3" />
-                          <span>0.8×</span>
+                          <Zap className="h-2.5 w-2.5" />
+                          <span>{speechRate}×</span>
                         </button>
                         <button
                           type="button"
                           onClick={() =>
-                            setRevealedTextIds((prev) => ({ ...prev, [m.id]: true }))
+                            setRevealedTextIds((prev) => ({ ...prev, [m.id]: !prev[m.id] }))
                           }
-                          className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-bold transition hover:opacity-90"
+                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition hover:opacity-90"
                           style={{ color: "var(--brand-primary-text)" }}
                         >
                           <Eye className="h-3 w-3" />
-                          <span>{t("Show text", "Hiện chữ")}</span>
+                          <span>
+                            {revealedTextIds[m.id]
+                              ? t("Hide text", "Ẩn chữ")
+                              : t("Show text", "Hiện chữ")}
+                          </span>
                         </button>
+                        {revealedTextIds[m.id] && m.replyVi && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedVi((prev) => ({ ...prev, [m.id]: !prev[m.id] }))
+                            }
+                            className="rounded-full px-2 py-0.5 text-[10.5px] font-bold transition hover:opacity-100"
+                            style={{
+                              backgroundColor: viVisible
+                                ? "var(--brand-primary-soft)"
+                                : "transparent",
+                              color: viVisible
+                                ? "var(--brand-primary-text)"
+                                : "var(--text-muted)",
+                            }}
+                            title={t("Toggle Vietnamese translation", "Hiện/ẩn dịch tiếng Việt")}
+                          >
+                            {viVisible ? t("Hide VI", "Ẩn dịch") : t("VI", "Dịch")}
+                          </button>
+                        )}
                       </div>
+
+                      {/* Revealed English Text right underneath */}
+                      {revealedTextIds[m.id] && (
+                        <div
+                          className="border-t pt-2 text-[13.5px] leading-relaxed"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        >
+                          {m.content}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-start justify-between gap-2">
