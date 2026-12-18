@@ -911,6 +911,13 @@ body {
 .luma-speak-glow {
   animation: lumaSpeakGlow 1.5s ease-in-out infinite;
 }
+@keyframes lumaAudioProgress {
+  0% { width: 6%; }
+  100% { width: 96%; }
+}
+.luma-audio-progress {
+  animation: lumaAudioProgress 4.5s linear forwards;
+}
 
 /* Adaptive hue tint for Luma 3D robot mascots so mint accents harmonize with every theme */
 .luma-robot-adaptive {

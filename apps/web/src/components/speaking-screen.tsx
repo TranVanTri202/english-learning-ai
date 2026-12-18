@@ -33,6 +33,7 @@ import {
   Trophy,
   Volume2,
   X,
+  Zap,
 } from "lucide-react";
 import type {
   CefrLevel,
@@ -3228,40 +3229,116 @@ export function SpeakingScreen({
                     }
                   >
                   {!isUser && blindMode && !revealedTextIds[m.id] ? (
-                    <div className="flex flex-wrap items-center gap-2 py-0.5">
-                      <button
-                        type="button"
-                        onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold text-white transition hover:opacity-90"
-                        style={{ backgroundColor: "var(--brand-primary)" }}
+                    <div className="min-w-[240px] sm:min-w-[330px] max-w-[440px] space-y-2.5 py-0.5">
+                      {/* Top Row: Play Pill + Gradient Waveform */}
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-extrabold text-white shadow-md transition hover:brightness-110 active:scale-[0.98] ${
+                            isThisMsgSpeaking ? "luma-speak-glow" : ""
+                          }`}
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--brand-primary) 0%, #4f46e5 100%)",
+                          }}
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>
+                            {isThisMsgSpeaking
+                              ? t("Speaking...", "Đang nói...")
+                              : t("Listen to AI", "Nghe AI nói")}
+                          </span>
+                        </button>
+
+                        {/* Symmetric Gradient Waveform */}
+                        <div
+                          className="flex flex-1 items-center justify-center gap-[2.5px] h-9 overflow-hidden px-1"
+                          aria-hidden="true"
+                        >
+                          {[
+                            22, 38, 62, 44, 82, 56, 30, 48, 72, 92, 66,
+                            36, 54, 88, 70, 42, 78, 52, 34, 58, 36, 20,
+                          ].map((pct, i) => (
+                            <span
+                              key={i}
+                              className={`w-[2.5px] rounded-full transition-opacity duration-300 ${
+                                isThisMsgSpeaking ? "luma-voice-bar opacity-100" : "opacity-45"
+                              }`}
+                              style={{
+                                height: `${pct}%`,
+                                background:
+                                  i % 3 === 0
+                                    ? "linear-gradient(180deg, #38bdf8 0%, #6366f1 100%)"
+                                    : i % 3 === 1
+                                      ? "linear-gradient(180deg, #22d3ee 0%, #3b82f6 100%)"
+                                      : "linear-gradient(180deg, #818cf8 0%, #a855f7 100%)",
+                                animationDelay: `${(i % 7) * 95}ms`,
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Middle Row: Sleek Gradient Progress Track */}
+                      <div
+                        className="relative h-1.5 w-full rounded-full overflow-visible"
+                        style={{ backgroundColor: "var(--border-subtle)" }}
                       >
-                        <Volume2 className="h-3.5 w-3.5" />
-                        <span>{t("Listen", "Nghe AI nói")}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPlayingMsgId(m.id);
-                          const { voice, pitch } = resolvePartnerVoice(activeSession);
-                          speakText(m.content, 0.8, voice, undefined, pitch ? { pitch } : undefined);
-                        }}
-                        className="glass-pill rounded-xl px-2 py-1 text-[11px] font-bold"
-                        style={{ color: "var(--text-secondary)" }}
-                        title={t("Listen slowly (0.8x)", "Nghe chậm 0.8x")}
-                      >
-                        0.8x
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRevealedTextIds((prev) => ({ ...prev, [m.id]: true }))
-                        }
-                        className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11.5px] font-bold transition hover:opacity-90"
-                        style={{ color: "var(--brand-primary-text)" }}
-                      >
-                        <Eye className="h-3 w-3" />
-                        <span>{t("Show text", "Hiện chữ")}</span>
-                      </button>
+                        <div
+                          className={`relative h-full rounded-full transition-all duration-300 ${
+                            isThisMsgSpeaking ? "luma-audio-progress" : "w-[18%]"
+                          }`}
+                          style={{
+                            background:
+                              "linear-gradient(90deg, #3b82f6 0%, #22d3ee 100%)",
+                          }}
+                        >
+                          <span
+                            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 h-3 w-3 rounded-full border-2 border-white shadow-sm"
+                            style={{ backgroundColor: "#3b82f6" }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Bottom Row: 0.8x Speed · Show Text · Replay Icon */}
+                      <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlayingMsgId(m.id);
+                            const { voice, pitch } = resolvePartnerVoice(activeSession);
+                            speakText(m.content, 0.8, voice, undefined, pitch ? { pitch } : undefined);
+                          }}
+                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold transition hover:opacity-90"
+                          style={{ color: "var(--text-secondary)" }}
+                          title={t("Listen slowly (0.8x)", "Nghe chậm 0.8x")}
+                        >
+                          <Zap className="h-3 w-3" />
+                          <span>0.8×</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedTextIds((prev) => ({ ...prev, [m.id]: true }))
+                          }
+                          className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-bold transition hover:opacity-90"
+                          style={{ color: "var(--brand-primary-text)" }}
+                        >
+                          <Eye className="h-3 w-3" />
+                          <span>{t("Show text", "Hiện chữ")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
+                          className="glass-pill flex h-7 w-7 items-center justify-center rounded-full transition hover:opacity-90"
+                          style={{ color: "var(--text-secondary)" }}
+                          title={t("Replay", "Nghe lại")}
+                          aria-label={t("Replay", "Nghe lại")}
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-start justify-between gap-2">
