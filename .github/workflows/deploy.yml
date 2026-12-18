@@ -26,21 +26,51 @@ jobs:
             cd /opt/english-learning-ai
             export NODE_OPTIONS=--max-old-space-size=2048
 
+            OLD=$(git rev-parse HEAD)
             echo "==> Pulling latest code..."
             git fetch origin main
             git reset --hard origin/main
+            NEW=$(git rev-parse HEAD)
 
-            echo "==> Installing dependencies..."
-            pnpm install --frozen-lockfile
+            if [ "$OLD" = "$NEW" ]; then CHANGED="__all__"; else CHANGED=$(git diff --name-only "$OLD" "$NEW" 2>/dev/null || echo "__all__"); fi
+            has() { echo "$CHANGED" | grep -qE "$1"; }
+            echo "Changed files:"; echo "$CHANGED" | head -30
 
-            echo "==> Prisma generate & migrate..."
-            pnpm --filter @english-learning/api exec prisma generate
-            pnpm --filter @english-learning/api exec prisma migrate deploy
+            DEPS=0; PRISMA=0; WEB=0; API=0
+            if has '__all__'; then DEPS=1; PRISMA=1; WEB=1; API=1; fi
+            if has '^(pnpm-lock.yaml|package.json|pnpm-workspace.yaml|turbo.json)$'; then DEPS=1; WEB=1; API=1; fi
+            if has '^packages/'; then WEB=1; API=1; fi
+            if has '^apps/web/'; then WEB=1; fi
+            if has '^apps/api/'; then API=1; fi
+            if has '^apps/api/prisma/'; then PRISMA=1; fi
+            if has '^(ecosystem.config.cjs)$'; then WEB=1; API=1; fi
 
-            echo "==> Building monorepo..."
-            pnpm build
+            if [ $DEPS = 1 ]; then
+              echo "==> Installing dependencies..."
+              pnpm install --frozen-lockfile
+            fi
+
+            if [ $API = 1 ] || [ $PRISMA = 1 ]; then
+              echo "==> Prisma generate & migrate..."
+              pnpm --filter @english-learning/api exec prisma generate
+              pnpm --filter @english-learning/api exec prisma migrate deploy
+            fi
+
+            if [ $WEB = 1 ] && [ $API = 1 ]; then
+              echo "==> Building web + api..."
+              pnpm build
+            elif [ $WEB = 1 ]; then
+              echo "==> Building web only..."
+              pnpm exec turbo run build --filter=@english-learning/web...
+            elif [ $API = 1 ]; then
+              echo "==> Building api only..."
+              pnpm exec turbo run build --filter=@english-learning/api...
+            else
+              echo "==> No app changes, skipping build."
+            fi
 
             echo "==> Restarting PM2 processes..."
-            pm2 startOrReload ecosystem.config.cjs --update-env
+            [ $API = 1 ] && pm2 startOrReload ecosystem.config.cjs --only luma-api,luma-worker --update-env
+            [ $WEB = 1 ] && pm2 startOrReload ecosystem.config.cjs --only luma-web --update-env
             pm2 save
             pm2 status
