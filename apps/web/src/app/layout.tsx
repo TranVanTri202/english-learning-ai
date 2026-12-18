@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
@@ -20,6 +20,15 @@ export const metadata: Metadata = {
   title: "Luma AI — Học & Luyện Tiếng Anh Thông Minh",
   description:
     "Nền tảng học tiếng Anh thông minh bằng AI dành cho người Việt — biến audio, video và URL thành bài học cá nhân hóa.",
+  applicationName: "Luma AI",
+  appleWebApp: { capable: true, title: "Luma AI", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0D9488",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
