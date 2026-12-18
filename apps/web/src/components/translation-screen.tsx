@@ -970,14 +970,14 @@ export function TranslationScreen({
         if (!usedAnswerReveal) {
           recordCorrect({ baseXp: 15 });
           setSessionCombo((c) => c + 1);
+          // Persist completion (100) silently in PostgreSQL DB only when solved from memory
+          evaluateMutation.mutate({
+            itemId: activeItem.id,
+            text,
+            modeOverride: "exact",
+            silentPersist: true,
+          });
         }
-        // Persist completion (100) silently in PostgreSQL DB
-        evaluateMutation.mutate({
-          itemId: activeItem.id,
-          text,
-          modeOverride: "exact",
-          silentPersist: true,
-        });
       } else {
         playErrorSound();
         recordWrong();
@@ -2399,7 +2399,7 @@ export function TranslationScreen({
         /* ================================================================ */
         /* VIEW 2: PHÒNG LUYỆN DỊCH TẬP TRUNG (DÙNG CHUNG CHO CẢ 2 LUỒNG)   */
         /* ================================================================ */
-        <div className="mx-auto max-w-5xl space-y-4">
+        <div className="mx-auto max-w-5xl space-y-4 px-3 pt-2.5 pb-6 lg:px-0 lg:pt-0 lg:pb-0">
           {/* Upgraded Unified Focus Studio Top Bar */}
           <div className="luma-card px-4 py-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -3359,8 +3359,8 @@ export function TranslationScreen({
                         <Eye className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {t(
-                            "Sample answer was viewed — tap Retry to type it from memory!",
-                            "Bạn đã xem đáp án mẫu — bấm Dịch lại để tự nhớ không cần gợi ý nhé!",
+                            "Sample answer was viewed (not marked completed) — tap Retry to type it from memory!",
+                            "Bạn đã xem đáp án mẫu nên câu này chưa tính hoàn thành — bấm Dịch lại để tự nhớ không cần gợi ý nhé!",
                           )}
                         </span>
                       </div>

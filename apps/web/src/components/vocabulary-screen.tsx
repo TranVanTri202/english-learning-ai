@@ -228,6 +228,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [topicCardIdx, setTopicCardIdx] = useState(0);
   const [topicCardFlipped, setTopicCardFlipped] = useState(false);
   const [meaningGuess, setMeaningGuess] = useState("");
+  const [topicWrongAttempts, setTopicWrongAttempts] = useState(0);
+  const [topicFeedback, setTopicFeedback] = useState<{
+    kind: "empty" | "wrong" | "exact" | "close" | "gaveup";
+    message: string;
+    recommended: "1" | "2" | "3" | "4" | null;
+  } | null>(null);
   const [showLetterHint, setShowLetterHint] = useState(false);
   const [wordRatings, setWordRatings] = useState<
     Record<string, "1" | "2" | "3" | "4" | { rating: "1" | "2" | "3" | "4"; nextReviewAt: string; reps: number }>
@@ -369,6 +375,21 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     onFocusModeChange?.(isFocused);
     return () => onFocusModeChange?.(false);
   }, [libraryDueReviewOpen, libraryDueGameOpen, selectedTopicId, selectedCustomDeck, space, notebookMode, onFocusModeChange]);
+
+  // Reset scroll to top on mobile/desktop when navigating between library tracks, topics, decks, or study modes
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }
+  }, [
+    selectedTrackId,
+    selectedTopicId,
+    selectedCustomDeck,
+    space,
+    libraryDueReviewOpen,
+    libraryDueGameOpen,
+    notebookMode,
+  ]);
   const [notebookStatusFilter, setNotebookStatusFilter] = useState<"all" | "learning" | "mastered">("all");
   const [search, setSearch] = useState("");
   const [quickTerm, setQuickTerm] = useState("");
@@ -383,6 +404,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviewFlipped, setReviewFlipped] = useState(false);
   const [reviewGuess, setReviewGuess] = useState("");
+  const [reviewWrongAttempts, setReviewWrongAttempts] = useState(0);
+  const [reviewFeedback, setReviewFeedback] = useState<{
+    kind: "empty" | "wrong" | "exact" | "close" | "gaveup";
+    message: string;
+    recommended: "1" | "2" | "3" | "4" | null;
+  } | null>(null);
   const [removedCount, setRemovedCount] = useState(0);
   const [keptCount, setKeptCount] = useState(0);
 
@@ -404,9 +431,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   const notebookDueCount = useMemo(
     () =>
       allNotebookItems.filter(
-        (item) =>
-          item.status !== "MASTERED" &&
-          (!item.nextDueAt || new Date(item.nextDueAt).getTime() <= Date.now()),
+        (item) => !item.nextDueAt || new Date(item.nextDueAt).getTime() <= Date.now(),
       ).length,
     [allNotebookItems],
   );
@@ -511,19 +536,38 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   });
 
   const bulkAddDeckWordsMutation = useMutation({
-    mutationFn: (payload: { id: string; rawText: string }) =>
-      apiClient.bulkAddCustomDeckWords(payload.id, { rawText: payload.rawText }),
-    onSuccess: (updated) => {
+    mutationFn: (payload: { id: string; rawText: string }) => {
+      const beforeCount = allKnownDecks.find((d) => d.id === payload.id)?.words.length ?? 0;
+      const requestedCount = payload.rawText
+        .split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean).length;
+      return apiClient
+        .bulkAddCustomDeckWords(payload.id, { rawText: payload.rawText })
+        .then((updated) => ({ updated, beforeCount, requestedCount }));
+    },
+    onSuccess: ({ updated, beforeCount, requestedCount }) => {
       void queryClient.invalidateQueries({ queryKey: ["vocab-custom-decks"] });
       setQuickTerm("");
       setBulkImportText("");
       setBulkImportOpen(false);
-      onToast(
-        t(
-          `Updated "${updated.title}" (${updated.words.length} words total)!`,
-          `Đã cập nhật bộ "${updated.title}" (tổng ${updated.words.length} từ)!`,
-        ),
-      );
+      const addedCount = Math.max(0, updated.words.length - beforeCount);
+      const skippedCount = Math.max(0, requestedCount - addedCount);
+      if (skippedCount > 0 && addedCount > 0) {
+        onToast(
+          t(
+            `Added ${addedCount} valid English word(s) (skipped ${skippedCount} invalid or duplicate).`,
+            `Đã thêm ${addedCount} từ tiếng Anh hợp lệ (tự động bỏ qua ${skippedCount} mục không hợp lệ hoặc trùng lặp).`,
+          ),
+        );
+      } else {
+        onToast(
+          t(
+            `Added ${addedCount} word(s) to "${updated.title}" (${updated.words.length} total)!`,
+            `Đã thêm ${addedCount} từ vào "${updated.title}" (tổng ${updated.words.length} từ)!`,
+          ),
+        );
+      }
     },
     onError: (err) => {
       onToast(err instanceof Error ? err.message : t("Bulk import failed", "Không thể nhập hàng loạt lúc này"));
@@ -719,7 +763,14 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
   useEffect(() => {
     setShowLetterHint(false);
-  }, [topicCardIdx, studyDirection, selectedTopicId]);
+    setTopicWrongAttempts(0);
+    setTopicFeedback(null);
+  }, [topicCardIdx, studyDirection, selectedTopicId, libraryDueReviewOpen]);
+
+  useEffect(() => {
+    setReviewWrongAttempts(0);
+    setReviewFeedback(null);
+  }, [reviewIdx, studyDirection, notebookMode]);
 
   const selectedTrack: VocabTrack | null = useMemo(
     () => catalogTracks.find((tr) => tr.id === selectedTrackId) ?? null,
@@ -854,25 +905,30 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
     setNotebookMode("review");
   };
 
-  const handleReviewMastered = async (item: UserVocabularyItemDto) => {
+  const handleReviewMastered = async (
+    item: UserVocabularyItemDto,
+    rating: "HARD" | "GOOD" | "EASY" = "GOOD",
+  ) => {
     if (submittingMastered) return;
     setSubmittingMastered(true);
     try {
       const res = await apiClient.submitReview({
         userVocabularyId: item.id,
-        rating: "EASY",
+        rating,
       });
       invalidateVocab();
       setRemovedCount((c) => c + 1);
-      recordCorrect({ baseXp: 15 });
+      recordCorrect({ baseXp: rating === "EASY" ? 15 : rating === "GOOD" ? 12 : 8 });
       onToast(
         t(
-          `Mastered "${item.term}" · Next review in ${res.scheduledDays} day(s)`,
-          `Đã thuộc "${item.term}" · Hẹn ôn lại sau ${res.scheduledDays} ngày`,
+          `Scheduled "${item.term}" · Next review in ${res.scheduledDays} day(s)`,
+          `Đã cập nhật "${item.term}" · Hẹn ôn lại sau ${res.scheduledDays} ngày`,
         ),
       );
       setReviewFlipped(false);
       setReviewGuess("");
+      setReviewWrongAttempts(0);
+      setReviewFeedback(null);
       setReviewIdx((i) => i + 1);
     } catch {
       onToast(t("Could not update word schedule", "Không lưu được tiến độ, thử lại nhé"));
@@ -1061,8 +1117,12 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
         window.setTimeout(() => {
           if (key === "1") {
             handleReviewKeep();
+          } else if (key === "2") {
+            void handleReviewMastered(current, "HARD");
+          } else if (key === "3") {
+            void handleReviewMastered(current, "GOOD");
           } else {
-            void handleReviewMastered(current);
+            void handleReviewMastered(current, "EASY");
           }
         }, 80);
       }
@@ -1094,7 +1154,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       : 0;
 
   return (
-    <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
+    <div
+      className={`space-y-3.5 sm:space-y-5 pb-10 page-enter ${
+        isFocusStudying ? "px-3 pt-2.5 lg:px-0 lg:pt-0" : ""
+      }`}
+    >
       {/* Unified Row 1: Hero Banner (8 cols) + Vocabulary Progress Card (4 cols) */}
       {!isFocusStudying && (
         <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
@@ -1189,6 +1253,17 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   >
                     {allNotebookItems.length}
                   </span>
+                  {notebookDueCount > 0 && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
+                      style={{
+                        backgroundColor: "var(--accent-warm-soft)",
+                        color: "var(--accent-warm-text)",
+                      }}
+                    >
+                      {notebookDueCount} {t("due", "đến hạn")}
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
@@ -1247,7 +1322,9 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       color: "var(--accent-warm-text)",
                     }}
                   >
-                    {space === "notebook" ? notebookDueCount : dueLibraryWords.length} {t("due", "cần ôn")}
+                    {space === "notebook"
+                      ? `${notebookDueCount} ${t("due", "đến hạn")}`
+                      : `${dueLibraryWords.length} ${t("library due", "từ kho cần ôn")}`}
                   </button>
                 )}
               </div>
@@ -1391,9 +1468,9 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       </div>
                       <div className="text-[16px] sm:text-[18px] font-extrabold leading-snug">
                         <span className="text-amber-600 dark:text-amber-300">
-                          {dueLibraryWords.length} {t("words", "từ")}
+                          {dueLibraryWords.length} {t("library words", "từ kho")}
                         </span>{" "}
-                        {t("are due for review before you forget!", "đã đến giờ ôn lại kẻo quên!")}
+                        {t("need quick review across your tracks!", "đang cần ôn nhanh từ các lộ trình!")}
                       </div>
                       <div className="hidden sm:block text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                         {t(
@@ -2681,7 +2758,56 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
+                        const trimmed = meaningGuess.trim();
+                        if (!trimmed) {
+                          setTopicFeedback({
+                            kind: "empty",
+                            message: t(
+                              "Type your answer first, or tap 'Don't know, show answer'.",
+                              "Nhập đáp án trước, hoặc bấm 'Không biết, xem đáp án' nhé.",
+                            ),
+                            recommended: null,
+                          });
+                          return;
+                        }
+                        const res = evaluateFlashcardGuess(
+                          trimmed,
+                          word.term,
+                          word.meaningVi,
+                          studyDirection,
+                        );
+                        if (res.verdict === "wrong") {
+                          playErrorSound();
+                          const nextWrong = topicWrongAttempts + 1;
+                          setTopicWrongAttempts(nextWrong);
+                          if (studyDirection === "vi-en") setShowLetterHint(true);
+                          setTopicFeedback({
+                            kind: "wrong",
+                            message: t(
+                              `Not quite (attempt ${nextWrong}) — try again or tap "Don't know, show answer".`,
+                              `Chưa đúng (lần ${nextWrong}) — hãy thử gõ lại, hoặc bấm "Không biết, xem đáp án".`,
+                            ),
+                            recommended: null,
+                          });
+                          return;
+                        }
+                        playSuccessSound("normal");
+                        if (studyDirection === "vi-en") speakText(word.term);
+                        const isFirstTryExact = topicWrongAttempts === 0 && res.verdict === "exact";
+                        setTopicFeedback({
+                          kind: res.verdict,
+                          message: isFirstTryExact
+                            ? t("Correct on your first try! 🎉", "Chính xác ngay lần đầu! 🎉")
+                            : res.verdict === "close"
+                              ? t("Almost exact (minor typo)!", "Gần chính xác (lệch nhẹ chính tả/dấu)!")
+                              : t(
+                                  `Correct! (after ${topicWrongAttempts + 1} attempts)`,
+                                  `Đúng rồi! (sau ${topicWrongAttempts + 1} lần thử)`,
+                                ),
+                          recommended: isFirstTryExact ? "3" : "2",
+                        });
                         setTopicCardFlipped(true);
+                        setShowLetterHint(false);
                       }}
                       className="mx-auto max-w-md space-y-3 pt-1"
                     >
@@ -2690,30 +2816,120 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           type="text"
                           autoFocus
                           value={meaningGuess}
-                          onChange={(e) => setMeaningGuess(e.target.value)}
+                          onChange={(e) => {
+                            setMeaningGuess(e.target.value);
+                            if (topicFeedback?.kind === "empty" || topicFeedback?.kind === "wrong") {
+                              setTopicFeedback(null);
+                            }
+                          }}
                           placeholder={
                             studyDirection === "en-vi"
                               ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt...")
                               : t("Type English word...", "Nhập từ tiếng Anh...")
                           }
-                          className="flex-1 rounded-xl border px-3.5 py-2.5 text-[14px] outline-none"
-                          style={{ backgroundColor: "var(--bg-canvas)", borderColor: "var(--border-subtle)" }}
+                          className="flex-1 rounded-xl border px-3.5 py-2.5 text-[14px] outline-none transition"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor:
+                              topicFeedback?.kind === "wrong"
+                                ? "var(--status-error-text)"
+                                : "var(--border-subtle)",
+                          }}
                         />
                         <button type="submit" className="btn-accent rounded-xl px-4 py-2.5 text-[13px] font-bold">
                           {t("Check", "Kiểm tra")}
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setTopicCardFlipped(true)}
-                        className="text-[12.5px] font-semibold hover:underline"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        {t("Show answer", "Quên rồi, xem đáp án")}
-                      </button>
+                      {topicFeedback && (topicFeedback.kind === "wrong" || topicFeedback.kind === "empty") && (
+                        <div
+                          className="rounded-xl border px-3 py-2 text-[12.5px] font-semibold"
+                          style={
+                            topicFeedback.kind === "wrong"
+                              ? {
+                                  backgroundColor: "var(--status-error-soft)",
+                                  borderColor: "var(--status-error-text)",
+                                  color: "var(--status-error-text)",
+                                }
+                              : {
+                                  backgroundColor: "var(--accent-warm-soft)",
+                                  borderColor: "var(--accent-warm)",
+                                  color: "var(--accent-warm-text)",
+                                }
+                          }
+                        >
+                          {topicFeedback.kind === "wrong" ? "✗ " : "💡 "}
+                          {topicFeedback.message}
+                        </div>
+                      )}
+                      {studyDirection === "vi-en" && showLetterHint && (
+                        <div
+                          className="inline-flex items-center gap-2 rounded-xl border px-3 py-1 font-mono text-[12.5px] font-bold tracking-wider"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          <span>{buildLetterHint(word.term)}</span>
+                          <span className="text-[11px] font-sans opacity-70">({word.term.length})</span>
+                        </div>
+                      )}
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playErrorSound();
+                            setTopicFeedback({
+                              kind: "gaveup",
+                              message: t(
+                                "Review the answer below — recommended: 1 (Again).",
+                                "Chưa nhớ từ này — xem kỹ đáp án và chọn 1 (Quên) để gặp lại sớm nhé!",
+                              ),
+                              recommended: "1",
+                            });
+                            setTopicCardFlipped(true);
+                            setShowLetterHint(false);
+                          }}
+                          className="text-[12.5px] font-semibold hover:underline"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {t("Don't know, show answer", "Không biết, xem đáp án")}
+                        </button>
+                      </div>
                     </form>
                   ) : (
                     <div className="mx-auto max-w-lg space-y-4 pt-1">
+                      {topicFeedback && (
+                        <div
+                          className="rounded-xl border px-3.5 py-2.5 text-[12.5px] font-bold"
+                          style={
+                            topicFeedback.kind === "exact"
+                              ? {
+                                  backgroundColor: "var(--status-success-soft)",
+                                  borderColor: "var(--status-success-text)",
+                                  color: "var(--status-success-text)",
+                                }
+                              : topicFeedback.kind === "close"
+                                ? {
+                                    backgroundColor: "var(--accent-warm-soft)",
+                                    borderColor: "var(--accent-warm)",
+                                    color: "var(--accent-warm-text)",
+                                  }
+                                : {
+                                    backgroundColor: "var(--status-error-soft)",
+                                    borderColor: "var(--status-error-text)",
+                                    color: "var(--status-error-text)",
+                                  }
+                          }
+                        >
+                          {topicFeedback.kind === "exact"
+                            ? "✓ "
+                            : topicFeedback.kind === "close"
+                              ? "~ "
+                              : "✗ "}
+                          {topicFeedback.message}
+                        </div>
+                      )}
                       <div
                         className="rounded-2xl px-4 py-3.5 text-[17px] font-extrabold"
                         style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
@@ -2732,18 +2948,28 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             { k: "3" as const, label: t("Good", "Tốt"), bg: "var(--brand-primary-soft)", fg: "var(--brand-primary-text)" },
                             { k: "4" as const, label: t("Easy", "Dễ"), bg: "var(--brand-primary-action)", fg: "#ffffff" },
                           ] as const
-                        ).map((btn) => (
-                          <button
-                            key={btn.k}
-                            type="button"
-                            onClick={() => rateTopicWord(word.term, btn.k, total)}
-                            className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                            style={{ backgroundColor: btn.bg, color: btn.fg }}
-                          >
-                            <span className="text-[10.5px] opacity-75">{t(intervals[btn.k].labelEn, intervals[btn.k].labelVi)}</span>
-                            <span>{btn.label}</span>
-                          </button>
-                        ))}
+                        ).map((btn) => {
+                          const isRec = topicFeedback?.recommended === btn.k;
+                          return (
+                            <button
+                              key={btn.k}
+                              type="button"
+                              onClick={() => rateTopicWord(word.term, btn.k, total)}
+                              className={`relative flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02] ${
+                                isRec ? "ring-2 ring-[var(--brand-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.02]" : ""
+                              }`}
+                              style={{ backgroundColor: btn.bg, color: btn.fg }}
+                            >
+                              {isRec && (
+                                <span className="absolute -top-2 right-1.5 rounded-full bg-[var(--brand-primary-action)] px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">
+                                  {t("Best", "Gợi ý")}
+                                </span>
+                              )}
+                              <span className="text-[10.5px] opacity-75">{t(intervals[btn.k].labelEn, intervals[btn.k].labelVi)}</span>
+                              <span>{btn.label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -2808,21 +3034,44 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
             return (
               <div className="space-y-5 page-enter">
-                <div className="space-y-5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTrackId(null)}
-                    className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[12.5px] font-bold transition hover:opacity-80"
+                <div className="space-y-4">
+                  {/* Open Page Header (no card frame — clearly distinct from clickable topic cards below) */}
+                  <div
+                    className="space-y-3.5 pb-4 border-b"
+                    style={{ borderColor: "var(--border-subtle)" }}
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>{t("Back to Library", "Quay lại Kho từ vựng")}</span>
-                  </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTrackId(null)}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold transition hover:opacity-80"
+                        style={{
+                          backgroundColor: "var(--bg-elevated)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>{t("Library", "Kho từ vựng")}</span>
+                      </button>
 
-                  {/* Track Header + Progress Bar */}
-                  <div className="luma-card p-4 sm:p-6 space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-3.5 sm:gap-4">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
+                        style={{
+                          backgroundColor: "var(--brand-primary-soft)",
+                          color: "var(--brand-primary-text)",
+                        }}
+                      >
+                        <span>{t("Track", "Lộ trình")}</span>
+                        <span>·</span>
+                        <span>{selectedTrack.topics.length} {t("topics", "chủ đề")}</span>
+                        <span>·</span>
+                        <span>{totalWords} {t("words", "từ")}</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-start gap-3.5 sm:gap-4">
                       <div
-                        className="flex h-14 w-14 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+                        className="flex h-12 w-12 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 dark:ring-white/10"
                         style={{ backgroundColor: selectedTrack.softBg }}
                       >
                         <img
@@ -2831,32 +3080,38 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           className="h-full w-full object-cover"
                         />
                       </div>
-                      <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-                        <h2 className="text-[17px] sm:text-xl font-extrabold tracking-tight leading-snug">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h1
+                          className="text-[21px] sm:text-[25px] font-extrabold tracking-tight leading-tight"
+                          style={{ color: "var(--text-primary)" }}
+                        >
                           {t(selectedTrack.titleEn, selectedTrack.titleVi)}
-                        </h2>
-                        <p className="max-w-xl text-[12px] sm:text-[13px] line-clamp-2" style={{ color: "var(--text-secondary)" }}>
+                        </h1>
+                        <p className="max-w-2xl text-[12.5px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                           {t(selectedTrack.descriptionEn, selectedTrack.descriptionVi)}
                         </p>
                       </div>
                     </div>
 
-                    <div
-                      className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3"
-                      style={{ backgroundColor: "var(--bg-elevated)" }}
-                    >
-                      <span className="text-[12px] font-bold shrink-0">
-                        {t("Progress", "Tiến độ")}
-                      </span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                    {/* Inline Slim Progress Bar (no boxy card) */}
+                    <div className="space-y-1.5 pt-0.5">
+                      <div className="flex items-center justify-between text-[11.5px] font-bold">
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          {t("Track progress", "Tiến độ lộ trình")}
+                        </span>
+                        <span style={{ color: "var(--brand-primary-text)" }}>
+                          {savedInTrack}/{totalWords} {t("mastered", "đã thuộc")} ({trackPct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                         <div
                           className="h-full rounded-full transition-all"
-                          style={{ width: `${Math.max(trackPct, savedInTrack > 0 ? 8 : 0)}%`, backgroundColor: "var(--brand-primary)" }}
+                          style={{
+                            width: `${Math.max(trackPct, savedInTrack > 0 ? 6 : 0)}%`,
+                            backgroundColor: "var(--brand-primary)",
+                          }}
                         />
                       </div>
-                      <span className="text-[11.5px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
-                        {savedInTrack}/{totalWords} ({trackPct}%)
-                      </span>
                     </div>
 
                     {trackDueWords.length > 0 && (
@@ -3621,20 +3876,54 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
                 const handleCheckMeaning = (e: FormEvent) => {
                   e.preventDefault();
-                  if (meaningGuess.trim()) {
-                    const res = evaluateFlashcardGuess(
-                      meaningGuess,
-                      word.term,
-                      word.meaningVi,
-                      studyDirection,
-                    );
-                    if (res.verdict === "exact") {
-                      playSuccessSound("normal");
-                      if (studyDirection === "vi-en") speakText(word.term);
-                    } else if (res.verdict === "wrong") {
-                      playErrorSound();
-                    }
+                  const trimmed = meaningGuess.trim();
+                  if (!trimmed) {
+                    setTopicFeedback({
+                      kind: "empty",
+                      message: t(
+                        "Type your answer first, or tap 'Don't know, show answer'.",
+                        "Nhập đáp án trước, hoặc bấm 'Không biết, xem đáp án' nhé.",
+                      ),
+                      recommended: null,
+                    });
+                    return;
                   }
+                  const res = evaluateFlashcardGuess(
+                    trimmed,
+                    word.term,
+                    word.meaningVi,
+                    studyDirection,
+                  );
+                  if (res.verdict === "wrong") {
+                    playErrorSound();
+                    const nextWrong = topicWrongAttempts + 1;
+                    setTopicWrongAttempts(nextWrong);
+                    if (studyDirection === "vi-en") setShowLetterHint(true);
+                    setTopicFeedback({
+                      kind: "wrong",
+                      message: t(
+                        `Not quite (attempt ${nextWrong}) — try typing again, or tap "Don't know, show answer".`,
+                        `Chưa đúng (lần ${nextWrong}) — thử gõ lại nhé, hoặc bấm "Không biết, xem đáp án".`,
+                      ),
+                      recommended: null,
+                    });
+                    return;
+                  }
+                  playSuccessSound("normal");
+                  if (studyDirection === "vi-en") speakText(word.term);
+                  const isFirstTryExact = topicWrongAttempts === 0 && res.verdict === "exact";
+                  setTopicFeedback({
+                    kind: res.verdict,
+                    message: isFirstTryExact
+                      ? t("Correct on your first try! 🎉", "Chính xác ngay lần đầu! 🎉")
+                      : res.verdict === "close"
+                        ? t("Almost exact (minor typo)!", "Gần chính xác (lệch nhẹ chính tả/dấu)!")
+                        : t(
+                            `Correct! (after ${topicWrongAttempts + 1} attempts)`,
+                            `Đúng rồi! (sau ${topicWrongAttempts + 1} lần thử)`,
+                          ),
+                    recommended: isFirstTryExact ? "3" : "2",
+                  });
                   setTopicCardFlipped(true);
                   setShowLetterHint(false);
                 };
@@ -3743,14 +4032,24 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               type="text"
                               autoFocus
                               value={meaningGuess}
-                              onChange={(e) => setMeaningGuess(e.target.value)}
+                              onChange={(e) => {
+                                setMeaningGuess(e.target.value);
+                                if (topicFeedback?.kind === "empty" || topicFeedback?.kind === "wrong") {
+                                  setTopicFeedback(null);
+                                }
+                              }}
                               placeholder={
                                 studyDirection === "en-vi"
                                   ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
                                   : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
                               }
                               className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
-                              style={{ borderColor: "var(--border-subtle)" }}
+                              style={{
+                                borderColor:
+                                  topicFeedback?.kind === "wrong"
+                                    ? "var(--status-error-text)"
+                                    : "var(--border-subtle)",
+                              }}
                             />
                             <button
                               type="submit"
@@ -3759,6 +4058,27 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               {t("Check", "Kiểm tra")}
                             </button>
                           </div>
+                          {topicFeedback && (topicFeedback.kind === "wrong" || topicFeedback.kind === "empty") && (
+                            <div
+                              className="rounded-xl border px-3.5 py-2 text-[12.5px] font-semibold"
+                              style={
+                                topicFeedback.kind === "wrong"
+                                  ? {
+                                      backgroundColor: "var(--status-error-soft)",
+                                      borderColor: "var(--status-error-text)",
+                                      color: "var(--status-error-text)",
+                                    }
+                                  : {
+                                      backgroundColor: "var(--accent-warm-soft)",
+                                      borderColor: "var(--accent-warm)",
+                                      color: "var(--accent-warm-text)",
+                                    }
+                              }
+                            >
+                              {topicFeedback.kind === "wrong" ? "✗ " : "💡 "}
+                              {topicFeedback.message}
+                            </div>
+                          )}
                           <div className="flex flex-wrap items-center justify-center gap-3">
                             {studyDirection === "vi-en" && !showLetterHint && (
                               <button
@@ -3773,13 +4093,22 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             <button
                               type="button"
                               onClick={() => {
+                                playErrorSound();
+                                setTopicFeedback({
+                                  kind: "gaveup",
+                                  message: t(
+                                    "Not remembered yet — review the answer and pick 1 (Again) to see it soon.",
+                                    "Chưa nhớ từ này — xem kỹ đáp án & chọn 1 (Quên) để 1 phút sau gặp lại nhé!",
+                                  ),
+                                  recommended: "1",
+                                });
                                 setTopicCardFlipped(true);
                                 setShowLetterHint(false);
                               }}
                               className="text-[12.5px] font-semibold transition hover:underline"
                               style={{ color: "var(--text-muted)" }}
                             >
-                              {t("Show answer", "Quên rồi, xem đáp án")}
+                              {t("Don't know, show answer", "Không biết, xem đáp án")}
                             </button>
                           </div>
                           {studyDirection === "vi-en" && showLetterHint && (
@@ -3801,17 +4130,17 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       ) : (
                         /* STEP 2: Revealed Answer + 1 / 2 / 3 / 4 Rating */
                         <div className="mx-auto max-w-lg space-y-4 pt-1">
-                          {guessResult && (
+                          {(topicFeedback || guessResult) && (
                             <div
-                              className="rounded-xl border px-3.5 py-2.5 text-[12.5px] font-medium"
+                              className="rounded-xl border px-3.5 py-2.5 text-[12.5px] font-semibold"
                               style={
-                                guessResult.verdict === "exact"
+                                (topicFeedback?.kind ?? guessResult?.verdict) === "exact"
                                   ? {
                                       backgroundColor: "var(--status-success-soft)",
-                                      borderColor: "var(--status-success)",
+                                      borderColor: "var(--status-success-text)",
                                       color: "var(--status-success-text)",
                                     }
-                                  : guessResult.verdict === "close"
+                                  : (topicFeedback?.kind ?? guessResult?.verdict) === "close"
                                     ? {
                                         backgroundColor: "var(--accent-warm-soft)",
                                         borderColor: "var(--accent-warm)",
@@ -3819,22 +4148,30 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                       }
                                     : {
                                         backgroundColor: "var(--status-error-soft)",
-                                        borderColor: "var(--status-error)",
+                                        borderColor: "var(--status-error-text)",
                                         color: "var(--status-error-text)",
                                       }
                               }
                             >
                               <span className="font-extrabold">
-                                {guessResult.verdict === "exact"
+                                {(topicFeedback?.kind ?? guessResult?.verdict) === "exact"
                                   ? "✓ "
-                                  : guessResult.verdict === "close"
+                                  : (topicFeedback?.kind ?? guessResult?.verdict) === "close"
                                     ? "~ "
                                     : "✗ "}
                               </span>
-                              {t("Your answer:", "Bạn nhập:")}{" "}
-                              <span className="font-extrabold">{meaningGuess.trim()}</span>
-                              {" — "}
-                              <span className="font-bold">{t(guessResult.noteEn, guessResult.noteVi)}</span>
+                              {topicFeedback ? (
+                                <span>{topicFeedback.message}</span>
+                              ) : (
+                                <>
+                                  {t("Your answer:", "Bạn nhập:")}{" "}
+                                  <span className="font-extrabold">{meaningGuess.trim()}</span>
+                                  {" — "}
+                                  <span className="font-bold">
+                                    {t(guessResult!.noteEn, guessResult!.noteVi)}
+                                  </span>
+                                </>
+                              )}
                             </div>
                           )}
 
@@ -3887,41 +4224,39 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                   {t("Rate memory to schedule next review (keys 1–4)", "Đánh giá mức độ nhớ để hẹn giờ ôn lại (phím 1–4)")}
                                 </div>
                                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                                  <button
-                                    type="button"
-                                    onClick={() => rateTopicWord(word.term, "1", scopeTotal)}
-                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                    style={{ backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" }}
-                                  >
-                                    <span className="text-[10.5px] opacity-80">1 · {t(iv1.labelEn, iv1.labelVi)}</span>
-                                    <span>{t("Again", "Quên")}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => rateTopicWord(word.term, "2", scopeTotal)}
-                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                    style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
-                                  >
-                                    <span className="text-[10.5px] opacity-80">2 · {t(iv2.labelEn, iv2.labelVi)}</span>
-                                    <span>{t("Hard", "Khó")}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => rateTopicWord(word.term, "3", scopeTotal)}
-                                    className="flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                    style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                                  >
-                                    <span className="text-[10.5px] opacity-80">3 · {t(iv3.labelEn, iv3.labelVi)}</span>
-                                    <span>{t("Good", "Tốt")}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => rateTopicWord(word.term, "4", scopeTotal)}
-                                    className="btn-accent flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02]"
-                                  >
-                                    <span className="text-[10.5px] opacity-85">4 · {t(iv4.labelEn, iv4.labelVi)}</span>
-                                    <span>{t("Easy", "Dễ")}</span>
-                                  </button>
+                                  {(
+                                    [
+                                      { k: "1" as const, iv: iv1, label: t("Again", "Quên"), cls: "", style: { backgroundColor: "var(--status-error-soft)", color: "var(--status-error-text)" } },
+                                      { k: "2" as const, iv: iv2, label: t("Hard", "Khó"), cls: "", style: { backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" } },
+                                      { k: "3" as const, iv: iv3, label: t("Good", "Tốt"), cls: "", style: { backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" } },
+                                      { k: "4" as const, iv: iv4, label: t("Easy", "Dễ"), cls: "btn-accent", style: undefined },
+                                    ] as const
+                                  ).map((btn) => {
+                                    const isRec = topicFeedback?.recommended === btn.k;
+                                    return (
+                                      <button
+                                        key={btn.k}
+                                        type="button"
+                                        onClick={() => rateTopicWord(word.term, btn.k, scopeTotal)}
+                                        className={`relative flex flex-col items-center justify-center rounded-xl py-2.5 px-3 text-[13px] font-bold transition hover:scale-[1.02] ${btn.cls} ${
+                                          isRec
+                                            ? "ring-2 ring-[var(--brand-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.02]"
+                                            : ""
+                                        }`}
+                                        style={btn.style}
+                                      >
+                                        {isRec && (
+                                          <span className="absolute -top-2 right-1.5 rounded-full bg-[var(--brand-primary-action)] px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">
+                                            {t("Best", "Gợi ý")}
+                                          </span>
+                                        )}
+                                        <span className="text-[10.5px] opacity-80">
+                                          {btn.k} · {t(btn.iv.labelEn, btn.iv.labelVi)}
+                                        </span>
+                                        <span>{btn.label}</span>
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                               </div>
                             );
@@ -4407,6 +4742,53 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               const current = reviewQueue[reviewIdx];
               const handleCheckReview = (e: FormEvent) => {
                 e.preventDefault();
+                const trimmed = reviewGuess.trim();
+                if (!trimmed) {
+                  setReviewFeedback({
+                    kind: "empty",
+                    message: t(
+                      "Type your answer first, or tap 'Don't know, show answer'.",
+                      "Nhập đáp án trước, hoặc bấm 'Không biết, xem đáp án' nhé.",
+                    ),
+                    recommended: null,
+                  });
+                  return;
+                }
+                const res = evaluateFlashcardGuess(
+                  trimmed,
+                  current.term,
+                  current.viMeaning,
+                  studyDirection,
+                );
+                if (res.verdict === "wrong") {
+                  playErrorSound();
+                  const nextWrong = reviewWrongAttempts + 1;
+                  setReviewWrongAttempts(nextWrong);
+                  setReviewFeedback({
+                    kind: "wrong",
+                    message: t(
+                      `Not quite (attempt ${nextWrong}) — try again or tap "Don't know, show answer".`,
+                      `Chưa đúng (lần ${nextWrong}) — hãy thử gõ lại nhé, hoặc bấm "Không biết, xem đáp án".`,
+                    ),
+                    recommended: null,
+                  });
+                  return;
+                }
+                playSuccessSound("normal");
+                if (studyDirection === "vi-en") speakText(current.term);
+                const isFirstTryExact = reviewWrongAttempts === 0 && res.verdict === "exact";
+                setReviewFeedback({
+                  kind: res.verdict,
+                  message: isFirstTryExact
+                    ? t("Correct on your first try! 🎉", "Chính xác ngay lần đầu! 🎉")
+                    : res.verdict === "close"
+                      ? t("Almost exact (minor typo)!", "Gần chính xác (lệch nhẹ chính tả/dấu)!")
+                      : t(
+                          `Correct! (after ${reviewWrongAttempts + 1} attempts)`,
+                          `Đúng rồi! (sau ${reviewWrongAttempts + 1} lần thử)`,
+                        ),
+                  recommended: isFirstTryExact ? "3" : "2",
+                });
                 setReviewFlipped(true);
               };
 
@@ -4489,14 +4871,24 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             type="text"
                             autoFocus
                             value={reviewGuess}
-                            onChange={(e) => setReviewGuess(e.target.value)}
+                            onChange={(e) => {
+                              setReviewGuess(e.target.value);
+                              if (reviewFeedback?.kind === "empty" || reviewFeedback?.kind === "wrong") {
+                                setReviewFeedback(null);
+                              }
+                            }}
                             placeholder={
                               studyDirection === "en-vi"
                                 ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
                                 : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
                             }
                             className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
-                            style={{ borderColor: "var(--border-subtle)" }}
+                            style={{
+                              borderColor:
+                                reviewFeedback?.kind === "wrong"
+                                  ? "var(--status-error-text)"
+                                  : "var(--border-subtle)",
+                            }}
                           />
                           <button
                             type="submit"
@@ -4505,40 +4897,96 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             {t("Check", "Kiểm tra")}
                           </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setReviewFlipped(true)}
-                          className="text-[12.5px] font-semibold transition hover:underline"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {t("Show answer", "Quên rồi, xem đáp án")}
-                        </button>
+                        {reviewFeedback && (reviewFeedback.kind === "wrong" || reviewFeedback.kind === "empty") && (
+                          <div
+                            className="rounded-xl border px-3.5 py-2 text-[12.5px] font-semibold"
+                            style={
+                              reviewFeedback.kind === "wrong"
+                                ? {
+                                    backgroundColor: "var(--status-error-soft)",
+                                    borderColor: "var(--status-error-text)",
+                                    color: "var(--status-error-text)",
+                                  }
+                                : {
+                                    backgroundColor: "var(--accent-warm-soft)",
+                                    borderColor: "var(--accent-warm)",
+                                    color: "var(--accent-warm-text)",
+                                  }
+                            }
+                          >
+                            {reviewFeedback.kind === "wrong" ? "✗ " : "💡 "}
+                            {reviewFeedback.message}
+                          </div>
+                        )}
+                        {studyDirection === "vi-en" && reviewWrongAttempts > 0 && (
+                          <div
+                            className="inline-flex items-center gap-2 rounded-xl border px-3 py-1 font-mono text-[12.5px] font-bold tracking-wider"
+                            style={{
+                              backgroundColor: "var(--bg-elevated)",
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            <span>{buildLetterHint(current.term)}</span>
+                            <span className="text-[11px] font-sans opacity-70">({current.term.length})</span>
+                          </div>
+                        )}
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playErrorSound();
+                              setReviewFeedback({
+                                kind: "gaveup",
+                                message: t(
+                                  "Not remembered yet — review the answer and pick 1 (Again) to see it soon.",
+                                  "Chưa nhớ từ này — xem kỹ đáp án & chọn 1 (Quên) để gặp lại sớm nhé!",
+                                ),
+                                recommended: "1",
+                              });
+                              setReviewFlipped(true);
+                            }}
+                            className="text-[12.5px] font-semibold transition hover:underline"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {t("Don't know, show answer", "Không biết, xem đáp án")}
+                          </button>
+                        </div>
                       </form>
                     ) : (
-                      /* STEP 2: Revealed Answer + Keep vs Mastered & Delete */
+                      /* STEP 2: Revealed Answer + FSRS Rating */
                       <div className="mx-auto max-w-lg space-y-4 pt-1">
-                        {reviewGuess.trim() && (() => {
-                          const exactEnMatch =
-                            studyDirection === "vi-en" &&
-                            reviewGuess.trim().toLowerCase() === current.term.trim().toLowerCase();
-                          return (
-                            <div
-                              className="rounded-xl px-3.5 py-2 text-[12.5px] font-medium"
-                              style={
-                                exactEnMatch
-                                  ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
-                                  : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                              }
-                            >
-                              {exactEnMatch ? "✓ " : ""}
-                              {t("Your answer:", "Bạn nhập:")}{" "}
-                              <span className="font-bold" style={{ color: exactEnMatch ? "inherit" : "var(--text-primary)" }}>
-                                {reviewGuess.trim()}
-                              </span>
-                              {exactEnMatch ? ` — ${t("Exact match!", "Chính xác!")}` : ""}
-                            </div>
-                          );
-                        })()}
+                        {reviewFeedback && (
+                          <div
+                            className="rounded-xl border px-3.5 py-2.5 text-[12.5px] font-semibold"
+                            style={
+                              reviewFeedback.kind === "exact"
+                                ? {
+                                    backgroundColor: "var(--status-success-soft)",
+                                    borderColor: "var(--status-success-text)",
+                                    color: "var(--status-success-text)",
+                                  }
+                                : reviewFeedback.kind === "close"
+                                  ? {
+                                      backgroundColor: "var(--accent-warm-soft)",
+                                      borderColor: "var(--accent-warm)",
+                                      color: "var(--accent-warm-text)",
+                                    }
+                                  : {
+                                      backgroundColor: "var(--status-error-soft)",
+                                      borderColor: "var(--status-error-text)",
+                                      color: "var(--status-error-text)",
+                                    }
+                            }
+                          >
+                            {reviewFeedback.kind === "exact"
+                              ? "✓ "
+                              : reviewFeedback.kind === "close"
+                                ? "~ "
+                                : "✗ "}
+                            {reviewFeedback.message}
+                          </div>
+                        )}
 
                         {studyDirection === "en-vi" ? (
                           <div
@@ -4598,64 +5046,82 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
                         {/* Unified 4 FSRS Rating Buttons (Again / Hard / Good / Easy) */}
                         <div className="grid grid-cols-2 gap-2.5 pt-2 sm:grid-cols-4">
-                          <button
-                            type="button"
-                            onClick={handleReviewKeep}
-                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01]"
-                            style={{
-                              backgroundColor: "var(--status-error-soft)",
-                              borderColor: "var(--status-error-text)",
-                              color: "var(--status-error-text)",
-                            }}
-                          >
-                            <span>{t("Again", "Quên")}</span>
-                            <span className="text-[10.5px] opacity-80">1m</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={submittingMastered}
-                            onClick={() => void handleReviewMastered(current)}
-                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
-                            style={{
-                              backgroundColor: "var(--accent-warm-soft)",
-                              borderColor: "var(--accent-warm-text)",
-                              color: "var(--accent-warm-text)",
-                            }}
-                          >
-                            <span>{t("Hard", "Khó")}</span>
-                            <span className="text-[10.5px] opacity-80">1d</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={submittingMastered}
-                            onClick={() => void handleReviewMastered(current)}
-                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
-                            style={{
-                              backgroundColor: "var(--brand-primary-soft)",
-                              borderColor: "var(--brand-primary)",
-                              color: "var(--brand-primary-text)",
-                            }}
-                          >
-                            <span>{t("Good", "Nhớ tốt")}</span>
-                            <span className="text-[10.5px] opacity-80">3d</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={submittingMastered}
-                            onClick={() => void handleReviewMastered(current)}
-                            className="flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60"
-                            style={{
-                              backgroundColor: "var(--status-success-soft)",
-                              borderColor: "var(--status-success-text)",
-                              color: "var(--status-success-text)",
-                            }}
-                          >
-                            <span>{t("Easy", "Rất dễ")}</span>
-                            <span className="text-[10.5px] opacity-80">7d</span>
-                          </button>
+                          {(
+                            [
+                              {
+                                k: "1" as const,
+                                label: t("Again", "Quên"),
+                                sub: "1m",
+                                onClick: handleReviewKeep,
+                                disabled: false,
+                                style: {
+                                  backgroundColor: "var(--status-error-soft)",
+                                  borderColor: "var(--status-error-text)",
+                                  color: "var(--status-error-text)",
+                                },
+                              },
+                              {
+                                k: "2" as const,
+                                label: t("Hard", "Khó"),
+                                sub: "1d",
+                                onClick: () => void handleReviewMastered(current, "HARD"),
+                                disabled: submittingMastered,
+                                style: {
+                                  backgroundColor: "var(--accent-warm-soft)",
+                                  borderColor: "var(--accent-warm-text)",
+                                  color: "var(--accent-warm-text)",
+                                },
+                              },
+                              {
+                                k: "3" as const,
+                                label: t("Good", "Nhớ tốt"),
+                                sub: "3d",
+                                onClick: () => void handleReviewMastered(current, "GOOD"),
+                                disabled: submittingMastered,
+                                style: {
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  borderColor: "var(--brand-primary)",
+                                  color: "var(--brand-primary-text)",
+                                },
+                              },
+                              {
+                                k: "4" as const,
+                                label: t("Easy", "Rất dễ"),
+                                sub: "7d",
+                                onClick: () => void handleReviewMastered(current, "EASY"),
+                                disabled: submittingMastered,
+                                style: {
+                                  backgroundColor: "var(--status-success-soft)",
+                                  borderColor: "var(--status-success-text)",
+                                  color: "var(--status-success-text)",
+                                },
+                              },
+                            ] as const
+                          ).map((btn) => {
+                            const isRec = reviewFeedback?.recommended === btn.k;
+                            return (
+                              <button
+                                key={btn.k}
+                                type="button"
+                                disabled={btn.disabled}
+                                onClick={btn.onClick}
+                                className={`relative flex flex-col items-center justify-center rounded-2xl border px-3 py-3 text-[13px] font-bold transition hover:scale-[1.01] disabled:opacity-60 ${
+                                  isRec
+                                    ? "ring-2 ring-[var(--brand-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.02]"
+                                    : ""
+                                }`}
+                                style={btn.style}
+                              >
+                                {isRec && (
+                                  <span className="absolute -top-2 right-1.5 rounded-full bg-[var(--brand-primary-action)] px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">
+                                    {t("Best", "Gợi ý")}
+                                  </span>
+                                )}
+                                <span>{btn.label}</span>
+                                <span className="text-[10.5px] opacity-80">{btn.sub}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

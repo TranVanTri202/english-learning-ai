@@ -15,6 +15,7 @@ import type {
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { OpenRouterLlmService } from "../ai/openrouter-llm.service";
+import { assertValidTopicPrompt } from "../common/input-validation";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   CURATED_TOEIC_PART1,
@@ -376,14 +377,20 @@ export class ToeicService {
   ): Promise<{ count: number; items: unknown[] }> {
     const hasOpenRouter = Boolean(this.configService.get<string>("OPENROUTER_API_KEY"));
     const count = dto.count ?? 5;
-    const topicHint = dto.topic?.trim() || "business, travel, office, or daily services";
+    const rawTopic = dto.topic?.trim();
+    const topicHint = rawTopic
+      ? assertValidTopicPrompt(
+          rawTopic,
+          "Chủ đề TOEIC chưa rõ nghĩa. Bạn có thể để trống hoặc nhập chủ đề cụ thể (vd: Airport, Office, Hotel).",
+        )
+      : "business, travel, office, or daily services";
     const baseSeed = Math.floor(Math.random() * 100);
 
     if (dto.part === 1) {
       const shuffled = [...PART1_PHOTO_SCENES.keys()].sort(() => Math.random() - 0.5);
       const selectedIndices = shuffled.slice(0, count);
       const batchSchema = z.object({
-        items: z.array(aiPart1ItemSchema).min(1).max(5),
+        items: z.array(aiPart1ItemSchema).min(1).max(10),
       });
 
       let items: Array<z.infer<typeof aiPart1ItemSchema>>;

@@ -582,7 +582,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
   const handleGenerateNew = async () => {
     setGenerating(true);
     try {
-      await apiClient.generateToeicItem({
+      const res = await apiClient.generateToeicItem({
         part,
         topic: topicInput.trim() || undefined,
         count: 10,
@@ -594,10 +594,14 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
         ...prev,
         [part]: 0,
       }));
+      const createdCount =
+        typeof (res as { count?: unknown } | null)?.count === "number"
+          ? ((res as { count: number }).count)
+          : 10;
       onToast(
         t(
-          `Generated 5 new Part ${part} exercises!`,
-          `Đã tạo thêm 5 bài Part ${part} mới bằng AI!`,
+          `Generated ${createdCount} new Part ${part} exercises!`,
+          `Đã tạo thêm ${createdCount} bài Part ${part} mới bằng AI!`,
         ),
       );
     } catch (error) {

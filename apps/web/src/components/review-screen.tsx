@@ -77,7 +77,11 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
   const [direction, setDirection] = useState<"en-vi" | "vi-en">("en-vi");
   const [reviewedCount, setReviewedCount] = useState(0);
   const [answerInput, setAnswerInput] = useState("");
-  const [checkStatus, setCheckStatus] = useState<"correct" | "wrong" | "unknown" | null>(null);
+  const [checkStatus, setCheckStatus] = useState<"empty" | "correct" | "wrong" | "unknown" | null>(
+    null,
+  );
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [recommendedRating, setRecommendedRating] = useState<ReviewRatingApi | null>(null);
   const [cramMode, setCramMode] = useState(false);
   const [cramIdx, setCramIdx] = useState(0);
   const answerInputRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +118,8 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
       setFlipped(false);
       setAnswerInput("");
       setCheckStatus(null);
+      setWrongAttempts(0);
+      setRecommendedRating(null);
       setReviewedCount((c) => c + 1);
       void queryClient.invalidateQueries({ queryKey: ["review-due"] });
       void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
@@ -242,22 +248,29 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
     if (!currentCard) return;
     const trimmed = answerInput.trim();
     if (!trimmed) {
-      setCheckStatus("unknown");
-      setFlipped(true);
+      setCheckStatus("empty");
       return;
     }
     const matched = isVocabAnswerCorrect(trimmed, backText, direction);
-    if (matched) {
-      playSuccessSound();
-    } else {
+    if (!matched) {
       playErrorSound();
+      setWrongAttempts((c) => c + 1);
+      setCheckStatus("wrong");
+      return;
     }
-    setCheckStatus(matched ? "correct" : "wrong");
+    playSuccessSound();
+    if (direction === "vi-en") {
+      speakText(currentCard.term);
+    }
+    setCheckStatus("correct");
+    setRecommendedRating(wrongAttempts === 0 ? "GOOD" : "HARD");
     setFlipped(true);
   };
 
   const handleDontKnow = () => {
+    playErrorSound();
     setCheckStatus("unknown");
+    setRecommendedRating("AGAIN");
     setFlipped(true);
   };
 
@@ -504,6 +517,8 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                     setFlipped(false);
                     setAnswerInput("");
                     setCheckStatus(null);
+                    setWrongAttempts(0);
+                    setRecommendedRating(null);
                   }}
                   className="px-3 py-1.5 rounded-xl border text-[12px] font-semibold"
                   style={{ borderColor: "var(--border-subtle)" }}
@@ -552,7 +567,12 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                     ref={answerInputRef}
                     type="text"
                     value={answerInput}
-                    onChange={(e) => setAnswerInput(e.target.value)}
+                    onChange={(e) => {
+                      setAnswerInput(e.target.value);
+                      if (checkStatus === "wrong" || checkStatus === "empty") {
+                        setCheckStatus(null);
+                      }
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
@@ -567,9 +587,63 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                     className="w-full px-4 py-3 rounded-2xl border text-[15px] text-center outline-none focus:ring-2"
                     style={{
                       backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
+                      borderColor:
+                        checkStatus === "wrong"
+                          ? "var(--status-error-text)"
+                          : "var(--border-subtle)",
                     }}
                   />
+
+                  {checkStatus === "wrong" && (
+                    <div
+                      className="rounded-xl border px-3.5 py-2 text-[12.5px] font-semibold"
+                      style={{
+                        backgroundColor: "var(--status-error-soft)",
+                        borderColor: "var(--status-error-text)",
+                        color: "var(--status-error-text)",
+                      }}
+                    >
+                      ✗{" "}
+                      {t(
+                        `Not quite (attempt ${wrongAttempts}) — try again or tap "Don't know".`,
+                        `Chưa đúng (lần ${wrongAttempts}) — thử gõ lại nhé, hoặc bấm "Không biết".`,
+                      )}
+                    </div>
+                  )}
+                  {checkStatus === "empty" && (
+                    <div
+                      className="rounded-xl border px-3.5 py-2 text-[12.5px] font-semibold"
+                      style={{
+                        backgroundColor: "var(--accent-warm-soft)",
+                        borderColor: "var(--accent-warm)",
+                        color: "var(--accent-warm-text)",
+                      }}
+                    >
+                      💡{" "}
+                      {t(
+                        "Type your answer first, or tap 'Don't know'.",
+                        "Nhập đáp án trước, hoặc bấm 'Không biết' để xem đáp án nhé.",
+                      )}
+                    </div>
+                  )}
+                  {direction === "vi-en" && wrongAttempts > 0 && (
+                    <div
+                      className="inline-flex items-center gap-2 rounded-xl border px-3 py-1 font-mono text-[12.5px] font-bold tracking-wider"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      <span>
+                        {currentCard.term.slice(0, 1)}
+                        {"•".repeat(Math.max(1, currentCard.term.length - 1))}
+                      </span>
+                      <span className="text-[11px] font-sans opacity-70">
+                        ({currentCard.term.length})
+                      </span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
@@ -611,7 +685,14 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                       }}
                     >
                       <Check className="w-4 h-4" />
-                      <span>{t("Correct!", "Chính xác! Rất tốt")}</span>
+                      <span>
+                        {wrongAttempts === 0
+                          ? t("Correct on your first try! 🎉", "Chính xác ngay lần đầu! 🎉")
+                          : t(
+                              `Correct! (after ${wrongAttempts + 1} attempts)`,
+                              `Đúng rồi! (sau ${wrongAttempts + 1} lần thử)`,
+                            )}
+                      </span>
                     </div>
                   ) : checkStatus === "wrong" ? (
                     <div
@@ -698,7 +779,7 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                     "Phân loại mức độ nhớ để hệ thống hẹn ngày ôn lại:",
                   )}
                 </div>
-                <div className="grid grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {(
                     [
                       {
@@ -734,20 +815,32 @@ export function ReviewScreen({ t, onToast }: ReviewScreenProps) {
                         fg: "var(--status-success-text)",
                       },
                     ] as const
-                  ).map((btn) => (
-                    <button
-                      key={btn.rating}
-                      disabled={submitMutation.isPending}
-                      onClick={() =>
-                        submitMutation.mutate({ id: currentCard.id, rating: btn.rating })
-                      }
-                      className="flex flex-col items-center justify-center py-2.5 px-2 rounded-xl font-bold text-[13px] transition-opacity disabled:opacity-50"
-                      style={{ backgroundColor: btn.bg, color: btn.fg }}
-                    >
-                      <span className="opacity-75 text-[10.5px]">{btn.keyHint} · {btn.interval}</span>
-                      <span>{btn.label}</span>
-                    </button>
-                  ))}
+                  ).map((btn) => {
+                    const isRec = recommendedRating === btn.rating;
+                    return (
+                      <button
+                        key={btn.rating}
+                        disabled={submitMutation.isPending}
+                        onClick={() =>
+                          submitMutation.mutate({ id: currentCard.id, rating: btn.rating })
+                        }
+                        className={`relative flex flex-col items-center justify-center py-2.5 px-2 rounded-xl font-bold text-[13px] transition disabled:opacity-50 ${
+                          isRec
+                            ? "ring-2 ring-[var(--brand-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] scale-[1.02]"
+                            : ""
+                        }`}
+                        style={{ backgroundColor: btn.bg, color: btn.fg }}
+                      >
+                        {isRec && (
+                          <span className="absolute -top-2 right-1 rounded-full bg-[var(--brand-primary-action)] px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">
+                            {t("Best", "Gợi ý")}
+                          </span>
+                        )}
+                        <span className="opacity-75 text-[10.5px]">{btn.keyHint} · {btn.interval}</span>
+                        <span>{btn.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

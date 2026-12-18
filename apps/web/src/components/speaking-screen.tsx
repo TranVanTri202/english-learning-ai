@@ -664,6 +664,9 @@ export function SpeakingScreen({
   const [levelFilter, setLevelFilter] = useState<"ALL" | CefrLevel>("ALL");
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | ScenarioCategory>("ALL");
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [mobileViewport, setMobileViewport] = useState<{ height: number; offsetTop: number } | null>(
+    null,
+  );
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -695,6 +698,40 @@ export function SpeakingScreen({
       return next;
     });
   };
+
+  // Pin mobile roleplay studio to the visualViewport so soft keyboard never pushes chat off-screen
+  useEffect(() => {
+    if (typeof window === "undefined" || !activeSession) {
+      setMobileViewport(null);
+      return;
+    }
+    const updateViewport = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileViewport(null);
+        return;
+      }
+      const vv = window.visualViewport;
+      if (vv) {
+        setMobileViewport({
+          height: Math.round(vv.height),
+          offsetTop: Math.max(0, Math.round(vv.offsetTop)),
+        });
+      } else {
+        setMobileViewport({ height: window.innerHeight, offsetTop: 0 });
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", updateViewport);
+    vv?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    return () => {
+      vv?.removeEventListener("resize", updateViewport);
+      vv?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+    };
+  }, [activeSession]);
 
   const preferredVoice = useVoiceStore((s) => s.voice);
   const setPreferredVoice = useVoiceStore((s) => s.setVoice);
@@ -779,6 +816,7 @@ export function SpeakingScreen({
   const weeklyStats = useMemo(() => {
     const weekAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const recentSessions = allSessions.filter((s) => {
+      if (s.turnCount <= 0) return false;
       const ts = new Date(s.updatedAt ?? s.completedAt ?? s.createdAt).getTime();
       return Number.isFinite(ts) && ts >= weekAgoMs;
     });
@@ -2814,7 +2852,14 @@ export function SpeakingScreen({
   // VIEW 2: DISTRACTION-FREE ROLEPLAY STUDIO (Clean Center + On-Demand Popups)
   // =========================================================================
   return (
-    <div className="mx-auto max-w-3xl h-[100dvh] lg:h-auto lg:pb-8 page-enter">
+    <div
+      className="fixed inset-x-0 top-0 z-30 mx-auto max-w-3xl h-[100dvh] lg:static lg:z-auto lg:h-auto lg:pb-8 page-enter"
+      style={
+        mobileViewport
+          ? { top: `${mobileViewport.offsetTop}px`, height: `${mobileViewport.height}px` }
+          : undefined
+      }
+    >
       {/* CENTER STUDIO: AI Partner + Chat + Bottom-Docked Mic & Input */}
       <section className="luma-card flex h-full w-full flex-col rounded-none border-0 p-3 sm:rounded-[20px] sm:border sm:p-6 lg:h-auto lg:min-h-[620px]">
         {/* Unified Ultra-Clean 1-Row Top Bar (Mobile + Desktop) */}
@@ -3632,6 +3677,14 @@ export function SpeakingScreen({
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
+                onFocus={() => {
+                  window.setTimeout(() => {
+                    if (window.innerWidth < 1024) {
+                      window.scrollTo(0, 0);
+                      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+                    }
+                  }, 120);
+                }}
                 placeholder={t(
                   "Type in English or tap mic to speak...",
                   "Nhập câu tiếng Anh hoặc bấm mic để nói...",

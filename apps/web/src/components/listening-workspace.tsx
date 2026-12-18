@@ -766,7 +766,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
   const progressPct = Math.round((solvedCount / Math.max(1, sentences.length)) * 100);
 
   return (
-    <div className="space-y-0 md:space-y-4">
+    <div className="space-y-0 md:space-y-4 px-3 pb-6 md:px-0 md:pb-0">
       {/* Top Lesson Bar (Desktop/Tablet only — on Mobile, video sits right at the top!) */}
       <div className="hidden md:flex luma-card px-4 py-2.5 flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -871,7 +871,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 : "space-y-2.5 lg:space-y-4"
             }
           >
-          <div className="relative z-30 luma-card -mx-3 sm:-mx-4 -mt-3 md:mt-0 md:mx-0 p-0 md:p-4 space-y-2 shadow-md rounded-none md:rounded-2xl border-x-0 md:border">
+          <div className="relative z-30 luma-card -mx-3 md:mx-0 p-0 md:p-4 space-y-2 shadow-md rounded-none md:rounded-2xl border-x-0 md:border">
             {onBack && (
               <button
                 type="button"
@@ -1311,7 +1311,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
           {/* Mode Pill Bar right below Video (Desktop/Tablet only — Mobile uses sleek dropdown next to 1x) */}
           <div className="hidden md:block space-y-2.5 px-2.5 lg:px-0">
-            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
               {(
                 [
                   { id: "LISTEN_AND_READ", icon: "CC", label: t("Subtitles", "Phụ đề") },

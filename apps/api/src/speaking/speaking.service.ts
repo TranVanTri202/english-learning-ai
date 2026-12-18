@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { CefrLevel, Prisma, SpeakingSession } from "@prisma/client";
 import { z } from "zod";
@@ -16,6 +16,7 @@ import {
   type StartSpeakingSessionDto,
 } from "@english-learning/contracts";
 import { OpenRouterLlmService } from "../ai/openrouter-llm.service";
+import { assertValidTopicPrompt } from "../common/input-validation";
 import { PrismaService } from "../prisma/prisma.service";
 
 const aiRoleplayLenientSchema = z.object({
@@ -242,7 +243,10 @@ export class SpeakingService {
     userId: string,
     dto: CreateCustomSpeakingSessionDto,
   ): Promise<SpeakingSessionDto> {
-    const prompt = dto.prompt.trim();
+    const prompt = assertValidTopicPrompt(
+      dto.prompt,
+      "Mô tả tình huống chưa rõ nghĩa. Hãy nhập cụ thể tình huống bạn muốn luyện (vd: Trả giá ở chợ, Phỏng vấn xin việc, Đặt phòng khách sạn).",
+    );
     const hasOpenRouter = Boolean(
       this.configService.get<string>("OPENROUTER_API_KEY"),
     );
@@ -467,6 +471,11 @@ export class SpeakingService {
     });
     if (!session) {
       throw new NotFoundException("Speaking session not found");
+    }
+    if (session.turnCount === 0) {
+      throw new BadRequestException(
+        "Bạn cần nói ít nhất 1 câu trước khi kết thúc và chấm điểm.",
+      );
     }
 
     const updated = await this.prisma.speakingSession.update({

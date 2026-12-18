@@ -17,6 +17,7 @@ import type {
 import type { CefrLevel, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { OpenRouterLlmService } from "../ai/openrouter-llm.service";
+import { assertValidTopicPrompt } from "../common/input-validation";
 import { evaluateDictation } from "../listening/listening-engine";
 import { PrismaService } from "../prisma/prisma.service";
 import { CURATED_TRANSLATION_PACKS } from "./translation-packs";
@@ -649,7 +650,10 @@ export class TranslationService {
     userId: string,
     dto: GenerateTopicTranslationDto,
   ): Promise<TopicTranslationItemDto[]> {
-    const cleanTopic = dto.topic.trim();
+    const cleanTopic = assertValidTopicPrompt(
+      dto.topic,
+      "Chủ đề luyện dịch chưa rõ nghĩa. Hãy nhập chủ đề cụ thể (vd: Du lịch sân bay, Viết email công việc, Đặt đồ ăn).",
+    );
     const isParagraph = dto.mode === "paragraph";
     const isDialogue = dto.mode === "dialogue";
     const isCohesive = isParagraph || isDialogue;
