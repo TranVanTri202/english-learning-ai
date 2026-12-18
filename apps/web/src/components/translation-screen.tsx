@@ -527,6 +527,7 @@ export function TranslationScreen({
     useState<TranslationGradingMode>("exact");
   const inPractice = view === "practice";
   const [showQuestionJump, setShowQuestionJump] = useState(false);
+  const [jumpVisibleCount, setJumpVisibleCount] = useState(10);
 
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [topicInput, setTopicInput] = useState("Công việc");
@@ -2522,6 +2523,7 @@ export function TranslationScreen({
                         type="button"
                         onClick={() => {
                           setItemFilter(tab.key);
+                          setJumpVisibleCount(10);
                           const targetList = items
                             .map((item, idx) => ({ item, idx }))
                             .filter(({ item }) =>
@@ -2598,49 +2600,78 @@ export function TranslationScreen({
                     : t("No completed sentences yet.", "Chưa có câu nào hoàn thành.")}
                 </div>
               ) : (
-                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5">
-                  {filteredIndices.map((idx) => {
-                    const item = items[idx];
-                    const score = item?.lastScore ?? null;
-                    const isCurrent = idx === sentenceIdx;
-                    const isPassed = score !== null && score >= PASS_SCORE;
-                    const isNeedsWork = score !== null && score < PASS_SCORE;
-                    return (
-                      <button
-                        key={item?.id ?? idx}
-                        type="button"
-                        onClick={() => {
-                          resetSentenceState(idx);
-                          setShowQuestionJump(false);
-                        }}
-                        title={`${idx + 1}. ${item?.viPrompt ?? ""}`}
-                        className="h-8 min-w-[34px] px-2 rounded-lg text-[12px] font-bold border transition-colors"
-                        style={{
-                          backgroundColor: isCurrent
-                            ? "var(--brand-primary-action)"
-                            : isPassed
-                              ? "var(--status-success-soft)"
-                              : isNeedsWork
-                                ? "var(--accent-warm-soft)"
-                                : "var(--bg-canvas)",
-                          borderColor: isCurrent
-                            ? "var(--brand-primary-action)"
-                            : isPassed || isNeedsWork
-                              ? "transparent"
-                              : "var(--border-subtle)",
-                          color: isCurrent
-                            ? "#FFFFFF"
-                            : isPassed
-                              ? "var(--status-success-text)"
-                              : isNeedsWork
-                                ? "var(--accent-warm-text)"
-                                : "var(--text-secondary)",
-                        }}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2 pt-0.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredIndices.slice(0, jumpVisibleCount).map((idx) => {
+                      const item = items[idx];
+                      const score = item?.lastScore ?? null;
+                      const isCurrent = idx === sentenceIdx;
+                      const isPassed = score !== null && score >= PASS_SCORE;
+                      const isNeedsWork = score !== null && score < PASS_SCORE;
+                      return (
+                        <button
+                          key={item?.id ?? idx}
+                          type="button"
+                          onClick={() => {
+                            resetSentenceState(idx);
+                            setShowQuestionJump(false);
+                          }}
+                          title={`${idx + 1}. ${item?.viPrompt ?? ""}`}
+                          className="h-8 min-w-[34px] px-2 rounded-lg text-[12px] font-bold border transition-colors"
+                          style={{
+                            backgroundColor: isCurrent
+                              ? "var(--brand-primary-action)"
+                              : isPassed
+                                ? "var(--status-success-soft)"
+                                : isNeedsWork
+                                  ? "var(--accent-warm-soft)"
+                                  : "var(--bg-canvas)",
+                            borderColor: isCurrent
+                              ? "var(--brand-primary-action)"
+                              : isPassed || isNeedsWork
+                                ? "transparent"
+                                : "var(--border-subtle)",
+                            color: isCurrent
+                              ? "#FFFFFF"
+                              : isPassed
+                                ? "var(--status-success-text)"
+                                : isNeedsWork
+                                  ? "var(--accent-warm-text)"
+                                  : "var(--text-secondary)",
+                          }}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(filteredIndices.length > jumpVisibleCount || jumpVisibleCount > 10) && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {filteredIndices.length > jumpVisibleCount && (
+                        <button
+                          type="button"
+                          onClick={() => setJumpVisibleCount((c) => c + 10)}
+                          className="glass-pill rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition hover:opacity-85"
+                          style={{ color: "var(--brand-primary-text)" }}
+                        >
+                          {t(
+                            `Show more (+${Math.min(10, filteredIndices.length - jumpVisibleCount)})`,
+                            `Xem thêm (+${Math.min(10, filteredIndices.length - jumpVisibleCount)})`,
+                          )}
+                        </button>
+                      )}
+                      {jumpVisibleCount > 10 && (
+                        <button
+                          type="button"
+                          onClick={() => setJumpVisibleCount(10)}
+                          className="rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-85"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          {t("Show less", "Thu gọn")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2734,6 +2765,16 @@ export function TranslationScreen({
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>{t("Listen", "Nghe mẫu")}</span>
+                        <kbd
+                          className="hidden sm:inline-block rounded px-1.5 py-0.5 text-[10px] font-bold border leading-none"
+                          style={{
+                            borderColor: "var(--brand-primary)",
+                            backgroundColor: "var(--bg-surface)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          Alt+L
+                        </kbd>
                       </button>
 
                       {inputMode === "wordbank" ? (
