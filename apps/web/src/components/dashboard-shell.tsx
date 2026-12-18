@@ -918,7 +918,6 @@ export function DashboardShell() {
                   const isActive =
                     activeTab === item.id ||
                     (item.id === "vocabulary" && activeTab === "review");
-                  const showDueBadge = item.id === "vocabulary" && dueCount > 0;
                   return (
                     <button
                       key={item.id}
@@ -934,17 +933,6 @@ export function DashboardShell() {
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" />
                       <span>{item.label}</span>
-                      {showDueBadge && (
-                        <span
-                          className="ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none"
-                          style={{
-                            backgroundColor: "var(--accent-warm-soft)",
-                            color: "var(--accent-warm-text)",
-                          }}
-                        >
-                          {dueCount}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
@@ -2633,7 +2621,6 @@ export function DashboardShell() {
             {primaryTabs.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
-              const showDueBadge = item.id === "vocabulary" && dueCount > 0;
               return (
                 <button
                   key={item.id}
@@ -2645,12 +2632,6 @@ export function DashboardShell() {
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="max-w-full truncate leading-tight">{item.mobileLabel}</span>
-                  {showDueBadge && (
-                    <span
-                      className="absolute right-1.5 top-0.5 h-2 w-2 rounded-full"
-                      style={{ backgroundColor: "var(--accent-warm-text)" }}
-                    />
-                  )}
                 </button>
               );
             })}
