@@ -714,7 +714,12 @@ function BossBattleGame({
     if (isRight) {
       const nextCombo = combo + 1;
       const isCrit = nextCombo >= 3;
-      const dmg = isCrit ? 24 : 16;
+      const dmg =
+        words.length < 6
+          ? Math.ceil(100 / Math.max(1, words.length))
+          : isCrit
+            ? 24
+            : 16;
       const nextBossHp = Math.max(0, bossHp - dmg);
       const pts = isCrit ? 35 : 20;
 

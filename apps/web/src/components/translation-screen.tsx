@@ -1440,15 +1440,14 @@ export function TranslationScreen({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                  <div className="grid grid-cols-3 gap-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                    <div className="rounded-xl p-2.5 text-center border bg-sky-50/90 dark:bg-sky-500/15 border-sky-200/70 dark:border-sky-400/25">
                       <div
-                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                        style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 dark:bg-sky-400/20 text-sky-600 dark:text-sky-300"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </div>
-                      <div className="text-[13px] font-extrabold leading-tight">
+                      <div className="text-[14px] font-extrabold leading-tight">
                         {passedTransCount}
                       </div>
                       <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -1456,14 +1455,13 @@ export function TranslationScreen({
                       </div>
                     </div>
 
-                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                    <div className="rounded-xl p-2.5 text-center border bg-violet-50/90 dark:bg-violet-500/15 border-violet-200/70 dark:border-violet-400/25">
                       <div
-                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                        style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-400/20 text-violet-600 dark:text-violet-300"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
                       </div>
-                      <div className="text-[13px] font-extrabold leading-tight">
+                      <div className="text-[14px] font-extrabold leading-tight">
                         {totalSetsCount}
                       </div>
                       <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -1471,14 +1469,13 @@ export function TranslationScreen({
                       </div>
                     </div>
 
-                    <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                    <div className="rounded-xl p-2.5 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/70 dark:border-amber-400/25">
                       <div
-                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                        style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                        className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-600 dark:text-amber-300"
                       >
                         <Trophy className="h-3.5 w-3.5" />
                       </div>
-                      <div className="text-[13px] font-extrabold leading-tight">
+                      <div className="text-[14px] font-extrabold leading-tight">
                         {avgTransScore > 0 ? `${avgTransScore}%` : "—"}
                       </div>
                       <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -1746,13 +1743,26 @@ export function TranslationScreen({
                         (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
                       ).length ?? 0;
                     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                    const isActiveLevel = level === activeLevelMeta.level;
+                    const pastelMap: Record<CefrLevel, string> = {
+                      A1: "from-sky-50/90 to-blue-50/55 dark:from-sky-900/45 dark:to-slate-900/85 border-sky-200/80 dark:border-sky-400/30",
+                      A2: "from-teal-50/90 to-cyan-50/55 dark:from-teal-900/45 dark:to-slate-900/85 border-teal-200/80 dark:border-teal-400/30",
+                      B1: "from-violet-50/95 to-purple-50/60 dark:from-violet-900/50 dark:to-slate-900/85 border-violet-200/85 dark:border-violet-400/40",
+                      B2: "from-amber-50/90 to-yellow-50/55 dark:from-amber-900/40 dark:to-slate-900/85 border-amber-200/80 dark:border-amber-400/30",
+                      C1: "from-orange-50/90 to-rose-50/55 dark:from-orange-900/40 dark:to-slate-900/85 border-orange-200/80 dark:border-orange-400/30",
+                      C2: "from-emerald-50/90 to-teal-50/55 dark:from-emerald-900/45 dark:to-slate-900/85 border-emerald-200/80 dark:border-emerald-400/30",
+                    };
 
                     return (
                       <button
                         key={level}
                         type="button"
                         onClick={() => openLevelPack(level)}
-                        className="luma-card luma-card-interactive p-4 text-left flex flex-col justify-between gap-3.5 group"
+                        className={`rounded-[20px] border-[1.5px] bg-gradient-to-br backdrop-blur-md p-4 text-left flex flex-col justify-between gap-3.5 group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${pastelMap[level]} ${
+                          isActiveLevel
+                            ? "ring-2 ring-violet-400/55 dark:ring-violet-400/45 !border-violet-400 dark:!border-violet-400/75 shadow-sm"
+                            : ""
+                        }`}
                       >
                         <div className="flex items-start gap-3">
                           <img
@@ -1762,12 +1772,20 @@ export function TranslationScreen({
                           />
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span
-                                className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
-                                style={{ backgroundColor: badgeBg, color: badgeColor }}
-                              >
-                                {level}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
+                                  style={{ backgroundColor: badgeBg, color: badgeColor }}
+                                >
+                                  {level}
+                                </span>
+                                {isActiveLevel && (
+                                  <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-violet-100/90 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+                                    {t("Active", "Đang học")}
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[11px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
                                 {done}/{total} · {pct}%
                               </span>
