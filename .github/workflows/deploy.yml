@@ -23,26 +23,24 @@ jobs:
           command_timeout: 15m
           script: |
             set -e
-            cd /var/www/english-learning-ai
+            cd /opt/english-learning-ai
+            export NODE_OPTIONS=--max-old-space-size=2048
 
             echo "==> Pulling latest code..."
             git fetch origin main
             git reset --hard origin/main
 
-            echo "==> Ensuring .env symlinks..."
-            ln -sf /var/www/english-learning-ai/.env apps/api/.env
-            ln -sf /var/www/english-learning-ai/.env apps/web/.env
-
             echo "==> Installing dependencies..."
             pnpm install --frozen-lockfile
 
-            echo "==> Running Prisma generate & db sync..."
-            pnpm --filter @english-learning/api prisma:generate
-            pnpm --filter @english-learning/api exec prisma db push --skip-generate --accept-data-loss
+            echo "==> Prisma generate & migrate..."
+            pnpm --filter @english-learning/api exec prisma generate
+            pnpm --filter @english-learning/api exec prisma migrate deploy
 
             echo "==> Building monorepo..."
             pnpm build
 
             echo "==> Restarting PM2 processes..."
-            pm2 restart luma-api luma-worker luma-web --update-env
+            pm2 startOrReload ecosystem.config.cjs --update-env
+            pm2 save
             pm2 status
