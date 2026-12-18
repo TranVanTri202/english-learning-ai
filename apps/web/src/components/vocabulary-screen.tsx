@@ -1356,62 +1356,41 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
             <div className="space-y-4 page-enter">
               {dueLibraryWords.length > 0 && (
                 <div
-                  className="luma-card relative overflow-hidden p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2"
+                  className="luma-card relative overflow-hidden p-4 sm:px-5 sm:py-4.5 flex flex-col md:flex-row md:items-center justify-between gap-4 border bg-gradient-to-r from-indigo-50/95 via-violet-50/90 to-amber-50/70 dark:from-[#1b1f3b]/95 dark:via-[#221d42]/95 dark:to-[#242038]/95 border-violet-300/70 dark:border-violet-400/35"
                   style={{
-                    background:
-                      "linear-gradient(135deg, var(--accent-warm-soft) 0%, var(--bg-surface-strong) 100%)",
-                    borderColor: "var(--accent-warm)",
-                    boxShadow: "0 8px 28px color-mix(in srgb, var(--accent-warm) 18%, transparent)",
+                    boxShadow: "0 10px 30px rgba(99, 102, 241, 0.14)",
                   }}
                 >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <div
-                      className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm"
-                      style={{
-                        backgroundColor: "var(--bg-surface-strong)",
-                        border: "1px solid var(--accent-warm)",
-                      }}
-                    >
-                      <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5">
-                        <span
-                          className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
-                          style={{ backgroundColor: "var(--status-error)" }}
-                        />
-                        <span
-                          className="relative inline-flex h-3.5 w-3.5 rounded-full"
-                          style={{ backgroundColor: "var(--status-error)" }}
-                        />
-                      </span>
-                      <img src="/illustrations/icons/icon-clock.png" alt="" className="h-9 w-9 object-contain" />
+                  <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                    <div className="relative shrink-0">
+                      <img
+                        src="/illustrations/luma-review-reminder.png"
+                        alt="Luma Review"
+                        className="h-16 w-16 sm:h-[74px] sm:w-[74px] object-contain drop-shadow-[0_6px_16px_rgba(139,92,246,0.28)]"
+                      />
                     </div>
 
-                    <div className="space-y-0.5 min-w-0">
-                      <div
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider"
-                        style={{
-                          backgroundColor: "var(--accent-warm-soft)",
-                          color: "var(--accent-warm-text)",
-                          border: "1px solid var(--accent-warm)",
-                        }}
-                      >
-                        <span>⚠️ {t("Review Due Now", "Cảnh báo · Đến hạn ôn tập")}</span>
+                    <div className="space-y-1 min-w-0">
+                      <div className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider bg-violet-500/12 dark:bg-violet-400/15 text-violet-700 dark:text-violet-200 border border-violet-400/35">
+                        <span className="text-amber-500 dark:text-amber-300">⚡</span>
+                        <span>{t("Time to Review", "Đến giờ ôn tập")}</span>
                       </div>
                       <div className="text-[16px] sm:text-[18px] font-extrabold leading-snug">
-                        <span style={{ color: "var(--accent-warm-text)" }}>
+                        <span className="text-amber-600 dark:text-amber-300">
                           {dueLibraryWords.length} {t("words", "từ")}
                         </span>{" "}
                         {t("are due for review before you forget!", "đã đến giờ ôn lại kẻo quên!")}
                       </div>
-                      <div className="hidden sm:block text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                      <div className="hidden sm:block text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                         {t(
-                          "Quickly review forgotten or scheduled words combined across all 5 tracks (not the full 1,160-word list).",
-                          "Chỉ ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn tổng hợp từ 5 lộ trình (không phải ôn lại toàn bộ kho).",
+                          "Quickly review forgotten or scheduled words combined across all tracks (not the full catalog).",
+                          "Chỉ ôn nhanh các từ bạn bấm Quên/Khó hoặc đã đến hạn tổng hợp từ các lộ trình (không phải ôn lại toàn bộ kho).",
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
@@ -1421,8 +1400,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         setMeaningGuess("");
                         setLibraryDueReviewOpen(true);
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-extrabold text-white shadow-md transition hover:opacity-95"
-                      style={{ backgroundColor: "var(--accent-warm)" }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-extrabold text-white shadow-md transition hover:brightness-110 active:scale-[0.98]"
+                      style={{
+                        background: "linear-gradient(135deg, #fb7185 0%, #f59e0b 100%)",
+                        boxShadow: "0 6px 20px rgba(245, 158, 11, 0.3)",
+                      }}
                     >
                       <RotateCcw className="h-4 w-4" />
                       <span>{t("Review Due", "Ôn tổng hợp")} ({dueLibraryWords.length})</span>
@@ -1433,10 +1415,9 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                         setLibraryDueQueue([...dueLibraryWords]);
                         setLibraryDueGameOpen(true);
                       }}
-                      className="glass-pill inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-bold border transition hover:opacity-90 bg-white/80 dark:bg-white/10 border-slate-300/70 dark:border-white/15"
                       style={{
-                        backgroundColor: "var(--bg-surface-strong)",
-                        color: "var(--accent-warm-text)",
+                        color: "var(--text-primary)",
                       }}
                     >
                       <img src="/illustrations/icons/icon-game.png" alt="" className="h-4 w-4 object-contain shrink-0" />
