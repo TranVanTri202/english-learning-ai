@@ -859,15 +859,15 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
             mode === "LISTEN_AND_READ"
               ? subtitleLayout === "bottom"
                 ? "space-y-3"
-                : "sticky top-0 z-20 md:sticky md:top-[76px] md:col-span-7 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
-              : "sticky top-0 z-20 md:sticky md:top-[76px] md:col-span-7 lg:col-span-8 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+                : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+              : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 lg:col-span-8 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
           }
         >
           {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
           <div
             className={
               mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-                ? "sticky top-0 z-20 lg:top-[76px] space-y-2 pb-1.5 bg-[var(--bg-canvas)] lg:bg-transparent"
+                ? "sticky top-0 z-20 lg:top-3 space-y-2 pb-1.5 bg-[var(--bg-canvas)] lg:bg-transparent"
                 : "space-y-2.5 lg:space-y-4"
             }
           >
@@ -1775,7 +1775,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-280px)] min-h-[340px] md:sticky md:top-[76px] md:h-[calc(100vh-100px)]">
+          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-280px)] min-h-[340px] md:sticky md:top-3 md:h-[calc(100vh-24px)]">
             <div className="hidden md:flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
@@ -1956,8 +1956,8 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
         <aside
           className={
             mobileTranscriptOpen
-              ? "fixed inset-x-0 bottom-0 z-[100] h-[68vh] rounded-t-3xl border-t p-4 flex flex-col gap-3 shadow-2xl md:static md:inset-auto md:z-auto md:rounded-[20px] md:border md:col-span-5 lg:col-span-4 md:sticky md:top-[76px] md:h-[calc(100vh-100px)] min-h-0"
-              : "hidden md:flex md:col-span-5 lg:col-span-4 luma-card p-4 flex-col gap-3 md:sticky md:top-[76px] md:h-[calc(100vh-100px)] min-h-0"
+              ? "fixed inset-x-0 bottom-0 z-[100] h-[68vh] rounded-t-3xl border-t p-4 flex flex-col gap-3 shadow-2xl md:static md:inset-auto md:z-auto md:rounded-[20px] md:border md:col-span-5 lg:col-span-4 md:sticky md:top-3 md:h-[calc(100vh-24px)] min-h-0"
+              : "hidden md:flex md:col-span-5 lg:col-span-4 luma-card p-4 flex-col gap-3 md:sticky md:top-3 md:h-[calc(100vh-24px)] min-h-0"
           }
           style={
             mobileTranscriptOpen
