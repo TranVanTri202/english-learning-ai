@@ -1171,7 +1171,7 @@ export function DashboardShell() {
           className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
               ? "px-0 py-0 pb-0 lg:px-6 lg:py-6 lg:pb-10 space-y-0 lg:space-y-5"
-              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-20 lg:pb-10 space-y-4 sm:space-y-6"
+              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-8 lg:pb-10 space-y-4 sm:space-y-6"
           }`}
         >
           {!initialized ? (
@@ -2606,37 +2606,6 @@ export function DashboardShell() {
               </section>
             )}
           </main>
-
-        {/* Mobile Bottom Tab Bar (all 6 primary tabs, hidden only during full-screen focused study) */}
-        {user && !isMobileFocusLesson && activeTab !== "review" && (
-          <nav
-            className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-6 items-center backdrop-blur-xl"
-            style={{
-              backgroundColor: darkMode
-                ? "rgba(13, 20, 29, 0.95)"
-                : "rgba(255, 255, 255, 0.96)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
-            {primaryTabs.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => selectTab(item.id)}
-                  className="relative flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-xl text-[10px] font-semibold min-w-0"
-                  style={{
-                    color: isActive ? "var(--brand-primary-text)" : "var(--text-muted)",
-                  }}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="max-w-full truncate leading-tight">{item.mobileLabel}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
       </div>
 
       {user && activeTab !== "speaking" && !isMobileFocusLesson && (
