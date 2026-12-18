@@ -1224,16 +1224,22 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
                   <span>{t("Vocabulary Progress", "Tiến độ từ vựng")}</span>
                 </div>
-                {dueLibraryWords.length > 0 && (
+                {(space === "notebook" ? notebookDueCount : dueLibraryWords.length) > 0 && (
                   <button
                     type="button"
                     onClick={() => {
-                      setSpace("library");
-                      setLibraryDueQueue([...dueLibraryWords]);
-                      setTopicCardIdx(0);
-                      setTopicCardFlipped(false);
-                      setMeaningGuess("");
-                      setLibraryDueReviewOpen(true);
+                      if (space === "notebook") {
+                        setReviewIdx(0);
+                        setReviewFlipped(false);
+                        setNotebookMode("review");
+                      } else {
+                        setSpace("library");
+                        setLibraryDueQueue([...dueLibraryWords]);
+                        setTopicCardIdx(0);
+                        setTopicCardFlipped(false);
+                        setMeaningGuess("");
+                        setLibraryDueReviewOpen(true);
+                      }
                     }}
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition hover:opacity-85"
                     style={{
@@ -1241,7 +1247,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       color: "var(--accent-warm-text)",
                     }}
                   >
-                    {dueLibraryWords.length} {t("due", "cần ôn")}
+                    {space === "notebook" ? notebookDueCount : dueLibraryWords.length} {t("due", "cần ôn")}
                   </button>
                 )}
               </div>
@@ -4704,6 +4710,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
       {space === "notebook" && notebookMode === "game" && (
         <VocabGameArcade
           t={t}
+          strictWords={true}
           title={t("My Notebook Game Arena", "Đấu trường Sổ tay của tôi")}
           words={allNotebookItems.map((item) => ({
             term: item.term,

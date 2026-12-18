@@ -1377,7 +1377,7 @@ function WordScrambleGame({
   onWrong: ReturnType<typeof useGamificationStore.getState>["recordWrong"];
   onFinish: (r: Omit<GameSummary, "isNewBest">) => void;
 }) {
-  const totalRounds = Math.min(8, Math.max(5, words.length));
+  const totalRounds = Math.min(8, Math.max(1, words.length));
   const [queue] = useState(() => {
     // Prefer single-word or short-phrase terms that are fun to scramble
     const clean = words.filter((w) => w.term.replace(/[^a-zA-Z]/g, "").length >= 3);
@@ -1736,7 +1736,7 @@ function AudioRushGame({
   onWrong: ReturnType<typeof useGamificationStore.getState>["recordWrong"];
   onFinish: (r: Omit<GameSummary, "isNewBest">) => void;
 }) {
-  const totalRounds = Math.min(10, Math.max(6, words.length));
+  const totalRounds = Math.min(10, Math.max(1, words.length));
   const [queue] = useState(() => {
     const base = shuffle(words);
     const out: GameVocabWord[] = [];

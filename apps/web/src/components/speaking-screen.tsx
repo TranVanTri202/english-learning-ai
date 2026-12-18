@@ -1660,7 +1660,11 @@ export function SpeakingScreen({
                     <div className="flex flex-wrap items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
                       <span>{sess.personaName} · {sess.cefrLevel}</span>
                       <span>· {sess.turnCount} {t(sess.turnCount === 1 ? "turn" : "turns", "lượt")}</span>
-                      <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                      {sess.goalsEn.length > 0 ? (
+                        <span>· {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}</span>
+                      ) : (
+                        <span>· {t("Free Talk", "Tự do")}</span>
+                      )}
                       {sess.completedAt && <span>· {formatSessionDate(sess.completedAt)}</span>}
                     </div>
                   </button>
@@ -2567,7 +2571,10 @@ export function SpeakingScreen({
 
                       <div className="flex items-center justify-between gap-1.5 pt-0.5">
                         <span className="truncate text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          {sess.turnCount} {t("turns", "lượt")} · {sess.completedGoalIndices.length}/{sess.goalsEn.length} {t("goals", "mục tiêu")}
+                          {sess.turnCount} {t("turns", "lượt")} ·{" "}
+                          {sess.goalsEn.length > 0
+                            ? `${sess.completedGoalIndices.length}/${sess.goalsEn.length} ${t("goals", "mục tiêu")}`
+                            : t("Free Talk", "Tự do")}
                         </span>
                         <button
                           type="button"
