@@ -865,11 +865,14 @@ export function TranslationScreen({
             return next;
           });
         }
+      } else if (e.altKey && (e.key.toLowerCase() === "l" || e.key.toLowerCase() === "r") && targetReferenceText) {
+        e.preventDefault();
+        speakText(targetReferenceText);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [inPractice, inputMode, selectedBankIds, expectedBankWords, wordBankTokens]);
+  }, [inPractice, inputMode, selectedBankIds, expectedBankWords, wordBankTokens, targetReferenceText]);
 
   const invalidateCurrentSource = () => {
     if (sourceMode === "packs") {
@@ -2717,63 +2720,80 @@ export function TranslationScreen({
               {targetReferenceText && (
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    {inputMode === "wordbank" ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={handleWordBankNextHint}
+                        onClick={() => speakText(targetReferenceText)}
                         className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
                         style={{
-                          backgroundColor: "var(--accent-warm-soft)",
-                          borderColor: "var(--accent-warm-text)",
-                          color: "var(--accent-warm-text)",
+                          backgroundColor: "var(--brand-primary-soft)",
+                          borderColor: "var(--brand-primary)",
+                          color: "var(--brand-primary-text)",
                         }}
+                        title={t("Listen to English sentence (Alt+L)", "Nghe câu tiếng Anh (Alt+L)")}
                       >
-                        <Lightbulb className="h-3.5 w-3.5" />
-                        <span>{t("Fill next word", "Điền giúp 1 từ")}</span>
+                        <Volume2 className="h-3.5 w-3.5" />
+                        <span>{t("Listen", "Nghe mẫu")}</span>
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setHintLevel((prev) => {
-                            const next =
-                              prev < 3 ? ((prev + 1) as 0 | 1 | 2 | 3) : 0;
-                            if (next === 3) setUsedAnswerReveal(true);
-                            return next;
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
-                        style={{
-                          backgroundColor:
-                            hintLevel > 0
-                              ? "var(--accent-warm-soft)"
-                              : "var(--bg-canvas)",
-                          borderColor:
-                            hintLevel > 0
-                              ? "var(--accent-warm-text)"
-                              : "var(--border-subtle)",
-                          color:
-                            hintLevel > 0
-                              ? "var(--accent-warm-text)"
-                              : "var(--text-secondary)",
-                        }}
-                      >
-                        {hintLevel === 3 ? (
-                          <Eye className="h-3.5 w-3.5" />
-                        ) : (
+
+                      {inputMode === "wordbank" ? (
+                        <button
+                          type="button"
+                          onClick={handleWordBankNextHint}
+                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
+                          style={{
+                            backgroundColor: "var(--accent-warm-soft)",
+                            borderColor: "var(--accent-warm-text)",
+                            color: "var(--accent-warm-text)",
+                          }}
+                        >
                           <Lightbulb className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {hintLevel === 0
-                            ? t("Hint (Keywords)", "Gợi ý (Từ khóa)")
-                            : hintLevel === 1
-                              ? t("More hint (Frame)", "Gợi ý thêm (Khung câu)")
-                              : hintLevel === 2
-                                ? t("Show sample answer", "Xem đáp án mẫu")
-                                : t("Hide hints", "Ẩn gợi ý")}
-                        </span>
-                      </button>
-                    )}
+                          <span>{t("Fill next word", "Điền giúp 1 từ")}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHintLevel((prev) => {
+                              const next =
+                                prev < 3 ? ((prev + 1) as 0 | 1 | 2 | 3) : 0;
+                              if (next === 3) setUsedAnswerReveal(true);
+                              return next;
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
+                          style={{
+                            backgroundColor:
+                              hintLevel > 0
+                                ? "var(--accent-warm-soft)"
+                                : "var(--bg-canvas)",
+                            borderColor:
+                              hintLevel > 0
+                                ? "var(--accent-warm-text)"
+                                : "var(--border-subtle)",
+                            color:
+                              hintLevel > 0
+                                ? "var(--accent-warm-text)"
+                                : "var(--text-secondary)",
+                          }}
+                        >
+                          {hintLevel === 3 ? (
+                            <Eye className="h-3.5 w-3.5" />
+                          ) : (
+                            <Lightbulb className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {hintLevel === 0
+                              ? t("Hint (Keywords)", "Gợi ý (Từ khóa)")
+                              : hintLevel === 1
+                                ? t("More hint (Frame)", "Gợi ý thêm (Khung câu)")
+                                : hintLevel === 2
+                                  ? t("Show sample answer", "Xem đáp án mẫu")
+                                  : t("Hide hints", "Ẩn gợi ý")}
+                          </span>
+                        </button>
+                      )}
+                    </div>
 
                     <div
                       className="inline-flex items-center rounded-xl p-0.5 border"
