@@ -3280,28 +3280,7 @@ export function SpeakingScreen({
                         </div>
                       </div>
 
-                      {/* Middle Row: Sleek Gradient Progress Track */}
-                      <div
-                        className="relative h-1.5 w-full rounded-full overflow-visible"
-                        style={{ backgroundColor: "var(--border-subtle)" }}
-                      >
-                        <div
-                          className={`relative h-full rounded-full transition-all duration-300 ${
-                            isThisMsgSpeaking ? "luma-audio-progress" : "w-[18%]"
-                          }`}
-                          style={{
-                            background:
-                              "linear-gradient(90deg, #3b82f6 0%, #22d3ee 100%)",
-                          }}
-                        >
-                          <span
-                            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 h-3 w-3 rounded-full border-2 border-white shadow-sm"
-                            style={{ backgroundColor: "#3b82f6" }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Bottom Row: 0.8x Speed · Show Text · Replay Icon */}
+                      {/* Bottom Row: 0.8x Speed · Show Text */}
                       <div className="flex items-center justify-end gap-1.5 pt-0.5">
                         <button
                           type="button"
@@ -3327,16 +3306,6 @@ export function SpeakingScreen({
                         >
                           <Eye className="h-3 w-3" />
                           <span>{t("Show text", "Hiện chữ")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => speakPartnerLine(m.content, activeSession, m.id)}
-                          className="glass-pill flex h-7 w-7 items-center justify-center rounded-full transition hover:opacity-90"
-                          style={{ color: "var(--text-secondary)" }}
-                          title={t("Replay", "Nghe lại")}
-                          aria-label={t("Replay", "Nghe lại")}
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
