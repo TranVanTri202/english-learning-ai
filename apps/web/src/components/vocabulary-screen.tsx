@@ -1356,17 +1356,25 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
             <div className="space-y-4 page-enter">
               {dueLibraryWords.length > 0 && (
                 <div
-                  className="luma-card relative overflow-hidden p-4 sm:px-5 sm:py-4.5 flex flex-col md:flex-row md:items-center justify-between gap-4 border bg-gradient-to-r from-indigo-50/95 via-violet-50/90 to-amber-50/70 dark:from-[#1b1f3b]/95 dark:via-[#221d42]/95 dark:to-[#242038]/95 border-violet-300/70 dark:border-violet-400/35"
+                  className="relative overflow-hidden rounded-[20px] backdrop-blur-xl p-4 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-[1.5px] bg-gradient-to-r from-indigo-100/90 via-violet-100/85 to-amber-100/80 dark:from-[#1f2347]/95 dark:via-[#26204a]/95 dark:to-[#2e233b]/95 border-amber-400/55 dark:border-amber-400/40"
                   style={{
-                    boxShadow: "0 10px 30px rgba(99, 102, 241, 0.14)",
+                    boxShadow:
+                      "0 10px 32px rgba(139, 92, 246, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
                   }}
                 >
-                  <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                  <div className="flex items-center gap-4 sm:gap-5 min-w-0">
                     <div className="relative shrink-0">
+                      <span
+                        className="pointer-events-none absolute inset-1 rounded-full blur-xl opacity-45 dark:opacity-55"
+                        style={{
+                          background:
+                            "radial-gradient(circle, rgba(96,165,250,0.65) 0%, rgba(251,191,36,0.4) 65%, transparent 100%)",
+                        }}
+                      />
                       <img
                         src="/illustrations/luma-review-reminder.png"
                         alt="Luma Review"
-                        className="h-16 w-16 sm:h-[74px] sm:w-[74px] object-contain drop-shadow-[0_6px_16px_rgba(139,92,246,0.28)]"
+                        className="relative h-20 w-20 sm:h-24 sm:w-24 object-contain drop-shadow-[0_8px_18px_rgba(99,102,241,0.32)]"
                       />
                     </div>
 
