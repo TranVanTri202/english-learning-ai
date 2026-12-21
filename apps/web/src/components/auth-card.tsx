@@ -306,14 +306,14 @@ export function AuthCard({
                 <Sparkles className="h-3 w-3" />
                 <span>{t("AI-Powered Learning", "Học tiếng Anh thế hệ mới")}</span>
               </div>
-              <h1 className="text-[22px] sm:text-[28px] lg:text-[31px] font-extrabold tracking-tight leading-[1.18]">
+              <h1 className="text-[22px] sm:text-[28px] lg:text-[31px] font-extrabold tracking-tight leading-[1.18] [text-wrap:balance]">
                 {t(
                   "Master English naturally every single day",
                   "Chinh phục tiếng Anh tự nhiên mỗi ngày",
                 )}
               </h1>
               <p
-                className="text-[13px] sm:text-[14px] leading-relaxed"
+                className="text-[13px] sm:text-[14px] leading-relaxed [text-wrap:balance]"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {t(

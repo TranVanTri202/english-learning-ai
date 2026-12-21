@@ -877,7 +877,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 type="button"
                 onClick={onBack}
                 aria-label={t("Back to Lesson List", "Danh sách bài học")}
-                className="md:hidden absolute top-2.5 left-2.5 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition active:scale-95"
+                className="md:hidden absolute top-2.5 left-2.5 z-40 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[14px] font-bold shadow-md transition active:scale-95"
               >
                 ←
               </button>
@@ -975,7 +975,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  className="px-2.5 py-1.5 rounded-xl font-bold text-[12px] inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-lg font-bold text-[12px] inline-flex items-center gap-1"
                   style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
                 >
                   {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -984,7 +984,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 <button
                   type="button"
                   onClick={repeatCurrentSentence}
-                  className="p-1.5 rounded-xl border"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border"
                   style={{ borderColor: "var(--border-subtle)" }}
                   aria-label={t("Replay sentence", "Nghe lại câu")}
                 >
@@ -994,7 +994,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   type="button"
                   onClick={() => jumpToSentence(Math.max(0, currentIdx - 1), true)}
                   disabled={currentIdx === 0}
-                  className="p-1.5 rounded-xl border disabled:opacity-40"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border disabled:opacity-40"
                   style={{ borderColor: "var(--border-subtle)" }}
                   aria-label={t("Previous sentence", "Câu trước")}
                 >
@@ -1004,7 +1004,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   type="button"
                   onClick={() => jumpToSentence(Math.min(sentences.length - 1, currentIdx + 1), true)}
                   disabled={currentIdx >= sentences.length - 1}
-                  className="p-1.5 rounded-xl border disabled:opacity-40"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border disabled:opacity-40"
                   style={{ borderColor: "var(--border-subtle)" }}
                   aria-label={t("Next sentence", "Câu tiếp")}
                 >
@@ -1017,7 +1017,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   <button
                     type="button"
                     onClick={() => setMobileModeMenuOpen((v) => !v)}
-                    className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg border font-bold transition"
+                    className="h-8 inline-flex items-center gap-1 px-2.5 rounded-lg border font-bold transition"
                     style={{
                       backgroundColor: "var(--brand-primary-soft)",
                       borderColor: "var(--brand-primary)",
@@ -1098,7 +1098,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                       setMobileControlsSettingsOpen((v) => !v);
                       setMobileModeMenuOpen(false);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-bold transition"
+                    className="h-8 min-w-[32px] inline-flex items-center justify-center gap-1 px-2 rounded-lg border font-bold transition"
                     style={{
                       backgroundColor:
                         mobileControlsSettingsOpen || playbackRate !== 1 || loopSentence
@@ -1309,6 +1309,44 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
             </div>
           </div>
 
+          {/* Mobile Pinned "Về giữa" Focus Bar — lives inside sticky header so it is NEVER clipped under controls */}
+          {mode === "LISTEN_AND_READ" && userScrolledAway && activeSentence && (
+            <div className="md:hidden px-2.5 pt-1 pb-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  isUserScrollingRef.current = false;
+                  setUserScrolledAway(false);
+                  scrollToCenterActive("smooth");
+                }}
+                className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  borderColor: "var(--brand-primary)",
+                }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0 animate-pulse"
+                    style={{ backgroundColor: "var(--brand-primary-action)" }}
+                  />
+                  <span className="text-[12.5px] font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                    {activeSentence.tokens.map((tok) => tok.display ?? "").join(" ")}
+                  </span>
+                </div>
+                <span
+                  className="text-[11px] font-extrabold shrink-0 rounded-full px-2.5 py-0.5"
+                  style={{
+                    backgroundColor: "var(--brand-primary-action)",
+                    color: "#ffffff",
+                  }}
+                >
+                  {t("Center", "Về giữa")}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Mode Pill Bar right below Video (Desktop/Tablet only — Mobile uses sleek dropdown next to 1x) */}
           <div className="hidden md:block space-y-2.5 px-2.5 lg:px-0">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-2">
@@ -1345,9 +1383,9 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
           </div>
           </div>
 
-          <div className="space-y-2.5 px-2.5 lg:px-0 empty:hidden">
+          <div className="space-y-2.5 px-2 md:px-0 empty:hidden">
             {mode === "LISTEN_AND_READ" && subtitleLayout === "bottom" && (
-              <div className="luma-card p-3 sm:p-4 space-y-3">
+              <div className="luma-card !border-0 !bg-transparent !shadow-none !rounded-none p-0 md:!border md:!bg-[var(--bg-card)] md:!shadow-[var(--shadow-soft)] md:!rounded-[22px] md:p-4 space-y-2.5 md:space-y-3">
                 <div className="hidden md:flex items-center justify-between gap-2 px-1">
                   <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                     {currentIdx + 1}/{sentences.length}
@@ -1382,7 +1420,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   </div>
                 </div>
 
-                {/* Pinned Active Subtitle Focus Bar when user scrolls away */}
+                {/* Pinned Active Subtitle Focus Bar when user scrolls away (Desktop/Tablet) */}
                 {userScrolledAway && activeSentence && (
                   <button
                     type="button"
@@ -1391,7 +1429,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                       setUserScrolledAway(false);
                       scrollToCenterActive("smooth");
                     }}
-                    className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
+                    className="hidden md:flex w-full items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
                     style={{
                       backgroundColor: "var(--brand-primary-soft)",
                       borderColor: "var(--brand-primary)",
@@ -1466,27 +1504,41 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                               color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
                             }}
                           >
-                            {s.tokens.map((tok) => (
-                              <span
-                                key={tok.wordIndex}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (tok.display) handleLookupWord(tok.display, s);
-                                }}
-                                className="hover:underline rounded px-0.5"
-                              >
-                                {tok.display}
-                              </span>
-                            ))}
+                            {s.tokens.map((tok, tIdx) => {
+                              const prevText = tIdx > 0 ? (s.tokens[tIdx - 1]?.display ?? "") : "";
+                              const shouldBreak =
+                                s.tokens.length > 14 &&
+                                tIdx > 0 &&
+                                (/[.,!?;]$/.test(prevText) || (tIdx % 10 === 0 && s.tokens.length - tIdx > 3));
+                              return (
+                                <span key={tok.wordIndex} className="contents">
+                                  {shouldBreak && <span className="basis-full h-0" aria-hidden="true" />}
+                                  <span
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (tok.display) handleLookupWord(tok.display, s);
+                                    }}
+                                    className="hover:underline rounded"
+                                  >
+                                    {tok.display}
+                                  </span>
+                                </span>
+                              );
+                            })}
                           </div>
-                          {showViTranslation && (s.viText || autoViTranslations[s.sentenceId]) && (
-                            <div
-                              className="text-[13px] leading-snug"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {s.viText || autoViTranslations[s.sentenceId]}
-                            </div>
-                          )}
+                          {(() => {
+                            const vi = (s.viText || autoViTranslations[s.sentenceId] || "").trim();
+                            const en = s.tokens.map((tItem) => tItem.display ?? "").filter(Boolean).join(" ").trim();
+                            if (!showViTranslation || !vi || vi.toLowerCase() === en.toLowerCase()) return null;
+                            return (
+                              <div
+                                className="text-[13px] leading-snug"
+                                style={{ color: "var(--text-muted)" }}
+                              >
+                                {vi}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     );
@@ -1775,7 +1827,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-318px)] min-h-[260px] md:sticky md:top-3 md:h-[calc(100vh-24px)]">
+          <aside className="md:col-span-5 luma-card !border-0 !bg-transparent !shadow-none !rounded-none px-2 py-1 md:!border md:!bg-[var(--bg-card)] md:!shadow-[var(--shadow-soft)] md:!rounded-[22px] md:p-4 flex flex-col gap-2.5 h-[calc(100dvh-318px)] min-h-[260px] md:sticky md:top-3 md:h-[calc(100vh-24px)]">
             <div className="hidden md:flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
@@ -1810,7 +1862,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
               </div>
             </div>
 
-            {/* Pinned Active Subtitle Focus Bar when user scrolls away */}
+            {/* Pinned Active Subtitle Focus Bar when user scrolls away (Desktop/Tablet) */}
             {userScrolledAway && activeSentence && (
               <button
                 type="button"
@@ -1819,7 +1871,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   setUserScrolledAway(false);
                   scrollToCenterActive("smooth");
                 }}
-                className="w-full shrink-0 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
+                className="hidden md:flex w-full shrink-0 items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition hover:opacity-95 shadow-sm"
                 style={{
                   backgroundColor: "var(--brand-primary-soft)",
                   borderColor: "var(--brand-primary)",
@@ -1894,27 +1946,41 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                           color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
                         }}
                       >
-                        {s.tokens.map((tok) => (
-                          <span
-                            key={tok.wordIndex}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (tok.display) handleLookupWord(tok.display, s);
-                            }}
-                            className="hover:underline rounded px-0.5"
-                          >
-                            {tok.display}
-                          </span>
-                        ))}
+                        {s.tokens.map((tok, tIdx) => {
+                          const prevText = tIdx > 0 ? (s.tokens[tIdx - 1]?.display ?? "") : "";
+                          const shouldBreak =
+                            s.tokens.length > 14 &&
+                            tIdx > 0 &&
+                            (/[.,!?;]$/.test(prevText) || (tIdx % 10 === 0 && s.tokens.length - tIdx > 3));
+                          return (
+                            <span key={tok.wordIndex} className="contents">
+                              {shouldBreak && <span className="basis-full h-0" aria-hidden="true" />}
+                              <span
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (tok.display) handleLookupWord(tok.display, s);
+                                }}
+                                className="hover:underline rounded"
+                              >
+                                {tok.display}
+                              </span>
+                            </span>
+                          );
+                        })}
                       </div>
-                      {showViTranslation && (s.viText || autoViTranslations[s.sentenceId]) && (
-                        <div
-                          className="text-[12.5px] leading-snug"
-                          style={{ color: "var(--text-muted)" }}
-                        >
-                          {s.viText || autoViTranslations[s.sentenceId]}
-                        </div>
-                      )}
+                      {(() => {
+                        const vi = (s.viText || autoViTranslations[s.sentenceId] || "").trim();
+                        const en = s.tokens.map((tItem) => tItem.display ?? "").filter(Boolean).join(" ").trim();
+                        if (!showViTranslation || !vi || vi.toLowerCase() === en.toLowerCase()) return null;
+                        return (
+                          <div
+                            className="text-[12.5px] leading-snug"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            {vi}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 );

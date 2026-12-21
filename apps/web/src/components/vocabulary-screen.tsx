@@ -1866,11 +1866,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     {myCustomDecks.map((deck) => (
                       <div
                         key={deck.id}
-                        onClick={() => {
-                          setSelectedCustomDeck(deck.id);
-                          setCustomDeckViewMode("list");
-                        }}
-                        className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
+                        className="luma-card luma-card-interactive group p-3.5 sm:p-5 flex flex-col gap-3"
                       >
                         <div className="flex items-center gap-3.5 sm:gap-4">
                           <div
@@ -1882,8 +1878,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           <div className="min-w-0 flex-1 space-y-1">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
+                              onClick={() => {
                                 updateCustomDeckMutation.mutate({
                                   id: deck.id,
                                   isPublic: !deck.isPublic,
@@ -1915,8 +1910,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           </span>
                           <button
                             type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
+                            onClick={() => {
                               setSelectedCustomDeck(deck.id);
                               setCustomDeckViewMode("list");
                             }}
@@ -1946,11 +1940,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       {communityDecks.map((deck) => (
                         <div
                           key={deck.id}
-                          onClick={() => {
-                            setSelectedCustomDeck(deck.id);
-                            setCustomDeckViewMode("list");
-                          }}
-                          className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col gap-3"
+                          className="luma-card luma-card-interactive group p-3.5 sm:p-5 flex flex-col gap-3"
                         >
                           <div className="flex items-center gap-3.5 sm:gap-4">
                             <div
@@ -1984,8 +1974,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               <button
                                 type="button"
                                 disabled={cloneCustomDeckMutation.isPending}
-                                onClick={(e) => {
-                                  e.stopPropagation();
+                                onClick={() => {
                                   cloneCustomDeckMutation.mutate(deck.id);
                                 }}
                                 className="glass-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
@@ -1994,10 +1983,17 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               >
                                 <span>📥 {t("Save Copy", "Lưu về")}</span>
                               </button>
-                              <span className="btn-accent inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedCustomDeck(deck.id);
+                                  setCustomDeckViewMode("list");
+                                }}
+                                className="btn-accent inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold"
+                              >
                                 <span>{t("Study", "Học ngay")}</span>
                                 <ChevronRight className="h-3.5 w-3.5" />
-                              </span>
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -3055,7 +3051,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       }}
                       className="mx-auto max-w-md space-y-3 pt-1"
                     >
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           autoFocus
@@ -3071,7 +3067,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt...")
                               : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
                           }
-                          className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-xs outline-none transition focus:border-[var(--brand-primary)]"
+                          className="w-full sm:flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-xs outline-none transition focus:border-[var(--brand-primary)]"
                           style={{
                             borderColor:
                               topicFeedback?.kind === "wrong"
@@ -3083,13 +3079,13 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           type="submit"
                           className={`${
                             "btn-primary"
-                          } shrink-0 inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm`}
+                          } w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm`}
                         >
                           <span>{t("Check", "Kiểm tra")}</span>
                           <span>→</span>
                         </button>
                       </div>
-                      <div className="text-right text-[10.5px] pr-2 -mt-1.5" style={{ color: "var(--text-muted)" }}>
+                      <div className="hidden sm:block text-right text-[10.5px] pr-2 -mt-1.5" style={{ color: "var(--text-muted)" }}>
                           Enter ↵
                         </div>
                       {topicFeedback && (topicFeedback.kind === "wrong" || topicFeedback.kind === "empty") && (
@@ -4438,7 +4434,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       {/* STEP 1: Input Meaning (VI or EN) */}
                       {!topicCardFlipped ? (
                         <form onSubmit={handleCheckMeaning} className="mx-auto max-w-md space-y-3 pt-1">
-                          <div className="flex gap-2">
+                          <div className="flex flex-col sm:flex-row gap-2">
                             <input
                               type="text"
                               autoFocus
@@ -4454,7 +4450,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                   ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
                                   : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
                               }
-                              className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                              className="w-full sm:flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
                               style={{
                                 borderColor:
                                   topicFeedback?.kind === "wrong"
@@ -4466,13 +4462,13 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                               type="submit"
                               className={`${
                                 "btn-primary"
-                              } shrink-0 inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm`}
+                              } w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm`}
                             >
                               <span>{t("Check", "Kiểm tra")}</span>
                               <span>→</span>
                             </button>
                           </div>
-                          <div className="text-right text-[10.5px] pr-2 -mt-1.5" style={{ color: "var(--text-muted)" }}>
+                          <div className="hidden sm:block text-right text-[10.5px] pr-2 -mt-1.5" style={{ color: "var(--text-muted)" }}>
                               Enter ↵
                             </div>
                           {topicFeedback && (topicFeedback.kind === "wrong" || topicFeedback.kind === "empty") && (
@@ -5345,7 +5341,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     {/* STEP 1: Input Meaning */}
                     {!reviewFlipped ? (
                       <form onSubmit={handleCheckReview} className="mx-auto max-w-md space-y-3 pt-1">
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                           <input
                             type="text"
                             autoFocus
@@ -5361,7 +5357,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                                 ? t("Type Vietnamese meaning...", "Nhập nghĩa tiếng Việt của từ này...")
                                 : t("Type the English word...", "Nhập từ tiếng Anh tương ứng...")
                             }
-                            className="flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
+                            className="w-full sm:flex-1 rounded-xl border bg-white/95 dark:bg-slate-900/60 px-4 py-3 text-[14px] shadow-sm outline-none transition focus:border-[var(--brand-primary)]"
                             style={{
                               borderColor:
                                 reviewFeedback?.kind === "wrong"
@@ -5371,7 +5367,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                           />
                           <button
                             type="submit"
-                            className="btn-accent shrink-0 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm"
+                            className="btn-accent w-full sm:w-auto shrink-0 rounded-xl px-5 py-3 text-[13.5px] font-bold shadow-sm"
                           >
                             {t("Check", "Kiểm tra")}
                           </button>

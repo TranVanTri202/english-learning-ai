@@ -242,13 +242,16 @@ export function TodayHome({
           <img
             src={greeting.image}
             alt={greeting.alt}
-            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-contain mix-blend-multiply dark:mix-blend-normal drop-shadow-sm select-none pointer-events-none"
           />
 
           {/* Right Content: Greeting + 3 Metrics */}
           <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
             <div className="space-y-0.5">
-              <h1 className="text-[17px] sm:text-[21px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <h1
+                className="text-[17px] sm:text-[21px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                style={{ color: "var(--text-primary)" }}
+              >
                 <span>{greeting.label},</span>
                 <span style={{ color: "var(--brand-primary)" }} className="font-black">
                   {userName}!
@@ -293,27 +296,34 @@ export function TodayHome({
                 {isLoading ? (
                   <div className="mt-0.5 h-4 w-14 rounded-md bg-slate-400/20 animate-pulse" />
                 ) : (
-                  <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
-                    <span>🎯</span>
-                    <span>
-                      {studiedMinutes} / {dailyGoal} {t("m", "p")}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                      <span>🎯</span>
+                      <span>
+                        {studiedMinutes} / {dailyGoal} {t("m", "p")}
+                      </span>
+                    </div>
+                    {studiedMinutes >= dailyGoal && (
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 whitespace-nowrap">
+                        ✓ {t("Goal met", "Đạt mục tiêu")}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Metric 3: Vocabulary */}
+              {/* Metric 3: Lessons Ready (avoids duplicating Vocabulary card below) */}
               <div className="min-w-0 space-y-0.5">
                 <div className="text-[10.5px] sm:text-[11.5px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
-                  {t("Vocabulary:", "Từ vựng:")}
+                  {t("Lessons:", "Bài nghe:")}
                 </div>
                 {isLoading ? (
                   <div className="mt-0.5 h-4 w-12 rounded-md bg-slate-400/20 animate-pulse" />
                 ) : (
                   <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
-                    <span>📚</span>
+                    <span>🎧</span>
                     <span>
-                      {savedVocabCount} {t("words", "từ")}
+                      {readyLessons.length} {t(readyLessons.length === 1 ? "lesson" : "lessons", "bài")}
                     </span>
                   </div>
                 )}
@@ -329,7 +339,10 @@ export function TodayHome({
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="text-[16px] sm:text-[17px] font-extrabold tracking-tight truncate">
+            <h2
+              className="text-[16px] sm:text-[17px] font-extrabold tracking-tight truncate"
+              style={{ color: "var(--text-primary)" }}
+            >
               {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")} ✨
             </h2>
           </div>
@@ -447,7 +460,7 @@ export function TodayHome({
                 className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
               >
                 <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
-                <span>⚡</span>
+                <Play className="h-3 w-3 fill-current" />
               </button>
             </div>
           </div>
@@ -459,8 +472,8 @@ export function TodayHome({
       {/* ================================================================ */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left (8 cols): Bài học gần đây */}
-        <div className="luma-card p-4 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-3">
-          <div className="text-[15.5px] font-extrabold">
+        <div className="luma-card p-4 sm:p-6 lg:col-span-8 flex flex-col justify-start gap-3.5">
+          <div className="text-[15.5px] font-extrabold" style={{ color: "var(--text-primary)" }}>
             {isAllLessonsCompleted
               ? t("Recent Completed Lesson 🎬", "Bài học gần đây (Đã hoàn thành) 🎬")
               : t("In-Progress Lesson 🎬", "Bài học đang dở dang 🎬")}
@@ -568,7 +581,7 @@ export function TodayHome({
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex flex-col items-start justify-between gap-3 pt-1 sm:flex-row sm:items-center">
               <div className="space-y-1">
                 <div className="font-bold">{t("No lessons yet", "Chưa có bài học nào")}</div>
                 <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
@@ -578,7 +591,7 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => onNavigate("create")}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
               >
                 <Plus className="h-4 w-4" />
                 <span>{t("Create Lesson", "Tạo bài học")}</span>
@@ -601,7 +614,7 @@ export function TodayHome({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="text-[15px] font-extrabold truncate">
+              <div className="text-[15px] font-extrabold truncate" style={{ color: "var(--text-primary)" }}>
                 {t("Vocabulary Review", "Ôn tập từ vựng")}
               </div>
               {hasDueWarning ? (
@@ -653,7 +666,7 @@ export function TodayHome({
                   ? t("checking review queue...", "đang kiểm tra từ cần ôn...")
                   : hasDueWarning
                     ? t("due for review today", "đến hạn ôn tập hôm nay")
-                    : t("no overdue words today", "không có từ quá hạn")}
+                    : t("No overdue words today", "Không có từ quá hạn")}
               </div>
             </div>
 

@@ -1536,7 +1536,7 @@ export function TranslationScreen({
                       <div className="truncate text-[14px] sm:text-[15px] font-extrabold leading-snug">
                         {activeLevelMeta.level} • {t(activeLevelMeta.nameEn, activeLevelMeta.nameVi)}
                       </div>
-                      <div className="flex items-center gap-2.5 max-w-md">
+                      <div className="flex items-center gap-2.5 w-full max-w-2xl">
                         <div
                           className="h-1.5 flex-1 overflow-hidden rounded-full"
                           style={{ backgroundColor: "var(--bg-elevated)" }}
@@ -1579,9 +1579,9 @@ export function TranslationScreen({
                   <button
                     type="button"
                     onClick={() => setMobileAiOpen(true)}
-                    className="w-full flex items-center justify-between gap-3 text-left"
+                    className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
                         style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
@@ -1589,11 +1589,11 @@ export function TranslationScreen({
                         <Sparkles className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[14.5px] font-extrabold leading-tight truncate">
+                        <div className="text-[14.5px] font-extrabold leading-snug">
                           {t("Create Custom AI Translation", "Luyện dịch theo chủ đề với AI")}
                         </div>
                         <div
-                          className="text-[12px] mt-0.5 truncate"
+                          className="text-[12px] mt-0.5 leading-snug [text-wrap:balance]"
                           style={{ color: "var(--text-muted)" }}
                         >
                           {t(
@@ -1603,7 +1603,7 @@ export function TranslationScreen({
                         </div>
                       </div>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold btn-ai-magic">
+                    <span className="inline-flex w-full sm:w-auto justify-center shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold btn-ai-magic">
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>{t("Create AI", "Tạo bài AI")}</span>
                     </span>

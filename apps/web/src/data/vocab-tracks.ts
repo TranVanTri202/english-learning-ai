@@ -61,9 +61,9 @@ export const VOCAB_TRACKS: VocabTrack[] = [
     titleVi: "TOEIC Thiết yếu",
     titleEn: "Essential TOEIC",
     descriptionVi:
-      "200 từ vựng cốt lõi chuẩn TOEIC Service List (TSL) & Barron's 600 qua 8 chủ đề kinh doanh, tài chính, nhân sự và vận hành.",
+      "204 từ vựng cốt lõi chuẩn TOEIC Service List (TSL) & Barron's 600 qua 8 chủ đề kinh doanh, tài chính, nhân sự và vận hành.",
     descriptionEn:
-      "200 high-frequency TOEIC Service List (TSL) & Barron's words across 8 business, finance, HR, and operations domains.",
+      "204 high-frequency TOEIC Service List (TSL) & Barron's words across 8 business, finance, HR, and operations domains.",
     accentColor: "#4E7E6A",
     softBg: "rgba(107, 157, 137, 0.12)",
     topics: TOEIC_VOCAB_TOPICS,

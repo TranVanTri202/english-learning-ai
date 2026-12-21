@@ -426,17 +426,23 @@ class UnifiedTranslationService {
           targetLang,
         });
         chunkIndices.forEach((origIdx, i) => {
-          const translated = (res.translations[i] ?? chunkTexts[i] ?? "").trim();
-          results[origIdx] = translated;
-          void this.setCached(
-            makeCacheKey(sourceLang, targetLang, chunkTexts[i]!),
-            translated,
-          );
+          const rawOut = (res.translations[i] ?? "").trim();
+          const orig = (chunkTexts[i] ?? "").trim();
+          const isUntranslated =
+            !rawOut ||
+            (sourceLang !== targetLang && rawOut.toLowerCase() === orig.toLowerCase());
+          results[origIdx] = isUntranslated ? "" : rawOut;
+          if (!isUntranslated) {
+            void this.setCached(
+              makeCacheKey(sourceLang, targetLang, chunkTexts[i]!),
+              rawOut,
+            );
+          }
         });
       } catch {
-        // Keep original text on network error so UI never crashes
-        chunkIndices.forEach((origIdx, i) => {
-          results[origIdx] = chunkTexts[i] ?? "";
+        // Leave empty on network/503 error so UI doesn't render duplicate English text
+        chunkIndices.forEach((origIdx) => {
+          results[origIdx] = "";
         });
       }
     }

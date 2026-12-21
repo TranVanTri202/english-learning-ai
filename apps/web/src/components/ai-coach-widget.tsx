@@ -320,9 +320,10 @@ export function AiCoachWidget({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-xl p-1.5 transition hover:opacity-80"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-xl transition hover:opacity-80"
                 style={{ color: "var(--text-muted)" }}
                 title={t("Close", "Đóng")}
+                aria-label={t("Close", "Đóng")}
               >
                 <X className="h-4 w-4" />
               </button>

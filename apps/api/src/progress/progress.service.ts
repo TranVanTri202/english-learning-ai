@@ -37,6 +37,7 @@ export class ProgressService {
       topMistakes,
       toeicAttempts,
       speakingSessions,
+      userPreference,
     ] = await this.prisma.$transaction([
       this.prisma.lesson.count({ where: { userId } }),
       this.prisma.lesson.count({ where: { userId, status: "READY" } }),
@@ -71,6 +72,10 @@ export class ProgressService {
         where: { userId, turnCount: { gt: 0 } },
         select: { status: true, averageScore: true, turnCount: true, updatedAt: true },
       }),
+      this.prisma.userPreference.findUnique({
+        where: { userId },
+        select: { studySecondsByDate: true },
+      }),
     ]);
 
     const avg = (nums: number[]): number =>
@@ -88,6 +93,23 @@ export class ProgressService {
     reviews.forEach((r) => addDate(r.reviewedAt));
     toeicAttempts.forEach((a) => addDate(a.createdAt));
     speakingSessions.forEach((s) => addDate(s.updatedAt, Math.max(1, s.turnCount)));
+    if (
+      userPreference?.studySecondsByDate &&
+      typeof userPreference.studySecondsByDate === "object" &&
+      !Array.isArray(userPreference.studySecondsByDate)
+    ) {
+      for (const [dateKey, rawSeconds] of Object.entries(
+        userPreference.studySecondsByDate as Record<string, unknown>,
+      )) {
+        const seconds = typeof rawSeconds === "number" ? rawSeconds : Number(rawSeconds);
+        if (Number.isFinite(seconds) && seconds >= 60) {
+          const studiedDate = new Date(`${dateKey}T00:00:00.000Z`);
+          if (!Number.isNaN(studiedDate.getTime())) {
+            addDate(studiedDate, Math.max(1, Math.floor(seconds / 60)));
+          }
+        }
+      }
+    }
 
     const scoredSpeaking = speakingSessions
       .filter((s) => s.averageScore > 0)

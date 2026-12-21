@@ -2239,76 +2239,80 @@ export function SpeakingScreen({
                 </div>
 
                 {continueSession ? (
-                  <div className="flex items-center gap-3.5">
-                    <img
-                      src={continueImg || "/illustrations/speaking-coffee.jpg"}
-                      alt={t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
-                      className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-baseline gap-1.5">
-                        <span className="truncate text-[14px] font-extrabold">
-                          {t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
-                        </span>
-                        <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                          {continueSession.cefrLevel}
-                        </span>
-                      </div>
-                      <div className="truncate text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
-                        {continueSession.goalsEn.length > 0
-                          ? t(
-                              `Step ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} turns`,
-                              `Đang ở bước ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} lượt`,
-                            )
-                          : `${continueSession.turnCount} ${t("turns saved", "lượt đã lưu")}`}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="h-1.5 flex-1 overflow-hidden rounded-full"
-                          style={{ backgroundColor: darkMode ? "rgba(255,255,255,0.1)" : "#ececf6" }}
-                        >
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${Math.max(continuePct, 8)}%`,
-                              backgroundColor: "var(--brand-primary)",
-                            }}
-                          />
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      <img
+                        src={continueImg || "/illustrations/speaking-coffee.jpg"}
+                        alt={t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
+                        className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-baseline gap-1.5">
+                          <span className="line-clamp-2 text-[14px] font-extrabold leading-snug">
+                            {t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
+                          </span>
+                          <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                            {continueSession.cefrLevel}
+                          </span>
                         </div>
-                        <span className="text-[11px] font-bold shrink-0" style={{ color: "var(--text-secondary)" }}>
-                          {continuePct}%
-                        </span>
+                        <div className="truncate text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                          {continueSession.goalsEn.length > 0
+                            ? t(
+                                `Step ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} turns`,
+                                `Đang ở bước ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} lượt`,
+                              )
+                            : `${continueSession.turnCount} ${t("turns saved", "lượt đã lưu")}`}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div
+                            className="h-1.5 flex-1 overflow-hidden rounded-full"
+                            style={{ backgroundColor: darkMode ? "rgba(255,255,255,0.1)" : "#ececf6" }}
+                          >
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${Math.max(continuePct, 8)}%`,
+                                backgroundColor: "var(--brand-primary)",
+                              }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-bold shrink-0" style={{ color: "var(--text-secondary)" }}>
+                            {continuePct}%
+                          </span>
+                        </div>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => resumeExistingSession(continueSession)}
-                      className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95"
+                      className="btn-primary inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95"
                     >
                       <span>{t("Continue", "Tiếp tục học")}</span>
                       <Play className="h-3 w-3 fill-current" />
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3.5">
-                    <img
-                      src={fallbackRecommendedScenario.image || "/illustrations/speaking-coffee.jpg"}
-                      alt={t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
-                      className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="truncate text-[14px] font-extrabold">
-                        {t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      <img
+                        src={fallbackRecommendedScenario.image || "/illustrations/speaking-coffee.jpg"}
+                        alt={t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
+                        className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="line-clamp-2 text-[14px] font-extrabold leading-snug">
+                          {t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
+                        </div>
+                        <p className="line-clamp-2 text-[12px] leading-snug" style={{ color: "var(--text-secondary)" }}>
+                          {t(fallbackRecommendedScenario.descEn, fallbackRecommendedScenario.descVi)}
+                        </p>
                       </div>
-                      <p className="line-clamp-1 text-[12px]" style={{ color: "var(--text-secondary)" }}>
-                        {t(fallbackRecommendedScenario.descEn, fallbackRecommendedScenario.descVi)}
-                      </p>
                     </div>
                     <button
                       type="button"
                       disabled={startSessionMutation.isPending}
                       onClick={() => startScenario(fallbackRecommendedScenario)}
-                      className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95 disabled:opacity-60"
+                      className="btn-primary inline-flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95 disabled:opacity-60"
                     >
                       <span>{t("Start", "Bắt đầu")}</span>
                       <Play className="h-3 w-3 fill-current" />
@@ -2323,8 +2327,8 @@ export function SpeakingScreen({
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 text-[14px] font-extrabold">
                       <Sparkles className="h-4 w-4 shrink-0" style={{ color: "var(--brand-primary)" }} />
-                      <span>
-                        {t("Practice any custom topic with AI ✨", "Luyện theo chủ đề tự do với AI ✨")}
+                      <span className="[text-wrap:balance]">
+                        {t("Practice any custom topic with AI ✨", "Luyện theo chủ đề tự do với AI\u00A0✨")}
                       </span>
                     </div>
                     <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
@@ -2370,7 +2374,46 @@ export function SpeakingScreen({
             id="panda-speaking-scenarios"
             className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between scroll-mt-4"
           >
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {/* Mobile (< 640px): Compact Filter Dropdown next to Search */}
+            <div className="flex sm:hidden items-center gap-2">
+              <select
+                value={hubFilter}
+                onChange={(e) => setHubFilter(e.target.value as HubFilterTab)}
+                aria-label={t("Filter scenarios", "Bộ lọc tình huống")}
+                className="shrink-0 rounded-xl border px-3 py-2 text-[12.5px] font-bold outline-none"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {filterTabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {t("Filter", "Lọc")}: {t(tab.labelEn, tab.labelVi)}
+                  </option>
+                ))}
+              </select>
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  style={{ color: "var(--text-muted)" }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("Search...", "Tìm tình huống...")}
+                  className="w-full rounded-xl border pl-9 pr-3 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Tablet/Desktop (>= 640px): Full Horizontal Tabs */}
+            <div className="hidden sm:flex items-center gap-x-5">
               {filterTabs.map((tab) => {
                 const active = hubFilter === tab.id;
                 return (
@@ -2378,7 +2421,7 @@ export function SpeakingScreen({
                     key={tab.id}
                     type="button"
                     onClick={() => setHubFilter(tab.id)}
-                    className="relative py-1.5 text-[13.5px] transition"
+                    className="relative shrink-0 py-1.5 text-[13.5px] transition"
                     style={{
                       color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
                       fontWeight: active ? 700 : 500,
@@ -2396,7 +2439,7 @@ export function SpeakingScreen({
               })}
             </div>
 
-            <div className="relative w-full sm:w-64 shrink-0">
+            <div className="hidden sm:block relative w-64 shrink-0">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                 style={{ color: "var(--text-muted)" }}

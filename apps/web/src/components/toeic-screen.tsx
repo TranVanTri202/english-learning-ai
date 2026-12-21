@@ -1532,8 +1532,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   return (
                     <div
                       key={tab.id}
-                      onClick={() => handleSelectPart(tab.id)}
-                      className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
+                      className="luma-card luma-card-interactive group p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="space-y-1">
@@ -1566,10 +1565,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
 
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectPart(tab.id);
-                          }}
+                          onClick={() => handleSelectPart(tab.id)}
                           className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[12.5px] font-bold transition-all group-hover:shadow-sm"
                           style={{
                             backgroundColor: done > 0 ? "var(--brand-primary-action)" : "var(--brand-primary-soft)",
@@ -1622,8 +1618,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   return (
                     <div
                       key={tab.id}
-                      onClick={() => handleSelectPart(tab.id)}
-                      className="luma-card luma-card-interactive group cursor-pointer p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
+                      className="luma-card luma-card-interactive group p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="space-y-1">
@@ -1656,10 +1651,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
 
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectPart(tab.id);
-                          }}
+                          onClick={() => handleSelectPart(tab.id)}
                           className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[12.5px] font-bold transition-all group-hover:shadow-sm"
                           style={{
                             backgroundColor: done > 0 ? "var(--brand-primary-action)" : "var(--brand-primary-soft)",

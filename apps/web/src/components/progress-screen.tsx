@@ -67,12 +67,74 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
             ? { level: "A2", next: "B1", labelVi: "Sơ trung cấp", labelEn: "Elementary" }
             : { level: "A1", next: "A2", labelVi: "Căn bản", labelEn: "Beginner" };
 
+  const localReadingDone = (() => {
+    if (typeof window === "undefined") return 0;
+    try {
+      const raw = window.localStorage.getItem("luma_completed_stories");
+      return raw ? Object.keys(JSON.parse(raw) as Record<string, boolean>).length : 0;
+    } catch {
+      return 0;
+    }
+  })();
+
+  const localGrammarSolved = (() => {
+    if (typeof window === "undefined") return 0;
+    try {
+      const raw = window.localStorage.getItem("luma_grammar_progress_v1");
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { solvedByTopic?: Record<string, string[]> };
+      return Object.values(parsed.solvedByTopic ?? {}).reduce(
+        (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+        0,
+      );
+    } catch {
+      return 0;
+    }
+  })();
+
+  const readingScore = Math.min(100, Math.round((localReadingDone / 6) * 100));
+  const grammarScore = Math.min(100, Math.round((localGrammarSolved / 30) * 100));
   const skillBars = [
-    { label: t("Listening", "Nghe hiểu"), pct: listeningScore, hint: `${data.listeningAccuracy}%` },
-    { label: t("Speaking", "Giao tiếp"), pct: speakingScore, hint: data.speakingAverageScore > 0 ? `${data.speakingAverageScore}/100` : "—" },
-    { label: t("Vocabulary", "Từ vựng"), pct: vocabScore, hint: `${data.vocabularyLearned} ${t("words", "từ")}` },
-    { label: t("Translation", "Luyện dịch"), pct: translationScore, hint: data.translationAverageScore > 0 ? `${data.translationAverageScore}/100` : "—" },
-    { label: "TOEIC", pct: toeicScore, hint: data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : "—" },
+    {
+      label: t("Listening", "Nghe hiểu"),
+      pct: listeningScore,
+      hint: data.listeningAccuracy > 0 ? `${data.listeningAccuracy}%` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: t("Speaking", "Giao tiếp"),
+      pct: speakingScore,
+      hint: data.speakingAverageScore > 0 ? `${data.speakingAverageScore}/100` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: t("Reading", "Đọc hiểu"),
+      pct: readingScore,
+      hint: localReadingDone > 0 ? `${localReadingDone}/6 ${t("stories", "bài")}` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: t("Vocabulary", "Từ vựng"),
+      pct: vocabScore,
+      hint: `${data.vocabularyLearned} ${t("words", "từ")}`,
+    },
+    {
+      label: t("Grammar", "Ngữ pháp"),
+      pct: grammarScore,
+      hint: localGrammarSolved > 0 ? `${localGrammarSolved} ${t("qs", "câu")}` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: t("Translation", "Luyện dịch"),
+      pct: translationScore,
+      hint: data.translationAverageScore > 0 ? `${data.translationAverageScore}/100` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: t("Writing", "Luyện viết"),
+      pct: Math.min(100, Math.round(data.writingAverageScore)),
+      hint: data.writingAverageScore > 0 ? `${data.writingAverageScore}/100` : t("No drills", "Chưa làm"),
+    },
+    {
+      label: "TOEIC",
+      pct: toeicScore,
+      hint: data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : t("No drills", "Chưa làm"),
+    },
   ];
 
   return (
@@ -96,11 +158,11 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
             </div>
             <div>
               <div className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "var(--brand-primary-text)" }}>
-                {t("Estimated English Proficiency", "Ước lượng năng lực tiếng Anh")}
+                {t("Estimated Proficiency (from Activity)", "Ước lượng năng lực (theo hoạt động)")}
               </div>
-              <h2 className="text-[18px] sm:text-[21px] font-extrabold tracking-tight">
+              <h1 className="text-[18px] sm:text-[21px] font-extrabold tracking-tight">
                 CEFR {estimatedCefr.level} · {t(estimatedCefr.labelEn, estimatedCefr.labelVi)}
-              </h2>
+              </h1>
             </div>
           </div>
 
@@ -114,7 +176,7 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
           {skillBars.map((s) => (
             <div
               key={s.label}
@@ -155,7 +217,9 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             {t("Listening Accuracy", "Độ chính xác Nghe")}
           </div>
-          <div className="text-2xl font-bold">{data.listeningAccuracy}%</div>
+          <div className="text-2xl font-bold">
+            {data.listeningAccuracy > 0 ? `${data.listeningAccuracy}%` : "—"}
+          </div>
         </div>
         <div className="luma-card p-4 sm:p-5 space-y-1">
           <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
@@ -176,26 +240,33 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
             {data.translationAverageScore > 0 ? `${data.translationAverageScore}/100` : "—"}
           </div>
         </div>
-        <div className="luma-card p-4 sm:p-5 space-y-1 col-span-2 sm:col-span-1">
-          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-            {t("TOEIC Accuracy", "Độ chính xác TOEIC")}
+        <div className="luma-card p-4 sm:p-5 col-span-2 sm:col-span-1 flex items-center justify-between gap-3 sm:block sm:space-y-1">
+          <div>
+            <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+              {t("TOEIC Accuracy", "Độ chính xác TOEIC")}
+            </div>
+            <div className="text-[11px] sm:hidden" style={{ color: "var(--text-muted)" }}>
+              {data.toeicAttemptsCount} {t("drills done", "bài đã làm")}
+            </div>
           </div>
-          <div className="text-2xl font-bold">
-            {data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : "—"}
-          </div>
-          <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            {data.toeicAttemptsCount} {t("drills done", "bài đã làm")}
+          <div className="text-right sm:text-left">
+            <div className="text-2xl font-bold">
+              {data.toeicAttemptsCount > 0 ? `${data.toeicAverageScore}%` : "—"}
+            </div>
+            <div className="hidden sm:block text-[11px]" style={{ color: "var(--text-muted)" }}>
+              {data.toeicAttemptsCount} {t("drills done", "bài đã làm")}
+            </div>
           </div>
         </div>
       </div>
 
       {/* 7-day Activity */}
-      <div className="luma-card p-6 space-y-4">
+      <div className="luma-card p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 font-bold text-[15px]">
           <BarChart3 className="w-4 h-4" />
           <span>{t("Weekly Learning Activity", "Hoạt động 7 ngày gần đây")}</span>
         </div>
-        <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
+        <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
           {data.weeklyActivity.map((day) => {
             const pct = Math.round((day.attemptsCount / maxActivity) * 100);
             return (
@@ -215,19 +286,25 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
       </div>
 
       {/* Top Recurring Mistakes */}
-      <div className="luma-card p-6 space-y-3">
+      {data.topMistakes.length === 0 ? (
+        <div className="luma-card px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[13.5px] font-bold">
+            <span>✅</span>
+            <span>{t("Recurring Mistakes to Review", "Lỗi sai thường gặp cần lưu ý")}</span>
+          </div>
+          <span className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+            {t(
+              "No mistakes yet — practice Translation or Speaking to track.",
+              "Chưa có lỗi sai nào — luyện Dịch hoặc Giao tiếp để hệ thống theo dõi.",
+            )}
+          </span>
+        </div>
+      ) : (
+      <div className="luma-card p-5 sm:p-6 space-y-3">
         <h3 className="font-bold text-[15px]">
           {t("Recurring Mistakes to Review", "Lỗi sai thường gặp cần lưu ý")}
         </h3>
-        {data.topMistakes.length === 0 ? (
-          <p className="text-[13.5px]" style={{ color: "var(--text-muted)" }}>
-            {t(
-              "No recurring mistakes recorded yet. Practice Translation and Speaking to track them.",
-              "Chưa có lỗi sai nào được ghi nhận. Hãy luyện Dịch hoặc Giao tiếp AI để hệ thống theo dõi.",
-            )}
-          </p>
-        ) : (
-          <div className="space-y-2.5">
+        <div className="space-y-2.5">
             {Array.from(
               data.topMistakes
                 .reduce((acc, m) => {
@@ -263,8 +340,8 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Admin AI Configuration Panel */}
       {isAdmin && (

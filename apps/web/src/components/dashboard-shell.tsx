@@ -125,6 +125,8 @@ export function DashboardShell() {
   const [speakingFocused, setSpeakingFocused] = useState(false);
   const [aiCoachHidden, setAiCoachHidden] = useState(false);
   const [aiCoachOpenSignal, setAiCoachOpenSignal] = useState(0);
+  const [cefrPopoverOpen, setCefrPopoverOpen] = useState(false);
+  const [voiceRegionFilter, setVoiceRegionFilter] = useState<"ALL" | "US" | "UK" | "OTHER">("ALL");
 
   const handleHideAiCoach = () => {
     setAiCoachHidden(true);
@@ -832,6 +834,19 @@ export function DashboardShell() {
   }, [darkMode]);
 
   useEffect(() => {
+    if (!userMenuOpen && !cefrPopoverOpen && !mobileAiLessonOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setUserMenuOpen(false);
+        setCefrPopoverOpen(false);
+        setMobileAiLessonOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [userMenuOpen, cefrPopoverOpen, mobileAiLessonOpen]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     document.documentElement.dataset.accent = "panda";
     if (user?.preference) {
@@ -898,7 +913,7 @@ export function DashboardShell() {
       <div
         className={`luma-aurora-bg relative min-h-screen flex ${
           isPandaShell ? "flex-row" : "flex-col"
-        } overflow-x-clip transition-colors duration-300`}
+        } overflow-x-clip`}
         style={{ color: "var(--text-primary)" }}
       >
         <ThemeAmbientBg darkMode={darkMode} />
@@ -1073,19 +1088,92 @@ export function DashboardShell() {
             {/* Right Actions — Unified Cohesive Pill Cluster */}
             <div className="flex items-center gap-2 shrink-0">
               {user && (
+                <div className="relative hidden md:block">
+                  <button
+                    type="button"
+                    onClick={() => setCefrPopoverOpen((v) => !v)}
+                    className="flex h-9 items-center gap-1.5 px-3 rounded-full border text-[11.5px] font-extrabold transition hover:opacity-90"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                    title={t("Target CEFR & current estimate", "Mục tiêu CEFR & năng lực hiện tại")}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t("Target", "Mục tiêu")}: {user.preference?.cefrLevel ?? "B1"}</span>
+                  </button>
+                  {cefrPopoverOpen && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setCefrPopoverOpen(false)} />
+                      <div
+                        className="absolute right-0 mt-2 w-64 rounded-2xl border p-3.5 shadow-2xl z-50 space-y-2.5"
+                        style={{
+                          backgroundColor: darkMode ? "#181c2c" : "#ffffff",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                      >
+                        <div className="space-y-1">
+                          <div className="text-[12.5px] font-extrabold" style={{ color: "var(--text-primary)" }}>
+                            {t("Target", "Mục tiêu")}: CEFR {user.preference?.cefrLevel ?? "B1"}
+                          </div>
+                          <div className="text-[11.5px] leading-snug" style={{ color: "var(--text-secondary)" }}>
+                            {t(
+                              "Your estimated proficiency updates automatically as you complete listening, reading, speaking, and TOEIC drills.",
+                              "Năng lực ước lượng trong Lộ trình học tự động cập nhật theo bài Nghe, Đọc, Giao tiếp và TOEIC bạn hoàn thành.",
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCefrPopoverOpen(false);
+                              selectTab("progress");
+                            }}
+                            className="flex-1 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
+                            style={{
+                              backgroundColor: "var(--brand-primary-soft)",
+                              color: "var(--brand-primary-text)",
+                            }}
+                          >
+                            {t("View Path", "Xem lộ trình")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCefrPopoverOpen(false);
+                              selectTab("settings");
+                            }}
+                            className="flex-1 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-90"
+                            style={{
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--text-primary)",
+                            }}
+                          >
+                            {t("Edit Goal", "Chỉnh mục tiêu")}
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+              {user && (
                 <button
                   type="button"
-                  onClick={() => selectTab("progress")}
-                  className="hidden md:flex h-9 items-center gap-1.5 px-3 rounded-full border text-[11.5px] font-extrabold transition hover:opacity-90"
+                  onClick={() => setAiCoachOpenSignal((n) => n + 1)}
+                  className="flex h-9 items-center gap-1.5 px-2.5 sm:px-3 rounded-full border text-[11.5px] font-extrabold transition hover:opacity-90"
                   style={{
-                    backgroundColor: "var(--brand-primary-soft)",
+                    backgroundColor: "var(--accent-lavender-soft)",
                     borderColor: "var(--border-subtle)",
-                    color: "var(--brand-primary-text)",
+                    color: "var(--accent-lavender-text)",
                   }}
-                  title={t("View your 5-skill English proficiency", "Xem hồ sơ năng lực 5 kỹ năng tiếng Anh")}
+                  title={t("Open Luma AI Coach", "Mở Trợ lý AI Luma")}
+                  aria-label={t("Open Luma AI Coach", "Mở Trợ lý AI Luma")}
                 >
-                  <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-                  <span>CEFR {user.preference?.cefrLevel ?? "B1"}</span>
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">AI Coach</span>
                 </button>
               )}
               {user && (
@@ -1129,7 +1217,7 @@ export function DashboardShell() {
                   type="button"
                   onClick={handleToggleDarkMode}
                   className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
-                  style={{ color: "var(--text-secondary)" }}
+                  style={{ color: darkMode ? "#fbbf24" : "var(--text-primary)" }}
                   aria-label="Toggle theme"
                   title={darkMode ? t("Light mode", "Chế độ sáng") : t("Dark mode", "Chế độ tối")}
                 >
@@ -1170,22 +1258,20 @@ export function DashboardShell() {
                   {userMenuOpen && (
                     <>
                       <div
-                        className="fixed inset-0 z-30"
+                        className="fixed inset-0 z-40"
                         onClick={() => setUserMenuOpen(false)}
                       />
                       <div
-                        className="absolute right-0 mt-2 w-56 rounded-2xl border p-2 shadow-2xl backdrop-blur-2xl z-40 space-y-1"
+                        className="absolute right-0 mt-2 w-56 rounded-2xl border p-2 shadow-2xl z-50 space-y-1"
                         style={{
-                          backgroundColor: darkMode
-                            ? "rgba(13, 20, 29, 0.97)"
-                            : "rgba(255, 255, 255, 0.98)",
+                          backgroundColor: darkMode ? "#181c2c" : "#ffffff",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
                         <div className="px-3 py-2 border-b" style={{ borderColor: "var(--border-subtle)" }}>
                           <div className="text-[13px] font-bold truncate">{user.fullName}</div>
                           <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                            {user.preference?.cefrLevel ?? "B1"} · {dailyGoal} {t("min/day", "phút/ngày")}
+                            {t("Target", "Mục tiêu")}: {user.preference?.cefrLevel ?? "B1"} · {dailyGoal} {t("min/day", "phút/ngày")}
                           </div>
                         </div>
                         <button
@@ -1247,7 +1333,12 @@ export function DashboardShell() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5">
                   <LumaRobotAvatar className="w-8 h-8 drop-shadow-sm" />
-                  <span className="font-extrabold text-[16px] tracking-tight">Luma AI</span>
+                  <span
+                    className="font-black text-[20px] tracking-tight leading-none"
+                    style={{ color: "var(--brand-primary)" }}
+                  >
+                    luma.
+                  </span>
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
@@ -1297,6 +1388,20 @@ export function DashboardShell() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <div className="mt-auto pt-3 border-t shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
+                <button
+                  type="button"
+                  onClick={() => selectTab("settings")}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] font-medium"
+                  style={{
+                    backgroundColor: activeTab === "settings" ? "var(--brand-primary-soft)" : "transparent",
+                    color: activeTab === "settings" ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                  }}
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>{t("Settings", "Cài đặt")}</span>
+                </button>
               </div>
             </aside>
           </div>
@@ -1732,7 +1837,7 @@ export function DashboardShell() {
                               <Award className="h-4 w-4 shrink-0" />
                               <span>{avgListeningProgress > 0 ? `${avgListeningProgress}%` : "—"}</span>
                             </div>
-                            <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
+                            <div className="text-[10.5px] sm:text-[11px] mt-1 font-medium whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>
                               {t("Avg. Progress", "Hoàn thành TB")}
                             </div>
                           </div>
@@ -1740,34 +1845,33 @@ export function DashboardShell() {
                       </div>
                     </div>
 
-                    {/* ROW 2: CONTINUE LESSON (5 cols) + CREATE LESSON WITH AI (7 cols) */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                      {/* Continue Lesson Card */}
-                      <div className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between gap-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-                            <span
-                              className="flex h-6 w-6 items-center justify-center rounded-full"
-                              style={{ backgroundColor: "var(--brand-primary)", color: "#ffffff" }}
-                            >
-                              <Play className="h-3 w-3 fill-current ml-0.5" />
-                            </span>
-                            <span>{t("Continue Lesson", "Tiếp tục bài học")}</span>
+                    {/* ROW 2: CONTINUE LESSON (only when an in-progress lesson exists) + COMPACT CREATE AI BAR */}
+                    <div className={`grid grid-cols-1 gap-4 ${latestReadyLesson ? "lg:grid-cols-12" : ""}`}>
+                      {latestReadyLesson && (
+                        <div className="luma-card lg:col-span-6 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+                              <span
+                                className="flex h-6 w-6 items-center justify-center rounded-full"
+                                style={{ backgroundColor: "var(--brand-primary)", color: "#ffffff" }}
+                              >
+                                <Play className="h-3 w-3 fill-current ml-0.5" />
+                              </span>
+                              <span>{t("Continue Lesson", "Tiếp tục bài học")}</span>
+                            </div>
+                            {completedLessonsCount > 0 && (
+                              <span
+                                className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+                                style={{
+                                  backgroundColor: "var(--status-success-soft)",
+                                  color: "var(--status-success-text)",
+                                }}
+                              >
+                                {completedLessonsCount} {t("done", "đã xong")}
+                              </span>
+                            )}
                           </div>
-                          {completedLessonsCount > 0 && (
-                            <span
-                              className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                              style={{
-                                backgroundColor: "var(--status-success-soft)",
-                                color: "var(--status-success-text)",
-                              }}
-                            >
-                              {completedLessonsCount} {t("done", "đã xong")}
-                            </span>
-                          )}
-                        </div>
 
-                        {latestReadyLesson ? (
                           <div
                             className="flex items-center gap-3.5 rounded-2xl border p-3"
                             style={{
@@ -1840,72 +1944,99 @@ export function DashboardShell() {
                               <Play className="h-4 w-4 fill-current ml-0.5" />
                             </button>
                           </div>
-                        ) : (
-                          <div
-                            className="flex items-center justify-between gap-3 rounded-2xl border p-3.5"
-                            style={{
-                              backgroundColor: "var(--bg-elevated)",
-                              borderColor: "var(--border-subtle)",
-                            }}
-                          >
-                            <div className="space-y-0.5">
-                              <div className="text-[13px] font-extrabold">
-                                {t("No lesson in progress yet", "Chưa có bài nghe nào đang học")}
+                        </div>
+                      )}
+
+                      {/* Compact Create Lesson with AI Trigger Bar -> Opens Modal Popup */}
+                      <section
+                        className={`luma-card p-3.5 sm:px-5 sm:py-4 flex items-center ${latestReadyLesson ? "lg:col-span-6" : ""}`}
+                        style={{
+                          background: darkMode
+                            ? "linear-gradient(135deg, rgba(76, 52, 138, 0.34) 0%, rgba(28, 25, 48, 0.94) 100%)"
+                            : "linear-gradient(135deg, #f4efff 0%, #faf6ff 100%)",
+                          borderColor: darkMode ? "rgba(167, 139, 250, 0.32)" : "#dfd2fc",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setMobileAiLessonOpen(true)}
+                          className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left"
+                        >
+                          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                            <span
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                              style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                            >
+                              <Sparkles className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[14.5px] font-extrabold leading-snug">
+                                {t("Create Lesson with AI", "Tạo bài nghe từ YouTube / TikTok / Facebook")}
                               </div>
-                              <div className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                                {t("Create one from a video link or pick from Community Library.", "Dán link video bên cạnh hoặc chọn bài từ Thư viện chung.")}
+                              <div className="text-[12px] mt-0.5 leading-snug" style={{ color: "var(--text-secondary)" }}>
+                                {t(
+                                  "Paste any video link — AI generates transcripts, translations & dictation drills.",
+                                  "Dán link video bất kỳ — AI tự tách phụ đề song ngữ và bài tập nghe chép.",
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="inline-flex w-full sm:w-auto justify-center shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-bold btn-ai-magic">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>{t("Create AI", "Tạo bài AI")}</span>
+                          </span>
+                        </button>
+                      </section>
+                    </div>
+
+                    {/* Create Lesson with AI Modal Popup */}
+                    {mobileAiLessonOpen && (
+                      <div
+                        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                        onClick={() => setMobileAiLessonOpen(false)}
+                      >
+                        <form
+                          onSubmit={(e) => {
+                            handleInlineCreateLesson(e);
+                            if (newSourceUrl.trim()) setMobileAiLessonOpen(false);
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="luma-card w-full max-w-xl p-5 sm:p-6 space-y-4 shadow-2xl border luma-pop-in"
+                          style={{
+                            backgroundColor: "var(--bg-surface-strong)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                                style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                              >
+                                <Sparkles className="h-4 w-4" />
+                              </span>
+                              <div>
+                                <div className="text-[15.5px] font-extrabold leading-tight">
+                                  {t("Create Lesson with AI", "Tạo bài học bằng AI")}
+                                </div>
+                                <div className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                                  {t("Choose platform and paste a public video URL.", "Chọn nền tảng và dán link video công khai.")}
+                                </div>
                               </div>
                             </div>
                             <button
                               type="button"
-                              onClick={() => setLessonScope("community")}
-                              className="btn-accent shrink-0 rounded-full px-3.5 py-2 text-[12px] font-bold"
+                              onClick={() => setMobileAiLessonOpen(false)}
+                              className="h-9 w-9 inline-flex items-center justify-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+                              style={{ color: "var(--text-muted)" }}
+                              aria-label={t("Close", "Đóng")}
                             >
-                              {t("Explore", "Khám phá")}
+                              <X className="h-4 w-4" />
                             </button>
                           </div>
-                        )}
-                      </div>
-
-                      {/* Create Lesson with AI Card (Inline — Collapsible dropdown on mobile) */}
-                      <form
-                        onSubmit={handleInlineCreateLesson}
-                        className="luma-card lg:col-span-7 p-3.5 sm:p-5 sm:space-y-3"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setMobileAiLessonOpen((v) => !v)}
-                            className="w-full sm:w-auto flex items-center sm:items-start justify-between gap-2.5 text-left sm:pointer-events-none"
-                            aria-expanded={mobileAiLessonOpen}
-                          >
-                            <div className="flex items-center sm:items-start gap-2.5 min-w-0">
-                              <Sparkles className="h-5 w-5 shrink-0 sm:mt-0.5" style={{ color: "var(--accent-lavender)" }} />
-                              <div className="min-w-0">
-                                <div className="text-[14.5px] font-extrabold leading-tight truncate">
-                                  {t("Create Lesson with AI", "Tạo bài học bằng AI")}
-                                </div>
-                                <div
-                                  className={`${mobileAiLessonOpen ? "block" : "hidden"} sm:block text-[12px] mt-0.5`}
-                                  style={{ color: "var(--text-muted)" }}
-                                >
-                                  {t(
-                                    "Choose source, paste link, and generate directly here.",
-                                    "Chọn nguồn, dán link và tạo bài nghe trực tiếp ngay tại đây.",
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold btn-ai-magic">
-                              <span>{mobileAiLessonOpen ? t("Hide", "Thu gọn") : t("Create", "Tạo AI")}</span>
-                              <ChevronDown
-                                className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiLessonOpen ? "rotate-180" : ""}`}
-                              />
-                            </span>
-                          </button>
 
                           {/* Platform Selector Pills: YouTube / TikTok / Facebook */}
-                          <div className={`${mobileAiLessonOpen ? "flex pt-2" : "hidden"} sm:flex sm:pt-0 flex-wrap items-center gap-1.5`}>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {(
                               [
                                 { id: "youtube", label: "YouTube" },
@@ -1923,7 +2054,7 @@ export function DashboardShell() {
                                     setImportMode(plat.id === "youtube" ? "youtube" : "url");
                                     if (createUrlError) setCreateUrlError(null);
                                   }}
-                                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition hover:opacity-95"
+                                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-bold transition hover:opacity-95"
                                   style={
                                     active
                                       ? {
@@ -1938,118 +2069,78 @@ export function DashboardShell() {
                                         }
                                   }
                                 >
-                                  {plat.id === "youtube" ? (
-                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/95 shadow-2xs">
-                                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
-                                        <path
-                                          fill="#FF0000"
-                                          d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.57A3.01 3.01 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.57 9.38.57 9.38.57s7.5 0 9.38-.57a3.01 3.01 0 0 0 2.12-2.13A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8Z"
-                                        />
-                                        <path fill="#FFFFFF" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6Z" />
-                                      </svg>
-                                    </span>
-                                  ) : plat.id === "tiktok" ? (
-                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#111111] shadow-2xs">
-                                      <svg viewBox="0 0 24 24" className="h-3 w-3" aria-hidden="true">
-                                        <path
-                                          fill="#25F4EE"
-                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
-                                          transform="translate(-0.7,-0.4)"
-                                        />
-                                        <path
-                                          fill="#FE2C55"
-                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
-                                          transform="translate(0.7,0.4)"
-                                        />
-                                        <path
-                                          fill="#FFFFFF"
-                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
-                                        />
-                                      </svg>
-                                    </span>
-                                  ) : (
-                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1877F2] shadow-2xs">
-                                      <svg viewBox="0 0 24 24" className="h-3 w-3" aria-hidden="true">
-                                        <path
-                                          fill="#FFFFFF"
-                                          d="M15.1 13.5l.5-3.2h-3.1V8.2c0-.9.4-1.7 1.8-1.7h1.4V3.7s-1.3-.2-2.5-.2c-2.5 0-4.2 1.5-4.2 4.3v2.5H6.1v3.2H9v7.8c.6.1 1.2.2 1.8.2s1.2-.1 1.8-.2v-7.8h2.5Z"
-                                        />
-                                      </svg>
-                                    </span>
-                                  )}
                                   <span>{plat.label}</span>
                                 </button>
                               );
                             })}
                           </div>
-                        </div>
 
-                        <div className={`${mobileAiLessonOpen ? "flex pt-2.5" : "hidden"} sm:flex sm:pt-0 flex-col sm:flex-row gap-2`}>
-                          <div className="relative flex-1">
-                            <Link2
-                              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                              style={{ color: "var(--text-muted)" }}
-                            />
-                            <input
-                              id="inline-listening-url-input"
-                              type="url"
-                              value={newSourceUrl}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setNewSourceUrl(val);
-                                if (createUrlError) setCreateUrlError(null);
-                                // Auto-detect platform when user pastes a link
-                                const lower = val.toLowerCase();
-                                if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
-                                  setInlinePlatform("youtube");
-                                  setImportMode("youtube");
-                                } else if (lower.includes("tiktok.com")) {
-                                  setInlinePlatform("tiktok");
-                                  setImportMode("url");
-                                } else if (lower.includes("facebook.com") || lower.includes("fb.watch")) {
-                                  setInlinePlatform("facebook");
-                                  setImportMode("url");
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="relative flex-1">
+                              <Link2
+                                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                                style={{ color: "var(--text-muted)" }}
+                              />
+                              <input
+                                id="inline-listening-url-input"
+                                type="url"
+                                value={newSourceUrl}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setNewSourceUrl(val);
+                                  if (createUrlError) setCreateUrlError(null);
+                                  const lower = val.toLowerCase();
+                                  if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
+                                    setInlinePlatform("youtube");
+                                    setImportMode("youtube");
+                                  } else if (lower.includes("tiktok.com")) {
+                                    setInlinePlatform("tiktok");
+                                    setImportMode("url");
+                                  } else if (lower.includes("facebook.com") || lower.includes("fb.watch")) {
+                                    setInlinePlatform("facebook");
+                                    setImportMode("url");
+                                  }
+                                }}
+                                placeholder={
+                                  inlinePlatform === "youtube"
+                                    ? t("Paste YouTube link (youtube.com/watch?v=...)", "Dán link YouTube (youtube.com/watch?v=...)")
+                                    : inlinePlatform === "tiktok"
+                                      ? t("Paste TikTok link (tiktok.com/@.../video/...)", "Dán link TikTok (tiktok.com/@.../video/...)")
+                                      : t("Paste Facebook video/reel link...", "Dán link video / reel Facebook...")
                                 }
-                              }}
-                              placeholder={
-                                inlinePlatform === "youtube"
-                                  ? t("Paste YouTube link (youtube.com/watch?v=...)", "Dán link YouTube (youtube.com/watch?v=...)")
-                                  : inlinePlatform === "tiktok"
-                                    ? t("Paste TikTok link (tiktok.com/@.../video/...)", "Dán link TikTok (tiktok.com/@.../video/...)")
-                                    : t("Paste Facebook video/reel link...", "Dán link video / reel Facebook...")
-                              }
-                              className="w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
-                              style={{
-                                backgroundColor: "var(--bg-surface-strong)",
-                                borderColor: createUrlError ? "var(--status-error)" : "var(--border-subtle)",
-                              }}
-                            />
+                                className="w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                                style={{
+                                  backgroundColor: "var(--bg-canvas)",
+                                  borderColor: createUrlError ? "var(--status-error)" : "var(--border-subtle)",
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={createLessonMutation.isPending || !newSourceUrl.trim()}
+                              className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
+                            >
+                              {createLessonMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Plus className="h-4 w-4" />
+                              )}
+                              <span>
+                                {createLessonMutation.isPending
+                                  ? t("Creating...", "Đang tạo...")
+                                  : t("Create Lesson", "Tạo bài học")}
+                              </span>
+                            </button>
                           </div>
-                          <button
-                            type="submit"
-                            disabled={createLessonMutation.isPending || !newSourceUrl.trim()}
-                            className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
-                          >
-                            {createLessonMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Plus className="h-4 w-4" />
-                            )}
-                            <span>
-                              {createLessonMutation.isPending
-                                ? t("Creating...", "Đang tạo...")
-                                : t("Create Lesson", "Tạo bài học")}
-                            </span>
-                          </button>
-                        </div>
 
-                        {createUrlError && (
-                          <div className="text-[12px] font-semibold" style={{ color: "var(--status-error-text)" }}>
-                            {createUrlError}
-                          </div>
-                        )}
-                      </form>
-                    </div>
+                          {createUrlError && (
+                            <div className="text-[12px] font-semibold" style={{ color: "var(--status-error-text)" }}>
+                              {createUrlError}
+                            </div>
+                          )}
+                        </form>
+                      </div>
+                    )}
 
                     {/* ROW 3: EXPLORE TOOLBAR (Scope + Source Filters + Search) */}
                     <div className="space-y-3 pt-1">
@@ -2098,7 +2189,7 @@ export function DashboardShell() {
                               [
                                 { id: "ALL", label: t("All", "Tất cả") },
                                 { id: "YOUTUBE_EMBED", label: "YouTube" },
-                                { id: "DIRECT_URL", label: "TikTok / URL" },
+                                { id: "DIRECT_URL", label: "TikTok / FB / URL" },
                               ] as const
                             ).map((tab) => {
                               const active = lessonTypeFilter === tab.id;
@@ -2221,7 +2312,7 @@ export function DashboardShell() {
                                   </div>
 
                                   {/* Title */}
-                                  <h3 className="font-bold text-[14px] leading-snug line-clamp-1">
+                                  <h3 className="font-bold text-[14px] leading-snug line-clamp-2">
                                     {lesson.title}
                                   </h3>
 
@@ -2414,308 +2505,345 @@ export function DashboardShell() {
                 onToast={showToast}
               />
             ) : activeTab === "settings" ? (
-              <section className="luma-card p-6 max-w-xl mx-auto space-y-6">
-                <h2 className="text-xl font-bold">{t("Account & Preferences", "Tài khoản & Cài đặt")}</h2>
+              <section className="max-w-5xl mx-auto space-y-5">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                  {t("Account & Preferences", "Tài khoản & Cài đặt")}
+                </h1>
 
-                {/* Appearance: Light/Dark + Primary Color Theme */}
-                <div
-                  className="rounded-2xl border p-4 space-y-4"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[13.5px] font-bold">
-                        {t("Appearance", "Chế độ hiển thị")}
-                      </div>
-                      <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-                        {t(
-                          "Switch between light and dark mode",
-                          "Chuyển đổi giữa giao diện sáng và tối",
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleToggleDarkMode}
-                      className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
-                      style={{
-                        backgroundColor: "var(--bg-surface)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                    >
-                      {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-                      <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Voice & Speech Speed Settings (Applies App-Wide) */}
-                <div
-                  className="rounded-2xl border p-4 space-y-4"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="text-[13.5px] font-bold flex items-center gap-1.5">
-                        <Volume2 className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
-                        <span>{t("AI Voice & Speech Speed", "Giọng đọc AI & Tốc độ")}</span>
-                      </div>
-                      <div className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                        {t(
-                          "Applied to Vocabulary, Translation, Reading, and Speaking across the app (100% free Neural TTS).",
-                          "Áp dụng đồng bộ khi nghe ở Từ vựng, Luyện dịch, Đọc truyện và Giao tiếp (miễn phí 100%).",
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Speed Pills */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
-                      {t("Reading speed:", "Tốc độ đọc:")}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {SPEECH_RATES.map((r) => {
-                        const active = Math.abs(speechRate - r) < 0.01;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            onClick={() => {
-                              setSpeechRate(r);
-                              const currentOpt = VOICE_OPTIONS.find((v) => v.id === selectedVoice);
-                              if (currentOpt) {
-                                speakText(currentOpt.sampleEn, r, currentOpt.id);
-                              }
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold transition ${
-                              active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
-                            }`}
-                          >
-                            {r.toFixed(1)}x
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Voice Cards Grid with Live Preview */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {VOICE_OPTIONS.map((opt) => {
-                      const active = selectedVoice === opt.id;
-                      const isPreviewing = previewingVoice === opt.id;
-                      return (
-                        <div
-                          key={opt.id}
-                          onClick={() => {
-                            setSelectedVoice(opt.id);
-                            showToast(
-                              t(
-                                `Voice set to ${opt.name} (${opt.accent})`,
-                                `Đã chọn giọng đọc ${opt.name} (${opt.accent})`,
-                              ),
-                            );
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setSelectedVoice(opt.id);
-                            }
-                          }}
-                          className="flex items-center justify-between gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer hover:opacity-95"
-                          style={{
-                            backgroundColor: active
-                              ? "var(--brand-primary-soft)"
-                              : "var(--bg-surface)",
-                            borderColor: active
-                              ? "var(--brand-primary)"
-                              : "var(--border-subtle)",
-                          }}
-                        >
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[13px] font-extrabold">{opt.name}</span>
-                              <span
-                                className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                style={{
-                                  backgroundColor: "var(--bg-elevated)",
-                                  color: "var(--text-secondary)",
-                                }}
-                              >
-                                {opt.accent} · {opt.gender === "female" ? t("F", "Nữ") : t("M", "Nam")}
-                              </span>
-                              {opt.featured && (
-                                <span
-                                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                  style={{
-                                    backgroundColor: "var(--accent-warm-soft)",
-                                    color: "var(--accent-warm-text)",
-                                  }}
-                                >
-                                  ✨ {t("Expressive", "Cảm xúc")}
-                                </span>
-                              )}
-                            </div>
-                            <div className="truncate text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                              {t(opt.tagEn, opt.tagVi)}
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPreviewingVoice(opt.id);
-                              speakText(opt.sampleEn, speechRate, opt.id, () => {
-                                setPreviewingVoice((curr) => (curr === opt.id ? null : curr));
-                              });
-                            }}
-                            className="glass-pill shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
-                            style={{ color: "var(--brand-primary-text)" }}
-                            title={t("Preview voice", "Nghe thử giọng này")}
-                          >
-                            <Volume2 className={`w-3.5 h-3.5 ${isPreviewing ? "animate-pulse" : ""}`} />
-                            <span>{t("Test", "Thử")}</span>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Roleplay Character Voices Toggle */}
-                  <div
-                    className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[12.5px] font-bold">
-                        {t("Match character voices in Speaking", "Tự khớp giọng theo nhân vật ở Giao tiếp")}
-                      </div>
-                      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                        {t(
-                          "Male/female roleplay partners use matching expressive voices; turn off to always use your selected voice above.",
-                          "Nhân vật nam/nữ tự nói giọng giàu cảm xúc phù hợp; tắt đi để luôn dùng giọng mặc định bạn chọn ở trên.",
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={useCharacterVoices}
-                      onClick={() => setUseCharacterVoices(!useCharacterVoices)}
-                      className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
-                      style={{
-                        backgroundColor: useCharacterVoices
-                          ? "var(--brand-primary-action)"
-                          : "var(--border-strong)",
-                      }}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                          useCharacterVoices ? "translate-x-6" : "translate-x-1"
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-
-                <form onSubmit={handleSaveSettingsSubmit} className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[13px] font-medium">
-                      {t("Full Name", "Họ và tên")}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      minLength={2}
-                      value={settingsName}
-                      onChange={(e) => setSettingsName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* Left Column (5 cols): Account Profile & Appearance */}
+                  <div className="luma-card p-5 sm:p-6 lg:col-span-5 space-y-5">
+                    {/* Appearance: Light/Dark */}
+                    <div
+                      className="rounded-2xl border p-4 space-y-4"
                       style={{
                         backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-subtle)",
                       }}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-[13px] font-medium">
-                        {t("Daily Goal (minutes)", "Mục tiêu mỗi ngày (phút)")}
-                      </label>
-                      <input
-                        type="number"
-                        min={5}
-                        max={480}
-                        value={settingsGoal}
-                        onChange={(e) => setSettingsGoal(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[13px] font-medium">
-                        {t("Current CEFR Level", "Trình độ CEFR")}
-                      </label>
-                      <select
-                        value={settingsCefr}
-                        onChange={(e) => setSettingsCefr(e.target.value as CefrLevel)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
-                        style={{
-                          backgroundColor: "var(--bg-canvas)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {lvl}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 pt-2">
-                    <button
-                      type="submit"
-                      disabled={saveSettingsMutation.isPending}
-                      className="px-5 py-2.5 rounded-xl font-semibold text-[13.5px] inline-flex items-center gap-2"
-                      style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
                     >
-                      {saveSettingsMutation.isPending && (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      )}
-                      <span>{t("Save Changes", "Lưu thay đổi")}</span>
-                    </button>
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-[13.5px] font-bold">
+                            {t("Appearance", "Chế độ hiển thị")}
+                          </div>
+                          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                            {t(
+                              "Switch between light and dark mode",
+                              "Chuyển đổi giữa giao diện sáng và tối",
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleToggleDarkMode}
+                          className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                          <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
+                        </button>
+                      </div>
+                    </div>
 
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="px-4 py-2.5 rounded-xl font-semibold text-[13.5px] border inline-flex items-center gap-2"
+                    <form onSubmit={handleSaveSettingsSubmit} className="space-y-4">
+                      <div className="space-y-1">
+                        <label className="text-[13px] font-medium">
+                          {t("Full Name", "Họ và tên")}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          value={settingsName}
+                          onChange={(e) => setSettingsName(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <label className="text-[13px] font-medium">
+                            {t("Daily Goal (minutes)", "Mục tiêu mỗi ngày (phút)")}
+                          </label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={480}
+                            value={settingsGoal}
+                            onChange={(e) => setSettingsGoal(Number(e.target.value))}
+                            className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
+                            style={{
+                              backgroundColor: "var(--bg-canvas)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[13px] font-medium">
+                            {t("Target CEFR Level", "Mục tiêu CEFR")}
+                          </label>
+                          <select
+                            value={settingsCefr}
+                            onChange={(e) => setSettingsCefr(e.target.value as CefrLevel)}
+                            className="w-full px-3.5 py-2.5 rounded-xl border text-[13.5px] outline-none"
+                            style={{
+                              backgroundColor: "var(--bg-canvas)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          >
+                            {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((lvl) => (
+                              <option key={lvl} value={lvl}>
+                                {lvl}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <button
+                          type="submit"
+                          disabled={saveSettingsMutation.isPending}
+                          className="px-5 py-2.5 rounded-xl font-semibold text-[13.5px] inline-flex items-center gap-2"
+                          style={{ backgroundColor: "var(--brand-primary-action)", color: "#FFFFFF" }}
+                        >
+                          {saveSettingsMutation.isPending && (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          )}
+                          <span>{t("Save Changes", "Lưu thay đổi")}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="px-4 py-2.5 rounded-xl font-semibold text-[13.5px] border inline-flex items-center gap-2"
+                          style={{
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>{t("Sign Out", "Đăng xuất")}</span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+
+                  {/* Right Column (7 cols): Voice & Speech Speed Settings */}
+                  <div className="luma-card p-5 sm:p-6 lg:col-span-7 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="text-[14.5px] font-extrabold flex items-center gap-1.5">
+                          <Volume2 className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
+                          <span>{t("AI Voice & Speech Speed", "Giọng đọc AI & Tốc độ")}</span>
+                        </div>
+                        <div className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                          {t(
+                            "Applied to Vocabulary, Translation, Reading, and Speaking across the app (100% free Neural TTS).",
+                            "Áp dụng đồng bộ khi nghe ở Từ vựng, Luyện dịch, Đọc truyện và Giao tiếp (miễn phí 100%).",
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Speed Pills + Region Filter */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[12px] font-semibold mr-1" style={{ color: "var(--text-secondary)" }}>
+                          {t("Speed:", "Tốc độ:")}
+                        </span>
+                        {SPEECH_RATES.map((r) => {
+                          const active = Math.abs(speechRate - r) < 0.01;
+                          return (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => {
+                                setSpeechRate(r);
+                                const currentOpt = VOICE_OPTIONS.find((v) => v.id === selectedVoice);
+                                if (currentOpt) {
+                                  speakText(currentOpt.sampleEn, r, currentOpt.id);
+                                }
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[12px] font-bold transition ${
+                                active ? "btn-accent shadow-sm" : "glass-pill hover:opacity-85"
+                              }`}
+                            >
+                              {r.toFixed(1)}x
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Region Filter Tabs (All | US | UK | AU/CA) */}
+                      <div className="flex items-center gap-1">
+                        {(
+                          [
+                            { id: "ALL", label: t("All", "Tất cả") },
+                            { id: "US", label: "US" },
+                            { id: "UK", label: "UK" },
+                            { id: "OTHER", label: "AU/CA" },
+                          ] as const
+                        ).map((reg) => {
+                          const active = voiceRegionFilter === reg.id;
+                          return (
+                            <button
+                              key={reg.id}
+                              type="button"
+                              onClick={() => setVoiceRegionFilter(reg.id)}
+                              className="rounded-lg px-2.5 py-1 text-[11.5px] font-bold border transition"
+                              style={
+                                active
+                                  ? {
+                                      backgroundColor: "var(--brand-primary-soft)",
+                                      color: "var(--brand-primary-text)",
+                                      borderColor: "var(--brand-primary)",
+                                    }
+                                  : {
+                                      backgroundColor: "var(--bg-canvas)",
+                                      color: "var(--text-secondary)",
+                                      borderColor: "var(--border-subtle)",
+                                    }
+                              }
+                            >
+                              {reg.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Voice Cards Grid with Live Preview */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {VOICE_OPTIONS.filter((opt) => {
+                        if (voiceRegionFilter === "ALL") return true;
+                        if (voiceRegionFilter === "US") return opt.accent.toUpperCase().includes("US");
+                        if (voiceRegionFilter === "UK") return opt.accent.toUpperCase().includes("UK");
+                        return !opt.accent.toUpperCase().includes("US") && !opt.accent.toUpperCase().includes("UK");
+                      }).map((opt) => {
+                        const active = selectedVoice === opt.id;
+                        const isPreviewing = previewingVoice === opt.id;
+                        return (
+                          <div
+                            key={opt.id}
+                            className="flex h-full items-center justify-between gap-2.5 rounded-xl border p-3 text-left transition hover:opacity-95"
+                            style={{
+                              backgroundColor: active
+                                ? "var(--brand-primary-soft)"
+                                : "var(--bg-canvas)",
+                              borderColor: active
+                                ? "var(--brand-primary)"
+                                : "var(--border-subtle)",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedVoice(opt.id);
+                                showToast(
+                                  t(
+                                    `Voice set to ${opt.name} (${opt.accent})`,
+                                    `Đã chọn giọng đọc ${opt.name} (${opt.accent})`,
+                                  ),
+                                );
+                              }}
+                              className="min-w-0 flex-1 text-left space-y-1 cursor-pointer"
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[13px] font-extrabold shrink-0">{opt.name}</span>
+                                <span
+                                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
+                                  style={{
+                                    backgroundColor: "var(--bg-elevated)",
+                                    color: "var(--text-secondary)",
+                                  }}
+                                >
+                                  {opt.accent} · {opt.gender === "female" ? t("F", "Nữ") : t("M", "Nam")}
+                                </span>
+                                {opt.featured && (
+                                  <span
+                                    className="rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
+                                    style={{
+                                      backgroundColor: "var(--accent-warm-soft)",
+                                      color: "var(--accent-warm-text)",
+                                    }}
+                                  >
+                                    ✨ {t("Expressive", "Cảm xúc")}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                                {t(opt.tagEn, opt.tagVi)}
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPreviewingVoice(opt.id);
+                                speakText(opt.sampleEn, speechRate, opt.id, () => {
+                                  setPreviewingVoice((curr) => (curr === opt.id ? null : curr));
+                                });
+                              }}
+                              className="glass-pill shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold transition hover:opacity-85"
+                              style={{ color: "var(--brand-primary-text)" }}
+                              title={t("Preview voice", "Nghe thử giọng này")}
+                            >
+                              <Volume2 className={`w-3.5 h-3.5 ${isPreviewing ? "animate-pulse" : ""}`} />
+                              <span>{t("Test", "Thử")}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Roleplay Character Voices Toggle */}
+                    <div
+                      className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
                       style={{
+                        backgroundColor: "var(--bg-canvas)",
                         borderColor: "var(--border-subtle)",
-                        color: "var(--text-secondary)",
                       }}
                     >
-                      <LogOut className="w-4 h-4" />
-                      <span>{t("Sign Out", "Đăng xuất")}</span>
-                    </button>
+                      <div className="min-w-0">
+                        <div className="text-[12.5px] font-bold">
+                          {t("Match character voices in Speaking", "Tự khớp giọng theo nhân vật ở Giao tiếp")}
+                        </div>
+                        <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {t(
+                            "Male/female roleplay partners use matching expressive voices; turn off to always use your selected voice above.",
+                            "Nhân vật nam/nữ tự nói giọng giàu cảm xúc phù hợp; tắt đi để luôn dùng giọng mặc định bạn chọn ở trên.",
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={useCharacterVoices}
+                        onClick={() => setUseCharacterVoices(!useCharacterVoices)}
+                        className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors"
+                        style={{
+                          backgroundColor: useCharacterVoices
+                            ? "var(--brand-primary-action)"
+                            : "var(--border-strong)",
+                        }}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                            useCharacterVoices ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
-                </form>
+                </div>
               </section>
             ) : (
               <section className="luma-card p-8 text-center space-y-3">
@@ -2749,7 +2877,7 @@ export function DashboardShell() {
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
           onNavigate={(tab) => selectTab(tab === "reading" ? "overview" : tab)}
           proactiveAlert={proactiveAlert}
-          hidden={aiCoachHidden}
+          hidden={true}
           onHide={handleHideAiCoach}
           forceOpenSignal={aiCoachOpenSignal}
         />

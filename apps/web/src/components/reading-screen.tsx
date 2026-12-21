@@ -105,6 +105,12 @@ export function ReadingScreen({
   }, [selectedStory, onFocusModeChange]);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [selectedStory?.id]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const raw = window.localStorage.getItem("luma_completed_stories");
@@ -406,7 +412,7 @@ export function ReadingScreen({
                 alt={selectedStory.title}
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
               <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
                 <span
                   className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold shadow-xs"
@@ -845,8 +851,8 @@ export function ReadingScreen({
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {t(
-                    "Read graded stories from A1 to C2, tap any word to look up & save to FSRS, listen with neural audio, or let AI write a custom story.",
-                    "Đọc bài phân cấp A1–C2 có ảnh minh họa, chạm từ bất kỳ để tra & lưu FSRS, nghe đọc giọng chuẩn hoặc để AI viết bài theo chủ đề bạn thích.",
+                    "Read stories and articles by level, tap any word to look up, and save for review.",
+                    "Đọc truyện & bài báo theo trình độ, bấm tra từ và lưu ôn tập ngay trong bài.",
                   )}
                 </p>
               </div>
@@ -902,16 +908,11 @@ export function ReadingScreen({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="text-[13.5px]">
-                  <span className="text-[16px] font-extrabold">
-                    {completedCount}/{stories.length}
-                  </span>{" "}
-                  <span style={{ color: "var(--text-secondary)" }}>
-                    {t("stories completed", "bài đã hoàn thành")}
-                  </span>
-                </div>
-                <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  {t("Overall completion", "Hoàn thành tổng thể")}
+                </span>
+                <span className="text-[13.5px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
                   {overallPct}%
                 </span>
               </div>
@@ -964,9 +965,28 @@ export function ReadingScreen({
         </section>
       </div>
 
-      {/* LEVEL FILTER PILLS */}
+      {/* LEVEL FILTER: Dropdown on Mobile (< 640px), Pills on sm+ */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="sm:hidden w-full">
+          <select
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value as "ALL" | CefrLevel)}
+            aria-label={t("Filter by CEFR level", "Lọc theo trình độ")}
+            className="w-full rounded-xl border px-3.5 py-2.5 text-[13px] font-bold outline-none"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+              color: "var(--text-primary)",
+            }}
+          >
+            {LEVELS.map((lvl) => (
+              <option key={lvl} value={lvl}>
+                {lvl === "ALL" ? t("Filter: All Levels", "Bộ lọc: Tất cả trình độ") : `${t("Level", "Trình độ")}: ${lvl}`}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="hidden sm:flex flex-wrap items-center gap-1.5">
           {LEVELS.map((lvl) => {
             const active = levelFilter === lvl;
             return (
@@ -1004,7 +1024,6 @@ export function ReadingScreen({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredStories.map((story) => {
             const isDone = Boolean(completedStoryIds[story.id]);
-            const lvlStyle = LEVEL_STYLES[story.cefrLevel];
             return (
               <div
                 key={story.id}
@@ -1018,14 +1037,10 @@ export function ReadingScreen({
                       alt={story.title}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
                       <span
-                        className="rounded-md px-2 py-0.5 text-[10.5px] font-extrabold shadow-xs"
-                        style={{
-                          backgroundColor: darkMode ? lvlStyle.darkBg : lvlStyle.lightBg,
-                          color: darkMode ? lvlStyle.darkColor : lvlStyle.color,
-                        }}
+                        className="rounded-md px-2 py-0.5 text-[10.5px] font-extrabold bg-slate-900/80 text-white border border-white/25 backdrop-blur-sm shadow-sm"
                       >
                         {story.cefrLevel}
                       </span>
@@ -1041,7 +1056,7 @@ export function ReadingScreen({
                         <span>{t("Done", "Đã đọc")}</span>
                       </span>
                     )}
-                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-bold text-white/90">
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-bold text-white drop-shadow-sm">
                       <span className="truncate">{story.topic}</span>
                       <span className="inline-flex items-center gap-1 shrink-0">
                         <Clock className="h-3 w-3" />

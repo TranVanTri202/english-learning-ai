@@ -268,6 +268,13 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
   const [aiDifficulty, setAiDifficulty] = useState<GrammarDifficultyDto>("MEDIUM");
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiModalTopicId, setAiModalTopicId] = useState<string>("present-perfect");
+  const [selectedGroup, setSelectedGroup] = useState<string>("all");
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    present: true,
+    past: false,
+    future: false,
+    compare: false,
+  });
 
   const selectedTopic = useMemo(
     () => GRAMMAR_TOPICS.find((item) => item.id === selectedTopicId) ?? null,
@@ -1405,18 +1412,99 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
       )}
 
       {/* ROW 3+: 12 TENSES + 3 CONFUSED PAIRS */}
-      <div className="space-y-6">
-        {groupConfigs.map((grp) => {
-          const items = GRAMMAR_TOPICS.filter((item) => item.group === grp.id);
-          return (
-            <section key={grp.id} className="space-y-3">
-              <div className="flex items-center gap-2 px-0.5">
-                <span className="text-[16px]">{grp.emoji}</span>
-                <h2 className="text-[16px] sm:text-[17px] font-extrabold tracking-tight">
-                  {t(grp.titleEn, grp.titleVi)}
-                </h2>
-              </div>
+      <div className="space-y-5">
+        {/* Compact Group Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "all", label: t("All (15)", "Tất cả (15)") },
+            ...groupConfigs.map((g) => ({
+              id: g.id,
+              label: `${g.emoji} ${t(g.titleEn, g.titleVi)}`,
+            })),
+          ].map((tab) => {
+            const active = selectedGroup === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setSelectedGroup(tab.id);
+                  if (tab.id !== "all") {
+                    setExpandedGroups((prev) => ({ ...prev, [tab.id]: true }));
+                  }
+                }}
+                className="rounded-full px-3 py-1.5 text-[12px] font-bold border transition"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                        borderColor: "var(--brand-primary)",
+                      }
+                    : {
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-secondary)",
+                        borderColor: "var(--border-subtle)",
+                      }
+                }
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
+        {groupConfigs
+          .filter((grp) => selectedGroup === "all" || grp.id === selectedGroup)
+          .map((grp) => {
+          const items = GRAMMAR_TOPICS.filter((item) => item.group === grp.id);
+          const completedInGroup = items.filter(
+            (item) => (progress.solvedByTopic[item.id]?.length ?? 0) >= item.exercises.length,
+          ).length;
+          const isExpanded = selectedGroup !== "all" || Boolean(expandedGroups[grp.id]);
+          return (
+            <section
+              key={grp.id}
+              className="rounded-[22px] border p-3.5 sm:p-4 space-y-3"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setExpandedGroups((prev) => ({ ...prev, [grp.id]: !isExpanded }))
+                }
+                className="w-full flex items-center justify-between gap-2 px-0.5 text-left"
+                aria-expanded={isExpanded}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[16px] shrink-0">{grp.emoji}</span>
+                  <h2 className="text-[15.5px] sm:text-[17px] font-extrabold tracking-tight truncate">
+                    {t(grp.titleEn, grp.titleVi)}
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                    style={{
+                      backgroundColor: `${darkMode ? grp.darkAccent : grp.accent}1a`,
+                      color: darkMode ? grp.darkAccent : grp.accent,
+                    }}
+                  >
+                    {completedInGroup}/{items.length} {t("topics", "chủ đề")}
+                  </span>
+                  <span
+                    className={`text-[12px] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    ▾
+                  </span>
+                </div>
+              </button>
+
+              {isExpanded && (
               <div
                 className={`grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${
                   grp.id === "compare" ? "lg:grid-cols-3" : "xl:grid-cols-4"
@@ -1429,8 +1517,7 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
                   return (
                     <div
                       key={topic.id}
-                      onClick={() => openTopic(topic, "theory")}
-                      className="rounded-[20px] border-[1.5px] p-4 flex flex-col justify-between gap-3.5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                      className="rounded-[20px] border-[1.5px] p-4 flex flex-col justify-between gap-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                       style={{
                         background: darkMode ? grp.darkBg : grp.lightBg,
                         borderColor: darkMode ? grp.darkBorder : grp.lightBorder,
@@ -1464,7 +1551,7 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
                         </div>
 
                         <div
-                          className="rounded-xl px-2.5 py-1.5 text-[11.5px] font-mono font-bold truncate"
+                          className="rounded-xl px-3 py-2 text-[11px] sm:text-[11.5px] font-mono font-bold leading-snug break-words"
                           style={{
                             backgroundColor: darkMode
                               ? "rgba(17,20,32,0.55)"
@@ -1488,21 +1575,25 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
                         </div>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openTopic(topic, "theory");
+                          onClick={() => openTopic(topic, "theory")}
+                          className="w-full inline-flex items-center justify-between rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition hover:opacity-90"
+                          style={{
+                            backgroundColor: `${darkMode ? grp.darkAccent : grp.accent}1f`,
+                            color: darkMode ? grp.darkAccent : grp.accent,
                           }}
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:brightness-105"
-                          style={{ backgroundColor: grp.accent }}
                         >
-                          <Play className="h-3 w-3 fill-current" />
-                          <span>{t("Study & Practice", "Học & Luyện")}</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Play className="h-3 w-3 fill-current" />
+                            <span>{t("Study & Practice", "Học & Luyện")}</span>
+                          </span>
+                          <span>→</span>
                         </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
+              )}
             </section>
           );
         })}
