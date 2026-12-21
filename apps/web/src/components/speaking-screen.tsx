@@ -2008,22 +2008,31 @@ export function SpeakingScreen({
                     )}
                   </div>
 
-                  <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight leading-tight">
-                    {t(
-                      "Build natural English speaking reflexes",
-                      "Luyện giao tiếp phản xạ tự nhiên",
-                    )}
-                  </h1>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h1 className="text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-tight">
+                        {t(
+                          "Build natural English speaking reflexes",
+                          "Luyện giao tiếp phản xạ tự nhiên",
+                        )}
+                      </h1>
 
-                  <p
-                    className="text-[13px] sm:text-[13.5px] leading-relaxed"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {t(
-                      "Practice real-life English conversations or chat freely with AI scoring, instant corrections, and natural phrasing suggestions.",
-                      "Hội thoại tiếng Anh theo tình huống thực tế hoặc trò chuyện tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
-                    )}
-                  </p>
+                      <p
+                        className="text-[12.5px] sm:text-[13.5px] leading-relaxed"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
+                        {t(
+                          "Practice real-life English conversations or chat freely with AI scoring, instant corrections, and natural phrasing suggestions.",
+                          "Hội thoại tiếng Anh theo tình huống thực tế hoặc trò chuyện tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
+                        )}
+                      </p>
+                    </div>
+                    <img
+                      src="/illustrations/panda/panda-speaking-chat.png"
+                      alt="Luma Panda Speaking Mascot"
+                      className="sm:hidden h-24 w-28 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+                    />
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
@@ -2063,7 +2072,7 @@ export function SpeakingScreen({
                   </div>
                 </div>
 
-                {/* Right Speaking Panda Mascot */}
+                {/* Right Speaking Panda Mascot (Desktop) */}
                 <div className="hidden sm:flex shrink-0 items-center justify-center -my-3 -mr-1 select-none pointer-events-none">
                   <img
                     src="/illustrations/panda/panda-speaking-chat.png"

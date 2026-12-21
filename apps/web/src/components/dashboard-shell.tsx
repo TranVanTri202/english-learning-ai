@@ -1568,7 +1568,7 @@ export function DashboardShell() {
                     <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
                       {/* Hero Banner Card */}
                       <div
-                        className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+                        className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-row items-center justify-between gap-3 sm:gap-4"
                         style={{
                           background: darkMode
                             ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
@@ -1576,14 +1576,21 @@ export function DashboardShell() {
                           borderColor: !darkMode ? "#e2e0f4" : undefined,
                         }}
                       >
-                        <div className="relative z-10 max-w-lg space-y-3">
-                          <h1 className="text-[22px] sm:text-[28px] font-extrabold tracking-tight leading-tight flex items-center gap-2.5">
-                            <Headphones className="w-7 h-7 shrink-0" style={{ color: "var(--text-primary)" }} />
-                            <span>{t("Listening Practice", "Luyện nghe")}</span>
-                            <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
+                        <div className="relative z-10 min-w-0 flex-1 sm:max-w-lg space-y-2.5 sm:space-y-3">
+                          <div
+                            className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                            style={{ color: "var(--brand-primary-text)" }}
+                          >
+                            <Headphones className="w-3.5 h-3.5 shrink-0" />
+                            <span>{t("LISTENING STUDIO", "LUYỆN NGHE")}</span>
+                            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          </div>
+
+                          <h1 className="text-[19px] sm:text-[26px] font-extrabold tracking-tight leading-tight">
+                            {t("Practice Listening with Real Videos", "Luyện nghe tiếng Anh qua video")}
                           </h1>
 
-                          <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          <p className="text-[12.5px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                             {t(
                               "Paste any YouTube, TikTok, or audio/video link — AI generates bilingual subtitles, dictation exercises, and smart vocabulary.",
                               "Dán link YouTube, TikTok hoặc tải audio/video lên — AI tự tạo phụ đề song ngữ, bài nghe chép chính tả và lưu từ vựng.",
@@ -1600,7 +1607,7 @@ export function DashboardShell() {
                                   document.getElementById("inline-listening-url-input")?.focus();
                                 }
                               }}
-                              className="btn-primary rounded-xl inline-flex items-center gap-2 px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                              className="btn-primary rounded-xl inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 text-[12.5px] sm:text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
                             >
                               <Play className="h-3.5 w-3.5 fill-current" />
                               <span>
@@ -1612,10 +1619,10 @@ export function DashboardShell() {
                           </div>
                         </div>
 
-                        {/* Right Listening Mascot + Speech Bubble */}
-                        <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                        {/* Right Listening Mascot (Vertically Centered on Mobile & Desktop) */}
+                        <div className="flex relative shrink-0 items-center justify-center sm:items-end sm:self-end sm:-mb-5 sm:-mr-1 select-none pointer-events-none">
                           <div
-                            className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
+                            className="hidden sm:block absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
                             style={{
                               backgroundColor: "var(--bg-surface-strong)",
                               color: "var(--text-primary)",
@@ -1625,10 +1632,9 @@ export function DashboardShell() {
                             Let&apos;s listen &amp; shadow! 🎧
                           </div>
                           <ThemeMascotImage
-                            robotSrc="/illustrations/robots/robot-listening.png?v=2"
                             pandaVariant="listening"
                             alt="Luma AI Listening Coach"
-                            className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                            className="h-28 w-28 sm:h-44 sm:w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
                             onError={(e) => {
                               e.currentTarget.style.display = "none";
                             }}
@@ -1674,48 +1680,33 @@ export function DashboardShell() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                            <div
-                              className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
-                              style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
-                            >
-                              <CheckCircle2 className="h-4 w-4" />
+                        <div className="grid grid-cols-3 gap-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                          <div className="rounded-xl p-2.5 text-center border bg-emerald-50/90 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25">
+                            <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-emerald-700 dark:text-emerald-300">
+                              <CheckCircle2 className="h-4 w-4 shrink-0" />
+                              <span>{completedLessonsCount}</span>
                             </div>
-                            <div className="text-[13px] font-extrabold leading-tight">
-                              {completedLessonsCount}
-                            </div>
-                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                               {t("Completed", "Đã xong")}
                             </div>
                           </div>
 
-                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                            <div
-                              className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
-                              style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
-                            >
-                              <Headphones className="h-4 w-4" />
+                          <div className="rounded-xl p-2.5 text-center border bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-400/25">
+                            <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-indigo-700 dark:text-indigo-300">
+                              <Headphones className="h-4 w-4 shrink-0" />
+                              <span>{myLessons.length}</span>
                             </div>
-                            <div className="text-[13px] font-extrabold leading-tight">
-                              {myLessons.length}
-                            </div>
-                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                               {t("My Lessons", "Bài của tôi")}
                             </div>
                           </div>
 
-                          <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                            <div
-                              className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                              style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
-                            >
-                              <Award className="h-3.5 w-3.5" />
+                          <div className="rounded-xl p-2.5 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25">
+                            <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-amber-700 dark:text-amber-300">
+                              <Award className="h-4 w-4 shrink-0" />
+                              <span>{avgListeningProgress > 0 ? `${avgListeningProgress}%` : "—"}</span>
                             </div>
-                            <div className="text-[13px] font-extrabold leading-tight">
-                              {avgListeningProgress > 0 ? `${avgListeningProgress}%` : "—"}
-                            </div>
-                            <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                               {t("Avg. Progress", "Hoàn thành TB")}
                             </div>
                           </div>

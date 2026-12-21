@@ -1115,21 +1115,30 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                     <span>{t("TOEIC Studio", "Luyện thi TOEIC")}</span>
                   </span>
 
-                  <h1
-                    className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {t("TOEIC Listening & Reading", "Chinh phục TOEIC 990")}
-                  </h1>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h1
+                        className="text-[20px] sm:text-[27px] font-extrabold tracking-tight leading-tight"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {t("TOEIC Listening & Reading", "Chinh phục TOEIC 990")}
+                      </h1>
 
-                  <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                    {t(
-                      "Practice all 7 authentic ETS parts (227 sets · 430+ questions) with detailed explanations and 200-question mock exams.",
-                      "Luyện đủ 7 Part bám sát đề thật ETS (227 bài · 430+ câu hỏi) kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
-                    )}
-                  </p>
+                      <p className="text-[12.5px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                        {t(
+                          "Practice all 7 authentic ETS parts (227 sets · 430+ questions) with detailed explanations and 200-question mock exams.",
+                          "Luyện đủ 7 Part bám sát đề thật ETS (227 bài · 430+ câu hỏi) kèm giải thích chi tiết và phòng thi thử 200 câu chấm điểm tự động.",
+                        )}
+                      </p>
+                    </div>
+                    <ThemeMascotImage
+                      pandaVariant="toeic"
+                      alt={t("Luma TOEIC Panda", "Gấu trúc Luma luyện thi TOEIC")}
+                      className="sm:hidden h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+                    />
+                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                     <button
                       type="button"
                       disabled={!bank}
@@ -1138,7 +1147,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                         stopSpeech();
                         setMiniTestMode(true);
                       }}
-                      className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-70"
+                      className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-[13px] font-bold shadow-sm transition hover:opacity-95 disabled:opacity-70"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       <span>
@@ -1151,7 +1160,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                     <button
                       type="button"
                       onClick={() => handleSelectPart(recPartId)}
-                      className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                      className="glass-pill inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
                       style={{
                         backgroundColor: "var(--bg-surface-strong)",
                         color: "var(--text-primary)",
@@ -1165,7 +1174,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   </div>
                 </div>
 
-                {/* Right Panda TOEIC Mascot + Speech Bubble */}
+                {/* Right Panda TOEIC Mascot + Speech Bubble (Desktop) */}
                 <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mr-1 select-none pointer-events-none pt-7 -mb-3">
                   <div
                     className="absolute top-0 right-1 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"

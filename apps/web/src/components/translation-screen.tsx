@@ -1311,7 +1311,7 @@ export function TranslationScreen({
                     borderColor: !darkMode ? "#e2e0f4" : undefined,
                   }}
                 >
-                  <div className="relative z-10 max-w-lg space-y-3">
+                  <div className="relative z-10 w-full sm:max-w-lg space-y-3">
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
                       style={{
@@ -1324,28 +1324,37 @@ export function TranslationScreen({
                       <span>{t("AI Translation Studio", "Luyện dịch AI")}</span>
                     </span>
 
-                    <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
-                      {t(
-                        "Translate Naturally from Vietnamese to English",
-                        "Luyện dịch Việt → Anh chuẩn tự nhiên",
-                      )}
-                    </h1>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <h1 className="text-[20px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                          {t(
+                            "Translate Naturally from Vietnamese to English",
+                            "Luyện dịch Việt → Anh chuẩn tự nhiên",
+                          )}
+                        </h1>
 
-                    <p
-                      className="text-[13px] sm:text-[13.5px] leading-relaxed"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {t(
-                        "Build core sentence reflexes from A1 to C2 or practice free topics with instant AI scoring and native phrasing tips.",
-                        "Rèn phản xạ đặt câu chuẩn từ A1–C2 hoặc luyện chủ đề tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
-                      )}
-                    </p>
+                        <p
+                          className="text-[12.5px] sm:text-[13.5px] leading-relaxed"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {t(
+                            "Build core sentence reflexes from A1 to C2 or practice free topics with instant AI scoring and native phrasing tips.",
+                            "Rèn phản xạ đặt câu chuẩn từ A1–C2 hoặc luyện chủ đề tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
+                          )}
+                        </p>
+                      </div>
+                      <ThemeMascotImage
+                        pandaVariant="translate"
+                        alt={t("Luma Translation Panda", "Gấu trúc Luma luyện dịch")}
+                        className="sm:hidden h-24 w-28 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+                      />
+                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                       <button
                         type="button"
                         onClick={() => openLevelPack(activeLevelMeta.level)}
-                        className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                        className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-[13px] font-bold shadow-sm transition hover:opacity-95"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />
                         <span>
@@ -1363,7 +1372,7 @@ export function TranslationScreen({
                           setGradingMode("ai");
                           setView("ai-setup");
                         }}
-                        className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                        className="glass-pill inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
                         style={{
                           backgroundColor: "var(--bg-surface-strong)",
                           color: "var(--text-primary)",
@@ -1375,7 +1384,7 @@ export function TranslationScreen({
                     </div>
                   </div>
 
-                  {/* Right Translation Mascot + Speech Bubble */}
+                  {/* Right Translation Mascot + Speech Bubble (Desktop) */}
                   <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mr-1 select-none pointer-events-none pt-8 -mb-3">
                     <div
                       className="absolute top-0 right-1 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
@@ -1550,7 +1559,7 @@ export function TranslationScreen({
                   <button
                     type="button"
                     onClick={() => openLevelPack(activeLevelMeta.level)}
-                    className="btn-accent inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                    className="btn-primary inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-5 text-[13px] font-bold shadow-sm transition hover:opacity-95"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" />
                     <span>{t("Continue", "Tiếp tục học")}</span>
@@ -2920,9 +2929,9 @@ export function TranslationScreen({
             </div>
           ) : activeItem ? (
             <div className="relative">
-              <div className="hidden sm:flex items-end justify-end gap-2 pr-4 -mb-3.5 relative z-10 pointer-events-none select-none">
+              <div className="flex items-end justify-end gap-1.5 sm:gap-2 pr-2 sm:pr-4 -mb-2.5 sm:-mb-3.5 relative z-10 pointer-events-none select-none">
                 <div
-                  className="rounded-2xl rounded-br-sm border px-3.5 py-1.5 text-[12px] font-bold shadow-xs whitespace-nowrap mb-7"
+                  className="rounded-2xl rounded-br-sm border px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-[12px] font-bold shadow-xs whitespace-nowrap mb-3.5 sm:mb-7"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
@@ -2934,7 +2943,7 @@ export function TranslationScreen({
                 <img
                   src="/illustrations/panda/panda-peek-bare.png"
                   alt="Luma Panda"
-                  className="h-24 w-auto object-contain drop-shadow-sm"
+                  className="h-14 sm:h-24 w-auto object-contain drop-shadow-sm"
                 />
               </div>
             <div className="luma-card p-4 sm:p-7 space-y-4 relative z-0">

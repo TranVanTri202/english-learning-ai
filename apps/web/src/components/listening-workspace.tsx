@@ -766,7 +766,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
   const progressPct = Math.round((solvedCount / Math.max(1, sentences.length)) * 100);
 
   return (
-    <div className="space-y-0 md:space-y-4 px-3 pb-6 md:px-0 md:pb-0">
+    <div className="space-y-0 md:space-y-4 px-3 pb-2 md:px-0 md:pb-0">
       {/* Top Lesson Bar (Desktop/Tablet only — on Mobile, video sits right at the top!) */}
       <div className="hidden md:flex luma-card px-4 py-2.5 flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -849,8 +849,8 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
       <div
         className={
           mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-            ? "max-w-3xl mx-auto w-full flex flex-col gap-3"
-            : "flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-5 md:items-start"
+            ? "max-w-3xl mx-auto w-full flex flex-col gap-2 md:gap-3"
+            : "flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-5 md:items-start"
         }
       >
         {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles (if bottom) / Exercise */}
@@ -858,20 +858,20 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
           className={
             mode === "LISTEN_AND_READ"
               ? subtitleLayout === "bottom"
-                ? "space-y-3"
-                : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
-              : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 lg:col-span-8 space-y-2.5 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+                ? "space-y-2 md:space-y-3"
+                : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 space-y-2 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+              : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 lg:col-span-8 space-y-2 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
           }
         >
           {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
           <div
             className={
               mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-                ? "sticky top-0 z-20 lg:top-3 space-y-2 pb-1.5 bg-[var(--bg-canvas)] lg:bg-transparent"
-                : "space-y-2.5 lg:space-y-4"
+                ? "sticky top-0 z-20 lg:top-3 space-y-2 pb-1 bg-[var(--bg-canvas)] lg:bg-transparent"
+                : "space-y-2 lg:space-y-4"
             }
           >
-          <div className="relative z-30 luma-card -mx-3 md:mx-0 p-0 md:p-4 space-y-2 shadow-md rounded-none md:rounded-2xl border-x-0 md:border">
+          <div className="relative z-30 luma-card -mx-3 md:mx-0 p-0 md:p-4 space-y-0 md:space-y-2 shadow-md !rounded-none md:!rounded-2xl !border-x-0 !border-t-0 md:!border">
             {onBack && (
               <button
                 type="button"
@@ -883,7 +883,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
               </button>
             )}
             {isYouTube && lessonQuery.data?.youtubeVideoId ? (
-              <div className="w-full">
+              <div className="w-full !mt-0">
                 <YouTubePlayer
                   videoId={lessonQuery.data.youtubeVideoId}
                   onTimeUpdateMs={setCurrentTimeMs}
@@ -892,7 +892,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 />
               </div>
             ) : isRetainedVideo ? (
-              <div className="relative w-full aspect-video rounded-none lg:rounded-xl bg-black overflow-hidden">
+              <div className="relative w-full !mt-0 aspect-video rounded-none lg:rounded-xl bg-black overflow-hidden">
                 <video
                   ref={videoRef}
                   src={videoBlobUrl ?? undefined}
@@ -1345,7 +1345,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
           </div>
           </div>
 
-          <div className="space-y-2.5 px-2.5 lg:px-0">
+          <div className="space-y-2.5 px-2.5 lg:px-0 empty:hidden">
             {mode === "LISTEN_AND_READ" && subtitleLayout === "bottom" && (
               <div className="luma-card p-3 sm:p-4 space-y-3">
                 <div className="hidden md:flex items-center justify-between gap-2 px-1">
@@ -1421,7 +1421,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 <div
                   ref={subtitleContainerRef}
                   onScroll={handleSubtitleScroll}
-                  className="max-h-[46vh] sm:max-h-[52vh] overflow-y-auto luma-lyrics-scroll space-y-1.5 pt-6 pb-28 pr-1"
+                  className="max-h-[46vh] sm:max-h-[52vh] overflow-y-auto luma-lyrics-scroll space-y-1.5 pt-1 pb-24 pr-1"
                 >
                   {sentences.map((s, idx) => {
                     const isCurrent = idx === currentIdx;
@@ -1775,7 +1775,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
         {/* RIGHT COLUMN: Synced Subtitles (when layout === "side") OR Transcript Panel (in Exercise modes) */}
         {mode === "LISTEN_AND_READ" && subtitleLayout === "side" && (
-          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-280px)] min-h-[340px] md:sticky md:top-3 md:h-[calc(100vh-24px)]">
+          <aside className="md:col-span-5 luma-card p-3 sm:p-4 flex flex-col gap-2.5 h-[calc(100dvh-318px)] min-h-[260px] md:sticky md:top-3 md:h-[calc(100vh-24px)]">
             <div className="hidden md:flex items-center justify-between gap-2 px-1">
               <div className="text-[13px] font-bold" style={{ color: "var(--text-secondary)" }}>
                 {t("Subtitles", "Phụ đề")} · {currentIdx + 1}/{sentences.length}
@@ -1849,7 +1849,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
             <div
               ref={subtitleContainerRef}
               onScroll={handleSubtitleScroll}
-              className="flex-1 min-h-0 overflow-y-auto luma-lyrics-scroll space-y-2 pt-6 pb-28 pr-1"
+              className="flex-1 min-h-0 overflow-y-auto luma-lyrics-scroll space-y-2 pt-1 pb-24 pr-1"
             >
               {sentences.map((s, idx) => {
                 const isCurrent = idx === currentIdx;

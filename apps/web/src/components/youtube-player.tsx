@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 
 interface YTPlayerInstance {
   playVideo: () => void;
@@ -62,6 +63,11 @@ export function YouTubePlayer({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    setIsLoaded(false);
+  }, [videoId]);
 
   useEffect(() => {
     let mounted = true;
@@ -79,6 +85,7 @@ export function YouTubePlayer({
       const player = new window.YT.Player(iframeRef.current, {
         events: {
           onReady: () => {
+            setIsLoaded(true);
             controlsRef.current = {
               play: () => player.playVideo(),
               pause: () => player.pauseVideo(),
@@ -139,12 +146,26 @@ export function YouTubePlayer({
 
   return (
     <div className="relative w-full aspect-video rounded-none md:rounded-xl overflow-hidden bg-black">
+      {!isLoaded && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/75 pointer-events-none">
+          <img
+            src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-45 blur-[2px] scale-105"
+          />
+          <div className="relative z-10 flex items-center gap-2 rounded-full bg-black/70 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-sm">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Đang tải video YouTube...</span>
+          </div>
+        </div>
+      )}
       <iframe
         ref={iframeRef}
         src={`https://www.youtube.com/embed/${videoId}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1`}
         title="YouTube video player"
         width="100%"
         height="100%"
+        onLoad={() => setIsLoaded(true)}
         className="absolute inset-0 h-full w-full border-0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen

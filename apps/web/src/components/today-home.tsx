@@ -60,31 +60,31 @@ function getGreetingInfo(t: (en: string, vi: string) => string): GreetingInfo {
   if (hour >= 5 && hour < 12) {
     return {
       label: t("Good morning", "Chào buổi sáng"),
-      image: "/illustrations/greeting-morning.jpg",
-      alt: t("Morning sun", "Mặt trời buổi sáng"),
+      image: "/illustrations/panda/panda-morning.png",
+      alt: t("Morning Panda", "Gấu trúc buổi sáng"),
       glow: "rgba(251, 191, 36, 0.35)",
     };
   }
   if (hour >= 12 && hour < 14) {
     return {
       label: t("Good midday", "Chào buổi trưa"),
-      image: "/illustrations/greeting-noon.jpg",
-      alt: t("Midday sun", "Mặt trời buổi trưa"),
+      image: "/illustrations/panda/panda-noon.png",
+      alt: t("Midday Panda", "Gấu trúc buổi trưa"),
       glow: "rgba(56, 189, 248, 0.35)",
     };
   }
   if (hour >= 14 && hour < 18) {
     return {
       label: t("Good afternoon", "Chào buổi chiều"),
-      image: "/illustrations/greeting-afternoon.jpg",
-      alt: t("Afternoon sunset", "Hoàng hôn buổi chiều"),
+      image: "/illustrations/panda/panda-afternoon.png",
+      alt: t("Afternoon Panda", "Gấu trúc buổi chiều"),
       glow: "rgba(249, 115, 22, 0.35)",
     };
   }
   return {
     label: t("Good evening", "Chào buổi tối"),
-    image: "/illustrations/greeting-evening.jpg",
-    alt: t("Evening crescent moon", "Trăng buổi tối"),
+    image: "/illustrations/panda/panda-evening.png",
+    alt: t("Evening Panda", "Gấu trúc buổi tối"),
     glow: "rgba(129, 140, 248, 0.38)",
   };
 }
@@ -234,235 +234,120 @@ export function TodayHome({
         </button>
       )}
       {/* ================================================================ */}
-      {/* ROW 1: SLIM GREETING + 3-METRIC GLASS BAR                        */}
+      {/* ROW 1: PANDA GREETING + 3-METRIC STUDIO CARD                     */}
       {/* ================================================================ */}
-      <section className="luma-card relative overflow-hidden px-3.5 py-3.5 sm:px-6 sm:py-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
-          {/* Greeting */}
-          <div className="lg:col-span-4 flex items-center gap-3 relative">
-            <div
-              className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl border shadow-md"
-              style={{
-                borderColor: "var(--border-subtle)",
-                boxShadow: `0 6px 18px -4px ${greeting.glow}`,
-              }}
-            >
-              <img
-                src={greeting.image}
-                alt={greeting.alt}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <h1 className="text-[18px] sm:text-[20.5px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+      <section className="luma-card relative overflow-hidden p-4 sm:px-6 sm:py-5">
+        <div className="flex items-center gap-3.5 sm:gap-5">
+          {/* Cute Time-of-Day Panda Mascot */}
+          <img
+            src={greeting.image}
+            alt={greeting.alt}
+            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+          />
+
+          {/* Right Content: Greeting + 3 Metrics */}
+          <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
+            <div className="space-y-0.5">
+              <h1 className="text-[17px] sm:text-[21px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <span>{greeting.label},</span>
-                <span
-                  className="bg-clip-text text-transparent font-black"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(120deg, var(--brand-primary) 0%, #6366F1 55%, #818CF8 100%)",
-                  }}
-                >
+                <span style={{ color: "var(--brand-primary)" }} className="font-black">
                   {userName}!
                 </span>
+                <span>👋</span>
               </h1>
-              <p className="text-[12.5px] truncate" style={{ color: "var(--text-secondary)" }}>
+              <p className="text-[12px] sm:text-[13px] truncate" style={{ color: "var(--text-secondary)" }}>
                 {t(
                   "Ready to crush today's English goal?",
                   "Sẵn sàng bứt phá mục tiêu hôm nay chưa?",
                 )}
               </p>
             </div>
-          </div>
 
-          {/* 3 Metrics: Compact 3-col horizontal strip on mobile too (saves ~180px vertical space!) */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t pt-3 sm:pt-3.5 lg:col-span-8 lg:border-t-0 lg:pt-0 lg:items-center" style={{ borderColor: "var(--border-subtle)" }}>
-            {/* Metric 1: Streak + 7-day capsule pills */}
-            <div className="space-y-0.5 sm:space-y-1 min-w-0">
-              <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
-                {t("Streak", "Chuỗi học")}
+            {/* 3 Compact Metrics Strip */}
+            <div
+              className="grid grid-cols-3 gap-2 sm:gap-5 pt-2.5 border-t"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              {/* Metric 1: Streak */}
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-[10.5px] sm:text-[11.5px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                  {t("Streak:", "Chuỗi học:")}
+                </div>
+                <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                  <span>🔥</span>
+                  {isLoading ? (
+                    <span className="inline-block h-4 w-10 rounded-md bg-slate-400/20 animate-pulse" />
+                  ) : (
+                    <span>
+                      {streakDays} {t(streakDays === 1 ? "day" : "days", "ngày")}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="text-[14px] sm:text-[15.5px] font-extrabold inline-flex items-center gap-1.5">
-                <img
-                  src="/illustrations/icons/icon-streak.png"
-                  alt=""
-                  className="h-5 w-4 object-contain shrink-0"
-                />
+
+              {/* Metric 2: Daily Progress */}
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-[10.5px] sm:text-[11.5px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                  {t("Progress:", "Tiến độ:")}
+                </div>
                 {isLoading ? (
-                  <span className="inline-block h-4 w-12 rounded-md bg-slate-400/20 animate-pulse" />
+                  <div className="mt-0.5 h-4 w-14 rounded-md bg-slate-400/20 animate-pulse" />
                 ) : (
-                  <span style={{ color: streakDays > 0 ? "#F97316" : undefined }}>
-                    {streakDays} {t(streakDays === 1 ? "day" : "days", "ngày")}
-                  </span>
-                )}
-              </div>
-              <div className="hidden sm:flex items-center gap-1 pt-0.5">
-                {weekDayStates.map(({ label, active, isToday }) => (
-                  <div key={label} className="flex flex-col items-center gap-1">
-                    <span
-                      className="h-2 w-4 sm:w-5 rounded-full transition-colors"
-                      style={{
-                        background: active
-                          ? "var(--brand-primary)"
-                          : "rgba(148, 163, 184, 0.25)",
-                        boxShadow: isToday
-                          ? "0 0 0 1.5px var(--brand-primary)"
-                          : undefined,
-                      }}
-                    />
-                    <span
-                      className="text-[9px] font-semibold"
-                      style={{
-                        color: isToday
-                          ? "var(--brand-primary-text)"
-                          : "var(--text-muted)",
-                      }}
-                    >
-                      {label}
+                  <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                    <span>🎯</span>
+                    <span>
+                      {studiedMinutes} / {dailyGoal} {t("m", "p")}
                     </span>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Metric 2: Donut Progress */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="relative h-8 w-8 sm:h-11 sm:w-11 shrink-0">
-                <svg viewBox="0 0 40 40" className="h-8 w-8 sm:h-11 sm:w-11 -rotate-90">
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r={radius}
-                    fill="none"
-                    stroke="rgba(148, 163, 184, 0.25)"
-                    strokeWidth="4.2"
-                  />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r={radius}
-                    fill="none"
-                    stroke="var(--brand-primary)"
-                    strokeWidth="4.2"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                  />
-                </svg>
-              </div>
-              <div className="min-w-0">
-                <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
-                  {t("Progress", "Tiến độ")}
-                </div>
-                {isLoading ? (
-                  <div className="mt-1 h-4 w-16 rounded-md bg-slate-400/20 animate-pulse" />
-                ) : (
-                  <>
-                    <div className="text-[13px] sm:text-[14.5px] font-extrabold truncate">
-                      {studiedMinutes}/{dailyGoal} {t("min", "p")}
-                      <span className="hidden sm:inline font-semibold opacity-75"> · {goalPercent}%</span>
-                    </div>
-                    <div className="hidden sm:block text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
-                      {remainingMinutes > 0
-                        ? `${remainingMinutes} ${t("mins left", "phút còn lại")}`
-                        : t("Daily goal reached!", "Đã đạt mục tiêu!")}
-                    </div>
-                  </>
                 )}
               </div>
-            </div>
 
-            {/* Metric 3: Vocabulary + Area Sparkline */}
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <div className="min-w-0">
-                <div className="text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
-                  {t("Vocabulary", "Từ vựng")}
+              {/* Metric 3: Vocabulary */}
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-[10.5px] sm:text-[11.5px] font-medium truncate" style={{ color: "var(--text-muted)" }}>
+                  {t("Vocabulary:", "Từ vựng:")}
                 </div>
                 {isLoading ? (
-                  <div className="mt-1 h-4 w-14 rounded-md bg-slate-400/20 animate-pulse" />
+                  <div className="mt-0.5 h-4 w-12 rounded-md bg-slate-400/20 animate-pulse" />
                 ) : (
-                  <div className="text-[13.5px] sm:text-[14.5px] font-extrabold truncate">
-                    {savedVocabCount} {t("words", "từ")}
+                  <div className="text-[13px] sm:text-[15px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                    <span>📚</span>
+                    <span>
+                      {savedVocabCount} {t("words", "từ")}
+                    </span>
                   </div>
                 )}
-                <span
-                  className="hidden sm:inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold"
-                  style={{
-                    backgroundColor: "var(--brand-primary-soft)",
-                    color: "var(--brand-primary-text)",
-                  }}
-                >
-                  {t("Learned", "Đã học")}
-                </span>
               </div>
-              <svg viewBox="0 0 64 32" className="hidden sm:block h-9 w-16 shrink-0" fill="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="32" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="var(--brand-primary)" stopOpacity="0.28" />
-                    <stop offset="1" stopColor="var(--brand-primary)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5 L62 32 L2 32 Z"
-                  fill="url(#sparkFill)"
-                />
-                <path
-                  d="M2 26 L16 19 L28 22 L42 11 L52 14 L62 5"
-                  stroke="var(--brand-primary)"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
             </div>
           </div>
         </div>
       </section>
 
       {/* ================================================================ */}
-      {/* ROW 2: NHIỆM VỤ 15 PHÚT HÔM NAY (3 CLEAN GLASS CARDS)            */}
+      {/* ROW 2: NHIỆM VỤ 15 PHÚT HÔM NAY (3 CLEAN STUDIO CARDS)           */}
       {/* ================================================================ */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2.5">
-            <ClayIcon name="sparkles" className="h-8 w-8 shrink-0" />
-            <h2 className="text-[15.5px] font-extrabold tracking-tight">
-              {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")}
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h2 className="text-[16px] sm:text-[17px] font-extrabold tracking-tight truncate">
+              {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")} ✨
             </h2>
-            <span className="hidden sm:inline text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {t("3 quick steps to keep your streak alive", "3 bước ngắn gọn giúp bạn duy trì nhịp học mỗi ngày")}
-            </span>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("create")}
-            className="glass-pill inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3.5 py-2 text-[12px] font-bold transition hover:opacity-85"
-            style={{ color: "var(--brand-primary-text)" }}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>{t("New lesson", "Thêm bài mới")}</span>
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {/* Mission 1: Listening (Dictation deep-link) */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span>{t("Listen & Dictate", "Nghe & chép lại")}</span>
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="truncate">{t("Listen & Dictate", "Nghe & chép lại")}</span>
                   <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
                     · 5 {t("min", "phút")}
                   </span>
                 </div>
                 {isAllLessonsCompleted && (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
-                    style={{
-                      backgroundColor: "var(--status-success-soft)",
-                      color: "var(--status-success-text)",
-                    }}
-                  >
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3" />
                     <span>{t("Done", "Xong")}</span>
                   </span>
@@ -474,39 +359,41 @@ export function TodayHome({
                   : t("Practice active listening with video", "Luyện nghe chủ động qua video")}
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div>
               <button
                 type="button"
                 onClick={() =>
                   latestLesson ? onOpenLesson(latestLesson.id, "DICTATION") : onNavigate("listening")
                 }
-                className="btn-primary inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                className={`${
+                  isAllLessonsCompleted
+                    ? "bg-[#ececf9] hover:bg-[#e1e1f8] text-[#4a4ac9] border border-[#c7c7f4] dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 dark:border-indigo-400/30"
+                    : "btn-primary"
+                } inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition`}
               >
-                <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{isAllLessonsCompleted ? t("Practice Again", "Luyện lại") : t("Start", "Bắt đầu")}</span>
+                {isAllLessonsCompleted ? (
+                  <span className="text-[13px] leading-none">↻</span>
+                ) : (
+                  <Play className="h-3 w-3 fill-current" />
+                )}
               </button>
-              <div
-                className="h-1.5 flex-1 overflow-hidden rounded-full"
-                style={{ backgroundColor: "var(--border-subtle)" }}
-              >
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${latestLesson?.progressPercent ?? 0}%`,
-                    backgroundColor: "var(--brand-primary)",
-                  }}
-                />
-              </div>
             </div>
           </div>
 
           {/* Mission 2: TOEIC */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[14.5px] font-bold">
-                <span>{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
-                <span className="text-[12px] font-medium" style={{ color: "var(--text-muted)" }}>
-                  · 5 {t("min", "phút")}
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="truncate">{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
+                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
+                    · 5 {t("min", "phút")}
+                  </span>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  <span>🔥</span>
+                  <span>{pausedToeicDraft ? t("In Progress", "Đang làm") : t("Open", "Đang mở")}</span>
                 </span>
               </div>
               <p className="truncate text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
@@ -517,42 +404,35 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => (pausedToeicDraft && onResumeToeicTest ? onResumeToeicTest() : onNavigate("toeic"))}
-                className="btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
               >
-                <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{pausedToeicDraft ? t("Resume", "Làm tiếp") : t("Start", "Bắt đầu")}</span>
+                <Play className="h-3 w-3 fill-current" />
               </button>
             </div>
           </div>
 
           {/* Mission 3: Flashcard */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-[14.5px] font-bold">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span className="truncate">{t("Review Flashcards", "Ôn Flashcard")}</span>
                   <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
                     · 5 {t("min", "phút")}
                   </span>
                 </div>
                 {hasDueWarning && (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold"
-                    style={{
-                      backgroundColor: "var(--brand-primary-soft)",
-                      color: "var(--brand-primary-text)",
-                    }}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full animate-pulse"
-                      style={{ backgroundColor: "var(--brand-primary)" }}
-                    />
-                    {dueReviewCount} {t("due", "đến hạn")}
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                    <span>⚡</span>
+                    <span>
+                      {dueReviewCount} {t("due", "đến hạn")}
+                    </span>
                   </span>
                 )}
               </div>
               <p
-                className="truncate text-[12.5px] font-medium"
+                className="truncate text-[12.5px]"
                 style={{ color: "var(--text-secondary)" }}
               >
                 {hasDueWarning
@@ -564,10 +444,10 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
-                className="btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
               >
-                <Play className="h-3.5 w-3.5 fill-current" />
                 <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
+                <span>⚡</span>
               </button>
             </div>
           </div>
@@ -578,20 +458,20 @@ export function TodayHome({
       {/* ROW 3: ASYMMETRIC SPLIT — BÀI HỌC ĐANG DỞ DANG + ÔN TẬP TỪ VỰNG  */}
       {/* ================================================================ */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left (8 cols): Bài học đang dở dang */}
-        <div className="luma-card p-3.5 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-3.5 sm:space-y-4">
-          <div className="text-[15px] font-extrabold">
+        {/* Left (8 cols): Bài học gần đây */}
+        <div className="luma-card p-4 sm:p-6 lg:col-span-8 flex flex-col justify-between space-y-3">
+          <div className="text-[15.5px] font-extrabold">
             {isAllLessonsCompleted
-              ? t("Recent Completed Lesson", "Bài học gần đây (Đã hoàn thành)")
-              : t("In-Progress Lesson", "Bài học đang dở dang")}
+              ? t("Recent Completed Lesson 🎬", "Bài học gần đây (Đã hoàn thành) 🎬")
+              : t("In-Progress Lesson 🎬", "Bài học đang dở dang 🎬")}
           </div>
 
           {latestLesson ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-12 sm:items-center">
+            <div className="flex items-center gap-3.5 sm:gap-5">
               {/* Thumbnail */}
               <div
                 onClick={() => onOpenLesson(latestLesson.id)}
-                className="group relative aspect-video cursor-pointer overflow-hidden rounded-2xl sm:col-span-5"
+                className="group relative w-32 sm:w-48 aspect-video shrink-0 cursor-pointer overflow-hidden rounded-2xl"
               >
                 {latestLesson.sourceType === "YOUTUBE_EMBED" && latestLesson.youtubeVideoId ? (
                   <img
@@ -622,40 +502,51 @@ export function TodayHome({
                     className="h-full w-full"
                   />
                 )}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20 transition group-hover:bg-black/30">
+                  <span className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs">
+                    <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-current ml-0.5" />
+                  </span>
+                </div>
                 {formatDuration(latestLesson.durationSeconds) && (
-                  <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     {formatDuration(latestLesson.durationSeconds)}
                   </span>
                 )}
               </div>
 
-              {/* Info & Actions */}
-              <div className="sm:col-span-7 space-y-3.5">
-                <h3 className="line-clamp-2 text-[17px] font-extrabold leading-snug">
+              {/* Info & Compact Actions */}
+              <div className="min-w-0 flex-1 space-y-2">
+                <h3 className="line-clamp-2 text-[14.5px] sm:text-[16.5px] font-extrabold leading-snug">
                   {latestLesson.title}
                 </h3>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold">
-                    <Headphones className="h-3.5 w-3.5" style={{ color: "var(--brand-primary)" }} />
-                    {t("Listening", "Luyện nghe")}
-                  </span>
-                  <span className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold">
-                    {latestLesson.cefrLevel ?? "B1"} · {latestLesson.progressPercent}%
+                <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                  <Headphones className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                  <span>{t("Listening", "Luyện nghe")}</span>
+                  <span>·</span>
+                  <span>{latestLesson.cefrLevel ?? "B1"}</span>
+                  <span>·</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                    {latestLesson.progressPercent}%
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <button
                     type="button"
                     onClick={() => onOpenLesson(latestLesson.id)}
-                    className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
                   >
-                    <Play className="h-3.5 w-3.5 fill-current" />
+                    <Headphones className="h-3.5 w-3.5" />
                     <span>
                       {isAllLessonsCompleted
-                        ? t("Listen Again", "Nghe lại bài này")
-                        : t("Continue Listening", "Tiếp tục nghe")}
+                        ? t("Listen Again", "Nghe lại")
+                        : t("Continue", "Nghe tiếp")}
                     </span>
                   </button>
                   <button
@@ -663,9 +554,14 @@ export function TodayHome({
                     onClick={() =>
                       onTranslateLesson ? onTranslateLesson(latestLesson) : onNavigate("translation")
                     }
-                    className="glass-pill inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition hover:opacity-85"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-bold transition hover:opacity-85"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
                   >
-                    <Languages className="h-4 w-4" />
+                    <Languages className="h-3.5 w-3.5" />
                     <span>{t("Translate", "Luyện dịch")}</span>
                   </button>
                 </div>

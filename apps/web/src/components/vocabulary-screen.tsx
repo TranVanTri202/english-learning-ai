@@ -1209,26 +1209,35 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 <span>{t("Vocabulary Studio", "Từ vựng & FSRS")}</span>
               </span>
 
-              <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
-                {space === "library"
-                  ? t("Master English Vocabulary", "Học & ghi nhớ từ vựng thông minh")
-                  : t("My Vocabulary Notebook", "Sổ tay từ vựng cá nhân")}
-              </h1>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <h1 className="text-[20px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
+                    {space === "library"
+                      ? t("Master English Vocabulary", "Học & ghi nhớ từ vựng thông minh")
+                      : t("My Vocabulary Notebook", "Sổ tay từ vựng cá nhân")}
+                  </h1>
 
-              <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {space === "library"
-                  ? t(
-                      "Pick a goal track, practice 2-way Flashcards & mini-games, and save key words to your personal notebook.",
-                      "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều, chơi game ôn từ và lưu từ quan trọng vào sổ tay FSRS.",
-                    )
-                  : t(
-                      "Review your saved words with Flashcards, interactive games, and smart FSRS spaced repetition.",
-                      "Ôn tập các từ bạn đã lưu bằng Flashcard, trò chơi tương tác và lịch nhắc tự động FSRS.",
-                    )}
-              </p>
+                  <p className="text-[12.5px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    {space === "library"
+                      ? t(
+                          "Pick a goal track, practice 2-way Flashcards & mini-games, and save key words to your personal notebook.",
+                          "Chọn lộ trình mục tiêu, luyện Flashcard 2 chiều, chơi game ôn từ và lưu từ quan trọng vào sổ tay FSRS.",
+                        )
+                      : t(
+                          "Review your saved words with Flashcards, interactive games, and smart FSRS spaced repetition.",
+                          "Ôn tập các từ bạn đã lưu bằng Flashcard, trò chơi tương tác và lịch nhắc tự động FSRS.",
+                        )}
+                  </p>
+                </div>
+                <ThemeMascotImage
+                  pandaVariant="vocab"
+                  alt="Luma AI Vocabulary Coach"
+                  className="sm:hidden h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+                />
+              </div>
 
-              {/* Integrated 2-Space Pill Switcher */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              {/* Integrated 2-Space Switcher */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1236,8 +1245,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     setSelectedTrackId(null);
                     setSelectedTopicId(null);
                   }}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-extrabold transition ${
-                    space === "library" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition ${
+                    space === "library" ? "btn-primary shadow-sm" : "glass-pill hover:opacity-90"
                   }`}
                   style={
                     space === "library"
@@ -1255,8 +1264,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                     setSpace("notebook");
                     setNotebookMode("list");
                   }}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-extrabold transition ${
-                    space === "notebook" ? "btn-accent shadow-sm" : "glass-pill hover:opacity-90"
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition ${
+                    space === "notebook" ? "btn-primary shadow-sm" : "glass-pill hover:opacity-90"
                   }`}
                   style={
                     space === "notebook"
@@ -1294,7 +1303,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               </div>
             </div>
 
-            {/* Right 3D Vocabulary Robot + Speech Bubble */}
+            {/* Right Vocabulary Panda Mascot + Speech Bubble (Desktop) */}
             <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end pt-7 -mb-3 -mr-1 select-none pointer-events-none">
               <div
                 className="absolute top-0 right-1 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
@@ -1307,7 +1316,6 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 A–Z every day! 📚
               </div>
               <ThemeMascotImage
-                robotSrc="/illustrations/robots/robot-vocab.png"
                 pandaVariant="vocab"
                 alt="Luma AI Vocabulary Coach"
                 className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
@@ -1407,48 +1415,33 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               })()}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
-                >
-                  <BookMarked className="h-3.5 w-3.5" />
+            <div className="grid grid-cols-3 gap-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="rounded-xl p-2.5 text-center border bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-400/25">
+                <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-indigo-700 dark:text-indigo-300">
+                  <BookMarked className="h-4 w-4 shrink-0" />
+                  <span>{allNotebookItems.length}</span>
                 </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {allNotebookItems.length}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                   {t("Notebook", "Sổ tay")}
                 </div>
               </div>
 
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }}
-                >
-                  <Trophy className="h-3.5 w-3.5" />
+              <div className="rounded-xl p-2.5 text-center border bg-emerald-50/90 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25">
+                <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-emerald-700 dark:text-emerald-300">
+                  <Trophy className="h-4 w-4 shrink-0" />
+                  <span>{masteredCount}</span>
                 </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {masteredCount}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                   {t("Mastered", "Đã thuộc")}
                 </div>
               </div>
 
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--accent-warm-soft)" }}
-                >
-                  <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain" />
+              <div className="rounded-xl p-2.5 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25">
+                <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-amber-700 dark:text-amber-300">
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>{space === "notebook" ? notebookDueCount : dueLibraryWords.length}</span>
                 </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {space === "notebook" ? notebookDueCount : dueLibraryWords.length}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                   {t("Due", "Đến hạn")}
                 </div>
               </div>
@@ -2900,9 +2893,9 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
 
                 {/* Centered Flashcard Stage (max-w-760px) */}
                 <div className={"mx-auto max-w-[760px] pt-2"}>
-                  <div className="hidden sm:flex items-end justify-end gap-2 pr-4 -mb-3.5 relative z-10 pointer-events-none select-none">
+                  <div className="flex items-end justify-end gap-1.5 sm:gap-2 pr-2 sm:pr-4 -mb-2.5 sm:-mb-3.5 relative z-10 pointer-events-none select-none">
                       <div
-                        className="rounded-2xl rounded-br-sm border px-3.5 py-1.5 text-[12px] font-bold shadow-xs whitespace-nowrap mb-7"
+                        className="rounded-2xl rounded-br-sm border px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-[12px] font-bold shadow-xs whitespace-nowrap mb-3.5 sm:mb-7"
                         style={{
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-subtle)",
@@ -2914,7 +2907,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       <img
                         src="/illustrations/panda/panda-peek-bare.png"
                         alt="Luma Panda"
-                        className="h-24 w-auto object-contain drop-shadow-sm"
+                        className="h-14 sm:h-24 w-auto object-contain drop-shadow-sm"
                       />
                     </div>
 
@@ -4320,15 +4313,11 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                 return (
                   <div className="space-y-4">
                     <div className={"mx-auto max-w-[760px]"}>
-                      <div
-                        className={
-                          "flex flex-wrap items-end justify-between gap-2 pb-3 sm:pb-0"
-                        }
-                      >
-                        <div className={"sm:pb-3"}>{scopeBar}</div>
-                        <div className="hidden sm:flex items-end gap-2 -mb-3.5 relative z-10 select-none pointer-events-none pr-4">
+                      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 pb-0">
+                        <div className="sm:pb-3">{scopeBar}</div>
+                        <div className="flex items-end justify-end gap-1.5 sm:gap-2 -mb-2.5 sm:-mb-3.5 relative z-10 select-none pointer-events-none pr-2 sm:pr-4">
                             <div
-                              className="rounded-2xl rounded-br-sm border px-3.5 py-1.5 text-[12px] font-bold shadow-xs whitespace-nowrap mb-7"
+                              className="rounded-2xl rounded-br-sm border px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-[12px] font-bold shadow-xs whitespace-nowrap mb-3.5 sm:mb-7"
                               style={{
                                 backgroundColor: "var(--bg-surface)",
                                 borderColor: "var(--border-subtle)",
@@ -4340,7 +4329,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                             <img
                               src="/illustrations/panda/panda-peek-bare.png"
                               alt="Luma Panda"
-                              className="h-24 w-auto object-contain drop-shadow-sm"
+                              className="h-14 sm:h-24 w-auto object-contain drop-shadow-sm"
                             />
                           </div>
                       </div>
