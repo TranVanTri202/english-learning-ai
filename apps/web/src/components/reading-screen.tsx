@@ -4,16 +4,24 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Award,
+  BarChart3,
   BookOpen,
   Bookmark,
+  Check,
   CheckCircle2,
   Clock,
   Eye,
   EyeOff,
   Loader2,
+  Minus,
+  Play,
+  Plus,
   Sparkles,
+  Square,
   Volume2,
   X,
+  XCircle,
 } from "lucide-react";
 import type {
   CefrLevel,
@@ -23,38 +31,95 @@ import type {
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText, stopSpeech, type NeuralVoice } from "@/lib/speech";
+import { useGamificationStore } from "@/stores/gamification-store";
+import { useUiStore } from "@/stores/ui-store";
 import { VOICE_OPTIONS, useVoiceStore } from "@/stores/voice-store";
 
 interface ReadingScreenProps {
   t: (en: string, vi: string) => string;
   defaultLevel?: CefrLevel;
   onToast?: (msg: string) => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 const LEVELS: Array<CefrLevel | "ALL"> = ["ALL", "A1", "A2", "B1", "B2", "C1", "C2"];
 
-export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreenProps) {
+const LEVEL_STYLES: Record<
+  CefrLevel,
+  { lightBg: string; darkBg: string; color: string; darkColor: string }
+> = {
+  A1: { lightBg: "#DCFCE7", darkBg: "rgba(34,197,94,0.22)", color: "#15803D", darkColor: "#4ADE80" },
+  A2: { lightBg: "#D1FAE5", darkBg: "rgba(16,185,129,0.22)", color: "#047857", darkColor: "#34D399" },
+  B1: { lightBg: "#E0E7FF", darkBg: "rgba(99,102,241,0.24)", color: "#4338CA", darkColor: "#A5B4FC" },
+  B2: { lightBg: "#EDE9FE", darkBg: "rgba(139,92,246,0.24)", color: "#6D28D9", darkColor: "#C4B5FD" },
+  C1: { lightBg: "#FEF3C7", darkBg: "rgba(245,158,11,0.22)", color: "#B45309", darkColor: "#FCD34D" },
+  C2: { lightBg: "#FFE4E6", darkBg: "rgba(244,63,94,0.22)", color: "#BE123C", darkColor: "#FDA4AF" },
+};
+
+const QUICK_TOPICS = [
+  { labelVi: "Đời sống hằng ngày", labelEn: "Daily life", value: "Daily life in a modern city" },
+  { labelVi: "Công nghệ & AI", labelEn: "Tech & AI", value: "How AI is changing everyday work" },
+  { labelVi: "Du lịch & Văn hóa", labelEn: "Travel & Culture", value: "A memorable trip to a coastal town" },
+  { labelVi: "Công việc & Văn phòng", labelEn: "Work & Career", value: "Working remotely with an international team" },
+  { labelVi: "Truyện ngắn truyền cảm hứng", labelEn: "Short Story", value: "A heartwarming short story about friendship" },
+];
+
+export function ReadingScreen({
+  t,
+  defaultLevel = "B1",
+  onToast,
+  onFocusModeChange,
+}: ReadingScreenProps) {
   const queryClient = useQueryClient();
+  const darkMode = useUiStore((s) => s.darkMode);
+  const { recordCorrect, recordWrong } = useGamificationStore();
+
   const [levelFilter, setLevelFilter] = useState<CefrLevel | "ALL">("ALL");
   const [selectedStory, setSelectedStory] = useState<ReadingStoryDto | null>(null);
+  const [mobileRoomTab, setMobileRoomTab] = useState<"story" | "quiz">("story");
+  const [fontSize, setFontSize] = useState<number>(16);
   const [showAllVi, setShowAllVi] = useState(false);
   const [revealedParaVi, setRevealedParaVi] = useState<Record<number, boolean>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [completedStoryIds, setCompletedStoryIds] = useState<Record<string, boolean>>({});
+  const [savedWordsCount, setSavedWordsCount] = useState<number>(0);
+  const [isReadingAloud, setIsReadingAloud] = useState(false);
+
   const voice = useVoiceStore((s) => s.voice);
   const speechRate = useVoiceStore((s) => s.rate);
   const setVoice = useVoiceStore((s) => s.setVoice);
+
+  // AI Story Generator Modal
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [genLevel, setGenLevel] = useState<CefrLevel>(defaultLevel);
+  const [genTopic, setGenTopic] = useState("");
+
+  // Word lookup & save modal
+  const [vocabModalOpen, setVocabModalOpen] = useState(false);
+  const [vocabTerm, setVocabTerm] = useState("");
+  const [vocabLookup, setVocabLookup] = useState<VocabularyLookupResponseDto | null>(null);
+
+  useEffect(() => {
+    onFocusModeChange?.(Boolean(selectedStory));
+    return () => onFocusModeChange?.(false);
+  }, [selectedStory, onFocusModeChange]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const raw = window.localStorage.getItem("luma_completed_stories");
-      if (raw) {
-        setCompletedStoryIds(JSON.parse(raw) as Record<string, boolean>);
-      }
+      if (raw) setCompletedStoryIds(JSON.parse(raw) as Record<string, boolean>);
+      const rawSaved = window.localStorage.getItem("luma_reading_saved_words");
+      if (rawSaved) setSavedWordsCount(Number(rawSaved) || 0);
     } catch {
-      // Ignore storage errors
+      // ignore
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
   }, []);
 
   const markStoryCompleted = (storyId: string) => {
@@ -64,21 +129,11 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
       try {
         window.localStorage.setItem("luma_completed_stories", JSON.stringify(next));
       } catch {
-        // Ignore storage errors
+        // ignore
       }
       return next;
     });
   };
-  const [isReadingAloud, setIsReadingAloud] = useState(false);
-
-  // AI Story generator state
-  const [genLevel, setGenLevel] = useState<CefrLevel>(defaultLevel);
-  const [genTopic, setGenTopic] = useState("");
-
-  // Word lookup & save modal state
-  const [vocabModalOpen, setVocabModalOpen] = useState(false);
-  const [vocabTerm, setVocabTerm] = useState("");
-  const [vocabLookup, setVocabLookup] = useState<VocabularyLookupResponseDto | null>(null);
 
   const storiesQuery = useQuery({
     queryKey: ["reading-stories"],
@@ -92,13 +147,18 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
         topic: genTopic.trim() || undefined,
       }),
     onSuccess: (story) => {
+      setAiModalOpen(false);
       setGenTopic("");
       void queryClient.invalidateQueries({ queryKey: ["reading-stories"] });
       openStory(story);
-      onToast?.(t("Created a new illustrated story!", "Đã tạo truyện mới kèm minh họa!"));
+      onToast?.(t("Created a new illustrated story!", "Đã tạo bài đọc mới kèm ảnh minh họa!"));
     },
     onError: (err) => {
-      onToast?.(err instanceof Error ? err.message : t("Failed to create story", "Không tạo được truyện"));
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Failed to create story right now", "AI tạm thời bận, bạn thử lại sau nhé!"),
+      );
     },
   });
 
@@ -107,6 +167,9 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
       apiClient.lookupVocabulary({ term, originalSentence }),
     onSuccess: (res) => {
       setVocabLookup(res);
+    },
+    onError: () => {
+      onToast?.(t("Could not look up this word", "Không tra được từ này lúc này"));
     },
   });
 
@@ -118,12 +181,20 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["vocabulary"] });
       void queryClient.invalidateQueries({ queryKey: ["review-due"] });
-      void queryClient.invalidateQueries({ queryKey: ["progress-summary"] });
+      setSavedWordsCount((prev) => {
+        const next = prev + 1;
+        try {
+          window.localStorage.setItem("luma_reading_saved_words", String(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
       setVocabModalOpen(false);
-      onToast?.(t("Saved to vocabulary list!", "Đã thêm vào danh sách từ vựng!"));
+      onToast?.(t("Saved word to your Vocabulary deck!", "Đã lưu từ vào Sổ tay từ vựng (FSRS)!"));
     },
-    onError: (err) => {
-      onToast?.(err instanceof Error ? err.message : t("Failed to save word", "Không lưu được từ"));
+    onError: () => {
+      onToast?.(t("Could not save word", "Không lưu được từ vựng"));
     },
   });
 
@@ -131,18 +202,59 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
     stopSpeech();
     setIsReadingAloud(false);
     setSelectedStory(story);
+    setMobileRoomTab("story");
     setShowAllVi(false);
     setRevealedParaVi({});
     setQuizAnswers({});
   };
 
-  const openWordLookup = (rawWord: string, paragraphText: string) => {
-    const cleaned = rawWord.replace(/^[^\w']+|[^\w']+$/g, "").trim();
-    if (!cleaned) return;
-    setVocabTerm(cleaned);
+  const handleCloseStory = () => {
+    stopSpeech();
+    setIsReadingAloud(false);
+    setSelectedStory(null);
+  };
+
+  const handleWordClick = (rawWord: string, sentence: string) => {
+    const clean = rawWord.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "");
+    if (!clean || clean.length < 2) return;
+    setVocabTerm(clean);
     setVocabLookup(null);
     setVocabModalOpen(true);
-    lookupVocabMutation.mutate({ term: cleaned, originalSentence: paragraphText });
+    lookupVocabMutation.mutate({ term: clean, originalSentence: sentence });
+  };
+
+  const handleReadFullStory = () => {
+    if (!selectedStory) return;
+    if (isReadingAloud) {
+      stopSpeech();
+      setIsReadingAloud(false);
+      return;
+    }
+    const fullText = selectedStory.paragraphs.map((p) => p.en).join(" ");
+    setIsReadingAloud(true);
+    speakText(fullText, speechRate, voice);
+  };
+
+  const handleAnswerQuiz = (qIdx: number, optIdx: number) => {
+    if (!selectedStory || quizAnswers[qIdx] !== undefined) return;
+    const question = selectedStory.questions[qIdx];
+    if (!question) return;
+    const isCorrect = optIdx === question.correctIndex;
+    const nextAnswers = { ...quizAnswers, [qIdx]: optIdx };
+    setQuizAnswers(nextAnswers);
+
+    if (isCorrect) {
+      playSuccessSound();
+      recordCorrect({ baseXp: 12 });
+    } else {
+      playErrorSound();
+      recordWrong();
+    }
+
+    if (Object.keys(nextAnswers).length === selectedStory.questions.length) {
+      markStoryCompleted(selectedStory.id);
+      playSuccessSound("big");
+    }
   };
 
   const handleGenerateSubmit = (e: FormEvent) => {
@@ -154,431 +266,534 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
   const stories = storiesQuery.data ?? [];
   const filteredStories =
     levelFilter === "ALL" ? stories : stories.filter((s) => s.cefrLevel === levelFilter);
+  const completedCount = stories.filter((s) => completedStoryIds[s.id]).length;
+  const overallPct = stories.length > 0 ? Math.round((completedCount / stories.length) * 100) : 0;
+  const resumeStory =
+    stories.find((s) => !completedStoryIds[s.id]) ?? stories[0] ?? null;
 
-  // STORY READER VIEW
+  // =========================================================================
+  // VIEW 2: INTERACTIVE READING ROOM
+  // =========================================================================
   if (selectedStory) {
     const answeredCount = Object.keys(quizAnswers).length;
     const correctCount = selectedStory.questions.filter(
-      (q, i) => quizAnswers[i] === q.correctIndex,
+      (q, idx) => quizAnswers[idx] === q.correctIndex,
     ).length;
+    const lvlStyle = LEVEL_STYLES[selectedStory.cefrLevel];
 
     return (
-      <div className="max-w-3xl mx-auto space-y-5">
-        {/* Top Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              stopSpeech();
-              setIsReadingAloud(false);
-              setSelectedStory(null);
-            }}
-            className="px-3.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5"
+      <div className="mx-auto max-w-[1120px] space-y-5 px-4 pt-4 pb-12 sm:px-0 sm:pt-1 page-enter">
+        {/* Top Bar */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handleCloseStory}
+              className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold transition hover:opacity-85"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{t("Reading Library", "Thư viện đọc")}</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Font size controls */}
+              <div
+                className="inline-flex items-center rounded-xl border p-0.5"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFontSize((f) => Math.max(14, f - 1))}
+                  className="rounded-lg p-1.5 hover:opacity-80"
+                  title={t("Smaller text", "Giảm cỡ chữ")}
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-1.5 text-[11.5px] font-bold" style={{ color: "var(--text-muted)" }}>
+                  {fontSize}px
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFontSize((f) => Math.min(22, f + 1))}
+                  className="rounded-lg p-1.5 hover:opacity-80"
+                  title={t("Larger text", "Tăng cỡ chữ")}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Toggle all Vietnamese */}
+              <button
+                type="button"
+                onClick={() => setShowAllVi((v) => !v)}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold"
+              >
+                {showAllVi ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <span>{showAllVi ? t("Hide VI", "Ẩn dịch") : t("Show VI", "Hiện dịch")}</span>
+              </button>
+
+              {/* Read Aloud */}
+              <button
+                type="button"
+                onClick={handleReadFullStory}
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[12px] font-bold"
+              >
+                {isReadingAloud ? (
+                  <>
+                    <Square className="h-3 w-3 fill-current" />
+                    <span>{t("Stop", "Dừng đọc")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5" />
+                    <span>{t("Listen", "Nghe cả bài")}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Tab Switcher (Story | Quiz) */}
+          <div
+            className="grid grid-cols-2 lg:hidden rounded-2xl border p-1"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
-              color: "var(--text-secondary)",
             }}
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t("All Stories", "Danh sách truyện")}</span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={voice}
-              onChange={(e) => setVoice(e.target.value as NeuralVoice)}
-              className="px-2.5 py-2 rounded-xl border text-[12.5px] font-medium"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-secondary)",
-              }}
-              aria-label="Voice"
-            >
-              {VOICE_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.name} ({opt.accent} · {opt.gender === "female" ? t("F", "Nữ") : t("M", "Nam")})
-                </option>
-              ))}
-            </select>
-
             <button
               type="button"
-              onClick={() => {
-                if (isReadingAloud) {
-                  stopSpeech();
-                  setIsReadingAloud(false);
-                } else {
-                  setIsReadingAloud(true);
-                  speakText(
-                    selectedStory.paragraphs.map((p) => p.en).join(" "),
-                    speechRate,
-                    voice,
-                    () => setIsReadingAloud(false),
-                  );
-                }
-              }}
-              className="px-3.5 py-2 rounded-xl border text-[13px] font-semibold inline-flex items-center gap-1.5"
-              style={{
-                backgroundColor: isReadingAloud
-                  ? "var(--accent-warm-soft)"
-                  : "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-                color: isReadingAloud ? "var(--accent-warm-text)" : "var(--brand-primary-text)",
-              }}
+              onClick={() => setMobileRoomTab("story")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold transition ${
+                mobileRoomTab === "story" ? "btn-primary shadow-xs" : ""
+              }`}
+              style={mobileRoomTab === "story" ? undefined : { color: "var(--text-secondary)" }}
             >
-              <Volume2 className="w-4 h-4" />
-              <span>
-                {isReadingAloud
-                  ? t("Stop", "Dừng đọc")
-                  : t("Read Aloud", "Nghe đọc cả truyện")}
-              </span>
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{t("Story", "Bài đọc")}</span>
             </button>
-
             <button
               type="button"
-              onClick={() => setShowAllVi((v) => !v)}
-              className="px-3.5 py-2 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5"
-              style={{
-                backgroundColor: showAllVi
-                  ? "var(--accent-lavender-soft)"
-                  : "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                color: showAllVi ? "var(--accent-lavender-text)" : "var(--text-secondary)",
-              }}
+              onClick={() => setMobileRoomTab("quiz")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[12.5px] font-bold transition ${
+                mobileRoomTab === "quiz" ? "btn-primary shadow-xs" : ""
+              }`}
+              style={mobileRoomTab === "quiz" ? undefined : { color: "var(--text-secondary)" }}
             >
-              {showAllVi ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              <span>{showAllVi ? t("Hide Vietnamese", "Ẩn bản dịch") : t("Show Vietnamese", "Hiện bản dịch")}</span>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>
+                {t("Quiz", "Câu hỏi")} ({answeredCount}/{selectedStory.questions.length})
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Illustrated Story Hero */}
-        <article className="luma-card overflow-hidden">
-          <div className="relative aspect-[16/9] max-h-[340px] w-full bg-black overflow-hidden">
-            <img
-              src={selectedStory.imageUrl}
-              alt={selectedStory.title}
-              className="w-full h-full object-cover"
-            />
-            <div
-              className="absolute inset-0 flex flex-col justify-end p-5 md:p-7"
-              style={{
-                background:
-                  "linear-gradient(to top, rgba(20, 30, 26, 0.85) 0%, rgba(20, 30, 26, 0.2) 60%, transparent 100%)",
-              }}
-            >
-              <div className="flex flex-wrap items-center gap-2 mb-2">
+        {/* 2-Column Reading Layout */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+          {/* LEFT: ILLUSTRATED STORY */}
+          <article
+            className={`lg:col-span-7 luma-card overflow-hidden ${
+              mobileRoomTab === "quiz" ? "hidden lg:block" : "block"
+            }`}
+          >
+            {/* Cover Illustration */}
+            <div className="relative h-52 sm:h-64 w-full overflow-hidden">
+              <img
+                src={selectedStory.imageUrl}
+                alt={selectedStory.title}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+              <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
                 <span
-                  className="px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
+                  className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold shadow-xs"
                   style={{
-                    backgroundColor: "var(--brand-primary-action)",
-                    color: "#FFFFFF",
+                    backgroundColor: darkMode ? lvlStyle.darkBg : lvlStyle.lightBg,
+                    color: darkMode ? lvlStyle.darkColor : lvlStyle.color,
                   }}
                 >
                   {selectedStory.cefrLevel}
                 </span>
-                <span
-                  className="px-2.5 py-0.5 rounded-full text-[11.5px] font-medium"
-                  style={{ backgroundColor: "rgba(255,255,255,0.2)", color: "#FFFFFF" }}
-                >
-                  {selectedStory.topic} · {selectedStory.readingMinutes} {t("min read", "phút đọc")}
+                <span className="rounded-lg bg-black/45 backdrop-blur-sm px-2.5 py-1 text-[11px] font-bold text-white">
+                  {selectedStory.topic}
                 </span>
               </div>
-              <h1 className="text-xl md:text-2xl font-bold text-white leading-snug">
-                {selectedStory.title}
-              </h1>
-              <p className="text-[13.5px] text-white/85">{selectedStory.titleVi}</p>
+              <div className="absolute bottom-3.5 left-4 right-4 text-white space-y-0.5">
+                <h1 className="text-[20px] sm:text-[24px] font-extrabold leading-tight drop-shadow-xs">
+                  {selectedStory.title}
+                </h1>
+                <p className="text-[13px] font-medium text-white/85">{selectedStory.titleVi}</p>
+              </div>
             </div>
-          </div>
 
-          {/* Interactive Story Body */}
-          <div className="p-5 md:p-8 space-y-6">
+            {/* Tap-to-lookup tip + Voice picker */}
             <div
-              className="text-[12.5px] px-3.5 py-2 rounded-xl inline-flex items-center gap-2"
+              className="flex flex-wrap items-center justify-between gap-2 border-b px-4 sm:px-6 py-2.5 text-[12px]"
               style={{
-                backgroundColor: "var(--brand-primary-soft)",
-                color: "var(--brand-primary-text)",
+                backgroundColor: "var(--bg-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-secondary)",
               }}
             >
-              <BookOpen className="w-4 h-4 shrink-0" />
               <span>
-                {t(
-                  "Tip: Click any English word to look up its meaning and save it to your flashcards.",
-                  "Mẹo: Bấm vào bất kỳ từ tiếng Anh nào để tra nghĩa tức thì và lưu vào sổ tay ôn tập.",
-                )}
+                💡 {t("Tap any English word to look up & save to Vocabulary.", "Chạm vào bất kỳ từ tiếng Anh nào để tra nghĩa & lưu vào Từ vựng.")}
               </span>
+              <select
+                value={voice}
+                onChange={(e) => setVoice(e.target.value as NeuralVoice)}
+                className="rounded-lg border px-2 py-1 text-[11.5px] font-semibold outline-none"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                {VOICE_OPTIONS.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} ({v.accent})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="space-y-5">
+            {/* Paragraphs */}
+            <div className="p-4 sm:p-6 space-y-5">
               {selectedStory.paragraphs.map((para, pIdx) => {
-                const showParaVi = showAllVi || Boolean(revealedParaVi[pIdx]);
+                const isViVisible = showAllVi || Boolean(revealedParaVi[pIdx]);
+                const tokens = para.en.split(/(\s+)/);
                 return (
                   <div
                     key={pIdx}
-                    className="p-4 rounded-2xl border space-y-2.5"
+                    className="rounded-2xl border p-4 space-y-2.5 transition"
                     style={{
-                      backgroundColor: "var(--bg-canvas)",
+                      backgroundColor: "var(--bg-surface)",
                       borderColor: "var(--border-subtle)",
                     }}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-[16.5px] leading-relaxed flex flex-wrap gap-x-1 gap-y-0.5">
-                        {para.en.split(/\s+/).map((word, wIdx) => (
-                          <span
-                            key={`${pIdx}-${wIdx}`}
-                            onClick={() => openWordLookup(word, para.en)}
-                            className="cursor-pointer rounded px-0.5 hover:underline transition-colors"
-                            title={t("Click to look up & save", "Bấm để tra nghĩa & lưu từ")}
+                    <p
+                      className="leading-[1.85] font-medium"
+                      style={{ fontSize: `${fontSize}px`, color: "var(--text-primary)" }}
+                    >
+                      {tokens.map((tok, tIdx) =>
+                        /^\s+$/.test(tok) ? (
+                          <span key={tIdx}>{tok}</span>
+                        ) : (
+                          <button
+                            key={tIdx}
+                            type="button"
+                            onClick={() => handleWordClick(tok, para.en)}
+                            className="inline rounded px-0.5 transition hover:bg-indigo-100 dark:hover:bg-indigo-500/30 hover:text-indigo-700 dark:hover:text-indigo-200 cursor-pointer"
                           >
-                            {word}
-                          </span>
-                        ))}
-                      </p>
+                            {tok}
+                          </button>
+                        ),
+                      )}
+                    </p>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsReadingAloud(false);
-                            speakText(para.en, speechRate, voice);
-                          }}
-                          className="p-1.5 rounded-lg hover:opacity-80"
-                          style={{ color: "var(--brand-primary-text)" }}
-                          title={t("Listen to paragraph", "Nghe đoạn này")}
-                        >
-                          <Volume2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setRevealedParaVi((prev) => ({ ...prev, [pIdx]: !prev[pIdx] }))
-                          }
-                          className="p-1.5 rounded-lg hover:opacity-80"
-                          style={{ color: "var(--text-muted)" }}
-                          title={t("Toggle translation", "Xem/ẩn nghĩa đoạn này")}
-                        >
-                          {showParaVi ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {showParaVi && (
+                    {isViVisible && (
                       <p
-                        className="text-[13.5px] leading-relaxed pt-2 border-t"
+                        className="rounded-xl px-3 py-2 text-[13.5px] leading-relaxed"
                         style={{
-                          borderColor: "var(--border-subtle)",
+                          backgroundColor: darkMode ? "rgba(92,92,230,0.12)" : "#F4F4FC",
                           color: "var(--text-secondary)",
                         }}
                       >
                         {para.vi}
                       </p>
                     )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </article>
 
-        {/* Quick Comprehension Quiz */}
-        {selectedStory.questions.length > 0 && (
-          <section className="luma-card p-5 md:p-7 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[16.5px] font-bold">
-                {t("Quick Comprehension Check", "Kiểm tra đọc hiểu nhanh")}
-              </h2>
-              <span className="text-[13px] font-semibold" style={{ color: "var(--brand-primary-text)" }}>
-                {correctCount}/{selectedStory.questions.length} {t("correct", "câu đúng")}
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              {selectedStory.questions.map((q, qIdx) => {
-                const chosen = quizAnswers[qIdx];
-                const isAnswered = chosen !== undefined;
-                const isCorrect = chosen === q.correctIndex;
-                return (
-                  <div
-                    key={qIdx}
-                    className="p-4 rounded-2xl border space-y-2.5"
-                    style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                  >
-                    <div className="font-semibold text-[14.5px]">
-                      {qIdx + 1}. {q.question}
-                    </div>
-                    <div className="grid grid-cols-1 gap-2">
-                      {q.options.map((opt, optIdx) => {
-                        const isThisChosen = chosen === optIdx;
-                        const isThisCorrect = optIdx === q.correctIndex;
-                        let bg = "var(--bg-surface)";
-                        let border = "var(--border-subtle)";
-                        let fg = "var(--text-primary)";
-
-                        if (isAnswered) {
-                          if (isThisCorrect) {
-                            bg = "var(--status-success-soft)";
-                            border = "var(--status-success)";
-                            fg = "var(--status-success-text)";
-                          } else if (isThisChosen) {
-                            bg = "var(--status-error-soft)";
-                            border = "var(--status-error)";
-                            fg = "var(--status-error-text)";
-                          }
-                        }
-
-                        return (
-                          <button
-                            key={optIdx}
-                            type="button"
-                            onClick={() => {
-                              if (optIdx === q.correctIndex) {
-                                playSuccessSound();
-                              } else {
-                                playErrorSound();
-                              }
-                              setQuizAnswers((prev) => {
-                                const next = { ...prev, [qIdx]: optIdx };
-                                if (
-                                  selectedStory &&
-                                  Object.keys(next).length >= selectedStory.questions.length
-                                ) {
-                                  markStoryCompleted(selectedStory.id);
-                                }
-                                return next;
-                              });
-                            }}
-                            className="px-3.5 py-2.5 rounded-xl border text-left text-[13.5px] font-medium transition-colors"
-                            style={{ backgroundColor: bg, borderColor: border, color: fg }}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {isAnswered && (
-                      <div
-                        className="text-[12.5px] pt-1 flex items-start gap-1.5"
-                        style={{
-                          color: isCorrect
-                            ? "var(--status-success-text)"
-                            : "var(--text-secondary)",
-                        }}
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void speakText(para.en, speechRate, voice)}
+                        className="inline-flex items-center gap-1 text-[11.5px] font-bold hover:opacity-80"
+                        style={{ color: "var(--brand-primary)" }}
                       >
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span>{q.explanationVi}</span>
-                      </div>
-                    )}
+                        <Volume2 className="h-3.5 w-3.5" />
+                        <span>{t("Listen paragraph", "Nghe đoạn này")}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedParaVi((prev) => ({ ...prev, [pIdx]: !prev[pIdx] }))
+                        }
+                        className="inline-flex items-center gap-1 text-[11.5px] font-bold hover:opacity-80"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        {isViVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                        <span>{isViVisible ? t("Hide translation", "Ẩn dịch") : t("Translate", "Xem dịch")}</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
-            </div>
 
-            {answeredCount === selectedStory.questions.length &&
-              correctCount === selectedStory.questions.length && (
-                <div
-                  className="p-4 rounded-2xl text-center font-semibold text-[14px]"
-                  style={{
-                    backgroundColor: "var(--status-success-soft)",
-                    color: "var(--status-success-text)",
-                  }}
+              {/* Mobile CTA to jump to Quiz */}
+              <div className="lg:hidden pt-1">
+                <button
+                  type="button"
+                  onClick={() => setMobileRoomTab("quiz")}
+                  className="btn-primary w-full rounded-xl py-2.5 text-[13.5px] font-bold"
                 >
                   {t(
-                    "Awesome! You understood the entire story!",
-                    "Tuyệt vời! Bạn đã hiểu trọn vẹn câu chuyện này!",
+                    `Answer ${selectedStory.questions.length} Comprehension Questions →`,
+                    `Làm ${selectedStory.questions.length} câu hỏi đọc hiểu →`,
                   )}
+                </button>
+              </div>
+            </div>
+          </article>
+
+          {/* RIGHT: COMPREHENSION QUIZ */}
+          <aside
+            className={`lg:col-span-5 space-y-4 lg:sticky lg:top-20 ${
+              mobileRoomTab === "story" ? "hidden lg:block" : "block"
+            }`}
+          >
+            <div className="luma-card p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[15px] font-extrabold">
+                  <Sparkles className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                  <span>{t("Comprehension Check", "Kiểm tra đọc hiểu")}</span>
+                </div>
+                <span
+                  className="rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  {correctCount}/{selectedStory.questions.length} {t("correct", "đúng")}
+                </span>
+              </div>
+
+              <div className="space-y-4">
+                {selectedStory.questions.map((q, qIdx) => {
+                  const chosen = quizAnswers[qIdx];
+                  const answered = chosen !== undefined;
+                  return (
+                    <div
+                      key={qIdx}
+                      className="rounded-2xl border p-3.5 space-y-2.5"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      <div className="text-[13.5px] font-extrabold leading-snug">
+                        <span style={{ color: "var(--brand-primary)" }}>{qIdx + 1}. </span>
+                        {q.question}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {q.options.map((opt, oIdx) => {
+                          const isCorrectOpt = oIdx === q.correctIndex;
+                          const isChosen = chosen === oIdx;
+                          let style: React.CSSProperties = {
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-subtle)",
+                          };
+                          if (answered) {
+                            if (isCorrectOpt) {
+                              style = {
+                                backgroundColor: darkMode ? "rgba(16,185,129,0.2)" : "#ECFDF5",
+                                borderColor: "#10B981",
+                              };
+                            } else if (isChosen && !isCorrectOpt) {
+                              style = {
+                                backgroundColor: darkMode ? "rgba(239,68,68,0.2)" : "#FEF2F2",
+                                borderColor: "#EF4444",
+                              };
+                            }
+                          }
+                          return (
+                            <button
+                              key={oIdx}
+                              type="button"
+                              disabled={answered}
+                              onClick={() => handleAnswerQuiz(qIdx, oIdx)}
+                              className="w-full flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-[13px] font-semibold transition hover:border-[var(--brand-primary)] disabled:cursor-default"
+                              style={style}
+                            >
+                              <span
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                              >
+                                {String.fromCharCode(65 + oIdx)}
+                              </span>
+                              <span className="flex-1 min-w-0">{opt}</span>
+                              {answered && isCorrectOpt && (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                              )}
+                              {answered && isChosen && !isCorrectOpt && (
+                                <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {answered && (
+                        <div
+                          className="rounded-xl px-3 py-2 text-[12px] leading-relaxed"
+                          style={{
+                            backgroundColor: darkMode ? "rgba(92,92,230,0.14)" : "#F4F4FC",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          💡 {q.explanationVi}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {answeredCount === selectedStory.questions.length && (
+                <div
+                  className="rounded-2xl border p-4 text-center space-y-2.5"
+                  style={{
+                    backgroundColor: darkMode ? "rgba(16,185,129,0.12)" : "#ECFDF5",
+                    borderColor: darkMode ? "rgba(52,211,153,0.3)" : "#A7F3D0",
+                  }}
+                >
+                  <div className="text-[14.5px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                    {t("Story Completed! 🎉", "Hoàn thành bài đọc! 🎉")} ({correctCount}/{selectedStory.questions.length})
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCloseStory}
+                    className="btn-primary rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                  >
+                    {t("Choose Next Story →", "Chọn bài đọc tiếp theo →")}
+                  </button>
                 </div>
               )}
-          </section>
-        )}
+            </div>
+          </aside>
+        </div>
 
-        {/* Word Lookup & Save Modal */}
+        {/* WORD LOOKUP & SAVE MODAL */}
         {vocabModalOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
             onClick={() => setVocabModalOpen(false)}
           >
             <div
-              className="luma-card w-full max-w-md p-6 space-y-4 shadow-2xl"
+              className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border p-5 shadow-2xl space-y-4"
+              style={{
+                backgroundColor: "var(--bg-surface-strong)",
+                borderColor: "var(--border-subtle)",
+              }}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xl font-bold">{vocabTerm}</h3>
+                    <h3 className="text-[20px] font-extrabold">{vocabTerm}</h3>
                     <button
                       type="button"
-                      onClick={() => speakText(vocabTerm)}
-                      className="p-1.5 rounded-lg"
+                      onClick={() => void speakText(vocabTerm, speechRate, voice)}
+                      className="rounded-lg p-1.5 hover:opacity-80"
                       style={{
-                        backgroundColor: "var(--bg-elevated)",
+                        backgroundColor: "var(--brand-primary-soft)",
                         color: "var(--brand-primary-text)",
                       }}
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="h-4 w-4" />
                     </button>
                   </div>
                   {vocabLookup?.ipa && (
-                    <div className="text-[13px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                      {vocabLookup.ipa}
-                      {vocabLookup.partOfSpeech ? ` · ${vocabLookup.partOfSpeech}` : ""}
-                    </div>
+                    <p className="text-[12.5px] font-mono" style={{ color: "var(--text-muted)" }}>
+                      {vocabLookup.ipa} {vocabLookup.partOfSpeech ? `· ${vocabLookup.partOfSpeech}` : ""}
+                    </p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setVocabModalOpen(false)}
-                  className="p-1.5 rounded-lg"
-                  style={{ color: "var(--text-muted)" }}
+                  className="rounded-xl p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
               {lookupVocabMutation.isPending ? (
-                <div className="py-6 flex items-center justify-center gap-2 text-[13.5px]">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{t("Looking up...", "Đang tra nghĩa...")}</span>
+                <div className="py-6 flex items-center justify-center gap-2 text-[13px]" style={{ color: "var(--text-secondary)" }}>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{t("Looking up in context...", "Đang tra nghĩa theo ngữ cảnh...")}</span>
                 </div>
               ) : vocabLookup ? (
                 <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl space-y-1" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                    <div className="text-[15px] font-semibold" style={{ color: "var(--brand-primary-text)" }}>
-                      {vocabLookup.viMeaning}
-                    </div>
-                    <div className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                      {vocabLookup.enDefinition}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={saveVocabMutation.isPending || vocabLookup.alreadySaved}
-                    onClick={() => saveVocabMutation.mutate()}
-                    className="w-full py-2.5 px-4 rounded-xl font-semibold text-[13.5px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  <div
+                    className="rounded-2xl border p-3.5 space-y-1"
                     style={{
-                      backgroundColor: "var(--brand-primary-action)",
-                      color: "#FFFFFF",
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
                     }}
                   >
-                    {saveVocabMutation.isPending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Bookmark className="w-4 h-4" />
+                    <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                      {t("Vietnamese Meaning", "Nghĩa tiếng Việt")}
+                    </div>
+                    <div className="text-[15px] font-extrabold">{vocabLookup.viMeaning}</div>
+                    {vocabLookup.enDefinition && (
+                      <p className="text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                        {vocabLookup.enDefinition}
+                      </p>
                     )}
-                    <span>
-                      {vocabLookup.alreadySaved
-                        ? t("Already in your vocabulary", "Đã có trong sổ tay")
-                        : t("Add to Vocabulary List", "Thêm vào sổ tay từ vựng")}
-                    </span>
-                  </button>
+                  </div>
+
+                  {vocabLookup.collocations.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 px-0.5">
+                      {vocabLookup.collocations.slice(0, 4).map((col) => (
+                        <span
+                          key={col}
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          {col}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                    <button
+                      type="button"
+                      onClick={() => setVocabModalOpen(false)}
+                      className="rounded-xl border px-4 py-2 text-[13px] font-bold"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {t("Close", "Đóng")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saveVocabMutation.isPending}
+                      onClick={() => saveVocabMutation.mutate()}
+                      className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold disabled:opacity-60"
+                    >
+                      {saveVocabMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Bookmark className="h-4 w-4" />
+                      )}
+                      <span>{t("Save to Vocabulary", "Lưu vào Từ vựng")}</span>
+                    </button>
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -588,185 +803,423 @@ export function ReadingScreen({ t, defaultLevel = "A2", onToast }: ReadingScreen
     );
   }
 
-  // STORY LIBRARY VIEW
+  // =========================================================================
+  // VIEW 1: SMART READING HUB (PANDA STUDIO)
+  // =========================================================================
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
-      {/* Level Filter + AI Story Generator */}
-      <div className="luma-card p-4 md:p-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold">
-              {t("Illustrated English Stories", "Truyện đọc hiểu có minh họa")}
-            </h2>
-            <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-              {t(
-                "Read stories by level, listen aloud, tap any word to save it, and test your understanding.",
-                "Đọc truyện theo cấp độ A1–C2, nghe phát âm, chạm từ mới để lưu và làm trắc nghiệm nhanh.",
-              )}
-            </p>
-          </div>
-
-          <div className="flex flex-nowrap overflow-x-auto gap-1.5 shrink-0">
-            {LEVELS.map((lvl) => {
-              const active = levelFilter === lvl;
-              return (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setLevelFilter(lvl)}
-                  className="px-2.5 py-1.5 rounded-xl text-[12.5px] font-semibold border transition-colors shrink-0"
-                  style={{
-                    backgroundColor: active ? "var(--brand-primary-action)" : "var(--bg-canvas)",
-                    borderColor: active ? "var(--brand-primary-action)" : "var(--border-subtle)",
-                    color: active ? "#FFFFFF" : "var(--text-secondary)",
-                  }}
-                >
-                  {lvl === "ALL" ? t("All", "Tất cả") : lvl}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Create Custom AI Story Bar */}
-        <form
-          onSubmit={handleGenerateSubmit}
-          className="pt-3 border-t flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
-          style={{ borderColor: "var(--border-subtle)" }}
+    <div className="space-y-4 sm:space-y-5 pb-10 page-enter">
+      {/* ROW 1: HERO BANNER (8 cols) + PROGRESS CARD (4 cols) */}
+      <div className="grid grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-12">
+        <section
+          className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
+          style={{
+            background: darkMode
+              ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+              : "linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%)",
+            borderColor: !darkMode ? "#e2e0f4" : undefined,
+          }}
         >
-          <select
-            value={genLevel}
-            onChange={(e) => setGenLevel(e.target.value as CefrLevel)}
-            className="px-3 py-2 rounded-xl border text-[13px] font-semibold"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
-            {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={genTopic}
-            onChange={(e) => setGenTopic(e.target.value)}
-            placeholder={t(
-              "Optional topic (e.g. A rainy day in Hanoi, Job interview...)",
-              "Chủ đề tùy chọn (vd: Ngày mưa ở Hà Nội, Du lịch Nhật Bản...)",
-            )}
-            className="flex-1 px-3.5 py-2 rounded-xl border text-[13px] outline-none"
-            style={{
-              backgroundColor: "var(--bg-canvas)",
-              borderColor: "var(--border-subtle)",
-            }}
-          />
-          <button
-            type="submit"
-            disabled={generateMutation.isPending}
-            className="px-4 py-2 rounded-xl font-semibold text-[13px] inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
-            style={{
-              backgroundColor: "var(--accent-lavender-action)",
-              color: "#FFFFFF",
-            }}
-          >
-            {generateMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4" />
-            )}
-            <span>{t("Create AI Story", "Tạo truyện AI")}</span>
-          </button>
-        </form>
+          <div className="relative z-10 w-full sm:max-w-lg space-y-3">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: "var(--bg-surface-strong)",
+                color: "var(--brand-primary-text)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{t("SMART READING STUDIO", "LUYỆN ĐỌC THÔNG MINH")}</span>
+            </span>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-2">
+                <h1 className="text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-tight">
+                  {t(
+                    "Read Illustrated Stories & Learn in Context",
+                    "Đọc hiểu song ngữ kèm minh họa & tra từ tức thì",
+                  )}
+                </h1>
+                <p
+                  className="text-[12.5px] sm:text-[13.5px] leading-relaxed"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {t(
+                    "Read graded stories from A1 to C2, tap any word to look up & save to FSRS, listen with neural audio, or let AI write a custom story.",
+                    "Đọc bài phân cấp A1–C2 có ảnh minh họa, chạm từ bất kỳ để tra & lưu FSRS, nghe đọc giọng chuẩn hoặc để AI viết bài theo chủ đề bạn thích.",
+                  )}
+                </p>
+              </div>
+              <img
+                src="/illustrations/panda/panda-study.png"
+                alt="Luma Panda Reading"
+                className="sm:hidden h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+              {resumeStory && (
+                <button
+                  type="button"
+                  onClick={() => openStory(resumeStory)}
+                  className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 sm:px-5 py-2.5 text-[13px] font-bold shadow-sm transition hover:opacity-95"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>{t("Continue Reading", "Đọc tiếp ngay")}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(true)}
+                className="glass-pill inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
+                style={{
+                  backgroundColor: "var(--bg-surface-strong)",
+                  color: "var(--text-primary)",
+                }}
+              >
+                <Sparkles className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                <span>{t("AI Write New Story", "AI tạo bài đọc mới")}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-3 -mr-1 select-none pointer-events-none">
+            <img
+              src="/illustrations/panda/panda-study.png"
+              alt="Luma Panda Reading"
+              className="h-40 w-40 lg:h-44 lg:w-44 object-contain drop-shadow-md"
+            />
+          </div>
+        </section>
+
+        {/* Reading Progress Card */}
+        <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+              <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <span>{t("Reading Progress", "Tiến độ luyện đọc")}</span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-[13.5px]">
+                  <span className="text-[16px] font-extrabold">
+                    {completedCount}/{stories.length}
+                  </span>{" "}
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    {t("stories completed", "bài đã hoàn thành")}
+                  </span>
+                </div>
+                <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                  {overallPct}%
+                </span>
+              </div>
+              <div
+                className="h-2.5 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: "var(--bg-elevated)" }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${overallPct}%`,
+                    backgroundColor: "var(--brand-primary)",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="rounded-xl p-2.5 text-center border bg-emerald-50/90 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25">
+              <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-emerald-700 dark:text-emerald-300">
+                <Check className="h-4 w-4 shrink-0" />
+                <span>{completedCount}</span>
+              </div>
+              <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
+                {t("Done", "Đã đọc")}
+              </div>
+            </div>
+
+            <div className="rounded-xl p-2.5 text-center border bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-400/25">
+              <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-indigo-700 dark:text-indigo-300">
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>{stories.length}</span>
+              </div>
+              <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
+                {t("Stories", "Bài đọc")}
+              </div>
+            </div>
+
+            <div className="rounded-xl p-2.5 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25">
+              <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-amber-700 dark:text-amber-300">
+                <Award className="h-4 w-4 shrink-0" />
+                <span>{savedWordsCount}</span>
+              </div>
+              <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
+                {t("Saved", "Từ đã lưu")}
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
 
-      {/* Story Cards Grid */}
+      {/* LEVEL FILTER PILLS */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {LEVELS.map((lvl) => {
+            const active = levelFilter === lvl;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setLevelFilter(lvl)}
+                className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-bold border transition ${
+                  active ? "btn-primary border-transparent" : ""
+                }`}
+                style={
+                  active
+                    ? undefined
+                    : {
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }
+                }
+              >
+                {lvl === "ALL" ? t("All Levels", "Tất cả trình độ") : lvl}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ILLUSTRATED STORY GRID */}
       {storiesQuery.isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="luma-card h-64 animate-pulse" />
-          ))}
+        <div className="luma-card p-10 flex items-center justify-center gap-2 text-[13.5px]" style={{ color: "var(--text-secondary)" }}>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>{t("Loading reading library...", "Đang tải thư viện bài đọc...")}</span>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredStories.map((story) => (
-            <button
-              key={story.id}
-              type="button"
-              onClick={() => openStory(story)}
-              className="luma-card overflow-hidden text-left group transition-transform hover:-translate-y-1 flex flex-col"
-            >
-              <div className="relative aspect-[16/10] bg-black overflow-hidden">
-                <img
-                  src={story.imageUrl}
-                  alt={story.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <span
-                  className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredStories.map((story) => {
+            const isDone = Boolean(completedStoryIds[story.id]);
+            const lvlStyle = LEVEL_STYLES[story.cefrLevel];
+            return (
+              <div
+                key={story.id}
+                onClick={() => openStory(story)}
+                className="luma-card overflow-hidden flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group"
+              >
+                <div>
+                  <div className="relative h-44 w-full overflow-hidden">
+                    <img
+                      src={story.imageUrl}
+                      alt={story.title}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span
+                        className="rounded-md px-2 py-0.5 text-[10.5px] font-extrabold shadow-xs"
+                        style={{
+                          backgroundColor: darkMode ? lvlStyle.darkBg : lvlStyle.lightBg,
+                          color: darkMode ? lvlStyle.darkColor : lvlStyle.color,
+                        }}
+                      >
+                        {story.cefrLevel}
+                      </span>
+                      {story.isGenerated && (
+                        <span className="rounded-md bg-indigo-600/90 px-2 py-0.5 text-[10.5px] font-bold text-white">
+                          ✨ AI
+                        </span>
+                      )}
+                    </div>
+                    {isDone && (
+                      <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-xs">
+                        <Check className="h-3 w-3" />
+                        <span>{t("Done", "Đã đọc")}</span>
+                      </span>
+                    )}
+                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-bold text-white/90">
+                      <span className="truncate">{story.topic}</span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <Clock className="h-3 w-3" />
+                        ~{Math.max(2, story.paragraphs.length)} {t("min", "phút")}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-1.5">
+                    <h3 className="text-[15.5px] font-extrabold leading-snug line-clamp-2">
+                      {story.title}
+                    </h3>
+                    <p className="text-[12.5px] line-clamp-1" style={{ color: "var(--text-muted)" }}>
+                      {story.titleVi}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                    {story.paragraphs.length} {t("paragraphs", "đoạn")} · {story.questions.length} {t("questions", "câu hỏi")}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1 text-[12.5px] font-extrabold"
+                    style={{ color: "var(--brand-primary)" }}
+                  >
+                    <span>{isDone ? t("Read again", "Đọc lại") : t("Read now", "Đọc ngay")}</span>
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* AI GENERATE STORY MODAL */}
+      {aiModalOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setAiModalOpen(false)}
+        >
+          <form
+            onSubmit={handleGenerateSubmit}
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: "var(--bg-surface-strong)",
+              borderColor: "var(--border-subtle)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl"
                   style={{
-                    backgroundColor: "rgba(20, 30, 26, 0.78)",
-                    color: "#FFFFFF",
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
                   }}
                 >
-                  {story.cefrLevel}
-                </span>
-                {story.isGenerated && (
-                  <span
-                    className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1"
-                    style={{
-                      backgroundColor: "var(--accent-lavender-action)",
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    <span>AI</span>
-                  </span>
-                )}
-                {completedStoryIds[story.id] && (
-                  <span
-                    className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1"
-                    style={{
-                      backgroundColor: "var(--status-success)",
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{t("Completed", "Đã đọc")}</span>
-                  </span>
-                )}
-              </div>
-
-              <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-[11.5px]" style={{ color: "var(--text-muted)" }}>
-                    <span>{story.topic}</span>
-                    <span>·</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {story.readingMinutes}m
-                    </span>
-                  </div>
-                  <h3 className="font-bold text-[15.5px] leading-snug line-clamp-1">
-                    {story.title}
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-[16px] font-extrabold leading-tight">
+                    {t("AI Illustrated Story Generator", "AI viết bài đọc kèm minh họa")}
                   </h3>
-                  <p className="text-[13px] line-clamp-1" style={{ color: "var(--text-secondary)" }}>
-                    {story.titleVi}
+                  <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    {t(
+                      "Choose a level & topic — AI writes a bilingual story + quiz.",
+                      "Chọn trình độ & chủ đề — AI viết bài song ngữ + câu hỏi đọc hiểu.",
+                    )}
                   </p>
                 </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="rounded-xl p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-                <div
-                  className="text-[12.5px] font-semibold pt-1 inline-flex items-center gap-1"
-                  style={{ color: "var(--brand-primary-text)" }}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>{t("Read story", "Đọc truyện ngay")} →</span>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                  {t("CEFR Level", "Trình độ CEFR")}
+                </label>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setGenLevel(lvl)}
+                      className={`rounded-xl border py-2 text-[12px] font-extrabold transition ${
+                        genLevel === lvl ? "btn-primary border-transparent" : ""
+                      }`}
+                      style={
+                        genLevel === lvl
+                          ? undefined
+                          : {
+                              backgroundColor: "var(--bg-elevated)",
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--text-secondary)",
+                            }
+                      }
+                    >
+                      {lvl}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </button>
-          ))}
+
+              <div className="space-y-1.5">
+                <label className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                  {t("Topic (optional)", "Chủ đề mong muốn (tùy chọn)")}
+                </label>
+                <input
+                  type="text"
+                  value={genTopic}
+                  onChange={(e) => setGenTopic(e.target.value)}
+                  placeholder={t("e.g., A rainy morning in Tokyo...", "VD: Một buổi sáng mưa ở Đà Lạt...")}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] font-medium outline-none focus:border-[var(--brand-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                />
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {QUICK_TOPICS.map((qt) => (
+                    <button
+                      key={qt.value}
+                      type="button"
+                      onClick={() => setGenTopic(qt.value)}
+                      className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {t(qt.labelEn, qt.labelVi)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="rounded-xl border px-4 py-2 text-[13px] font-bold"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {t("Cancel", "Hủy")}
+              </button>
+              <button
+                type="submit"
+                disabled={generateMutation.isPending}
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-[13px] font-bold disabled:opacity-60"
+              >
+                {generateMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                <span>
+                  {generateMutation.isPending
+                    ? t("Writing story...", "AI đang viết bài...")
+                    : t("Generate Story", "Tạo bài đọc ngay")}
+                </span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

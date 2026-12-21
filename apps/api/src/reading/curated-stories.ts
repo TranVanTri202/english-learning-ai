@@ -1,6 +1,7 @@
 import type { ReadingStoryDto } from "@english-learning/contracts";
+import { EXTRA_CURATED_READING_STORIES } from "./curated-stories-extra";
 
-export const CURATED_READING_STORIES: ReadingStoryDto[] = [
+const BASE_CURATED_READING_STORIES: ReadingStoryDto[] = [
   {
     id: "story-a1-morning-coffee",
     cefrLevel: "A1",
@@ -317,4 +318,9 @@ export const CURATED_READING_STORIES: ReadingStoryDto[] = [
       },
     ],
   },
+];
+
+export const CURATED_READING_STORIES: ReadingStoryDto[] = [
+  ...BASE_CURATED_READING_STORIES,
+  ...EXTRA_CURATED_READING_STORIES,
 ];
