@@ -11,6 +11,10 @@ describe("TranslationService", () => {
 
   function createService(opts?: { hasOpenRouterKey?: boolean }) {
     const prisma = {
+      translationCuratedPack: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       translationAttempt: {
         create: jest.fn().mockResolvedValue({ id: "attempt-1" }),
         findMany: jest.fn().mockResolvedValue([]),

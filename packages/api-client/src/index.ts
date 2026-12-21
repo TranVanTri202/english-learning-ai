@@ -19,6 +19,9 @@ import {
   readingStorySchema,
   roleplayTurnResponseSchema,
   sendSpeakingTurnResponseSchema,
+  generateGrammarExercisesResponseSchema,
+  type GenerateGrammarExercisesDto,
+  type GenerateGrammarExercisesResponseDto,
   speakingSessionSchema,
   toeicBankResponseSchema,
   revealListeningWordResultSchema,
@@ -1053,6 +1056,16 @@ export class ApiClient {
   deleteSpeakingSession(sessionId: string): Promise<{ deleted: boolean }> {
     return this.request(`/speaking/sessions/${encodeURIComponent(sessionId)}`, {
       method: "DELETE",
+    });
+  }
+
+  generateGrammarExercises(
+    dto: GenerateGrammarExercisesDto,
+  ): Promise<GenerateGrammarExercisesResponseDto> {
+    return this.request("/grammar/generate", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: generateGrammarExercisesResponseSchema,
     });
   }
 

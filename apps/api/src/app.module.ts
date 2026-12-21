@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AdminAiModule } from "./admin-ai/admin-ai.module";
 import { AiModule } from "./ai/ai.module";
 import { AuthModule } from "./auth/auth.module";
+import { GrammarModule } from "./grammar/grammar.module";
 import { HealthModule } from "./health/health.module";
 import { JobsModule } from "./jobs/jobs.module";
 import { LessonsModule } from "./lessons/lessons.module";
@@ -46,6 +47,7 @@ import { WritingModule } from "./writing/writing.module";
     LessonsModule,
     ListeningModule,
     ReadingModule,
+    GrammarModule,
     ToeicModule,
     VocabularyModule,
     ReviewModule,

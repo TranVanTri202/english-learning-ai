@@ -22,11 +22,17 @@ export const metadata: Metadata = {
     "Nền tảng học tiếng Anh thông minh bằng AI dành cho người Việt — biến audio, video và URL thành bài học cá nhân hóa.",
   applicationName: "Luma AI",
   appleWebApp: { capable: true, title: "Luma AI", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0D9488",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF9F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1221" },
+  ],
   width: "device-width",
   initialScale: 1,
 };

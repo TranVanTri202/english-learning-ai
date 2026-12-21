@@ -14,7 +14,7 @@ module.exports = {
     ],
   },
   transformIgnorePatterns: [
-    "node_modules/(?!(\\.pnpm/(?:@nestjs\\+jwt|pg-boss)|@nestjs/jwt|pg-boss))",
+    "node_modules/(?!(\\.pnpm/(?:@nestjs\\+jwt|pg-boss|path-to-regexp)|@nestjs/jwt|pg-boss|path-to-regexp))",
   ],
   moduleNameMapper: {
     "^@english-learning/contracts$": "<rootDir>/../../packages/contracts/dist/index.js",

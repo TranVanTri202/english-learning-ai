@@ -50,6 +50,7 @@ import { AiCoachWidget, type ProactiveCoachAlert } from "@/components/ai-coach-w
 import { AuthCard } from "@/components/auth-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { GoalCelebration } from "@/components/goal-celebration";
+import { GrammarScreen } from "@/components/grammar-screen";
 import { ListeningWorkspace } from "@/components/listening-workspace";
 import { ProgressScreen } from "@/components/progress-screen";
 import { ReviewScreen } from "@/components/review-screen";
@@ -76,6 +77,7 @@ type NavTabId =
   | "create"
   | "listening"
   | "speaking"
+  | "grammar"
   | "toeic"
   | "translation"
   | "vocabulary"
@@ -227,6 +229,7 @@ export function DashboardShell() {
     const activeStudyTabs: NavTabId[] = [
       "listening",
       "speaking",
+      "grammar",
       "toeic",
       "translation",
       "vocabulary",
@@ -593,6 +596,7 @@ export function DashboardShell() {
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
+    grammar: t("Grammar & 12 Tenses", "Ngữ pháp & 12 Thì"),
     toeic: t("TOEIC Practice & Mock Test", "Luyện & Thi TOEIC (7 Part)"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
     review: t("Smart Review", "Ôn tập thông minh"),
@@ -639,6 +643,7 @@ export function DashboardShell() {
       "create",
       "listening",
       "speaking",
+      "grammar",
       "toeic",
       "vocabulary",
       "review",
@@ -664,7 +669,7 @@ export function DashboardShell() {
   const isMobileFocusLesson =
     isListeningFocus ||
     (activeTab === "toeic" && toeicFocused) ||
-    ((activeTab === "speaking" || activeTab === "translation" || activeTab === "vocabulary") && speakingFocused);
+    ((activeTab === "speaking" || activeTab === "translation" || activeTab === "vocabulary" || activeTab === "grammar") && speakingFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), mobileLabel: t("Today", "Hôm nay"), icon: Home },
@@ -852,6 +857,7 @@ export function DashboardShell() {
         { id: "listening", label: t("Listening", "Luyện nghe"), icon: Headphones },
         { id: "speaking", label: t("Speaking", "Giao tiếp"), icon: Mic },
         { id: "translation", label: t("Translation", "Luyện dịch"), icon: Languages },
+        { id: "grammar", label: t("Grammar", "Ngữ pháp"), icon: Layers },
       ],
     },
     {
@@ -872,6 +878,7 @@ export function DashboardShell() {
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
     translation: t("Translation", "Luyện dịch"),
+    grammar: t("Grammar", "Ngữ pháp"),
     create: t("Create Lesson", "Tạo bài học"),
     vocabulary: t("Vocabulary", "Từ vựng"),
     review: t("Smart Review", "Ôn tập"),
@@ -1520,6 +1527,12 @@ export function DashboardShell() {
                   </button>
                 </form>
               </section>
+            ) : activeTab === "grammar" ? (
+              <GrammarScreen
+                t={t}
+                onToast={showToast}
+                onFocusModeChange={setSpeakingFocused}
+              />
             ) : activeTab === "listening" ? (
               selectedLessonId ? (
                 <ListeningWorkspace

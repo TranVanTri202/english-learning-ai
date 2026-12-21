@@ -1302,6 +1302,43 @@ export const aiGenerateDeckWordsSchema = z.object({
 
 export type AiGenerateDeckWordsDto = z.infer<typeof aiGenerateDeckWordsSchema>;
 
+export const grammarDifficultySchema = z.enum(["EASY", "MEDIUM", "HARD"]);
+export type GrammarDifficultyDto = z.infer<typeof grammarDifficultySchema>;
+
+export const grammarExerciseSchema = z.object({
+  id: z.string(),
+  type: z.enum(["fill", "mcq"]),
+  prompt: z.string(),
+  verbHint: z.string().optional(),
+  options: z.array(z.string()).min(2).max(4).optional(),
+  answer: z.string(),
+  acceptedAnswers: z.array(z.string()).optional(),
+  signalWord: z.string().optional(),
+  explanationVi: z.string(),
+  explanationEn: z.string(),
+});
+
+export type GrammarExerciseDto = z.infer<typeof grammarExerciseSchema>;
+
+export const generateGrammarExercisesSchema = z.object({
+  tenseId: z.string().trim().min(1).max(80),
+  tenseNameEn: z.string().trim().min(1).max(120),
+  tenseNameVi: z.string().trim().min(1).max(120),
+  difficulty: grammarDifficultySchema.optional().default("MEDIUM"),
+  count: z.coerce.number().int().min(3).max(15).optional().default(8),
+  existingPrompts: z.array(z.string().max(240)).max(25).optional().default([]),
+});
+
+export type GenerateGrammarExercisesDto = z.infer<typeof generateGrammarExercisesSchema>;
+
+export const generateGrammarExercisesResponseSchema = z.object({
+  items: z.array(grammarExerciseSchema),
+});
+
+export type GenerateGrammarExercisesResponseDto = z.infer<
+  typeof generateGrammarExercisesResponseSchema
+>;
+
 
 
 
