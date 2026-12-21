@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ThemeMascotImage } from "@/components/luma-mascot";
+import { useUiStore } from "@/stores/ui-store";
 import type {
   ToeicBankResponseDto,
   ToeicPart1ItemDto,
@@ -167,6 +169,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
   const queryClient = useQueryClient();
   const authUser = useAuthStore((s) => s.user);
   const setAuthUser = useAuthStore((s) => s.setUser);
+  const darkMode = useUiStore((s) => s.darkMode);
   const [targetScore, setTargetScore] = useState<number>(
     authUser?.preference?.toeicTargetScore ?? 750,
   );
@@ -1093,8 +1096,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
               <section
                 className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
                 style={{
-                  background:
-                    "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                  background: darkMode
+                    ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+                    : "linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%)",
+                  borderColor: !darkMode ? "#e2e0f4" : undefined,
                 }}
               >
                 <div className="relative z-10 max-w-lg space-y-3">
@@ -1160,10 +1165,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   </div>
                 </div>
 
-                {/* Right 3D TOEIC Robot + Speech Bubble */}
-                <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                {/* Right Panda TOEIC Mascot + Speech Bubble */}
+                <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mr-1 select-none pointer-events-none pt-7 -mb-3">
                   <div
-                    className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
+                    className="absolute top-0 right-1 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
                     style={{
                       backgroundColor: "var(--bg-surface-strong)",
                       color: "var(--text-primary)",
@@ -1172,10 +1177,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   >
                     {t(`Target: ${targetScore}+ pts! 🎯`, `Mục tiêu: ${targetScore}+ điểm! 🎯`)}
                   </div>
-                  <img
-                    src="/illustrations/robots/robot-toeic.png?v=2"
-                    alt={t("Luma TOEIC Robot", "Robot Luma luyện thi TOEIC")}
-                    className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                  <ThemeMascotImage
+                    pandaVariant="toeic"
+                    alt={t("Luma TOEIC Panda", "Gấu trúc Luma luyện thi TOEIC")}
+                    className="h-40 w-40 lg:h-44 lg:w-44 object-contain drop-shadow-md"
                   />
                 </div>
               </section>
@@ -1285,8 +1290,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   <button
                     type="button"
                     onClick={() => setShowEstInfo((v) => !v)}
-                    className="rounded-xl p-2 text-center transition hover:opacity-90"
-                    style={{ backgroundColor: "var(--bg-elevated)" }}
+                    className="rounded-xl p-2 text-center transition hover:opacity-90 border bg-sky-50/90 dark:bg-sky-500/15 border-sky-200/70 dark:border-sky-400/25"
                     title={t(
                       "Estimated from your Listening & Reading practice accuracy (10–990 scale)",
                       "Ước tính từ tỷ lệ làm đúng khi luyện tập Listening & Reading (thang 10–990)",
@@ -1294,7 +1298,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                   >
                     <div
                       className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                      style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
+                      style={{
+                        backgroundColor: "rgba(14, 165, 233, 0.14)",
+                        color: darkMode ? "#7DD3FC" : "#0284C7",
+                      }}
                     >
                       <Trophy className="h-3.5 w-3.5" />
                     </div>
@@ -1302,12 +1309,12 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                       {estimatedToeicLabel}
                     </div>
                     <div className="text-[10.5px] mt-0.5 inline-flex items-center justify-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
-                      <span>{t("Est. Score", "Dự kiến")}</span>
+                      <span>{t("Est. Score", "Điểm dự kiến")}</span>
                       <Info className="h-2.5 w-2.5 opacity-70" />
                     </div>
                   </button>
 
-                  <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                  <div className="rounded-xl p-2 text-center border bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-200/70 dark:border-indigo-400/25">
                     <div
                       className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
                       style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
@@ -1322,10 +1329,13 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                     </div>
                   </div>
 
-                  <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                  <div className="rounded-xl p-2 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/70 dark:border-amber-400/25">
                     <div
                       className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                      style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
+                      style={{
+                        backgroundColor: "var(--accent-warm-soft)",
+                        color: "var(--accent-warm-text)",
+                      }}
                     >
                       <BookOpen className="h-3.5 w-3.5" />
                     </div>

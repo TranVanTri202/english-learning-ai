@@ -129,9 +129,6 @@ export function TodayHome({
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - goalPercent / 100);
 
-  const accent = useUiStore((s) => s.accent);
-  const isNoel = accent === "noel";
-  const isTet = accent === "tet";
   const greeting = getGreetingInfo(t);
   const hasDueWarning = dueReviewCount > 0;
   const days = [
@@ -258,34 +255,16 @@ export function TodayHome({
             </div>
             <div className="min-w-0 space-y-0.5">
               <h1 className="text-[18px] sm:text-[20.5px] font-extrabold tracking-tight leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                {isNoel && (
-                  <svg viewBox="0 0 36 28" className="h-5 w-6 shrink-0 -mt-0.5" fill="none" aria-hidden="true">
-                    <path d="M5 20C7 8 18 4 28 11C31 13 32 16 30 18C26 16 22 16 19 20H5Z" fill="#DC2626" />
-                    <rect x="3" y="18" width="24" height="5" rx="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-                    <circle cx="31" cy="16" r="3.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
-                  </svg>
-                )}
                 <span>{greeting.label},</span>
                 <span
                   className="bg-clip-text text-transparent font-black"
                   style={{
                     backgroundImage:
-                      "linear-gradient(120deg, var(--brand-primary) 0%, #14B8A6 55%, #38BDF8 100%)",
+                      "linear-gradient(120deg, var(--brand-primary) 0%, #6366F1 55%, #818CF8 100%)",
                   }}
                 >
                   {userName}!
                 </span>
-                {isTet && (
-                  <svg viewBox="0 0 32 32" className="h-5 w-5 shrink-0" fill="none" aria-hidden="true">
-                    <circle cx="16" cy="10" r="4.3" fill="#F472B6" />
-                    <circle cx="21.8" cy="14.2" r="4.3" fill="#FB7185" />
-                    <circle cx="19.6" cy="21" r="4.3" fill="#F472B6" />
-                    <circle cx="12.4" cy="21" r="4.3" fill="#FB7185" />
-                    <circle cx="10.2" cy="14.2" r="4.3" fill="#F9A8D4" />
-                    <circle cx="16" cy="16" r="3" fill="#FDE047" />
-                    <circle cx="16" cy="16" r="1.3" fill="#EA580C" />
-                  </svg>
-                )}
               </h1>
               <p className="text-[12.5px] truncate" style={{ color: "var(--text-secondary)" }}>
                 {t(
@@ -446,7 +425,7 @@ export function TodayHome({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-2.5">
-            <ClayIcon name={isNoel ? "gift" : "sparkles"} className="h-8 w-8 shrink-0" />
+            <ClayIcon name="sparkles" className="h-8 w-8 shrink-0" />
             <h2 className="text-[15.5px] font-extrabold tracking-tight">
               {t("Today's 15-Minute Missions", "Nhiệm vụ 15 phút hôm nay")}
             </h2>

@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BarChart3,
   Bookmark,
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -15,12 +16,14 @@ import {
   Flag,
   Heart,
   History,
+  Home,
   Languages,
   LayoutGrid,
   Loader2,
   MessageSquare,
   Mic,
   MicOff,
+  Plane,
   Play,
   Plus,
   RotateCcw,
@@ -44,8 +47,10 @@ import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText, stopSpeech, type NeuralVoice } from "@/lib/speech";
 import { useGamificationStore } from "@/stores/gamification-store";
+import { useUiStore } from "@/stores/ui-store";
 import { VOICE_OPTIONS, useVoiceStore } from "@/stores/voice-store";
 import { ClayIcon, type ClayIconName } from "@/components/luma-clay-icons";
+import { ThemeMascotImage } from "@/components/luma-mascot";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 
 interface SpeakingScreenProps {
@@ -638,6 +643,7 @@ export function SpeakingScreen({
   const [selectedLevel, setSelectedLevel] = useState<CefrLevel>(defaultLevel);
   const [customTopic, setCustomTopic] = useState("");
   const [mobileAiOpen, setMobileAiOpen] = useState(false);
+  const [pandaAiModalOpen, setPandaAiModalOpen] = useState(false);
   const [activeSession, setActiveSession] = useState<SpeakingSessionDto | null>(null);
   const [pendingDeleteSession, setPendingDeleteSession] =
     useState<SpeakingSessionDto | null>(null);
@@ -741,6 +747,8 @@ export function SpeakingScreen({
   const useCharacterVoices = useVoiceStore((s) => s.useCharacterVoices);
   const setUseCharacterVoices = useVoiceStore((s) => s.setUseCharacterVoices);
   const isAiSpeaking = useVoiceStore((s) => s.isSpeaking);
+
+  const darkMode = useUiStore((s) => s.darkMode);
 
   const sessionsQuery = useQuery({
     queryKey: ["speaking-sessions"],
@@ -1124,6 +1132,7 @@ export function SpeakingScreen({
       setIsListening(false);
       setPendingUserBubble(null);
       setCustomTopic("");
+      setPandaAiModalOpen(false);
       setActiveSession(session);
       setSummarySession(null);
       setConfirmRestart(false);
@@ -1862,7 +1871,9 @@ export function SpeakingScreen({
               ),
             ),
           )
-        : Math.min(95, Math.max(10, continueSession.turnCount * 20))
+        : continueSession.turnCount > 0
+          ? Math.min(95, Math.max(15, continueSession.turnCount * 20))
+          : 0
       : 0;
 
     const continueImg = continueSession
@@ -1905,554 +1916,480 @@ export function SpeakingScreen({
       },
     ];
 
+    const handleStartFreeTalk = () => {
+      startScenario({
+        id: `free-talk-${Date.now()}`,
+        category: "daily",
+        titleEn: "Free Talk (No Goals)",
+        titleVi: "Trò chuyện tự do (Không mục tiêu)",
+        descEn: "Chat naturally on any topic without fixed goals.",
+        descVi: "Nói chuyện tự nhiên về bất kỳ chủ đề nào, muốn dừng lúc nào cũng được.",
+        personaName: "Emma",
+        personaRole: "Friendly Conversation Partner",
+        aiRole:
+          "A warm, natural native English friend having an open-ended, relaxed conversation with the learner on whatever topic they bring up.",
+        level: selectedLevel,
+        accentBg: "rgba(20, 184, 166, 0.14)",
+        accentColor: "#0F766E",
+        emoji: "💬",
+        image: "/illustrations/speaking-friends.jpg",
+        openingEn:
+          "Hey there! How's your day going so far? We can talk about anything on your mind—work, hobbies, movies, or just random thoughts!",
+        openingVi:
+          "Chào bạn! Hôm nay của bạn thế nào? Mình có thể trò chuyện thoải mái về bất kỳ điều gì bạn thích nhé!",
+        goalsEn: [],
+        goalsVi: [],
+        starterReplies: [
+          "Pretty good! I had a busy morning, how about you?",
+          "I'd love to chat about a movie I watched recently.",
+        ],
+        usefulVocab: [],
+      });
+    };
+
     return (
       <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
-        {/* ROW 1: HERO BANNER (8 cols) + WEEKLY PROGRESS (4 cols) */}
-        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
-          {/* Hero Banner Card */}
-          <section
-            className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
-            style={{
-              background:
-                "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
-            }}
-          >
-            <div className="relative z-10 max-w-lg space-y-3">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+            {/* PANDA STUDIO ROW 1: HERO BANNER (8 cols) + WEEKLY GOAL TARGET CARD (4 cols) */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Soft Lavender Hero Banner */}
+              <section
+                className="lg:col-span-8 relative overflow-hidden rounded-[22px] border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 style={{
-                  backgroundColor: "var(--bg-surface-strong)",
-                  color: "var(--brand-primary-text)",
-                  border: "1px solid var(--border-subtle)",
+                  background: darkMode
+                    ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+                    : "linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%)",
+                  borderColor: darkMode ? "rgba(116, 133, 245, 0.22)" : "#e2e0f4",
                 }}
               >
-                <Mic className="h-3.5 w-3.5" />
-                <span>{t("AI Speaking Studio", "Giao tiếp AI")}</span>
-              </span>
-
-              <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
-                {t(
-                  "What would you like to practice speaking?",
-                  "Bạn muốn luyện nói về chủ đề gì?",
-                )}
-              </h1>
-
-              <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {t(
-                  "Practice English with AI in real-life scenarios. Get instant feedback on pronunciation, vocabulary, and grammar after every conversation.",
-                  "Thực hành tiếng Anh cùng AI trong những tình huống thực tế. Nhận phản hồi về phát âm, từ vựng và ngữ pháp ngay sau mỗi cuộc trò chuyện.",
-                )}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  disabled={startSessionMutation.isPending}
-                  onClick={() => {
-                    if (continueSession) {
-                      resumeExistingSession(continueSession);
-                    } else {
-                      startScenario(fallbackRecommendedScenario);
-                    }
-                  }}
-                  className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95 disabled:opacity-70"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>{t("Start Speaking", "Bắt đầu luyện nói")}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={startSessionMutation.isPending}
-                  onClick={() => {
-                    startScenario({
-                      id: `free-talk-${Date.now()}`,
-                      category: "daily",
-                      titleEn: "Free Talk (No Goals)",
-                      titleVi: "Trò chuyện tự do (Không mục tiêu)",
-                      descEn: "Chat naturally on any topic without fixed goals.",
-                      descVi: "Nói chuyện tự nhiên về bất kỳ chủ đề nào, muốn dừng lúc nào cũng được.",
-                      personaName: "Emma",
-                      personaRole: "Friendly Conversation Partner",
-                      aiRole:
-                        "A warm, natural native English friend having an open-ended, relaxed conversation with the learner on whatever topic they bring up.",
-                      level: selectedLevel,
-                      accentBg: "rgba(20, 184, 166, 0.14)",
-                      accentColor: "#0F766E",
-                      emoji: "💬",
-                      image: "/illustrations/speaking-friends.jpg",
-                      openingEn:
-                        "Hey there! How's your day going so far? We can talk about anything on your mind—work, hobbies, movies, or just random thoughts!",
-                      openingVi:
-                        "Chào bạn! Hôm nay của bạn thế nào? Mình có thể trò chuyện thoải mái về bất kỳ điều gì bạn thích nhé!",
-                      goalsEn: [],
-                      goalsVi: [],
-                      starterReplies: [
-                        "Pretty good! I had a busy morning, how about you?",
-                        "I'd love to chat about a movie I watched recently.",
-                      ],
-                      usefulVocab: [],
-                    });
-                  }}
-                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90 disabled:opacity-70"
-                  style={{
-                    backgroundColor: "var(--brand-primary-soft)",
-                    color: "var(--brand-primary-text)",
-                  }}
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  <span>{t("Free Talk (No Goals)", "Nói chuyện tự do")}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowHistoryModal(true)}
-                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90"
-                  style={{
-                    backgroundColor: "var(--bg-surface-strong)",
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  <History className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                  <span>{t("Practice History", "Xem lịch sử luyện tập")}</span>
-                  {completedHistory.length > 0 && (
+                <div className="relative z-10 max-w-lg space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.06em]"
                       style={{
-                        backgroundColor: "var(--brand-primary-soft)",
+                        backgroundColor: darkMode
+                          ? "rgba(255,255,255,0.08)"
+                          : "rgba(255,255,255,0.82)",
                         color: "var(--brand-primary-text)",
                       }}
                     >
-                      {completedHistory.length}
+                      <Sparkles className="h-3 w-3" />
+                      <span>
+                        {allSessions.length === 0
+                          ? t("WELCOME · START SPEAKING NOW", "CHÀO BẠN MỚI · KHỞI ĐẦU NGAY")
+                          : t("AI SPEAKING STUDIO · PRACTICE NOW", "GIAO TIẾP AI · LUYỆN TẬP NGAY")}
+                      </span>
                     </span>
-                  )}
-                </button>
-              </div>
-            </div>
 
-            {/* Right Mascot Visual + Speech Bubble */}
-            <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
-              <div
-                className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
-                style={{
-                  backgroundColor: "var(--bg-surface-strong)",
-                  color: "var(--text-primary)",
-                  border: "1px solid var(--border-subtle)",
-                }}
-              >
-                Let&apos;s practice English! ✨
-              </div>
-              <img
-                src="/illustrations/robots/robot-speaking.png"
-                alt="Luma AI Speaking Coach"
-                className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
-            </div>
-          </section>
-
-          {/* Weekly Progress Card */}
-          <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-                  <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                  <span>{t("This Week's Progress", "Tiến độ tuần này")}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="text-[13.5px]">
-                    <span className="text-[16px] font-extrabold" style={{ color: "var(--text-primary)" }}>
-                      {weeklyStats.weeklyProgressCount}/{weeklyStats.weeklyGoal}
-                    </span>{" "}
-                    <span style={{ color: "var(--text-secondary)" }}>
-                      {t("scenarios", "tình huống")}
-                    </span>
-                  </div>
-                  <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
-                    {weeklyStats.weeklyPct}%
-                  </span>
-                </div>
-
-                <div
-                  className="h-2.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: "var(--bg-elevated)" }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${weeklyStats.weeklyPct}%`,
-                      backgroundColor: "var(--brand-primary)",
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--status-success-soft)" }}
-                >
-                  <img src="/illustrations/icons/icon-clock.png" alt="" className="h-5 w-5 object-contain" />
-                </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {weeklyStats.totalTurns}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                  {t("Turns", "Lượt nói")}
-                </div>
-              </div>
-
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
-                >
-                  <MessageSquare className="h-3.5 w-3.5" />
-                </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {weeklyStats.totalConversations}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                  {t("Conversations", "Cuộc hội thoại")}
-                </div>
-              </div>
-
-              <div className="rounded-xl p-2 text-center" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                <div
-                  className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "var(--accent-warm-soft)", color: "var(--accent-warm-text)" }}
-                >
-                  <Trophy className="h-3.5 w-3.5" />
-                </div>
-                <div className="text-[13px] font-extrabold leading-tight">
-                  {weeklyStats.avgAccuracy > 0 ? `${weeklyStats.avgAccuracy}%` : "—"}
-                </div>
-                <div className="text-[10.5px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-                  {t("Accuracy", "Độ chính xác")}
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* ROW 2: CONTINUE PRACTICING (5 cols) + CREATE CUSTOM AI SCENARIO (7 cols) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Continue Practicing Card */}
-          <section className="luma-card lg:col-span-5 p-4 sm:p-5 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-                <span
-                  className="flex h-6 w-6 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: "var(--brand-primary)",
-                    color: "#ffffff",
-                  }}
-                >
-                  <Play className="h-3 w-3 fill-current ml-0.5" />
-                </span>
-                <span>{t("Continue Practicing", "Tiếp tục luyện tập")}</span>
-              </div>
-              {inProgressSessions.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setHubFilter("in_progress")}
-                  className="text-[11.5px] font-bold transition hover:opacity-80"
-                  style={{ color: "var(--brand-primary-text)" }}
-                >
-                  +{inProgressSessions.length - 1} {t("more", "đang học")}
-                </button>
-              )}
-            </div>
-
-            {continueSession ? (
-              <div
-                className="flex items-center gap-3.5 rounded-2xl border p-3"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                {continueImg ? (
-                  <img
-                    src={continueImg}
-                    alt={t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
-                    className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
-                  />
-                ) : (
-                  <div
-                    className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl text-2xl"
-                    style={{ backgroundColor: "var(--brand-primary-soft)" }}
-                  >
-                    💬
-                  </div>
-                )}
-
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="truncate text-[13.5px] font-extrabold leading-snug">
-                    {t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    <span
-                      className="rounded-md px-1.5 py-0.5 font-bold"
-                      style={{
-                        backgroundColor: "var(--brand-primary-soft)",
-                        color: "var(--brand-primary-text)",
-                      }}
-                    >
-                      {continueSession.cefrLevel}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" />
-                      {(SCENARIO_DURATION_MAP[continueSession.scenarioId] ?? "~7 phút").replace(
-                        "phút",
-                        t("min", "phút"),
-                      )}
-                    </span>
-                    <span>· {continueSession.turnCount} {t(continueSession.turnCount === 1 ? "turn" : "turns", "lượt")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-1.5 flex-1 overflow-hidden rounded-full"
-                      style={{ backgroundColor: "var(--bg-surface-strong)" }}
-                    >
-                      <div
-                        className="h-full rounded-full transition-all"
+                    {completedHistory.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowHistoryModal(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:opacity-90"
                         style={{
-                          width: `${continuePct}%`,
-                          backgroundColor: "var(--brand-primary)",
+                          backgroundColor: darkMode
+                            ? "rgba(255,255,255,0.06)"
+                            : "rgba(255,255,255,0.75)",
+                          borderColor: darkMode ? "rgba(255,255,255,0.12)" : "#dddbf2",
+                          color: "var(--text-primary)",
                         }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-extrabold shrink-0" style={{ color: "var(--brand-primary-text)" }}>
-                      {continuePct}%
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => resumeExistingSession(continueSession)}
-                  className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:scale-105"
-                  title={t("Resume conversation", "Tiếp tục cuộc trò chuyện")}
-                >
-                  <Play className="h-4 w-4 fill-current ml-0.5" />
-                </button>
-              </div>
-            ) : (
-              <div
-                className="flex items-center gap-3.5 rounded-2xl border p-3"
-                style={{
-                  backgroundColor: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                {fallbackRecommendedScenario.image && (
-                  <img
-                    src={fallbackRecommendedScenario.image}
-                    alt={t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
-                    className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
-                  />
-                )}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="text-[11px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
-                    {t("Suggested next", "Gợi ý bắt đầu")}
-                  </div>
-                  <div className="truncate text-[13.5px] font-extrabold">
-                    {t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
-                  </div>
-                  <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                    {fallbackRecommendedScenario.level} ·{" "}
-                    {(SCENARIO_DURATION_MAP[fallbackRecommendedScenario.id] ?? "6–8 phút").replace(
-                      "phút",
-                      t("min", "phút"),
+                      >
+                        <History className="h-3 w-3" style={{ color: "var(--brand-primary)" }} />
+                        <span>{t("History", "Lịch sử")}</span>
+                        <span
+                          className="rounded-full px-1.5 text-[10px] font-extrabold"
+                          style={{
+                            backgroundColor: "var(--brand-primary-soft)",
+                            color: "var(--brand-primary-text)",
+                          }}
+                        >
+                          {completedHistory.length}
+                        </span>
+                      </button>
                     )}
                   </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={startSessionMutation.isPending}
-                  onClick={() => startScenario(fallbackRecommendedScenario)}
-                  className="btn-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition hover:scale-105 disabled:opacity-70"
-                  title={t("Start now", "Luyện ngay")}
-                >
-                  <Play className="h-4 w-4 fill-current ml-0.5" />
-                </button>
-              </div>
-            )}
-          </section>
 
-          {/* Create Custom AI Scenario Card (collapsible dropdown on mobile) */}
-          <section className="luma-card lg:col-span-7 p-3.5 sm:p-5 sm:space-y-3">
-            <button
-              type="button"
-              onClick={() => setMobileAiOpen((v) => !v)}
-              className="w-full flex items-center sm:items-start justify-between gap-2.5 text-left sm:pointer-events-none"
-              aria-expanded={mobileAiOpen}
-            >
-              <div className="flex items-center sm:items-start gap-2.5 min-w-0">
-                <Sparkles className="h-5 w-5 shrink-0 sm:mt-0.5" style={{ color: "var(--accent-lavender)" }} />
-                <div className="min-w-0">
-                  <div className="text-[14.5px] font-extrabold leading-tight truncate">
-                    {t("Create Custom AI Scenario", "Tạo tình huống riêng với AI")}
-                  </div>
-                  <div
-                    className={`${mobileAiOpen ? "block" : "hidden"} sm:block text-[12px] mt-0.5`}
-                    style={{ color: "var(--text-muted)" }}
+                  <h1 className="text-[22px] sm:text-[26px] font-extrabold tracking-tight leading-tight">
+                    {t(
+                      "Build natural English speaking reflexes",
+                      "Luyện giao tiếp phản xạ tự nhiên",
+                    )}
+                  </h1>
+
+                  <p
+                    className="text-[13px] sm:text-[13.5px] leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
                   >
                     {t(
-                      "Describe any scenario you want to practice (e.g., job interview, ordering food, presentation...)",
-                      "Mô tả tình huống bạn muốn luyện tập (ví dụ: phỏng vấn, đặt món, thuyết trình...)",
+                      "Practice real-life English conversations or chat freely with AI scoring, instant corrections, and natural phrasing suggestions.",
+                      "Hội thoại tiếng Anh theo tình huống thực tế hoặc trò chuyện tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
                     )}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = document.getElementById("panda-speaking-scenarios");
+                        if (target) {
+                          target.scrollIntoView({ behavior: "smooth", block: "start" });
+                        } else if (continueSession) {
+                          resumeExistingSession(continueSession);
+                        } else {
+                          startScenario(fallbackRecommendedScenario);
+                        }
+                      }}
+                      className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition hover:opacity-95"
+                    >
+                      <span>{t("Choose a scenario now", "Chọn tình huống học ngay")}</span>
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={startSessionMutation.isPending}
+                      onClick={handleStartFreeTalk}
+                      className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-bold transition hover:opacity-90 disabled:opacity-70"
+                      style={{
+                        backgroundColor: darkMode
+                          ? "rgba(255,255,255,0.06)"
+                          : "rgba(255,255,255,0.88)",
+                        borderColor: darkMode ? "rgba(255,255,255,0.12)" : "#dddbf2",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <MessageSquare className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+                      <span>{t("Free talk with AI", "Nói chuyện tự do với AI")}</span>
+                    </button>
                   </div>
                 </div>
-              </div>
-              <span className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold btn-ai-magic">
-                <span>{mobileAiOpen ? t("Hide", "Thu gọn") : t("Create", "Tạo AI")}</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiOpen ? "rotate-180" : ""}`}
-                />
-              </span>
-            </button>
 
-            <div className={`${mobileAiOpen ? "block pt-3" : "hidden"} sm:block sm:pt-0 space-y-3`}>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={customTopic}
-                onChange={(e) => setCustomTopic(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") startCustomScenario();
-                }}
-                placeholder={t("Enter scenario description...", "Nhập mô tả tình huống...")}
-                className="w-full sm:flex-1 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
-                style={{
-                  backgroundColor: "var(--bg-surface-strong)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              />
-              <div className="flex items-center gap-2 shrink-0">
-                <select
-                  value={selectedLevel}
-                  onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
-                  aria-label={t("CEFR level", "Trình độ")}
-                  className="rounded-xl border px-3 py-2.5 text-[13px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
-                  style={{
-                    backgroundColor: "var(--bg-surface-strong)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                >
-                  {levels.map((lv) => (
-                    <option key={lv} value={lv}>
-                      {lv}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={
-                    customTopic.trim().length < 2 ||
-                    createCustomSessionMutation.isPending ||
-                    startSessionMutation.isPending
-                  }
-                  onClick={startCustomScenario}
-                  className="btn-ai-magic inline-flex flex-1 sm:flex-none shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
-                >
-                  {createCustomSessionMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                {/* Right Speaking Panda Mascot */}
+                <div className="hidden sm:flex shrink-0 items-center justify-center -my-3 -mr-1 select-none pointer-events-none">
+                  <img
+                    src="/illustrations/panda/panda-speaking-chat.png"
+                    alt="Luma Panda Speaking Mascot"
+                    className="h-44 w-48 lg:h-48 lg:w-52 object-contain drop-shadow-sm"
+                  />
+                </div>
+              </section>
+
+              {/* Weekly Goal Card */}
+              <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 min-w-0">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[14.5px] font-extrabold">
+                        <Target className="h-4 w-4 text-rose-500 shrink-0" />
+                        <span>{t("Weekly Goal", "Mục tiêu tuần này")}</span>
+                      </div>
+                      <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                        {t("Keep going to hit your target!", "Tiếp tục hoàn thành mục tiêu!")}
+                      </p>
+                    </div>
+
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-[24px] font-black leading-none tracking-tight">
+                        {weeklyStats.weeklyProgressCount}/{weeklyStats.weeklyGoal}
+                      </span>
+                      <span className="text-[13px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        {t("scenarios", "tình huống")}
+                      </span>
+                    </div>
+
+                    {/* Goal Check Circles */}
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      {Array.from({ length: Math.min(weeklyStats.weeklyGoal, 5) }).map((_, idx) => {
+                        const completed = idx < weeklyStats.weeklyProgressCount;
+                        return (
+                          <span
+                            key={idx}
+                            className="flex h-6 w-6 items-center justify-center rounded-full border transition"
+                            style={
+                              completed
+                                ? {
+                                    backgroundColor: "var(--brand-primary)",
+                                    borderColor: "var(--brand-primary)",
+                                    color: "#FFFFFF",
+                                  }
+                                : {
+                                    backgroundColor: "transparent",
+                                    borderColor: darkMode
+                                      ? "rgba(255,255,255,0.16)"
+                                      : "#dcdaf0",
+                                    color: "transparent",
+                                  }
+                            }
+                          >
+                            {completed && <Check className="h-3.5 w-3.5 stroke-[2.8]" />}
+                          </span>
+                        );
+                      })}
+                      {weeklyStats.weeklyProgressCount < weeklyStats.weeklyGoal && (
+                        <span className="text-[11.5px] font-bold ml-0.5" style={{ color: "var(--text-muted)" }}>
+                          +{weeklyStats.weeklyGoal - weeklyStats.weeklyProgressCount}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Crisp Bullseye Target Graphic */}
+                  <svg
+                    viewBox="0 0 84 84"
+                    width={72}
+                    height={72}
+                    className="h-16 w-16 sm:h-20 sm:w-20 shrink-0 select-none"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle cx="38" cy="46" r="28" fill="#E96B6B" stroke="#6B3A3A" strokeWidth="2.2" />
+                    <circle cx="38" cy="46" r="20" fill="#FFFDF8" stroke="#6B3A3A" strokeWidth="1.8" />
+                    <circle cx="38" cy="46" r="12" fill="#E96B6B" stroke="#6B3A3A" strokeWidth="1.8" />
+                    <circle cx="38" cy="46" r="4.5" fill="#FDE047" stroke="#6B3A3A" strokeWidth="1.5" />
+                    {/* Dart */}
+                    <path d="M68 16L40 44" stroke="#5B4636" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M62 12L71 13L72 22L63 21L62 12Z" fill="#9BB59E" stroke="#4A5D4D" strokeWidth="1.5" strokeLinejoin="round" />
+                  </svg>
+                </div>
+
+                {/* Two Pastel Stat Boxes */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div
+                    className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5"
+                    style={{
+                      backgroundColor: darkMode ? "rgba(92, 92, 230, 0.14)" : "#eef0fc",
+                    }}
+                  >
+                    <MessageSquare className="h-4 w-4 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                    <div className="min-w-0">
+                      <div className="text-[16px] font-black leading-tight">
+                        {weeklyStats.totalConversations}
+                      </div>
+                      <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        {t("conversations", "cuộc hội thoại")}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5"
+                    style={{
+                      backgroundColor: darkMode ? "rgba(245, 158, 11, 0.14)" : "#fdf7e6",
+                    }}
+                  >
+                    <Trophy
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: darkMode ? "#fbbf24" : "#d97706" }}
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[16px] font-black leading-tight">
+                        {weeklyStats.avgAccuracy > 0 ? `${weeklyStats.avgAccuracy}%` : "—"}
+                      </div>
+                      <div className="truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        {t("accuracy", "độ chính xác")}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* PANDA STUDIO ROW 2: CONTINUE IN-PROGRESS (6 cols) + FREE AI TOPIC CARD (6 cols) */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Continue In-Progress Card */}
+              <section className="luma-card lg:col-span-6 p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[14px] font-extrabold">
+                    <Clock className="h-4 w-4 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                    <span>
+                      {continueSession
+                        ? t("Continue where you left off ⏳", "Luyện tiếp bài đang dở ⏳")
+                        : t("Recommended to start ✨", "Gợi ý bắt đầu luyện nói ✨")}
+                    </span>
+                  </div>
+                  {continueSession ? (
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0"
+                      style={{
+                        backgroundColor: darkMode ? "rgba(92,92,230,0.18)" : "#eef0fc",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {t("Learning", "Đang học")} · {continuePct}%
+                    </span>
                   ) : (
-                    <Sparkles className="h-4 w-4" />
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--brand-primary-text)",
+                      }}
+                    >
+                      {fallbackRecommendedScenario.level}
+                    </span>
                   )}
-                  <span>
-                    {createCustomSessionMutation.isPending
-                      ? t("Building...", "Đang dựng...")
-                      : t("Create Scenario", "Tạo tình huống")}
-                  </span>
-                </button>
-              </div>
+                </div>
+
+                {continueSession ? (
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={continueImg || "/illustrations/speaking-coffee.jpg"}
+                      alt={t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
+                      className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-baseline gap-1.5">
+                        <span className="truncate text-[14px] font-extrabold">
+                          {t(continueSession.scenarioTitleEn, continueSession.scenarioTitleVi)}
+                        </span>
+                        <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                          {continueSession.cefrLevel}
+                        </span>
+                      </div>
+                      <div className="truncate text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+                        {continueSession.goalsEn.length > 0
+                          ? t(
+                              `Step ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} turns`,
+                              `Đang ở bước ${Math.min(continueSession.completedGoalIndices.length + 1, continueSession.goalsEn.length)}/${continueSession.goalsEn.length} · ${continueSession.turnCount} lượt`,
+                            )
+                          : `${continueSession.turnCount} ${t("turns saved", "lượt đã lưu")}`}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-1.5 flex-1 overflow-hidden rounded-full"
+                          style={{ backgroundColor: darkMode ? "rgba(255,255,255,0.1)" : "#ececf6" }}
+                        >
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${Math.max(continuePct, 8)}%`,
+                              backgroundColor: "var(--brand-primary)",
+                            }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-bold shrink-0" style={{ color: "var(--text-secondary)" }}>
+                          {continuePct}%
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => resumeExistingSession(continueSession)}
+                      className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95"
+                    >
+                      <span>{t("Continue", "Tiếp tục học")}</span>
+                      <Play className="h-3 w-3 fill-current" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={fallbackRecommendedScenario.image || "/illustrations/speaking-coffee.jpg"}
+                      alt={t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
+                      className="h-14 w-16 shrink-0 rounded-xl object-cover object-top shadow-xs"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="truncate text-[14px] font-extrabold">
+                        {t(fallbackRecommendedScenario.titleEn, fallbackRecommendedScenario.titleVi)}
+                      </div>
+                      <p className="line-clamp-1 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+                        {t(fallbackRecommendedScenario.descEn, fallbackRecommendedScenario.descVi)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={startSessionMutation.isPending}
+                      onClick={() => startScenario(fallbackRecommendedScenario)}
+                      className="btn-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95 disabled:opacity-60"
+                    >
+                      <span>{t("Start", "Bắt đầu")}</span>
+                      <Play className="h-3 w-3 fill-current" />
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              {/* Free AI Topic Card (opens modal popup on click) */}
+              <section className="luma-card lg:col-span-6 p-4 flex flex-col justify-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 text-[14px] font-extrabold">
+                      <Sparkles className="h-4 w-4 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                      <span>
+                        {t("Practice any custom topic with AI ✨", "Luyện theo chủ đề tự do với AI ✨")}
+                      </span>
+                    </div>
+                    <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                      {t(
+                        "What do you want to practice? (e.g., job interview, travel, ordering food...)",
+                        "Bạn muốn luyện gì? (ví dụ: phỏng vấn, đi du lịch, gọi món...)",
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={selectedLevel}
+                      onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
+                      aria-label={t("CEFR level", "Trình độ")}
+                      className="rounded-xl border px-3 py-2 text-[12.5px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    >
+                      {levels.map((lv) => (
+                        <option key={lv} value={lv}>
+                          {lv}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setPandaAiModalOpen(true)}
+                      className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>{t("Create AI scenario", "Tạo tình huống AI")}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
             </div>
 
-            {/* Quick Suggestion Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[11.5px] font-semibold mr-1" style={{ color: "var(--text-muted)" }}>
-                {t("Quick ideas:", "Gợi ý nhanh:")}
-              </span>
-              {QUICK_TOPIC_CHIPS.map((chip) => (
-                <button
-                  key={chip.labelEn}
-                  type="button"
-                  onClick={() => setCustomTopic(t(chip.promptEn, chip.promptVi))}
-                  className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-90"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  <span>{chip.emoji}</span>
-                  <span>{t(chip.labelEn, chip.labelVi)}</span>
-                </button>
-              ))}
-            </div>
-            </div>
-          </section>
-        </div>
-
-        {/* ROW 3: EXPLORE TOOLBAR (Title + Filter Pills + Search + Level) */}
-        <section className="flex flex-col gap-3 pt-1 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[17px] font-extrabold tracking-tight mr-2">
-              {t("Explore Practice Scenarios", "Khám phá tình huống luyện tập")}
-            </h2>
-            <div className="flex flex-wrap items-center gap-1.5">
+        {/* ROW 3: EXPLORE TOOLBAR (Title + Filter Tabs + Search) */}
+          <section
+            id="panda-speaking-scenarios"
+            className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between scroll-mt-4"
+          >
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {filterTabs.map((tab) => {
-                const Icon = tab.icon;
                 const active = hubFilter === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setHubFilter(tab.id)}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition"
-                    style={
-                      active
-                        ? {
-                            backgroundColor: "var(--brand-primary-action)",
-                            color: "#ffffff",
-                          }
-                        : {
-                            backgroundColor: "var(--bg-surface)",
-                            color: "var(--text-secondary)",
-                            border: "1px solid var(--border-subtle)",
-                          }
-                    }
+                    className="relative py-1.5 text-[13.5px] transition"
+                    style={{
+                      color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                      fontWeight: active ? 700 : 500,
+                    }}
                   >
-                    <Icon className="h-3.5 w-3.5" />
                     <span>{t(tab.labelEn, tab.labelVi)}</span>
-                    {tab.count !== undefined && (
+                    {active && (
                       <span
-                        className="rounded-full px-1.5 py-0.2 text-[10px] font-extrabold"
-                        style={
-                          active
-                            ? { backgroundColor: "rgba(255,255,255,0.22)", color: "#ffffff" }
-                            : { backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }
-                        }
-                      >
-                        {tab.count}
-                      </span>
+                        className="absolute left-0 right-0 -bottom-0.5 h-[2.5px] rounded-full"
+                        style={{ backgroundColor: "var(--brand-primary)" }}
+                      />
                     )}
                   </button>
                 );
               })}
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="relative flex-1 sm:flex-none sm:w-52">
+            <div className="relative w-full sm:w-64 shrink-0">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
                 style={{ color: "var(--text-muted)" }}
               />
               <input
@@ -2460,33 +2397,14 @@ export function SpeakingScreen({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t("Search scenarios...", "Tìm tình huống...")}
-                className="w-full rounded-full border pl-8 pr-3 py-1.5 text-[12.5px] outline-none transition focus:border-[var(--brand-primary)]"
+                className="w-full rounded-xl border pl-9 pr-3 py-2 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
                 style={{
-                  backgroundColor: "var(--bg-surface-strong)",
+                  backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-subtle)",
                 }}
               />
             </div>
-
-            <select
-              value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value as "ALL" | CefrLevel)}
-              aria-label={t("Filter by level", "Lọc theo trình độ")}
-              className="rounded-full border px-3 py-1.5 text-[12.5px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
-              style={{
-                backgroundColor: "var(--bg-surface-strong)",
-                borderColor: "var(--border-subtle)",
-              }}
-            >
-              <option value="ALL">{t("All levels", "Tất cả trình độ")}</option>
-              {levels.map((lv) => (
-                <option key={lv} value={lv}>
-                  {lv}
-                </option>
-              ))}
-            </select>
-          </div>
-        </section>
+          </section>
 
         {categoryFilter !== "ALL" && (
           <div className="flex items-center gap-2">
@@ -2507,129 +2425,97 @@ export function SpeakingScreen({
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-2.5">
-                <ClayIcon name="sparkles" className="h-8 w-8 shrink-0" />
-                <h3 className="text-[15.5px] font-extrabold leading-tight">
+                  <Sparkles className="h-5 w-5 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                <h3 className="text-[16px] font-extrabold leading-tight">
                   {t("Your Custom AI Scenarios", "Tình huống AI bạn đã tạo")}
                 </h3>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
               {filteredCustomSessions.map((sess) => {
                 const customImg = sess.scenarioMeta?.image ?? pickCustomScenarioImage(sess);
                 const isDone = sess.status === "COMPLETED";
                 const isFav = favoriteIds.includes(sess.scenarioId);
-                return (
-                  <div
-                    key={sess.id}
-                    className="luma-card luma-card-interactive group flex items-center gap-3 p-2.5 pr-3"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => resumeExistingSession(sess)}
-                      className="h-[74px] w-[82px] shrink-0 overflow-hidden rounded-xl"
-                      style={{ backgroundColor: "var(--brand-primary-soft)" }}
+                  return (
+                    <div
+                      key={sess.id}
+                      className="luma-card luma-card-interactive group flex flex-col justify-between gap-3 p-3 text-left"
                     >
-                      <img
-                        src={customImg}
-                        alt={t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
-                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                      />
-                    </button>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-start justify-between gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => resumeExistingSession(sess)}
-                          className="truncate text-left text-[13px] font-extrabold leading-snug hover:underline"
+                      <div className="space-y-2.5">
+                        <div
+                          className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl"
+                          style={{ backgroundColor: "var(--brand-primary-soft)" }}
                         >
-                          {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
-                        </button>
-                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() => toggleFavorite(sess.scenarioId)}
-                            className="p-0.5 opacity-70 hover:opacity-100"
-                            title={t("Favorite", "Yêu thích")}
+                            onClick={() => resumeExistingSession(sess)}
+                            className="h-full w-full block"
                           >
-                            <Heart
-                              className="h-3.5 w-3.5"
-                              style={{ color: isFav ? "var(--status-error)" : "var(--text-muted)" }}
-                              fill={isFav ? "currentColor" : "none"}
+                            <img
+                              src={customImg}
+                              alt={t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
+                              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                             />
                           </button>
+                          <span
+                            className="absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold shadow-xs backdrop-blur-sm"
+                            style={{
+                              backgroundColor: darkMode ? "rgba(18, 22, 36, 0.86)" : "rgba(255, 255, 255, 0.94)",
+                              color: "var(--text-primary)",
+                            }}
+                          >
+                            {sess.cefrLevel} · {sess.turnCount} {t("turns", "lượt")}
+                          </span>
+                          <div className="absolute top-2 right-2 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => toggleFavorite(sess.scenarioId)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-900/80 shadow-xs backdrop-blur-sm transition hover:scale-110"
+                              title={t("Favorite", "Yêu thích")}
+                            >
+                              <Heart
+                                className="h-3.5 w-3.5"
+                                style={{ color: isFav ? "var(--status-error)" : "var(--text-muted)" }}
+                                fill={isFav ? "currentColor" : "none"}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteSession(sess)}
+                              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-900/80 shadow-xs backdrop-blur-sm transition hover:scale-110"
+                              style={{ color: "var(--status-error-text)" }}
+                              title={t("Delete session", "Xóa phiên")}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-1 px-0.5">
                           <button
                             type="button"
-                            onClick={() => setPendingDeleteSession(sess)}
-                            className="p-0.5 opacity-55 hover:opacity-100"
-                            style={{ color: "var(--status-error-text)" }}
-                            title={t("Delete session", "Xóa phiên")}
+                            onClick={() => resumeExistingSession(sess)}
+                            className="line-clamp-1 text-left text-[14.5px] font-extrabold leading-snug hover:underline"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            {t(sess.scenarioTitleEn, sess.scenarioTitleVi)}
                           </button>
+                          <p className="line-clamp-2 text-[12px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                            {sess.scenarioMeta?.descVi ||
+                              sess.scenarioMeta?.descEn ||
+                              `${sess.personaName} · ${isDone ? `${sess.averageScore}/100` : t("Custom AI scenario", "Tình huống AI tùy chỉnh")}`}
+                          </p>
                         </div>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
-                        <span
-                          className="rounded-md px-1.5 py-0.5 font-bold"
-                          style={{
-                            backgroundColor: "var(--brand-primary-soft)",
-                            color: "var(--brand-primary-text)",
-                          }}
-                        >
-                          {sess.cefrLevel}
-                        </span>
-                        {isDone ? (
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-bold"
-                            style={{
-                              backgroundColor: "var(--status-success-soft)",
-                              color: "var(--status-success-text)",
-                            }}
-                          >
-                            <Check className="h-2.5 w-2.5" />
-                            <span>
-                              {t("Done", "Đã học")} · {sess.averageScore}đ
-                            </span>
-                          </span>
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-bold"
-                            style={{
-                              backgroundColor: "var(--accent-warm-soft)",
-                              color: "var(--accent-warm-text)",
-                            }}
-                          >
-                            <span>{t("In Progress", "Đang học")}</span>
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                        <span className="truncate text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          {sess.turnCount} {t("turns", "lượt")} ·{" "}
-                          {sess.goalsEn.length > 0
-                            ? `${sess.completedGoalIndices.length}/${sess.goalsEn.length} ${t("goals", "mục tiêu")}`
-                            : t("Free Talk", "Tự do")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => resumeExistingSession(sess)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition hover:opacity-90"
-                          style={{
-                            backgroundColor: "var(--brand-primary-soft)",
-                            color: "var(--brand-primary-text)",
-                          }}
-                        >
-                          {isDone ? <Eye className="h-3 w-3" /> : <Play className="h-2.5 w-2.5 fill-current" />}
-                          <span>{isDone ? t("Review", "Xem lại") : t("Continue", "Học tiếp")}</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => resumeExistingSession(sess)}
+                        className="btn-primary w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[13px] font-bold shadow-xs transition hover:opacity-95"
+                      >
+                        {isDone ? <Eye className="h-3.5 w-3.5" /> : <Play className="h-3 w-3 fill-current" />}
+                        <span>{isDone ? t("Review", "Xem lại") : t("Continue", "Học tiếp")}</span>
+                      </button>
                     </div>
-                  </div>
-                );
+                  );
               })}
             </div>
           </section>
@@ -2639,26 +2525,30 @@ export function SpeakingScreen({
         <div className="space-y-6">
           {filteredByCategory.map(({ cat, items }) => {
             if (items.length === 0) return null;
+            const PandaCatIcon =
+              cat.id === "work" ? Briefcase : cat.id === "travel" ? Plane : Home;
             return (
               <section key={cat.id} className="space-y-3">
                 <div className="flex items-center justify-between gap-3 px-0.5">
                   <div className="flex items-center gap-2.5">
-                    <ClayIcon name={cat.clayIcon} className="h-8 w-8 shrink-0" />
-                    <h3 className="text-[16px] font-extrabold leading-tight">
-                      {t(cat.titleEn, cat.titleVi)}
-                    </h3>
+                        <PandaCatIcon
+                          className="h-5 w-5 shrink-0"
+                          style={{ color: "var(--brand-primary)" }}
+                        />
+                        <h3 className="text-[16px] font-extrabold leading-tight">
+                          {t(cat.titleEn, cat.titleVi)}
+                        </h3>
+                        <svg
+                          viewBox="0 0 18 18"
+                          className="h-4 w-4 shrink-0 text-amber-400 -mt-1.5"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 13L7 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                          <path d="M8 14L14 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                          <path d="M10 16L16 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        </svg>
                   </div>
-                  {categoryFilter === "ALL" && (
-                    <button
-                      type="button"
-                      onClick={() => setCategoryFilter(cat.id)}
-                      className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold transition hover:opacity-80"
-                      style={{ color: "var(--brand-primary-text)" }}
-                    >
-                      <span>{t("View all", "Xem tất cả")}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -2671,142 +2561,151 @@ export function SpeakingScreen({
                       t("min", "phút"),
                     );
 
-                    return (
-                      <div
-                        key={sc.id}
-                        className="luma-card luma-card-interactive group flex items-center gap-3 p-2.5 pr-3 text-left"
-                      >
-                        <button
-                          type="button"
-                          disabled={startSessionMutation.isPending}
-                          onClick={() => startScenario(sc)}
-                          className="h-[78px] w-[86px] shrink-0 overflow-hidden rounded-xl disabled:opacity-70"
-                          style={{ backgroundColor: sc.accentBg }}
-                        >
-                          {sc.image ? (
-                            <img
-                              src={sc.image}
-                              alt={t(sc.titleEn, sc.titleVi)}
-                              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-2xl">
-                              {sc.emoji}
-                            </div>
-                          )}
-                        </button>
+                      const savedPct = activeSaved
+                        ? activeSaved.goalsEn.length > 0
+                          ? Math.min(
+                              100,
+                              Math.max(
+                                activeSaved.turnCount > 0 ? 15 : 5,
+                                Math.round(
+                                  (activeSaved.completedGoalIndices.length / activeSaved.goalsEn.length) * 100,
+                                ),
+                              ),
+                            )
+                          : Math.min(95, Math.max(10, activeSaved.turnCount * 20))
+                        : 0;
 
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          {/* Title + Status / Favorite */}
-                          <div className="flex items-start justify-between gap-1.5">
-                            <button
-                              type="button"
-                              disabled={startSessionMutation.isPending}
-                              onClick={() => startScenario(sc)}
-                              className="line-clamp-1 text-left text-[13.5px] font-extrabold leading-snug hover:underline"
+                      return (
+                        <div
+                          key={sc.id}
+                          className="luma-card luma-card-interactive group flex flex-col justify-between gap-3 p-3 text-left"
+                        >
+                          <div className="space-y-2.5">
+                            <div
+                              className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl"
+                              style={{ backgroundColor: sc.accentBg }}
                             >
-                              {t(sc.titleEn, sc.titleVi)}
-                            </button>
-                            <div className="flex items-center gap-1 shrink-0">
-                              {activeSaved && activeSaved.turnCount > 0 ? (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
-                                  style={{
-                                    backgroundColor: "var(--accent-warm-soft)",
-                                    color: "var(--accent-warm-text)",
-                                  }}
-                                >
-                                  <span>{t("Learning", "Đang học")}</span>
-                                </span>
-                              ) : bestDone ? (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold"
-                                  style={{
-                                    backgroundColor: "var(--status-success-soft)",
-                                    color: "var(--status-success-text)",
-                                  }}
-                                >
-                                  <Check className="h-2.5 w-2.5" />
-                                  <span>{t("Done", "Đã học")}</span>
-                                </span>
-                              ) : null}
                               <button
                                 type="button"
-                                onClick={() => toggleFavorite(sc.id)}
-                                className="p-0.5 opacity-65 transition hover:opacity-100"
-                                title={t("Favorite", "Yêu thích")}
+                                disabled={startSessionMutation.isPending}
+                                onClick={() => startScenario(sc)}
+                                className="h-full w-full block disabled:opacity-70"
                               >
-                                <Heart
-                                  className="h-3.5 w-3.5"
-                                  style={{ color: isFav ? "var(--status-error)" : "var(--text-muted)" }}
-                                  fill={isFav ? "currentColor" : "none"}
-                                />
+                                {sc.image ? (
+                                  <img
+                                    src={sc.image}
+                                    alt={t(sc.titleEn, sc.titleVi)}
+                                    className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-3xl">
+                                    {sc.emoji}
+                                  </div>
+                                )}
                               </button>
+
+                              {/* Top-left overlay: Level · Duration */}
+                              <span
+                                className="absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold shadow-xs backdrop-blur-sm"
+                                style={{
+                                  backgroundColor: darkMode
+                                    ? "rgba(18, 22, 36, 0.86)"
+                                    : "rgba(255, 255, 255, 0.94)",
+                                  color: "var(--text-primary)",
+                                }}
+                              >
+                                {sc.level} · {durationText}
+                              </span>
+
+                              {/* Top-right overlay: Status pill + Favorite */}
+                              <div className="absolute top-2 right-2 flex items-center gap-1">
+                                {activeSaved && activeSaved.turnCount > 0 ? (
+                                  <span
+                                    className="rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs backdrop-blur-sm"
+                                    style={{
+                                      backgroundColor: darkMode
+                                        ? "rgba(92, 92, 230, 0.9)"
+                                        : "rgba(238, 240, 252, 0.96)",
+                                      color: darkMode ? "#ffffff" : "#4a4ad4",
+                                    }}
+                                  >
+                                    {t("Learning", "Đang học")} · {savedPct}%
+                                  </span>
+                                ) : bestDone ? (
+                                  <span
+                                    className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs backdrop-blur-sm"
+                                    style={{
+                                      backgroundColor: "var(--status-success-soft)",
+                                      color: "var(--status-success-text)",
+                                    }}
+                                  >
+                                    <Check className="h-2.5 w-2.5" />
+                                    {t("Done", "Đã học")}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleFavorite(sc.id)}
+                                  className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-900/80 shadow-xs backdrop-blur-sm transition hover:scale-110"
+                                  title={t("Favorite", "Yêu thích")}
+                                >
+                                  <Heart
+                                    className="h-3.5 w-3.5"
+                                    style={{ color: isFav ? "var(--status-error)" : "var(--text-muted)" }}
+                                    fill={isFav ? "currentColor" : "none"}
+                                  />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1 px-0.5">
+                              <button
+                                type="button"
+                                disabled={startSessionMutation.isPending}
+                                onClick={() => startScenario(sc)}
+                                className="line-clamp-1 text-left text-[14.5px] font-extrabold leading-snug hover:underline"
+                              >
+                                {t(sc.titleEn, sc.titleVi)}
+                              </button>
+                              <p
+                                className="line-clamp-2 text-[12px] leading-relaxed"
+                                style={{ color: "var(--text-muted)" }}
+                              >
+                                {t(sc.descEn, sc.descVi)}
+                              </p>
                             </div>
                           </div>
 
-                          {/* Level + Duration */}
-                          <div className="flex items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                            <span
-                              className="inline-flex rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold"
-                              style={{
-                                backgroundColor: "var(--brand-primary-soft)",
-                                color: "var(--brand-primary-text)",
-                              }}
-                            >
-                              {sc.level}
-                            </span>
-                            <span className="inline-flex items-center gap-0.5">
-                              <Clock className="h-3 w-3" />
-                              <span>{durationText}</span>
-                            </span>
-                          </div>
-
-                          {/* 1-line Description + Compact Action Button */}
-                          <div className="flex items-center justify-between gap-2 pt-0.5">
-                            <p
-                              className="truncate text-[11px]"
-                              style={{ color: "var(--text-muted)" }}
-                              title={t(sc.descEn, sc.descVi)}
-                            >
-                              {t(sc.descEn, sc.descVi)}
-                            </p>
-                            <button
-                              type="button"
-                              disabled={startSessionMutation.isPending}
-                              onClick={() => {
-                                if (hubFilter === "completed" && bestDone) {
-                                  resumeExistingSession(bestDone);
-                                } else {
-                                  startScenario(sc);
-                                }
-                              }}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition hover:opacity-90 disabled:opacity-60"
-                              style={{
-                                backgroundColor: "var(--brand-primary-soft)",
-                                color: "var(--brand-primary-text)",
-                              }}
-                            >
-                              {hubFilter === "completed" && bestDone ? (
-                                <>
-                                  <Eye className="h-3 w-3" />
-                                  <span>{t("Review", "Xem lại")}</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Play className="h-2.5 w-2.5 fill-current" />
-                                  <span>
-                                    {activeSaved && activeSaved.turnCount > 0
-                                      ? t("Resume", "Tiếp tục")
-                                      : t("Practice", "Luyện ngay")}
-                                  </span>
-                                </>
-                              )}
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            disabled={startSessionMutation.isPending}
+                            onClick={() => {
+                              if (hubFilter === "completed" && bestDone) {
+                                resumeExistingSession(bestDone);
+                              } else {
+                                startScenario(sc);
+                              }
+                            }}
+                            className="btn-primary w-full inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[13px] font-bold shadow-xs transition hover:opacity-95 disabled:opacity-60"
+                          >
+                            {hubFilter === "completed" && bestDone ? (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>{t("Review", "Xem lại")}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Play className="h-3 w-3 fill-current" />
+                                <span>
+                                  {activeSaved && activeSaved.turnCount > 0
+                                    ? t("Continue", "Học tiếp")
+                                    : t("Start", "Bắt đầu")}
+                                </span>
+                              </>
+                            )}
+                          </button>
                         </div>
-                      </div>
-                    );
+                      );
                   })}
                 </div>
               </section>
@@ -2841,6 +2740,181 @@ export function SpeakingScreen({
           )}
         </div>
 
+        {pandaAiModalOpen && (
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setPandaAiModalOpen(false)}
+          >
+            <div
+              className="w-full max-w-lg rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4"
+              style={{
+                backgroundColor: "var(--bg-surface-strong)",
+                borderColor: "var(--border-subtle)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[16px] font-extrabold leading-tight">
+                      {t("Create Custom AI Scenario", "Tạo tình huống giao tiếp với AI")}
+                    </h3>
+                    <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                      {t(
+                        "Describe any situation you want to practice.",
+                        "Mô tả bất kỳ tình huống nào bạn muốn luyện nói.",
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPandaAiModalOpen(false)}
+                  aria-label={t("Close", "Đóng")}
+                  className="rounded-xl p-1.5 transition hover:bg-black/5 dark:hover:bg-white/10"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                    {t("Scenario description", "Mô tả tình huống")}
+                  </label>
+                  <textarea
+                    rows={3}
+                    autoFocus
+                    value={customTopic}
+                    onChange={(e) => setCustomTopic(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        startCustomScenario();
+                      }
+                    }}
+                    placeholder={t(
+                      "E.g. Job interview for a software developer role, checking in at a hotel...",
+                      "Ví dụ: Phỏng vấn xin việc vị trí Developer, gọi món tại nhà hàng Âu, trao đổi tiến độ dự án...",
+                    )}
+                    className="w-full resize-none rounded-2xl border px-3.5 py-2.5 text-[13.5px] outline-none transition focus:border-[var(--brand-primary)]"
+                    style={{
+                      backgroundColor: "var(--bg-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  />
+                </div>
+
+                {/* Quick Idea Chips */}
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-bold" style={{ color: "var(--text-muted)" }}>
+                    {t("Quick ideas:", "Gợi ý nhanh:")}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_TOPIC_CHIPS.map((chip) => (
+                      <button
+                        key={chip.labelEn}
+                        type="button"
+                        onClick={() => setCustomTopic(t(chip.promptEn, chip.promptVi))}
+                        className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-90"
+                        style={{
+                          backgroundColor: "var(--bg-elevated)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        <span>{chip.emoji}</span>
+                        <span>{t(chip.labelEn, chip.labelVi)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* CEFR Level Picker */}
+                <div className="space-y-1.5">
+                  <div className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                    {t("CEFR Level", "Trình độ CEFR")}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {levels.map((lv) => {
+                      const active = selectedLevel === lv;
+                      return (
+                        <button
+                          key={lv}
+                          type="button"
+                          onClick={() => setSelectedLevel(lv)}
+                          className="rounded-xl border px-3.5 py-1.5 text-[12.5px] font-extrabold transition"
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: "var(--brand-primary)",
+                                  borderColor: "var(--brand-primary)",
+                                  color: "#ffffff",
+                                }
+                              : {
+                                  backgroundColor: "var(--bg-elevated)",
+                                  borderColor: "var(--border-subtle)",
+                                  color: "var(--text-secondary)",
+                                }
+                          }
+                        >
+                          {lv}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                <button
+                  type="button"
+                  onClick={() => setPandaAiModalOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-[13px] font-bold transition hover:opacity-85"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {t("Cancel", "Hủy")}
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    customTopic.trim().length < 2 ||
+                    createCustomSessionMutation.isPending ||
+                    startSessionMutation.isPending
+                  }
+                  onClick={startCustomScenario}
+                  className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-[13px] font-bold shadow-xs transition hover:opacity-95 disabled:opacity-60"
+                >
+                  {createCustomSessionMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  <span>
+                    {createCustomSessionMutation.isPending
+                      ? t("Building...", "Đang dựng kịch bản...")
+                      : t("Create & Start", "Tạo & bắt đầu ngay")}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {renderSummaryModal()}
         {renderHistoryModal()}
         {renderDeleteConfirmModal()}
@@ -2853,7 +2927,7 @@ export function SpeakingScreen({
   // =========================================================================
   return (
     <div
-      className="fixed inset-x-0 top-0 z-30 mx-auto max-w-3xl h-[100dvh] lg:static lg:z-auto lg:h-auto lg:pb-8 page-enter"
+      className="fixed inset-x-0 top-0 z-30 mx-auto max-w-4xl h-[100dvh] lg:static lg:z-auto lg:h-[calc(100vh-6.5rem)] lg:pb-0 page-enter"
       style={
         mobileViewport
           ? { top: `${mobileViewport.offsetTop}px`, height: `${mobileViewport.height}px` }
@@ -2861,7 +2935,7 @@ export function SpeakingScreen({
       }
     >
       {/* CENTER STUDIO: AI Partner + Chat + Bottom-Docked Mic & Input */}
-      <section className="luma-card flex h-full w-full flex-col rounded-none border-0 p-3 sm:rounded-[20px] sm:border sm:p-6 lg:h-auto lg:min-h-[620px]">
+      <section className="luma-card flex h-full w-full flex-col rounded-none border-0 p-3 sm:rounded-[20px] sm:border sm:p-5 lg:h-full">
         {/* Unified Ultra-Clean 1-Row Top Bar (Mobile + Desktop) */}
         <div
           className="relative flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-2 border-b shrink-0"
@@ -2934,8 +3008,12 @@ export function SpeakingScreen({
               <button
                 type="button"
                 onClick={() => setMobilePopup("context")}
-                className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11.5px] font-bold"
-                style={{ color: "var(--brand-primary-text)" }}
+                className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11.5px] font-bold"
+                style={{
+                  backgroundColor: "var(--brand-primary-soft)",
+                  color: "var(--brand-primary-text)",
+                  borderColor: "transparent",
+                }}
                 title={t("Goals", "Mục tiêu")}
               >
                 <Target className="h-3.5 w-3.5" />
@@ -2945,8 +3023,12 @@ export function SpeakingScreen({
             <button
               type="button"
               onClick={() => setMobilePopup("feedback")}
-              className="glass-pill inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11.5px] font-bold"
-              style={{ color: "var(--brand-primary-text)" }}
+              className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11.5px] font-bold"
+              style={{
+                backgroundColor: darkMode ? "rgba(245, 158, 11, 0.16)" : "#FFF4DC",
+                color: darkMode ? "#FCD34D" : "#B4690E",
+                borderColor: "transparent",
+              }}
               title={t("Score & Vocab", "Điểm & Từ vựng")}
             >
               <Trophy className="h-3.5 w-3.5" />
@@ -3183,8 +3265,69 @@ export function SpeakingScreen({
             </button>
           </div>
         </div>
+
+        {/* Panda Studio Mobile Horizontal Goals Pill Strip */}
+        {totalGoals > 0 && (
+          <div
+            className="flex lg:hidden items-center gap-1.5 overflow-x-auto pb-2.5 mb-1 border-b shrink-0"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            {(activeSession.goalsVi.length > 0 ? activeSession.goalsVi : activeSession.goalsEn).map((g, gIdx) => {
+              const done = completedGoalIndices.includes(gIdx);
+              const isCurrent = !done && gIdx === completedGoalIndices.length;
+              return (
+                <button
+                  key={gIdx}
+                  type="button"
+                  onClick={() => setMobilePopup("context")}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition"
+                  style={
+                    done
+                      ? {
+                          backgroundColor: darkMode ? "rgba(16, 185, 129, 0.18)" : "#E9F9F0",
+                          borderColor: darkMode ? "rgba(52, 211, 153, 0.35)" : "#BDE8CE",
+                          color: darkMode ? "#6EE7B7" : "#15805D",
+                        }
+                      : isCurrent
+                        ? {
+                            backgroundColor: "var(--brand-primary-soft)",
+                            borderColor: "var(--brand-primary)",
+                            color: "var(--brand-primary-text)",
+                          }
+                        : {
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-muted)",
+                          }
+                  }
+                >
+                  {done ? (
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  ) : isCurrent ? (
+                    <ArrowRight className="h-3 w-3 shrink-0" />
+                  ) : null}
+                  <span className="max-w-[130px] truncate">{g}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobilePopup("context")}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <img src="/illustrations/panda/panda-logo.png" alt="" className="h-3.5 w-3.5 object-contain" />
+              <span>{t("Goals & Hints", "Mục tiêu & Gợi ý")}</span>
+            </button>
+          </div>
+        )}
+
         {/* Scrollable Messages Area — expands cleanly with unified bottom composer */}
-        <div className="flex-1 min-h-0 overflow-y-auto py-3 sm:py-4 space-y-3 lg:max-h-[460px]">
+        <div className="flex-1 min-h-0 overflow-y-auto py-3 sm:py-4 space-y-3">
           {messages.map((m, idx) => {
             const isUser = m.role === "user";
             const viVisible = showAllVi || Boolean(revealedVi[m.id]);
@@ -3259,23 +3402,26 @@ export function SpeakingScreen({
                     </div>
                   )}
                   <div
-                    className={`rounded-2xl px-4 py-2.5 text-[13.5px] leading-relaxed transition-all duration-300 ${
+                    className={`rounded-2xl border px-4 py-2.5 text-[13.5px] leading-relaxed transition-all duration-300 ${
                       isThisMsgSpeaking ? "ring-1" : ""
                     }`}
                     style={
                       isUser
                         ? {
-                            backgroundColor: "var(--brand-primary-soft)",
+                            backgroundColor: darkMode ? "#283056" : "#E8ECFF",
+                            borderColor: darkMode ? "rgba(124, 141, 245, 0.34)" : "#D0D9FA",
                             color: "var(--text-primary)",
                           }
                         : {
-                            backgroundColor: "var(--bg-elevated)",
+                            backgroundColor: darkMode ? "#1E2336" : "#FDF9F0",
+                            borderColor: isThisMsgSpeaking
+                              ? "var(--brand-primary)"
+                              : darkMode
+                                ? "rgba(148, 163, 224, 0.16)"
+                                : "#EFE7D8",
                             color: "var(--text-primary)",
                             ...(isThisMsgSpeaking
-                              ? {
-                                  boxShadow: "0 4px 20px -4px rgba(107, 157, 137, 0.25)",
-                                  borderColor: "var(--brand-primary)",
-                                }
+                              ? { boxShadow: "0 4px 20px -4px rgba(91, 110, 225, 0.25)" }
                               : {}),
                           }
                     }
@@ -3460,63 +3606,59 @@ export function SpeakingScreen({
                 {/* Inline Coaching & Score Card attached right beneath the USER's own bubble (Right-aligned) */}
                 {userCoaching && (
                   <div
-                    className="mt-1.5 max-w-[88%] rounded-xl border px-3 py-2 text-[12px] space-y-1 text-left"
+                    className="mt-1.5 max-w-[90%] rounded-2xl border px-3.5 py-2.5 text-[12px] text-left flex items-start gap-2.5"
                     style={{
-                      backgroundColor: "var(--bg-canvas)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: darkMode ? "rgba(16, 94, 68, 0.28)" : "#ECF9F1",
+                      borderColor: darkMode ? "rgba(52, 211, 153, 0.28)" : "#C4E8D4",
                     }}
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {userCoaching.turnScore !== undefined && (
-                        <span
-                          className="rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold"
-                          style={
-                            userCoaching.turnScore >= 75
-                              ? {
-                                  backgroundColor: "var(--status-success-soft)",
-                                  color: "var(--status-success-text)",
-                                }
-                              : userCoaching.turnScore >= 50
-                                ? {
-                                    backgroundColor: "var(--accent-warm-soft)",
-                                    color: "var(--accent-warm-text)",
-                                  }
-                                : {
-                                    backgroundColor: "var(--status-error-soft)",
-                                    color: "var(--status-error-text)",
-                                  }
-                          }
+                    <img
+                      src="/illustrations/panda/panda-logo.png"
+                      alt="Luma Panda Coach"
+                      className="h-7 w-7 shrink-0 rounded-full object-contain mt-0.5 select-none"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {userCoaching.turnScore !== undefined && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                            style={{
+                              backgroundColor: darkMode ? "rgba(52, 211, 153, 0.2)" : "#D5F2E1",
+                              color: darkMode ? "#6EE7B7" : "#157347",
+                            }}
+                          >
+                            <span>⭐</span>
+                            <span>{userCoaching.turnScore}/100</span>
+                          </span>
+                        )}
+                        {userCoaching.feedbackVi && (
+                          <span style={{ color: "var(--text-primary)" }}>
+                            {userCoaching.feedbackVi}
+                          </span>
+                        )}
+                      </div>
+                      {userCoaching.naturalAlternative && (
+                        <div
+                          className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 font-semibold"
+                          style={{
+                            backgroundColor: darkMode ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.72)",
+                            color: darkMode ? "#A7F3D0" : "#146C43",
+                          }}
                         >
-                          {userCoaching.turnScore}/100
-                        </span>
-                      )}
-                      {userCoaching.feedbackVi && (
-                        <span style={{ color: "var(--text-secondary)" }}>
-                          {userCoaching.feedbackVi}
-                        </span>
+                          <span>
+                            💡 {t("Try saying:", "Gợi ý:")} &ldquo;{userCoaching.naturalAlternative}&rdquo;
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => speakText(userCoaching.naturalAlternative!)}
+                            className="shrink-0 opacity-80 hover:opacity-100"
+                            title={t("Listen", "Nghe mẫu")}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
-                    {userCoaching.naturalAlternative && (
-                      <div
-                        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1 font-bold"
-                        style={{
-                          backgroundColor: "var(--brand-primary-soft)",
-                          color: "var(--brand-primary-text)",
-                        }}
-                      >
-                        <span>
-                          💡 {t("More natural:", "Tự nhiên hơn:")} {userCoaching.naturalAlternative}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => speakText(userCoaching.naturalAlternative!)}
-                          className="shrink-0 opacity-80 hover:opacity-100"
-                          title={t("Listen", "Nghe mẫu")}
-                        >
-                          <Volume2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
 

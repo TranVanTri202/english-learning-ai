@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { apiClient } from "@/lib/api";
+import { ThemeMascotImage } from "@/components/luma-mascot";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { type NeuralVoice, speakSequence, speakText, stopSpeech } from "@/lib/speech";
 
@@ -612,8 +613,9 @@ export function ToeicMiniTest({
                 )}
               </p>
             </div>
-            <img
-              src="/illustrations/robots/robot-toeic.png?v=2"
+            <ThemeMascotImage
+              robotSrc="/illustrations/robots/robot-toeic.png?v=2"
+              pandaVariant="toeic"
               alt="Luma TOEIC Exam Coach"
               className="hidden sm:block h-36 w-36 shrink-0 object-contain drop-shadow-md select-none pointer-events-none"
             />

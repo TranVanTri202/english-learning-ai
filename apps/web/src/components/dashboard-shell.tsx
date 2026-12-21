@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LumaMascot, LumaPrismLogo, LumaRobotAvatar, LumaRobotMascot } from "./luma-mascot";
+import { LumaMascot, LumaPrismLogo, LumaRobotAvatar, LumaRobotMascot, ThemeMascotImage } from "./luma-mascot";
 import { LumaFeedbackOverlay } from "./luma-mascot-companion";
 import { ClayIcon } from "./luma-clay-icons";
 import {
@@ -13,6 +13,8 @@ import {
   RotateCcw,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   User,
   Bookmark,
@@ -69,18 +71,6 @@ import {
   useVoiceStore,
 } from "@/stores/voice-store";
 
-const ACCENT_OPTIONS: Array<{
-  id: ThemeAccent;
-  labelVi: string;
-  labelEn: string;
-  swatch: string;
-}> = [
-  { id: "sage", labelVi: "Xanh Mint", labelEn: "Mint Teal", swatch: "#0F766E" },
-  { id: "lavender", labelVi: "Xanh Băng", labelEn: "Ice Blue", swatch: "#0284C7" },
-  { id: "noel", labelVi: "Giáng Sinh 🎄", labelEn: "Christmas 🎄", swatch: "#C53030" },
-  { id: "tet", labelVi: "Tết 🧧", labelEn: "Lunar Tet 🧧", swatch: "#B91C1C" },
-];
-
 type NavTabId =
   | "overview"
   | "create"
@@ -98,12 +88,12 @@ export function DashboardShell() {
   const {
     lang,
     darkMode,
-    accent,
+    sidebarCollapsed,
     setLang,
     setDarkMode,
-    setAccent,
     toggleLang,
     toggleDarkMode,
+    toggleSidebar,
   } = useUiStore();
   const { user, initialized, setSession, setUser, setPreference, setInitialized, clearSession } =
     useAuthStore();
@@ -352,9 +342,7 @@ export function DashboardShell() {
             if (auth.user.preference) {
               setLang(auth.user.preference.uiLanguage === "en" ? UiLanguage.EN : UiLanguage.VI);
               setDarkMode(auth.user.preference.theme === "dark");
-              const dbAccent = (auth.user.preference.themeAccent ?? "lavender") as ThemeAccent;
-              setAccent(dbAccent);
-              document.documentElement.dataset.accent = dbAccent;
+              document.documentElement.dataset.accent = "panda";
               setAiCoachHidden(Boolean(auth.user.preference.aiCoachHidden));
             }
             return;
@@ -827,18 +815,6 @@ export function DashboardShell() {
 
   const dueCount = progressQuery.data?.vocabularyDue ?? 0;
   const readyLessons = (lessonsQuery.data?.items ?? []).filter((l) => l.status === "READY");
-  const handleSelectAccent = (next: ThemeAccent) => {
-    setAccent(next);
-    if (typeof window !== "undefined") {
-      document.documentElement.dataset.accent = next;
-    }
-    if (user) {
-      void apiClient
-        .updateMyPreferences({ themeAccent: next })
-        .then((pref) => setPreference(pref))
-        .catch(() => {});
-    }
-  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -847,39 +823,200 @@ export function DashboardShell() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (user?.preference?.themeAccent) {
-      const dbAccent = user.preference.themeAccent as ThemeAccent;
-      setAccent(dbAccent);
-      document.documentElement.dataset.accent = dbAccent;
-    } else {
-      document.documentElement.dataset.accent = accent;
-    }
+    document.documentElement.dataset.accent = "panda";
     if (user?.preference) {
       setAiCoachHidden(Boolean(user.preference.aiCoachHidden));
     }
-  }, [user?.preference?.themeAccent, user?.preference?.aiCoachHidden, setAccent]);
+  }, [user?.preference?.aiCoachHidden]);
 
   const latestReadyLesson =
     (selectedLessonId ? readyLessons.find((l) => l.id === selectedLessonId) : undefined) ??
     readyLessons[0] ??
     null;
 
+  const isPandaShell = Boolean(user) && !isListeningFocus;
+
+  const pandaSidebarSections: Array<{
+    title?: string;
+    items: Array<{ id: NavTabId; label: string; icon: typeof Home; badge?: number }>;
+  }> = [
+    {
+      items: [
+        { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
+        { id: "progress", label: t("Learning Path", "Lộ trình học"), icon: BarChart3 },
+      ],
+    },
+    {
+      title: t("SKILLS", "KỸ NĂNG"),
+      items: [
+        { id: "listening", label: t("Listening", "Luyện nghe"), icon: Headphones },
+        { id: "speaking", label: t("Speaking", "Giao tiếp"), icon: Mic },
+        { id: "translation", label: t("Translation", "Luyện dịch"), icon: Languages },
+      ],
+    },
+    {
+      title: t("REVIEW", "ÔN TẬP"),
+      items: [
+        { id: "vocabulary", label: t("Vocabulary", "Từ vựng"), icon: BookOpen },
+      ],
+    },
+    {
+      title: t("EXAMS", "LUYỆN THI"),
+      items: [{ id: "toeic", label: "TOEIC", icon: Award }],
+    },
+  ];
+
+  const pandaBreadcrumbLabel: Record<NavTabId, string> = {
+    overview: t("Today", "Hôm nay"),
+    progress: t("Learning Path", "Lộ trình học"),
+    listening: t("Listening", "Luyện nghe"),
+    speaking: t("Speaking", "Giao tiếp"),
+    translation: t("Translation", "Luyện dịch"),
+    create: t("Create Lesson", "Tạo bài học"),
+    vocabulary: t("Vocabulary", "Từ vựng"),
+    review: t("Smart Review", "Ôn tập"),
+    toeic: "TOEIC",
+    settings: t("Settings", "Cài đặt"),
+  };
+
   return (
-    <div className={darkMode ? "dark" : ""} data-accent={accent}>
+    <div className={darkMode ? "dark" : ""} data-accent="panda">
       <div
-        className="luma-aurora-bg relative min-h-screen flex flex-col overflow-x-clip transition-colors duration-300"
+        className={`luma-aurora-bg relative min-h-screen flex ${
+          isPandaShell ? "flex-row" : "flex-col"
+        } overflow-x-clip transition-colors duration-300`}
         style={{ color: "var(--text-primary)" }}
       >
-        <ThemeAmbientBg accent={accent} darkMode={darkMode} />
-        {/* Nordic Frosted Glass Sticky Top Navigation */}
+        <ThemeAmbientBg darkMode={darkMode} />
+
+        {/* Panda Studio Collapsible Left Sidebar (Desktop) */}
+        {isPandaShell && (
+          <aside
+            className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen z-40 luma-panda-sidebar transition-[width] duration-200 ${
+              sidebarCollapsed ? "w-[74px]" : "w-[228px]"
+            }`}
+          >
+            {/* Sidebar Brand Header */}
+            <div className="h-16 px-4 flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => selectTab("overview")}
+                className="flex items-center gap-2.5 min-w-0 group"
+              >
+                <LumaRobotAvatar className="w-9 h-9 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+                {!sidebarCollapsed && (
+                  <span
+                    className="text-[22px] font-black tracking-tight leading-none"
+                    style={{ color: "var(--brand-primary)" }}
+                  >
+                    luma.
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition hover:opacity-80"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-muted)",
+                  backgroundColor: "var(--bg-surface)",
+                }}
+                aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={sidebarCollapsed ? t("Expand sidebar", "Mở rộng menu") : t("Collapse sidebar", "Thu gọn menu")}
+              >
+                {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+
+            {/* Sidebar Navigation Groups */}
+            <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
+              {pandaSidebarSections.map((section, sIdx) => (
+                <div key={section.title ?? `sec-${sIdx}`} className="space-y-1">
+                  {section.title && !sidebarCollapsed && (
+                    <div
+                      className="px-3 pb-1 text-[10.5px] font-extrabold uppercase tracking-[0.08em]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {section.title}
+                    </div>
+                  )}
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectTab(item.id)}
+                        title={sidebarCollapsed ? item.label : undefined}
+                        className={`w-full flex items-center ${
+                          sidebarCollapsed ? "justify-center px-2" : "justify-between px-3"
+                        } py-2.5 rounded-2xl text-[13.5px] transition-all ${
+                          isActive ? "font-bold" : "font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                        }`}
+                        style={{
+                          backgroundColor: isActive ? "var(--brand-primary-soft)" : "transparent",
+                          color: isActive ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                        }}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-[18px] h-[18px] shrink-0" />
+                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!sidebarCollapsed && item.badge !== undefined && (
+                          <span
+                            className="rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold"
+                            style={{
+                              backgroundColor: "var(--brand-primary)",
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+
+            {/* Sidebar Footer: Settings */}
+            <div className="p-3 border-t shrink-0" style={{ borderColor: "var(--border-subtle)" }}>
+              <button
+                type="button"
+                onClick={() => selectTab("settings")}
+                title={sidebarCollapsed ? t("Settings", "Cài đặt") : undefined}
+                className={`w-full flex items-center ${
+                  sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3"
+                } py-2.5 rounded-2xl text-[13.5px] transition-all ${
+                  activeTab === "settings"
+                    ? "font-bold"
+                    : "font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                }`}
+                style={{
+                  backgroundColor: activeTab === "settings" ? "var(--brand-primary-soft)" : "transparent",
+                  color: activeTab === "settings" ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                }}
+              >
+                <Settings className="w-[18px] h-[18px] shrink-0" />
+                {!sidebarCollapsed && <span>{t("Settings", "Cài đặt")}</span>}
+              </button>
+            </div>
+          </aside>
+        )}
+
+        <div className="flex-1 min-w-0 flex flex-col">
+        {/* Sticky Top Navigation (Panda Breadcrumb Topbar OR Nordic Frosted Glass Nav) */}
         {user && !isListeningFocus && (
         <header
-          className={`glass-nav h-16 sticky top-0 z-40 transition-transform duration-300 ease-out will-change-transform ${
+          className={`luma-panda-topbar h-16 sticky top-0 z-40 transition-transform duration-300 ease-out will-change-transform ${
             mobileHeaderHidden ? "-translate-y-full lg:translate-y-0" : "translate-y-0"
           } ${isMobileFocusLesson ? "hidden lg:block" : ""}`}
         >
-          <div className="max-w-[1380px] h-full mx-auto px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
-            {/* Brand */}
+          <div className="max-w-[1340px] h-full mx-auto px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+            {/* Left: Mobile Brand & Desktop Breadcrumb */}
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
@@ -889,55 +1026,35 @@ export function DashboardShell() {
               >
                 <Menu className="w-4 h-4" />
               </button>
+
               <button
                 onClick={() => selectTab("overview")}
-                className="flex items-center gap-2.5 text-left group"
+                className="lg:hidden flex items-center gap-2 text-left"
               >
-                <div className="w-9 h-9 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                  <LumaRobotAvatar className="w-9 h-9 drop-shadow-sm" />
-                </div>
-                <div className="hidden sm:block">
-                  <div
-                    className="text-[17px] font-extrabold tracking-tight leading-tight"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    Luma AI
-                  </div>
-                </div>
+                <LumaRobotAvatar className="w-8 h-8 shrink-0" />
+                <span
+                  className="text-[18px] font-black tracking-tight"
+                  style={{ color: "var(--brand-primary)" }}
+                >
+                  luma.
+                </span>
               </button>
+              <div className="hidden lg:flex items-center gap-2 text-[13.5px]">
+                <button
+                  type="button"
+                  onClick={() => selectTab("overview")}
+                  className="inline-flex items-center gap-1.5 font-medium transition hover:opacity-80"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <Home className="w-4 h-4" />
+                  <span>{t("Learning", "Học tập")}</span>
+                </button>
+                <span style={{ color: "var(--text-muted)" }}>/</span>
+                <span className="font-bold" style={{ color: "var(--brand-primary-text)" }}>
+                  {pandaBreadcrumbLabel[activeTab]}
+                </span>
+              </div>
             </div>
-
-            {/* Center Learning Navigation (Desktop) — Unified Floating Frosted Pill Dock */}
-            {user && (
-              <nav
-                className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border bg-white/60 dark:bg-white/5 p-1 shadow-[0_2px_12px_rgba(15,23,42,0.03)]"
-                style={{ borderColor: "var(--border-glass)" }}
-              >
-                {primaryTabs.map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    activeTab === item.id ||
-                    (item.id === "vocabulary" && activeTab === "review");
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => selectTab(item.id)}
-                      className={`relative flex items-center gap-1.5 whitespace-nowrap px-2.5 xl:px-3.5 py-1.5 rounded-full text-[12.5px] xl:text-[13px] transition-all ${
-                        isActive
-                          ? "bg-white dark:bg-slate-800/90 font-bold shadow-sm"
-                          : "font-semibold hover:bg-white/50 dark:hover:bg-white/5"
-                      }`}
-                      style={{
-                        color: isActive ? "var(--brand-primary-text)" : "var(--text-secondary)",
-                      }}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
 
             {/* Right Actions — Unified Cohesive Pill Cluster */}
             <div className="flex items-center gap-2 shrink-0">
@@ -1083,8 +1200,8 @@ export function DashboardShell() {
                         </button>
                         <button
                           onClick={handleLogout}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left"
-                          style={{ color: "var(--status-error-text)" }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left border-t mt-1 pt-2.5"
+                          style={{ color: "var(--status-error-text)", borderColor: "var(--border-subtle)" }}
                         >
                           <LogOut className="w-4 h-4" />
                           <span>{t("Sign Out", "Đăng xuất")}</span>
@@ -1127,7 +1244,12 @@ export function DashboardShell() {
                 </button>
               </div>
               <div className="space-y-4 overflow-y-auto">
-                {navGroups.map((group) => (
+                {pandaSidebarSections
+                  .map((sec) => ({
+                    label: sec.title ?? t("Overview", "Tổng quan"),
+                    items: sec.items,
+                  }))
+                  .map((group) => (
                   <div key={group.label}>
                     <div
                       className="px-2 mb-1 text-[11px] font-semibold uppercase"
@@ -1166,12 +1288,12 @@ export function DashboardShell() {
           </div>
         )}
 
-        {/* Main Learning Canvas */}
+        {/* Main Learning Canvas (no z-index so fixed modals inside main can rise above z-40 sidebar & header) */}
         <main
-          className={`relative z-10 flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
+          className={`relative flex-1 min-w-0 max-w-[1380px] w-full mx-auto ${
             isMobileFocusLesson
               ? "px-0 py-0 pb-0 lg:px-6 lg:py-6 lg:pb-10 space-y-0 lg:space-y-5"
-              : "px-2 sm:px-6 lg:px-8 py-3 sm:py-6 pb-8 lg:pb-10 space-y-4 sm:space-y-6"
+              : "px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-10 lg:pb-10 space-y-4 sm:space-y-6"
           }`}
         >
           {!initialized ? (
@@ -1448,25 +1570,17 @@ export function DashboardShell() {
                       <div
                         className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
                         style={{
-                          background:
-                            "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                          background: darkMode
+                            ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+                            : "linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%)",
+                          borderColor: !darkMode ? "#e2e0f4" : undefined,
                         }}
                       >
                         <div className="relative z-10 max-w-lg space-y-3">
-                          <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
-                            style={{
-                              backgroundColor: "var(--bg-surface-strong)",
-                              color: "var(--brand-primary-text)",
-                              border: "1px solid var(--border-subtle)",
-                            }}
-                          >
-                            <Headphones className="w-3.5 h-3.5" />
-                            <span>{t("AI Listening Studio", "Luyện nghe AI")}</span>
-                          </span>
-
-                          <h1 className="text-[22px] sm:text-[27px] font-extrabold tracking-tight leading-tight">
-                            {t("Practice Listening with Real Videos", "Luyện nghe tiếng Anh qua video")}
+                          <h1 className="text-[22px] sm:text-[28px] font-extrabold tracking-tight leading-tight flex items-center gap-2.5">
+                            <Headphones className="w-7 h-7 shrink-0" style={{ color: "var(--text-primary)" }} />
+                            <span>{t("Listening Practice", "Luyện nghe")}</span>
+                            <Sparkles className="w-5 h-5 text-amber-400 shrink-0" />
                           </h1>
 
                           <p className="text-[13px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -1486,7 +1600,7 @@ export function DashboardShell() {
                                   document.getElementById("inline-listening-url-input")?.focus();
                                 }
                               }}
-                              className="btn-accent inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
+                              className="btn-primary rounded-xl inline-flex items-center gap-2 px-5 py-2.5 text-[13px] font-extrabold shadow-sm transition hover:opacity-95"
                             >
                               <Play className="h-3.5 w-3.5 fill-current" />
                               <span>
@@ -1498,7 +1612,7 @@ export function DashboardShell() {
                           </div>
                         </div>
 
-                        {/* Right 3D Listening Robot + Speech Bubble */}
+                        {/* Right Listening Mascot + Speech Bubble */}
                         <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
                           <div
                             className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
@@ -1510,8 +1624,9 @@ export function DashboardShell() {
                           >
                             Let&apos;s listen &amp; shadow! 🎧
                           </div>
-                          <img
-                            src="/illustrations/robots/robot-listening.png?v=2"
+                          <ThemeMascotImage
+                            robotSrc="/illustrations/robots/robot-listening.png?v=2"
+                            pandaVariant="listening"
                             alt="Luma AI Listening Coach"
                             className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
                             onError={(e) => {
@@ -1773,7 +1888,7 @@ export function DashboardShell() {
                           </button>
 
                           {/* Platform Selector Pills: YouTube / TikTok / Facebook */}
-                          <div className={`${mobileAiLessonOpen ? "flex pt-2" : "hidden"} sm:flex sm:pt-0 items-center gap-1.5`}>
+                          <div className={`${mobileAiLessonOpen ? "flex pt-2" : "hidden"} sm:flex sm:pt-0 flex-wrap items-center gap-1.5`}>
                             {(
                               [
                                 { id: "youtube", label: "YouTube" },
@@ -1791,20 +1906,61 @@ export function DashboardShell() {
                                     setImportMode(plat.id === "youtube" ? "youtube" : "url");
                                     if (createUrlError) setCreateUrlError(null);
                                   }}
-                                  className="rounded-full px-3 py-1 text-[11.5px] font-bold transition"
+                                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition hover:opacity-95"
                                   style={
                                     active
                                       ? {
                                           backgroundColor: "var(--brand-primary-action)",
+                                          borderColor: "var(--brand-primary-action)",
                                           color: "#ffffff",
                                         }
                                       : {
                                           backgroundColor: "var(--bg-elevated)",
+                                          borderColor: "var(--border-subtle)",
                                           color: "var(--text-secondary)",
                                         }
                                   }
                                 >
-                                  {plat.label}
+                                  {plat.id === "youtube" ? (
+                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/95 shadow-2xs">
+                                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true">
+                                        <path
+                                          fill="#FF0000"
+                                          d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.57A3.01 3.01 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.57 9.38.57 9.38.57s7.5 0 9.38-.57a3.01 3.01 0 0 0 2.12-2.13A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8Z"
+                                        />
+                                        <path fill="#FFFFFF" d="M9.6 15.6V8.4L15.8 12l-6.2 3.6Z" />
+                                      </svg>
+                                    </span>
+                                  ) : plat.id === "tiktok" ? (
+                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#111111] shadow-2xs">
+                                      <svg viewBox="0 0 24 24" className="h-3 w-3" aria-hidden="true">
+                                        <path
+                                          fill="#25F4EE"
+                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
+                                          transform="translate(-0.7,-0.4)"
+                                        />
+                                        <path
+                                          fill="#FE2C55"
+                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
+                                          transform="translate(0.7,0.4)"
+                                        />
+                                        <path
+                                          fill="#FFFFFF"
+                                          d="M16.2 4.3c.7.9 1.7 1.5 2.8 1.6v2.6c-1.1 0-2.1-.3-3-.9v5.9a5.2 5.2 0 1 1-4.5-5.1v2.7a2.5 2.5 0 1 0 1.8 2.4V3.5h2.9v.8Z"
+                                        />
+                                      </svg>
+                                    </span>
+                                  ) : (
+                                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1877F2] shadow-2xs">
+                                      <svg viewBox="0 0 24 24" className="h-3 w-3" aria-hidden="true">
+                                        <path
+                                          fill="#FFFFFF"
+                                          d="M15.1 13.5l.5-3.2h-3.1V8.2c0-.9.4-1.7 1.8-1.7h1.4V3.7s-1.3-.2-2.5-.2c-2.5 0-4.2 1.5-4.2 4.3v2.5H6.1v3.2H9v7.8c.6.1 1.2.2 1.8.2s1.2-.1 1.8-.2v-7.8h2.5Z"
+                                        />
+                                      </svg>
+                                    </span>
+                                  )}
+                                  <span>{plat.label}</span>
                                 </button>
                               );
                             })}
@@ -1855,12 +2011,12 @@ export function DashboardShell() {
                           <button
                             type="submit"
                             disabled={createLessonMutation.isPending || !newSourceUrl.trim()}
-                            className="btn-ai-magic inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
+                            className="btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
                           >
                             {createLessonMutation.isPending ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <Sparkles className="h-4 w-4" />
+                              <Plus className="h-4 w-4" />
                             )}
                             <span>
                               {createLessonMutation.isPending
@@ -1879,96 +2035,100 @@ export function DashboardShell() {
                     </div>
 
                     {/* ROW 3: EXPLORE TOOLBAR (Scope + Source Filters + Search) */}
-                    <div className="flex flex-col gap-3 pt-1 xl:flex-row xl:items-center xl:justify-between">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-[17px] font-extrabold tracking-tight mr-2">
-                          {lessonScope === "mine"
-                            ? t("My Lessons", "Bài học của tôi")
-                            : t("Community Library", "Thư viện chung")}
-                        </h2>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {[
-                            { id: "mine", label: t("My Lessons", "Bài của tôi"), icon: User },
-                            { id: "community", label: t("Community", "Thư viện chung"), icon: BookOpen },
-                          ].map((scopeTab) => {
-                            const ScopeIcon = scopeTab.icon;
-                            const active = lessonScope === scopeTab.id;
-                            return (
-                              <button
-                                key={scopeTab.id}
-                                type="button"
-                                onClick={() => setLessonScope(scopeTab.id as "mine" | "community")}
-                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition"
-                                style={
-                                  active
-                                    ? {
-                                        backgroundColor: "var(--brand-primary-action)",
-                                        color: "#ffffff",
-                                      }
-                                    : {
-                                        backgroundColor: "var(--bg-surface)",
-                                        color: "var(--text-secondary)",
-                                        border: "1px solid var(--border-subtle)",
-                                      }
-                                }
-                              >
-                                <ScopeIcon className="w-3.5 h-3.5 shrink-0" />
-                                <span>{scopeTab.label}</span>
-                              </button>
-                            );
-                          })}
+                    <div className="space-y-3 pt-1">
+                      <h2 className="text-[18px] font-extrabold tracking-tight">
+                        {lessonScope === "mine"
+                          ? t("My Lessons", "Bài học của tôi")
+                          : t("Community Library", "Thư viện chung")}
+                      </h2>
+                      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                          {/* Underline Scope Tabs */}
+                          <div className="flex items-center gap-5">
+                            {[
+                              { id: "mine", label: t("My Lessons", "Bài của tôi") },
+                              { id: "community", label: t("Community", "Thư viện chung") },
+                            ].map((scopeTab) => {
+                              const active = lessonScope === scopeTab.id;
+                              return (
+                                <button
+                                  key={scopeTab.id}
+                                  type="button"
+                                  onClick={() => setLessonScope(scopeTab.id as "mine" | "community")}
+                                  className="relative py-1.5 text-[13.5px] transition"
+                                  style={{
+                                    color: active ? "var(--brand-primary-text)" : "var(--text-secondary)",
+                                    fontWeight: active ? 700 : 500,
+                                  }}
+                                >
+                                  <span>{scopeTab.label}</span>
+                                  {active && (
+                                    <span
+                                      className="absolute left-0 right-0 -bottom-0.5 h-[2.5px] rounded-full"
+                                      style={{ backgroundColor: "var(--brand-primary)" }}
+                                    />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
 
-                          {(
-                            [
-                              { id: "ALL", label: t("All", "Tất cả") },
-                              { id: "YOUTUBE_EMBED", label: "YouTube" },
-                              { id: "DIRECT_URL", label: "TikTok / URL" },
-                            ] as const
-                          ).map((tab) => {
-                            const active = lessonTypeFilter === tab.id;
-                            return (
-                              <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setLessonTypeFilter(tab.id)}
-                                className="rounded-full px-3 py-1.5 text-[12px] font-bold transition"
-                                style={
-                                  active
-                                    ? {
-                                        backgroundColor: "var(--brand-primary-soft)",
-                                        color: "var(--brand-primary-text)",
-                                        border: "1px solid var(--brand-primary)",
-                                      }
-                                    : {
-                                        backgroundColor: "var(--bg-surface)",
-                                        color: "var(--text-secondary)",
-                                        border: "1px solid var(--border-subtle)",
-                                      }
-                                }
-                              >
-                                {tab.label}
-                              </button>
-                            );
-                          })}
+                          <span className="hidden sm:inline-block h-4 w-px" style={{ backgroundColor: "var(--border-subtle)" }} />
+
+                          {/* Compact Source Filter Chips */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              [
+                                { id: "ALL", label: t("All", "Tất cả") },
+                                { id: "YOUTUBE_EMBED", label: "YouTube" },
+                                { id: "DIRECT_URL", label: "TikTok / URL" },
+                              ] as const
+                            ).map((tab) => {
+                              const active = lessonTypeFilter === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  onClick={() => setLessonTypeFilter(tab.id)}
+                                  className="rounded-lg px-2.5 py-1 text-[12px] font-semibold transition"
+                                  style={
+                                    active
+                                      ? {
+                                          backgroundColor: "var(--brand-primary-soft)",
+                                          color: "var(--brand-primary-text)",
+                                          border: "1px solid var(--brand-primary)",
+                                        }
+                                      : {
+                                          backgroundColor: "var(--bg-surface)",
+                                          color: "var(--text-secondary)",
+                                          border: "1px solid var(--border-subtle)",
+                                        }
+                                  }
+                                >
+                                  {tab.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="relative w-full sm:w-60 shrink-0">
-                        <Search
-                          className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                          style={{ color: "var(--text-muted)" }}
-                        />
-                        <input
-                          type="text"
-                          value={lessonSearch}
-                          onChange={(e) => setLessonSearch(e.target.value)}
-                          placeholder={t("Search lessons...", "Tìm kiếm bài học...")}
-                          className="w-full pl-9 pr-3.5 py-1.5 rounded-full border text-[12.5px] outline-none transition focus:border-[var(--brand-primary)]"
-                          style={{
-                            backgroundColor: "var(--bg-surface-strong)",
-                            borderColor: "var(--border-subtle)",
-                          }}
-                        />
+                        <div className="relative w-full sm:w-64 shrink-0">
+                          <Search
+                            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            style={{ color: "var(--text-muted)" }}
+                          />
+                          <input
+                            type="text"
+                            value={lessonSearch}
+                            onChange={(e) => setLessonSearch(e.target.value)}
+                            placeholder={t("Search lessons...", "Tìm kiếm bài học...")}
+                            className="w-full pl-9 pr-3.5 py-2 rounded-xl border text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                            style={{
+                              backgroundColor: "var(--bg-surface)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2048,60 +2208,44 @@ export function DashboardShell() {
                                     {lesson.title}
                                   </h3>
 
-                                  {/* Source (Real Red YouTube SVG) + Status Badge */}
-                                  <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                                    <span className="inline-flex items-center gap-1.5 truncate font-medium" style={{ color: "var(--text-muted)" }}>
-                                      {lesson.sourceType === "YOUTUBE_EMBED" ? (
-                                        <>
-                                          <svg viewBox="0 0 24 17" className="w-4 h-3 shrink-0" aria-hidden="true">
-                                            <rect width="24" height="17" rx="4" fill="#FF0000" />
-                                            <polygon points="9.5,4.5 9.5,12.5 16.5,8.5" fill="#FFFFFF" />
-                                          </svg>
-                                          <span>YouTube</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Link2 className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--brand-primary)" }} />
-                                          <span>Video URL</span>
-                                        </>
-                                      )}
-                                    </span>
-                                    <span
-                                      className="inline-flex items-center gap-1 shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold"
-                                      style={
-                                        isDone
-                                          ? { backgroundColor: "var(--status-success-soft)", color: "var(--status-success-text)" }
-                                          : isInProgress
-                                            ? { backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }
-                                            : { backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }
-                                      }
-                                    >
-                                      {isDone && <CheckCircle2 className="w-3 h-3" />}
-                                      <span>
-                                        {lesson.status !== "READY"
-                                          ? lesson.status
-                                          : isDone
-                                            ? t("Completed", "Hoàn thành")
-                                            : isInProgress
-                                              ? t("Studying", "Đang học")
-                                              : t("Not started", "Chưa học")}
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center gap-1.5 text-[11.5px] font-medium" style={{ color: "var(--text-muted)" }}>
+                                      <span style={{ color: "var(--brand-primary-text)", fontWeight: 700 }}>
+                                        {lesson.cefrLevel ?? "B1"}
                                       </span>
-                                    </span>
-                                  </div>
-
-                                  {/* Progress Bar */}
-                                  <div className="space-y-1">
-                                    <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                                      {lesson.progressPercent}% {t("completed", "hoàn thành")}
+                                      <span>·</span>
+                                      <span>
+                                        {lesson.sourceType === "YOUTUBE_EMBED" ? "YouTube" : "Video URL"}
+                                      </span>
                                     </div>
-                                    <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                                      <div
-                                        className="h-full rounded-full transition-all"
-                                        style={{
-                                          width: `${lesson.progressPercent}%`,
-                                          backgroundColor: "var(--brand-primary)",
-                                        }}
-                                      />
+
+                                    <div
+                                      className="flex items-center gap-1.5 text-[11.5px] font-semibold"
+                                      style={{
+                                        color:
+                                          lesson.status === "FAILED"
+                                            ? "var(--status-error-text)"
+                                            : isDone
+                                              ? "var(--status-success-text)"
+                                              : isInProgress
+                                                ? "var(--brand-primary-text)"
+                                                : "var(--text-muted)",
+                                      }}
+                                    >
+                                      {isDone && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                                      <span className="truncate">
+                                        {lesson.status === "FAILED"
+                                          ? t("Processing failed", "Lỗi xử lý")
+                                          : lesson.status !== "READY"
+                                            ? lesson.status
+                                            : isDone
+                                              ? t("Completed", "Đã hoàn thành")
+                                              : isInProgress
+                                                ? t("Studying", "Đang học")
+                                                : t("Not started", "Chưa học")}
+                                        {" · "}
+                                        {lesson.progressPercent}% {t("done", "hoàn thành")}
+                                      </span>
                                     </div>
                                   </div>
                                 </div>
@@ -2267,12 +2411,12 @@ export function DashboardShell() {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="text-[13.5px] font-bold">
-                        {t("Appearance & Theme Color", "Giao diện & Màu chủ đạo")}
+                        {t("Appearance", "Chế độ hiển thị")}
                       </div>
                       <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
                         {t(
-                          "Customize light/dark mode and primary accent color",
-                          "Tùy chọn chế độ sáng/tối và bảng màu chủ đạo theo sở thích",
+                          "Switch between light and dark mode",
+                          "Chuyển đổi giữa giao diện sáng và tối",
                         )}
                       </div>
                     </div>
@@ -2288,33 +2432,6 @@ export function DashboardShell() {
                       {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
                       <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
                     </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {ACCENT_OPTIONS.map((opt) => {
-                      const active = accent === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => handleSelectAccent(opt.id)}
-                          className="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition"
-                          style={{
-                            backgroundColor: "var(--bg-surface)",
-                            borderColor: active ? opt.swatch : "var(--border-subtle)",
-                            boxShadow: active ? `0 0 0 2px ${opt.swatch}40` : undefined,
-                          }}
-                        >
-                          <span
-                            className="h-6 w-6 rounded-full shadow-sm"
-                            style={{ backgroundColor: opt.swatch }}
-                          />
-                          <span className="text-[11.5px] font-semibold leading-tight whitespace-nowrap">
-                            {t(opt.labelEn, opt.labelVi)}
-                          </span>
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
 
@@ -2606,6 +2723,7 @@ export function DashboardShell() {
               </section>
             )}
           </main>
+        </div>
       </div>
 
       {user && activeTab !== "speaking" && !isMobileFocusLesson && (

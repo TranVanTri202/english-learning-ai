@@ -2,165 +2,74 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Luma AI — Nordic Frosted Glass Design System */
+/* Luma AI — Panda Studio Design System (Warm Ivory Canvas + Soft Lavender Hero + Indigo Accent) */
 :root {
-  --bg-canvas: #eef7f8;
-  --bg-surface: rgba(255, 255, 255, 0.8);
-  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(232, 248, 246, 0.62) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.88);
-  --bg-elevated: rgba(226, 244, 242, 0.65);
-  --brand-primary: #0f766e;
-  --brand-primary-action: #0f766e;
-  --brand-primary-hover: #115e59;
-  --brand-primary-soft: rgba(204, 251, 241, 0.75);
-  --brand-primary-text: #0f766e;
-  --accent-lavender: #6366f1;
-  --accent-lavender-action: #4f46e5;
-  --accent-lavender-soft: rgba(224, 231, 255, 0.7);
-  --accent-lavender-text: #4338ca;
-  --accent-warm: #d97706;
-  --accent-warm-soft: rgba(254, 243, 199, 0.85);
-  --accent-warm-text: #b45309;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-subtle: rgba(226, 232, 240, 0.85);
-  --border-glass: rgba(255, 255, 255, 0.94);
-  --border-strong: rgba(148, 163, 184, 0.4);
+  --bg-canvas: #faf9f5;
+  --bg-surface: #fcfbfa;
+  --bg-card: #ffffff;
+  --bg-hero: #ececf9;
+  --bg-surface-strong: #ffffff;
+  --bg-elevated: #f3f2f8;
+  --brand-primary: #5c5ce6;
+  --brand-primary-action: #5c5ce6;
+  --brand-primary-hover: #4b4bd6;
+  --brand-primary-soft: #ececf9;
+  --brand-primary-text: #4a4ac9;
+  --accent-lavender: #6b6be8;
+  --accent-lavender-action: #5c5ce6;
+  --accent-lavender-soft: #ececf9;
+  --accent-lavender-text: #4a4ac9;
+  --accent-warm: #ea7a2a;
+  --accent-warm-soft: #fff4e5;
+  --accent-warm-text: #c2590c;
+  --text-primary: #1e2547;
+  --text-secondary: #586182;
+  --text-muted: #7e87a8;
+  --border-subtle: #e9e7f0;
+  --border-glass: #e9e7f0;
+  --border-strong: #d4d0e6;
   --status-success: #059669;
   --status-success-soft: rgba(209, 250, 229, 0.8);
   --status-success-text: #047857;
   --status-error: #e11d48;
   --status-error-soft: rgba(255, 228, 230, 0.85);
   --status-error-text: #be123c;
-  --shadow-soft: 0 8px 30px rgba(15, 23, 42, 0.042);
-  --shadow-lift: 0 14px 36px rgba(15, 23, 42, 0.08);
+  --shadow-soft: 0 4px 18px rgba(45, 45, 90, 0.045), 0 1px 3px rgba(45, 45, 90, 0.03);
+  --shadow-lift: 0 12px 28px rgba(92, 92, 230, 0.1);
 }
 
 .dark {
-  --bg-canvas: #090d12;
-  --bg-surface: rgba(19, 26, 34, 0.82);
-  --bg-card: rgba(19, 26, 34, 0.78);
-  --bg-surface-strong: rgba(19, 26, 34, 0.92);
-  --bg-elevated: rgba(30, 41, 59, 0.55);
-  --brand-primary: #14b8a6;
-  --brand-primary-action: #14b8a6;
-  --brand-primary-hover: #2dd4bf;
-  --brand-primary-soft: rgba(20, 184, 166, 0.15);
-  --brand-primary-text: #2dd4bf;
-  --accent-lavender: #818cf8;
-  --accent-lavender-action: #6366f1;
-  --accent-lavender-soft: rgba(129, 140, 248, 0.16);
-  --accent-lavender-text: #a5b4fc;
-  --accent-warm: #fbbf24;
-  --accent-warm-soft: rgba(251, 191, 36, 0.14);
-  --accent-warm-text: #fde68a;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-glass: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --bg-canvas: #111420;
+  --bg-surface: #181c2c;
+  --bg-card: #181c2c;
+  --bg-surface-strong: #1f2438;
+  --bg-elevated: #22273c;
+  --brand-primary: #6879f0;
+  --brand-primary-action: #6374e8;
+  --brand-primary-hover: #7888f5;
+  --brand-primary-soft: rgba(104, 121, 240, 0.2);
+  --brand-primary-text: #a7b4ff;
+  --accent-lavender: #8191f8;
+  --accent-lavender-action: #6374e8;
+  --accent-lavender-soft: rgba(104, 121, 240, 0.2);
+  --accent-lavender-text: #bac5ff;
+  --accent-warm: #fb923c;
+  --accent-warm-soft: rgba(234, 122, 42, 0.18);
+  --accent-warm-text: #fdba74;
+  --text-primary: #f3f5ff;
+  --text-secondary: #9aa3c4;
+  --text-muted: #6f7899;
+  --border-subtle: rgba(148, 163, 224, 0.13);
+  --border-glass: rgba(148, 163, 224, 0.15);
+  --border-strong: rgba(148, 163, 224, 0.28);
   --status-success: #34d399;
   --status-success-soft: rgba(16, 185, 129, 0.15);
   --status-success-text: #6ee7b7;
   --status-error: #fb7185;
   --status-error-soft: rgba(244, 63, 94, 0.15);
   --status-error-text: #fda4af;
-  --shadow-soft: 0 12px 34px rgba(0, 0, 0, 0.38);
-  --shadow-lift: 0 18px 42px rgba(0, 0, 0, 0.52);
-}
-
-/* Theme Accent: Nordic Ice Blue (Xanh Băng) */
-[data-accent="lavender"] {
-  --bg-canvas: #e2f0fb;
-  --bg-surface: rgba(255, 255, 255, 0.92);
-  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(219, 239, 255, 0.68) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.98);
-  --bg-elevated: rgba(224, 242, 254, 0.72);
-  --border-subtle: rgba(203, 229, 248, 0.85);
-  --border-glass: rgba(255, 255, 255, 0.94);
-  --border-strong: rgba(125, 179, 224, 0.45);
-  --shadow-soft: 0 8px 26px rgba(3, 105, 161, 0.06);
-  --brand-primary: #0284c7;
-  --brand-primary-action: #0369a1;
-  --brand-primary-hover: #075985;
-  --brand-primary-soft: rgba(224, 242, 254, 0.88);
-  --brand-primary-text: #0369a1;
-}
-
-.dark[data-accent="lavender"] {
-  --bg-canvas: #08121e;
-  --bg-surface: rgba(15, 27, 42, 0.86);
-  --bg-card: rgba(15, 27, 42, 0.82);
-  --bg-surface-strong: rgba(15, 27, 42, 0.95);
-  --bg-elevated: rgba(26, 45, 68, 0.62);
-  --border-subtle: rgba(148, 197, 248, 0.11);
-  --border-glass: rgba(148, 197, 248, 0.12);
-  --border-strong: rgba(148, 197, 248, 0.24);
-  --brand-primary: #38bdf8;
-  --brand-primary-action: #0284c7;
-  --brand-primary-hover: #0ea5e9;
-  --brand-primary-soft: rgba(56, 189, 248, 0.18);
-  --brand-primary-text: #7dd3fc;
-}
-
-/* Seasonal Theme: Nordic Winter Christmas (Giáng Sinh 🎄 — Classic Christmas Red + Snowy Sky) */
-[data-accent="noel"] {
-  --bg-canvas: #dff2f8;
-  --bg-surface: rgba(255, 255, 255, 0.88);
-  --bg-card: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(235, 248, 253, 0.76) 100%);
-  --bg-surface-strong: rgba(255, 255, 255, 0.94);
-  --bg-elevated: rgba(241, 245, 249, 0.82);
-  --brand-primary: #c53030;
-  --brand-primary-action: #c53030;
-  --brand-primary-hover: #9b2c2c;
-  --brand-primary-soft: rgba(254, 226, 226, 0.86);
-  --brand-primary-text: #b91c1c;
-}
-
-.dark[data-accent="noel"] {
-  --bg-canvas: #08121e;
-  --bg-surface: rgba(15, 27, 42, 0.86);
-  --bg-card: rgba(15, 27, 42, 0.82);
-  --bg-surface-strong: rgba(15, 27, 42, 0.95);
-  --bg-elevated: rgba(26, 45, 68, 0.62);
-  --brand-primary: #f87171;
-  --brand-primary-action: #dc2626;
-  --brand-primary-hover: #ef4444;
-  --brand-primary-soft: rgba(220, 38, 38, 0.22);
-  --brand-primary-text: #fca5a5;
-}
-
-/* Lunar New Year (Tết Nguyên Đán) Palette */
-[data-accent="tet"] {
-  --bg-canvas: #fdf4ed;
-  --bg-surface: rgba(255, 250, 246, 0.9);
-  --bg-card: rgba(255, 251, 248, 0.86);
-  --bg-surface-strong: rgba(255, 252, 249, 0.96);
-  --bg-elevated: rgba(254, 242, 236, 0.88);
-  --border-glass: rgba(251, 213, 198, 0.72);
-  --border-strong: rgba(244, 178, 158, 0.82);
-  --brand-primary: #b91c1c;
-  --brand-primary-action: #b91c1c;
-  --brand-primary-hover: #991b1b;
-  --brand-primary-soft: rgba(254, 226, 226, 0.82);
-  --brand-primary-text: #b91c1c;
-}
-
-.dark[data-accent="tet"] {
-  --bg-canvas: #160b0c;
-  --bg-surface: rgba(34, 17, 19, 0.86);
-  --bg-card: rgba(34, 17, 19, 0.82);
-  --bg-surface-strong: rgba(38, 19, 21, 0.95);
-  --bg-elevated: rgba(54, 26, 28, 0.62);
-  --border-glass: rgba(248, 113, 113, 0.18);
-  --border-strong: rgba(248, 113, 113, 0.34);
-  --brand-primary: #f87171;
-  --brand-primary-action: #dc2626;
-  --brand-primary-hover: #ef4444;
-  --brand-primary-soft: rgba(220, 38, 38, 0.22);
-  --brand-primary-text: #fca5a5;
+  --shadow-soft: 0 8px 28px rgba(4, 6, 16, 0.45);
+  --shadow-lift: 0 14px 36px rgba(4, 6, 16, 0.6);
 }
 
 body {
@@ -171,250 +80,106 @@ body {
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-/* Nordic Frosted Glass 4-Corner Ambient Aurora */
+/* Panda Studio Ambient Canvas */
 .luma-aurora-bg {
   background:
-    radial-gradient(56% 52% at 12% 16%, rgba(153, 246, 228, 0.52) 0%, transparent 68%),
-    radial-gradient(54% 50% at 88% 14%, rgba(186, 230, 253, 0.60) 0%, transparent 68%),
-    radial-gradient(56% 54% at 16% 86%, rgba(153, 246, 228, 0.48) 0%, transparent 68%),
-    radial-gradient(52% 50% at 86% 84%, rgba(186, 230, 253, 0.52) 0%, transparent 68%),
-    #eef7f8;
+    radial-gradient(48% 40% at 14% 8%, rgba(236, 236, 249, 0.52) 0%, transparent 65%),
+    radial-gradient(42% 38% at 88% 12%, rgba(254, 246, 224, 0.48) 0%, transparent 62%),
+    #faf9f5;
 }
 
 .dark .luma-aurora-bg {
   background:
-    radial-gradient(55% 50% at 12% 15%, rgba(13, 148, 136, 0.17) 0%, transparent 70%),
-    radial-gradient(52% 48% at 88% 14%, rgba(3, 105, 161, 0.15) 0%, transparent 70%),
-    radial-gradient(55% 55% at 15% 86%, rgba(13, 148, 136, 0.18) 0%, transparent 70%),
-    radial-gradient(50% 50% at 85% 85%, rgba(3, 105, 161, 0.14) 0%, transparent 70%),
-    #090d12;
+    radial-gradient(50% 44% at 14% 12%, rgba(92, 92, 230, 0.18) 0%, transparent 68%),
+    radial-gradient(46% 42% at 86% 14%, rgba(251, 191, 36, 0.08) 0%, transparent 64%),
+    #111420;
 }
 
-[data-accent="lavender"] .luma-aurora-bg {
-  background:
-    radial-gradient(56% 52% at 12% 16%, rgba(125, 211, 252, 0.45) 0%, transparent 68%),
-    radial-gradient(54% 50% at 88% 14%, rgba(186, 230, 253, 0.56) 0%, transparent 68%),
-    radial-gradient(56% 54% at 16% 86%, rgba(147, 197, 253, 0.38) 0%, transparent 68%),
-    radial-gradient(52% 50% at 86% 84%, rgba(186, 230, 253, 0.46) 0%, transparent 68%),
-    #e2f0fb;
-}
-
-.dark[data-accent="lavender"] .luma-aurora-bg {
-  background:
-    radial-gradient(55% 50% at 12% 15%, rgba(2, 132, 199, 0.2) 0%, transparent 70%),
-    radial-gradient(52% 48% at 88% 14%, rgba(56, 189, 248, 0.14) 0%, transparent 70%),
-    radial-gradient(55% 55% at 15% 86%, rgba(3, 105, 161, 0.18) 0%, transparent 70%),
-    radial-gradient(50% 50% at 85% 85%, rgba(14, 165, 233, 0.14) 0%, transparent 70%),
-    #08121e;
-}
-
-[data-accent="noel"] .luma-aurora-bg {
-  background:
-    radial-gradient(56% 52% at 10% 14%, rgba(165, 226, 245, 0.65) 0%, transparent 68%),
-    radial-gradient(54% 50% at 90% 14%, rgba(254, 240, 199, 0.55) 0%, transparent 64%),
-    radial-gradient(56% 54% at 14% 88%, rgba(186, 230, 253, 0.62) 0%, transparent 68%),
-    radial-gradient(52% 50% at 88% 86%, rgba(167, 243, 208, 0.45) 0%, transparent 68%),
-    #dff2f8;
-}
-
-.dark[data-accent="noel"] .luma-aurora-bg {
-  background:
-    radial-gradient(55% 50% at 12% 15%, rgba(14, 116, 144, 0.24) 0%, transparent 70%),
-    radial-gradient(52% 48% at 88% 14%, rgba(251, 191, 36, 0.14) 0%, transparent 65%),
-    radial-gradient(55% 55% at 15% 86%, rgba(15, 118, 110, 0.22) 0%, transparent 70%),
-    radial-gradient(50% 50% at 85% 85%, rgba(220, 38, 38, 0.12) 0%, transparent 70%),
-    #08121e;
-}
-
-/* Zero-specificity default so Noel/Tết pseudo-element ornaments anchor properly WITHOUT overriding Tailwind sticky/fixed/absolute utilities */
 :where(.luma-card) {
   position: relative;
 }
 
-[data-accent="noel"] .luma-card {
-  border-top: 2px solid rgba(255, 255, 255, 0.94);
-  box-shadow: 0 10px 30px rgba(14, 116, 144, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+/* Panda Studio Special Cards (Featured Lavender Hero + Warm Cream Weekly Goal) */
+.luma-panda-featured {
+  background: linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%);
+  border: 1px solid #e2e0f4;
+  box-shadow: 0 6px 22px rgba(92, 92, 230, 0.055);
+  border-radius: 22px;
+}
+.dark .luma-panda-featured {
+  background: #181c2c;
+  border: 1px solid rgba(148, 163, 224, 0.14);
+  box-shadow: 0 8px 28px rgba(4, 6, 16, 0.4);
 }
 
-.dark[data-accent="noel"] .luma-card {
-  border-top: 1px solid rgba(186, 230, 253, 0.2);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(186, 230, 253, 0.14);
+.luma-panda-goal {
+  background: linear-gradient(145deg, #fff9e7 0%, #fbf7e8 58%, #eef4e5 100%);
+  border: 1px solid #efe7cf;
+  box-shadow: 0 6px 22px rgba(180, 140, 60, 0.055);
+  border-radius: 22px;
+}
+.dark .luma-panda-goal {
+  background: #181c2c;
+  border: 1px solid rgba(148, 163, 224, 0.14);
+  box-shadow: 0 8px 28px rgba(4, 6, 16, 0.4);
 }
 
-/* Fluffy 3D-shaded snow drift resting on the top-left rim of cards (Noel mode) */
-[data-accent="noel"] .luma-card::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 14px;
-  width: 118px;
-  height: 18px;
-  pointer-events: none;
-  z-index: 3;
-  background-repeat: no-repeat;
-  background-size: contain;
-  filter: drop-shadow(0 2px 3px rgba(14, 116, 144, 0.12));
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 118 18' fill='none'%3E%3Cpath d='M2 8C2 4.5 9 2 18 2.5C25 2.8 30 1 39 1.5C48 2 54 4.5 63 3.5C72 2.5 80 1 90 2C100 3 114 4.5 116 8C117 10.2 111 11.2 104 10.6C98 10 95 14 88 13.5C82 13 80 9.8 73 10.2C66 10.6 62 15.5 54 15C46 14.5 44 10.5 36 11C28 11.5 24 14.2 17 13.5C10 12.8 2 11 2 8Z' fill='%23dbeafe' fill-opacity='0.78'/%3E%3Cpath d='M1 7.2C1 3.8 8.5 1.2 18 1.6C25.5 2 30.5 0.5 39.5 1C48.5 1.5 54.5 3.8 63.5 2.8C72.5 1.8 80.5 0.5 90.5 1.5C100.5 2.5 115 3.8 116.5 7.2C117.5 9.2 111.5 9.8 104.5 9.2C98.5 8.7 95.5 12.4 88.5 11.8C82.5 11.3 80.5 8.4 73.5 8.8C66.5 9.2 62.5 13.6 54.5 13.2C46.5 12.8 44.5 9 36.5 9.5C28.5 10 24.5 12.5 17.5 11.8C10.5 11.2 1 9.6 1 7.2Z' fill='%23ffffff'/%3E%3Ccircle cx='30' cy='15.5' r='1.5' fill='%23ffffff' fill-opacity='0.92'/%3E%3Ccircle cx='78' cy='15' r='1.3' fill='%23ffffff' fill-opacity='0.88'/%3E%3C/svg%3E");
+.luma-panda-soft-btn {
+  background: #ececf9;
+  color: #4a4ac9;
+  transition: background-color 0.18s ease, transform 0.14s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
-
-.dark[data-accent="noel"] .luma-card::before {
-  opacity: 0.28;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+.luma-panda-soft-btn:hover {
+  background: #dfdffa;
+  color: #3d3db8;
 }
-
-/* Rotating Christmas corner ornaments pinned cleanly to the outer top-right rim (never covers text) */
-[data-accent="noel"] .luma-card::after {
-  content: "";
-  position: absolute;
-  top: -9px;
-  right: -7px;
-  width: 30px;
-  height: 30px;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0.94;
-  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.16));
-  background-repeat: no-repeat;
-  background-size: contain;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M5 10C11 5 18 6 26 12C20 14 13 14 5 10Z' fill='%2315803d'/%3E%3Cpath d='M12 14C18 11 25 14 29 21C22 21 16 18 12 14Z' fill='%2316a34a'/%3E%3Ccircle cx='19' cy='12.5' r='2.6' fill='%23dc2626'/%3E%3Ccircle cx='23.5' cy='15' r='2.4' fill='%23ef4444'/%3E%3C/svg%3E");
+.luma-panda-soft-btn:active {
+  transform: scale(0.97);
 }
-
-[data-accent="noel"] .luma-card:nth-child(4n + 2)::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M13 11C13 6.5 21 6.5 21 11V27' stroke='%23ffffff' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M13 11C13 6.5 21 6.5 21 11V27' stroke='%23dc2626' stroke-width='4.2' stroke-dasharray='4 4' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='17' r='2.4' fill='%23ef4444'/%3E%3C/svg%3E");
-}
-
-[data-accent="noel"] .luma-card:nth-child(4n + 3)::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cline x1='16' y1='2' x2='16' y2='9' stroke='%23d97706' stroke-width='1.5'/%3E%3Crect x='13' y='8' width='6' height='3' rx='1' fill='%23f59e0b'/%3E%3Ccircle cx='16' cy='19' r='8.5' fill='%23dc2626'/%3E%3Cellipse cx='13' cy='16' rx='2.4' ry='1.5' transform='rotate(-30 13 16)' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E");
-}
-
-[data-accent="noel"] .luma-card:nth-child(4n + 4)::after {
-  opacity: 0.58;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cg stroke='%2338bdf8' stroke-width='1.8' stroke-linecap='round'%3E%3Cline x1='16' y1='4' x2='16' y2='28'/%3E%3Cline x1='4' y1='16' x2='28' y2='16'/%3E%3Cline x1='7.5' y1='7.5' x2='24.5' y2='24.5'/%3E%3Cline x1='24.5' y1='7.5' x2='7.5' y2='24.5'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23bae6fd'/%3E%3C/svg%3E");
-}
-
-.dark[data-accent="noel"] .luma-card::after {
-  opacity: 0.72;
-}
-
-/* Tết Nguyên Đán — Warm Peach/Blush Aurora & Festive Card Ornaments */
-[data-accent="tet"] .luma-aurora-bg {
-  background:
-    radial-gradient(56% 52% at 10% 14%, rgba(254, 215, 170, 0.52) 0%, transparent 66%),
-    radial-gradient(54% 50% at 90% 14%, rgba(254, 205, 211, 0.56) 0%, transparent 66%),
-    radial-gradient(56% 54% at 14% 88%, rgba(253, 186, 116, 0.34) 0%, transparent 68%),
-    radial-gradient(52% 50% at 88% 86%, rgba(252, 165, 165, 0.36) 0%, transparent 68%),
-    #fdf4ed;
-}
-
-.dark[data-accent="tet"] .luma-aurora-bg {
-  background:
-    radial-gradient(55% 50% at 12% 15%, rgba(217, 119, 6, 0.18) 0%, transparent 68%),
-    radial-gradient(52% 48% at 88% 14%, rgba(225, 29, 72, 0.2) 0%, transparent 66%),
-    radial-gradient(55% 55% at 15% 86%, rgba(185, 28, 28, 0.22) 0%, transparent 68%),
-    radial-gradient(50% 50% at 85% 85%, rgba(245, 158, 11, 0.14) 0%, transparent 68%),
-    #160b0c;
-}
-
-[data-accent="tet"] .luma-card {
-  border-color: rgba(251, 213, 198, 0.78);
-  box-shadow: 0 10px 30px rgba(185, 28, 28, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.dark[data-accent="tet"] .luma-card {
-  border-color: rgba(248, 113, 113, 0.18);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(254, 202, 202, 0.1);
-}
-
-/* Rotating Tết corner ornaments pinned cleanly to the outer top-right rim (never covers text) */
-[data-accent="tet"] .luma-card::after {
-  content: "";
-  position: absolute;
-  top: -9px;
-  right: -7px;
-  width: 30px;
-  height: 30px;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0.95;
-  filter: drop-shadow(0 2px 4px rgba(185, 28, 28, 0.16));
-  background-repeat: no-repeat;
-  background-size: contain;
-  /* 4n+1: Pink Hoa Đào blossom */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='10' r='4.2' fill='%23f472b6'/%3E%3Ccircle cx='21.8' cy='14.2' r='4.2' fill='%23fb7185'/%3E%3Ccircle cx='19.6' cy='21' r='4.2' fill='%23f472b6'/%3E%3Ccircle cx='12.4' cy='21' r='4.2' fill='%23fb7185'/%3E%3Ccircle cx='10.2' cy='14.2' r='4.2' fill='%23f9a8d4'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23fde047'/%3E%3Ccircle cx='16' cy='16' r='1.3' fill='%23ea580c'/%3E%3C/svg%3E");
-}
-
-[data-accent="tet"] .luma-card:nth-child(4n + 2)::after {
-  /* 4n+2: Mini Red Lantern */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cline x1='16' y1='2' x2='16' y2='7' stroke='%23d97706' stroke-width='1.6'/%3E%3Crect x='12.5' y='6.5' width='7' height='2.5' rx='1' fill='%23f59e0b'/%3E%3Cellipse cx='16' cy='16' rx='8' ry='7.5' fill='%23dc2626'/%3E%3Cellipse cx='16' cy='16' rx='3.8' ry='7.3' stroke='%23fbbf24' stroke-width='1' stroke-opacity='0.65'/%3E%3Crect x='13' y='23' width='6' height='2.2' rx='1' fill='%23f59e0b'/%3E%3Cline x1='16' y1='25.2' x2='16' y2='30' stroke='%23ef4444' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-}
-
-[data-accent="tet"] .luma-card:nth-child(4n + 3)::after {
-  /* 4n+3: Golden Hoa Mai blossom */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='10' r='4.2' fill='%23facc15'/%3E%3Ccircle cx='21.8' cy='14.2' r='4.2' fill='%23eab308'/%3E%3Ccircle cx='19.6' cy='21' r='4.2' fill='%23fde047'/%3E%3Ccircle cx='12.4' cy='21' r='4.2' fill='%23facc15'/%3E%3Ccircle cx='10.2' cy='14.2' r='4.2' fill='%23eab308'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%23ea580c'/%3E%3Ccircle cx='16' cy='16' r='1.2' fill='%23fef08a'/%3E%3C/svg%3E");
-}
-
-[data-accent="tet"] .luma-card:nth-child(4n + 4)::after {
-  /* 4n+4: Lucky Red Envelope Lì Xì */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Crect x='8' y='5' width='16' height='22' rx='3' fill='%23dc2626'/%3E%3Cpath d='M8 10L16 15L24 10' stroke='%23fbbf24' stroke-width='1.6' fill='none'/%3E%3Ccircle cx='16' cy='15.5' r='3.2' fill='%23facc15'/%3E%3Crect x='14.8' y='14.3' width='2.4' height='2.4' fill='%23dc2626'/%3E%3C/svg%3E");
-}
-
-.dark[data-accent="tet"] .luma-card::after {
-  opacity: 0.78;
-}
-
-@media (max-width: 639px) {
-  [data-accent="noel"] .luma-card::before {
-    width: 86px;
-    height: 14px;
-    top: -5px;
-    left: 10px;
-  }
-  [data-accent="noel"] .luma-card::after,
-  [data-accent="tet"] .luma-card::after {
-    width: 22px;
-    height: 22px;
-    top: -6px;
-    right: -5px;
-    opacity: 0.88;
-  }
-}
-
-/* Tết Lucky Crimson Primary Buttons */
-[data-accent="tet"] .luma-btn-tactile,
-[data-accent="tet"] .btn-primary {
-  background: #b91c1c;
+.dark .luma-panda-soft-btn {
+  background: #6363ea;
   color: #ffffff;
+  box-shadow: 0 4px 14px rgba(99, 99, 234, 0.25);
 }
-[data-accent="tet"] .luma-btn-tactile:hover,
-[data-accent="tet"] .btn-primary:hover {
-  background: #991b1b;
-  box-shadow: 0 6px 18px rgba(185, 28, 28, 0.28);
-}
-.dark[data-accent="tet"] .luma-btn-tactile,
-.dark[data-accent="tet"] .btn-primary {
-  background: #dc2626;
+.dark .luma-panda-soft-btn:hover {
+  background: #7878f5;
   color: #ffffff;
-}
-.dark[data-accent="tet"] .luma-btn-tactile:hover,
-.dark[data-accent="tet"] .btn-primary:hover {
-  background: #ef4444;
-  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.32);
+  box-shadow: 0 6px 18px rgba(120, 120, 245, 0.34);
 }
 
-/* Frosted Glass Cards & Nav */
+.luma-panda-sidebar {
+  background: #fcfbfa;
+  border-right: 1px solid #e9e7f0;
+}
+.dark .luma-panda-sidebar {
+  background: #141724;
+  border-right: 1px solid rgba(148, 163, 224, 0.1);
+}
+
+.luma-panda-topbar {
+  background: rgba(250, 249, 245, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid #e9e7f0;
+}
+.dark .luma-panda-topbar {
+  background: rgba(17, 20, 32, 0.9);
+  border-bottom: 1px solid rgba(148, 163, 224, 0.1);
+}
+
+/* Studio Cards & Pills */
 .luma-card {
   background: var(--bg-card);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1.5px solid var(--border-glass);
-  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+  border-radius: 22px;
   transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.3s ease;
 }
 
 .dark .luma-card {
-  border-width: 1px;
-  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
 }
 
 .luma-card-interactive:hover {
@@ -423,42 +188,29 @@ body {
   border-color: var(--border-strong);
 }
 
-.glass-nav {
-  background: rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.03);
-}
-
-.dark .glass-nav {
-  background: rgba(12, 16, 26, 0.65);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-}
-
 .glass-pill {
-  background: rgba(255, 255, 255, 0.68);
-  border: 1px solid rgba(226, 232, 240, 0.85);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--border-subtle);
   backdrop-filter: blur(10px);
 }
 
 .dark .glass-pill {
   background: rgba(30, 41, 59, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--border-subtle);
 }
 
-/* High-contrast Primary CTA (Slate-Navy in Light / White in Dark) */
+/* Indigo Tactile Primary CTA */
 .luma-btn-tactile,
 .btn-primary {
-  background: #1e293b;
+  background: #5c5ce6;
   color: #ffffff;
+  box-shadow: 0 4px 14px rgba(92, 92, 230, 0.24);
   transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .luma-btn-tactile:hover,
 .btn-primary:hover {
-  background: #0f172a;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  background: #4b4bd6;
+  box-shadow: 0 8px 20px rgba(75, 75, 214, 0.3);
 }
 .luma-btn-tactile:active,
 .btn-primary:active {
@@ -466,13 +218,13 @@ body {
 }
 .dark .luma-btn-tactile,
 .dark .btn-primary {
-  background: #f8fafc;
-  color: #0f172a;
+  background: #6363ea;
+  color: #ffffff;
 }
 .dark .luma-btn-tactile:hover,
 .dark .btn-primary:hover {
-  background: #ffffff;
-  box-shadow: 0 6px 20px rgba(248, 250, 252, 0.16);
+  background: #7878f5;
+  box-shadow: 0 8px 22px rgba(120, 120, 245, 0.34);
 }
 
 /* Brand Accent CTA (Adapts to Teal / Lavender / Noel) */
@@ -917,21 +669,4 @@ body {
 }
 .luma-audio-progress {
   animation: lumaAudioProgress 4.5s linear forwards;
-}
-
-/* Adaptive hue tint for Luma 3D robot mascots so mint accents harmonize with every theme */
-.luma-robot-adaptive {
-  transition: filter 0.25s ease;
-}
-
-[data-accent="lavender"] .luma-robot-adaptive {
-  filter: hue-rotate(42deg) saturate(1.05);
-}
-
-[data-accent="noel"] .luma-robot-adaptive {
-  filter: hue-rotate(195deg) saturate(1.15);
-}
-
-[data-accent="tet"] .luma-robot-adaptive {
-  filter: hue-rotate(215deg) saturate(1.2);
 }

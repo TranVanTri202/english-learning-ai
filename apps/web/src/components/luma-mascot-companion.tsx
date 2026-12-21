@@ -8,18 +8,18 @@ import {
   type LumaMood,
 } from "@/stores/gamification-store";
 
-const LUMA_ART_BY_MOOD: Record<LumaMood, string> = {
-  idle: "/illustrations/luma-happy.jpg",
-  happy: "/illustrations/luma-happy.jpg",
-  hyped: "/illustrations/luma-hyped.jpg",
-  celebrate: "/illustrations/luma-celebrate.jpg",
-  encourage: "/illustrations/luma-encourage.jpg",
-  thinking: "/illustrations/luma-happy.jpg",
+const PANDA_ART_BY_MOOD: Record<LumaMood, string> = {
+  idle: "/illustrations/panda/panda-speaking-chat.png",
+  happy: "/illustrations/panda/panda-speaking-chat.png",
+  hyped: "/illustrations/panda/panda-star.png",
+  celebrate: "/illustrations/panda/panda-star.png",
+  encourage: "/illustrations/panda/panda-study.png",
+  thinking: "/illustrations/panda/panda-study.png",
 };
 
 /**
- * 3D Animated Luma Avatar that swaps expression poses dynamically with CSS float/bounce/shake
- * and falls back cleanly to the SVG LumaMascot if an image fails to load.
+ * Animated Luma Panda Avatar that swaps expression poses dynamically with CSS float/bounce/shake
+ * and falls back cleanly to LumaMascot if an image fails to load.
  */
 export function LumaAnimatedAvatar({
   mood = "idle",
@@ -31,7 +31,7 @@ export function LumaAnimatedAvatar({
   rounded?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<Record<string, boolean>>({});
-  const src = LUMA_ART_BY_MOOD[mood] ?? LUMA_ART_BY_MOOD.happy;
+  const src = PANDA_ART_BY_MOOD[mood] ?? PANDA_ART_BY_MOOD.happy;
 
   if (failedSrc[src]) {
     return <LumaMascot className={className} mood={mood} animated={mood === "celebrate"} />;

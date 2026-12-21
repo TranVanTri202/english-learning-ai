@@ -27,7 +27,7 @@ export type CefrLevel = z.infer<typeof cefrLevelSchema>;
 export const userRoleSchema = z.enum(["USER", "ADMIN"]);
 export const uiLanguageSchema = z.enum(["vi", "en"]);
 export const themeSchema = z.enum(["light", "dark"]);
-export const themeAccentSchema = z.enum(["sage", "lavender", "noel", "tet"]);
+export const themeAccentSchema = z.enum(["sage", "lavender", "noel", "tet", "panda"]);
 export const vocabTopicScheduleSchema = z.object({
   rating: z.enum(["1", "2", "3", "4"]),
   nextReviewAt: z.string(),
@@ -49,7 +49,7 @@ export type GameStatsDto = z.infer<typeof gameStatsSchema>;
 export const userPreferenceSchema = z.object({
   uiLanguage: uiLanguageSchema,
   theme: themeSchema,
-  themeAccent: themeAccentSchema.optional().default("lavender"),
+  themeAccent: themeAccentSchema.optional().default("panda"),
   aiCoachHidden: z.boolean().optional().default(false),
   vocabTopicRatings: vocabTopicRatingsSchema.optional().default({}),
   studySecondsByDate: z.record(z.string(), z.number().int().min(0)).optional().default({}),

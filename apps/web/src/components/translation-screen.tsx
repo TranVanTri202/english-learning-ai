@@ -39,7 +39,8 @@ import type {
 import { apiClient } from "@/lib/api";
 import { playErrorSound, playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
-import { LumaRobotMascot } from "@/components/luma-mascot";
+import { LumaRobotMascot, ThemeMascotImage } from "@/components/luma-mascot";
+import { useUiStore } from "@/stores/ui-store";
 import { useGamificationStore } from "@/stores/gamification-store";
 
 interface TranslationScreenProps {
@@ -515,6 +516,7 @@ export function TranslationScreen({
   const queryClient = useQueryClient();
   const recordCorrect = useGamificationStore((s) => s.recordCorrect);
   const recordWrong = useGamificationStore((s) => s.recordWrong);
+  const darkMode = useUiStore((s) => s.darkMode);
 
   const [view, setView] = useState<"hub" | "pattern-levels" | "ai-setup" | "practice">("hub");
 
@@ -1303,8 +1305,10 @@ export function TranslationScreen({
                 <section
                   className="luma-card lg:col-span-8 relative overflow-hidden p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center"
                   style={{
-                    background:
-                      "linear-gradient(135deg, var(--bg-surface-strong) 0%, var(--brand-primary-soft) 100%)",
+                    background: darkMode
+                      ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+                      : "linear-gradient(135deg, #ececf9 0%, #f4f4fc 100%)",
+                    borderColor: !darkMode ? "#e2e0f4" : undefined,
                   }}
                 >
                   <div className="relative z-10 max-w-lg space-y-3">
@@ -1371,10 +1375,10 @@ export function TranslationScreen({
                     </div>
                   </div>
 
-                  {/* Right 3D Translation Robot + Speech Bubble */}
-                  <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-5 -mr-1 select-none pointer-events-none">
+                  {/* Right Translation Mascot + Speech Bubble */}
+                  <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mr-1 select-none pointer-events-none pt-8 -mb-3">
                     <div
-                      className="absolute -top-2 right-2 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
+                      className="absolute top-0 right-1 z-20 rounded-2xl rounded-bl-sm px-3 py-1.5 text-[11.5px] font-bold shadow-sm whitespace-nowrap"
                       style={{
                         backgroundColor: "var(--bg-surface-strong)",
                         color: "var(--text-primary)",
@@ -1383,10 +1387,10 @@ export function TranslationScreen({
                     >
                       VI ⇄ EN naturally! ✨
                     </div>
-                    <img
-                      src="/illustrations/robots/robot-translate.png"
-                      alt={t("Luma Translation Robot", "Robot Luma luyện dịch")}
-                      className="h-44 w-44 lg:h-48 lg:w-48 object-contain drop-shadow-md"
+                    <ThemeMascotImage
+                      pandaVariant="translate"
+                      alt={t("Luma Translation Panda", "Gấu trúc Luma luyện dịch")}
+                      className="h-40 w-44 lg:h-44 lg:w-48 object-contain drop-shadow-md"
                     />
                   </div>
                 </section>
@@ -1489,7 +1493,15 @@ export function TranslationScreen({
               {/* Row 2: Continue Practicing (Full-width compact strip) + Collapsible AI Topic Generator */}
               <div className="space-y-3.5">
                 {/* Continue Practicing Card — Compact Horizontal Strip */}
-                <section className="luma-card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                <section
+                  className="luma-card p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                  style={{
+                    background: darkMode
+                      ? "#181c2c"
+                      : "linear-gradient(135deg, #eef1ff 0%, #f7f8ff 100%)",
+                    borderColor: darkMode ? "rgba(104, 121, 240, 0.22)" : "#d5ddf8",
+                  }}
+                >
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     <img
                       src={activeLevelMeta.icon}
@@ -1545,13 +1557,20 @@ export function TranslationScreen({
                   </button>
                 </section>
 
-                {/* Inline AI Topic Generator Card (Full-width collapsible bar) */}
-                <section className="luma-card p-3.5 sm:px-5 sm:py-4">
+                {/* Inline AI Topic Generator Bar -> Opens Modal Popup */}
+                <section
+                  className="luma-card p-3.5 sm:px-5 sm:py-4"
+                  style={{
+                    background: darkMode
+                      ? "linear-gradient(135deg, rgba(76, 52, 138, 0.34) 0%, rgba(28, 25, 48, 0.94) 100%)"
+                      : "linear-gradient(135deg, #f4efff 0%, #faf6ff 100%)",
+                    borderColor: darkMode ? "rgba(167, 139, 250, 0.32)" : "#dfd2fc",
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => setMobileAiOpen((v) => !v)}
+                    onClick={() => setMobileAiOpen(true)}
                     className="w-full flex items-center justify-between gap-3 text-left"
-                    aria-expanded={mobileAiOpen}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
@@ -1575,155 +1594,211 @@ export function TranslationScreen({
                         </div>
                       </div>
                     </div>
-                    <span
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-bold btn-ai-magic"
-                    >
-                      <span>{mobileAiOpen ? t("Hide", "Thu gọn") : t("Create AI", "Tạo bài AI")}</span>
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 transition-transform duration-200 ${mobileAiOpen ? "rotate-180" : ""}`}
-                      />
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold btn-ai-magic">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{t("Create AI", "Tạo bài AI")}</span>
                     </span>
                   </button>
+                </section>
 
-                  <div className={`${mobileAiOpen ? "block pt-3.5" : "hidden"} space-y-3`}>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      value={topicInput}
-                      onChange={(e) => setTopicInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !generateTopicMutation.isPending) {
-                          setGradingMode("ai");
-                          generateTopicMutation.mutate();
-                        }
-                      }}
-                      placeholder={t("Enter topic (e.g. Job interview, Travel)...", "Nhập chủ đề (vd: Phỏng vấn, Du lịch, Công nghệ)...")}
-                      className="w-full sm:flex-1 rounded-xl border px-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
+                {/* AI Custom Translation Modal Popup */}
+                {mobileAiOpen && (
+                  <div
+                    className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                    onClick={() => setMobileAiOpen(false)}
+                  >
+                    <div
+                      className="luma-card w-full max-w-xl p-5 sm:p-6 space-y-4 shadow-2xl border luma-pop-in"
                       style={{
                         backgroundColor: "var(--bg-surface-strong)",
                         borderColor: "var(--border-subtle)",
                       }}
-                    />
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        value={selectedLevel}
-                        onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
-                        aria-label={t("CEFR level", "Trình độ")}
-                        className="rounded-xl border px-3 py-2.5 text-[13px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
-                        style={{
-                          backgroundColor: "var(--bg-surface-strong)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                      >
-                        {CEFR_LEVELS.map((c) => (
-                          <option key={c.level} value={c.level}>
-                            {c.level}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={generateTopicMutation.isPending || topicInput.trim().length < 2}
-                        onClick={() => {
-                          setGradingMode("ai");
-                          generateTopicMutation.mutate();
-                        }}
-                        className="btn-ai-magic inline-flex flex-1 sm:flex-none shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold disabled:opacity-60"
-                      >
-                        {generateTopicMutation.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Sparkles className="h-4 w-4" />
-                        )}
-                        <span>
-                          {generateTopicMutation.isPending
-                            ? t("Generating...", "Đang tạo...")
-                            : t("Generate & Start", "Tạo & Luyện ngay")}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Format (Câu đơn / Đoạn văn / Hội thoại) + Question Count (5 / 10 / 15) */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
-                        {t("Format:", "Dạng bài:")}
-                      </span>
-                      {(
-                        [
-                          { id: "sentences", labelVi: "Câu đơn", labelEn: "Sentences" },
-                          { id: "paragraph", labelVi: "Đoạn văn", labelEn: "Paragraph" },
-                          { id: "dialogue", labelVi: "Hội thoại", labelEn: "Dialogue" },
-                        ] as const
-                      ).map((m) => {
-                        const active = topicGenMode === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => setTopicGenMode(m.id)}
-                            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
-                            style={
-                              active
-                                ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
-                                : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                            }
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                            style={{ backgroundColor: "var(--accent-lavender-soft)", color: "var(--accent-lavender-text)" }}
                           >
-                            {t(m.labelEn, m.labelVi)}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
-                        {t("Count:", "Số câu:")}
-                      </span>
-                      {([5, 10, 15] as const).map((cnt) => {
-                        const active = topicGenCount === cnt;
-                        return (
-                          <button
-                            key={cnt}
-                            type="button"
-                            onClick={() => setTopicGenCount(cnt)}
-                            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
-                            style={
-                              active
-                                ? { backgroundColor: "var(--accent-lavender-action)", color: "#ffffff" }
-                                : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
-                            }
-                          >
-                            {cnt} {t("qs", "câu")}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Quick Topic Chips */}
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-[11.5px] font-semibold mr-1" style={{ color: "var(--text-muted)" }}>
-                      {t("Quick topics:", "Gợi ý nhanh:")}
-                    </span>
-                    {PRESET_TOPICS.map((item) => {
-                      const label = t(item.en, item.vi);
-                      return (
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <h3 className="text-[16px] font-extrabold leading-tight">
+                              {t("Create Custom AI Translation", "Luyện dịch theo chủ đề với AI")}
+                            </h3>
+                            <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                              {t(
+                                "Enter any topic and level — AI generates natural sentences & grades you.",
+                                "Nhập chủ đề và trình độ — AI tự tạo bộ câu dịch & chấm độ tự nhiên.",
+                              )}
+                            </p>
+                          </div>
+                        </div>
                         <button
-                          key={item.en}
                           type="button"
-                          onClick={() => setTopicInput(label)}
-                          className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-90"
+                          onClick={() => setMobileAiOpen(false)}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition hover:opacity-80"
+                          style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                          aria-label={t("Close", "Đóng")}
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={topicInput}
+                          onChange={(e) => setTopicInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !generateTopicMutation.isPending && topicInput.trim().length >= 2) {
+                              setGradingMode("ai");
+                              setMobileAiOpen(false);
+                              generateTopicMutation.mutate();
+                            }
+                          }}
+                          placeholder={t("Enter topic (e.g. Job interview, Travel)...", "Nhập chủ đề (vd: Phỏng vấn, Du lịch, Công nghệ)...")}
+                          className="w-full sm:flex-1 rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none transition focus:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        />
+                        <select
+                          value={selectedLevel}
+                          onChange={(e) => setSelectedLevel(e.target.value as CefrLevel)}
+                          aria-label={t("CEFR level", "Trình độ")}
+                          className="rounded-xl border px-3 py-2.5 text-[13px] font-bold outline-none transition focus:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-canvas)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          {CEFR_LEVELS.map((c) => (
+                            <option key={c.level} value={c.level}>
+                              {c.level}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Format (Câu đơn / Đoạn văn / Hội thoại) + Question Count (5 / 10 / 15) */}
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
+                            {t("Format:", "Dạng bài:")}
+                          </span>
+                          {(
+                            [
+                              { id: "sentences", labelVi: "Câu đơn", labelEn: "Sentences" },
+                              { id: "paragraph", labelVi: "Đoạn văn", labelEn: "Paragraph" },
+                              { id: "dialogue", labelVi: "Hội thoại", labelEn: "Dialogue" },
+                            ] as const
+                          ).map((m) => {
+                            const active = topicGenMode === m.id;
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => setTopicGenMode(m.id)}
+                                className="rounded-full px-3 py-1 text-[11.5px] font-bold transition"
+                                style={
+                                  active
+                                    ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
+                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                                }
+                              >
+                                {t(m.labelEn, m.labelVi)}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11.5px] font-semibold mr-0.5" style={{ color: "var(--text-muted)" }}>
+                            {t("Count:", "Số câu:")}
+                          </span>
+                          {([5, 10, 15] as const).map((cnt) => {
+                            const active = topicGenCount === cnt;
+                            return (
+                              <button
+                                key={cnt}
+                                type="button"
+                                onClick={() => setTopicGenCount(cnt)}
+                                className="rounded-full px-2.5 py-1 text-[11.5px] font-bold transition"
+                                style={
+                                  active
+                                    ? { backgroundColor: "var(--accent-lavender-action)", color: "#ffffff" }
+                                    : { backgroundColor: "var(--bg-elevated)", color: "var(--text-secondary)" }
+                                }
+                              >
+                                {cnt} {t("qs", "câu")}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Quick Topic Chips */}
+                      <div className="space-y-1.5">
+                        <div className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                          {t("Quick topics:", "Gợi ý nhanh:")}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {PRESET_TOPICS.map((item) => {
+                            const label = t(item.en, item.vi);
+                            return (
+                              <button
+                                key={item.en}
+                                type="button"
+                                onClick={() => setTopicInput(label)}
+                                className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition hover:opacity-90"
+                                style={{ color: "var(--text-secondary)" }}
+                              >
+                                <span>{item.emoji}</span>
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                        <button
+                          type="button"
+                          onClick={() => setMobileAiOpen(false)}
+                          className="rounded-xl px-4 py-2 text-[13px] font-semibold transition hover:opacity-80"
                           style={{ color: "var(--text-secondary)" }}
                         >
-                          <span>{item.emoji}</span>
-                          <span>{label}</span>
+                          {t("Cancel", "Hủy")}
                         </button>
-                      );
-                    })}
+                        <button
+                          type="button"
+                          disabled={generateTopicMutation.isPending || topicInput.trim().length < 2}
+                          onClick={() => {
+                            setGradingMode("ai");
+                            setMobileAiOpen(false);
+                            generateTopicMutation.mutate();
+                          }}
+                          className="btn-ai-magic inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold disabled:opacity-60"
+                        >
+                          {generateTopicMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-4 w-4" />
+                          )}
+                          <span>
+                            {generateTopicMutation.isPending
+                              ? t("Generating...", "Đang tạo...")
+                              : t("Generate & Start", "Tạo & Luyện ngay")}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  </div>
-                </section>
+                )}
               </div>
 
               {/* Row 3: 6 CEFR Level Roadmap Cards (Direct 1-Click Launch) */}
@@ -1744,81 +1819,128 @@ export function TranslationScreen({
                       ).length ?? 0;
                     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
                     const isActiveLevel = level === activeLevelMeta.level;
-                    const pastelMap: Record<CefrLevel, string> = {
-                      A1: "from-sky-50/90 to-blue-50/55 dark:from-sky-900/45 dark:to-slate-900/85 border-sky-200/80 dark:border-sky-400/30",
-                      A2: "from-teal-50/90 to-cyan-50/55 dark:from-teal-900/45 dark:to-slate-900/85 border-teal-200/80 dark:border-teal-400/30",
-                      B1: "from-violet-50/95 to-purple-50/60 dark:from-violet-900/50 dark:to-slate-900/85 border-violet-200/85 dark:border-violet-400/40",
-                      B2: "from-amber-50/90 to-yellow-50/55 dark:from-amber-900/40 dark:to-slate-900/85 border-amber-200/80 dark:border-amber-400/30",
-                      C1: "from-orange-50/90 to-rose-50/55 dark:from-orange-900/40 dark:to-slate-900/85 border-orange-200/80 dark:border-orange-400/30",
-                      C2: "from-emerald-50/90 to-teal-50/55 dark:from-emerald-900/45 dark:to-slate-900/85 border-emerald-200/80 dark:border-emerald-400/30",
+                    const pandaThemeMap: Record<
+                      CefrLevel,
+                      {
+                        lightBg: string;
+                        lightBorder: string;
+                        darkBg: string;
+                        darkBorder: string;
+                        accent: string;
+                        track: string;
+                      }
+                    > = {
+                      A1: {
+                        lightBg: "linear-gradient(135deg, #fff9e6 0%, #fffdf5 100%)",
+                        lightBorder: "#f0da9e",
+                        darkBg: "linear-gradient(135deg, rgba(120, 82, 20, 0.32) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(245, 190, 75, 0.32)",
+                        accent: "#de9f35",
+                        track: "rgba(222, 159, 53, 0.18)",
+                      },
+                      A2: {
+                        lightBg: "linear-gradient(135deg, #ebf9f1 0%, #f6fdf9 100%)",
+                        lightBorder: "#b5e4c9",
+                        darkBg: "linear-gradient(135deg, rgba(18, 96, 72, 0.34) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(59, 174, 130, 0.34)",
+                        accent: "#3bae82",
+                        track: "rgba(59, 174, 130, 0.18)",
+                      },
+                      B1: {
+                        lightBg: "linear-gradient(135deg, #eef1ff 0%, #f7f8ff 100%)",
+                        lightBorder: "#c5d0fa",
+                        darkBg: "linear-gradient(135deg, rgba(52, 66, 148, 0.42) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(104, 121, 240, 0.42)",
+                        accent: "#5b6ee1",
+                        track: "rgba(91, 110, 225, 0.18)",
+                      },
+                      B2: {
+                        lightBg: "linear-gradient(135deg, #fff2e6 0%, #fff9f4 100%)",
+                        lightBorder: "#f5cba8",
+                        darkBg: "linear-gradient(135deg, rgba(132, 68, 24, 0.34) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(232, 138, 72, 0.34)",
+                        accent: "#e58745",
+                        track: "rgba(229, 135, 69, 0.18)",
+                      },
+                      C1: {
+                        lightBg: "linear-gradient(135deg, #ffefef 0%, #fff8f8 100%)",
+                        lightBorder: "#f4c2c2",
+                        darkBg: "linear-gradient(135deg, rgba(132, 42, 54, 0.34) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(224, 101, 106, 0.34)",
+                        accent: "#e0656a",
+                        track: "rgba(224, 101, 106, 0.18)",
+                      },
+                      C2: {
+                        lightBg: "linear-gradient(135deg, #f5edff 0%, #fbf7ff 100%)",
+                        lightBorder: "#dac2fa",
+                        darkBg: "linear-gradient(135deg, rgba(94, 52, 148, 0.36) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                        darkBorder: "rgba(155, 107, 242, 0.36)",
+                        accent: "#9363ed",
+                        track: "rgba(147, 99, 237, 0.18)",
+                      },
                     };
 
-                    return (
-                      <button
-                        key={level}
-                        type="button"
-                        onClick={() => openLevelPack(level)}
-                        className={`rounded-[20px] border-[1.5px] bg-gradient-to-br backdrop-blur-md p-4 text-left flex flex-col justify-between gap-3.5 group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${pastelMap[level]} ${
-                          isActiveLevel
-                            ? "ring-2 ring-violet-400/55 dark:ring-violet-400/45 !border-violet-400 dark:!border-violet-400/75 shadow-sm"
-                            : ""
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <img
-                            src={icon}
-                            alt={level}
-                            className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-xs transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className="inline-block rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
-                                  style={{ backgroundColor: badgeBg, color: badgeColor }}
-                                >
-                                  {level}
-                                </span>
-                                {isActiveLevel && (
-                                  <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-violet-100/90 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-                                    {t("Active", "Đang học")}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[11px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
-                                {done}/{total} · {pct}%
-                              </span>
-                            </div>
-                            <div className="text-[14.5px] font-extrabold leading-snug">
-                              {t(nameEn, nameVi)}
-                            </div>
-                            <p
-                              className="text-[12px] leading-snug line-clamp-1"
-                              style={{ color: "var(--text-muted)" }}
-                            >
-                              {t(descEn, descVi)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }}
+                      const pt = pandaThemeMap[level];
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => openLevelPack(level)}
+                          className="rounded-[20px] border-[1.5px] p-4 text-left flex flex-col justify-between gap-3.5 group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                          style={{
+                            background: darkMode ? pt.darkBg : pt.lightBg,
+                            borderColor: isActiveLevel ? pt.accent : darkMode ? pt.darkBorder : pt.lightBorder,
+                            boxShadow: isActiveLevel ? `0 0 0 1.5px ${pt.accent}44` : undefined,
+                          }}
+                        >
+                          <div className="flex items-start gap-3">
+                            <img
+                              src={icon}
+                              alt={level}
+                              className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-xs transition-transform duration-300 group-hover:scale-105"
                             />
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="text-[11.5px] font-bold" style={{ color: pt.accent }}>
+                                {level} · {t(nameEn, nameVi)}
+                              </div>
+                              <div className="text-[15px] font-extrabold leading-snug" style={{ color: "var(--text-primary)" }}>
+                                {t(nameEn, nameVi)}
+                              </div>
+                              <p
+                                className="text-[12px] leading-snug line-clamp-1"
+                                style={{ color: "var(--text-secondary)" }}
+                              >
+                                {t(descEn, descVi)}
+                              </p>
+                            </div>
                           </div>
-                          <div className="flex items-center justify-between text-[12px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
-                            <span className="inline-flex items-center gap-1">
-                              <Play className="h-3 w-3 fill-current" />
-                              <span>{done > 0 ? t("Continue", "Học tiếp") : t("Practice now", "Luyện ngay")}</span>
+
+                          <div className="flex items-center justify-between gap-3 pt-1">
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <div
+                                className="h-1.5 w-full overflow-hidden rounded-full"
+                                style={{ backgroundColor: pt.track }}
+                              >
+                                <div
+                                  className="h-full rounded-full transition-all"
+                                  style={{ width: `${Math.max(pct, done > 0 ? 6 : 0)}%`, backgroundColor: pt.accent }}
+                                />
+                              </div>
+                              <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                                {done}/{total} · {pct}%
+                              </div>
+                            </div>
+
+                            <span
+                              className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3.5 py-1.5 text-[12px] font-bold text-white shadow-xs transition group-hover:brightness-105"
+                              style={{ backgroundColor: pt.accent }}
+                            >
+                              <span>{done > 0 ? t("Continue", "Học tiếp") : t("Practice", "Luyện ngay")}</span>
+                              <Play className="h-2.5 w-2.5 fill-current" />
                             </span>
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                           </div>
-                        </div>
-                      </button>
-                    );
+                        </button>
+                      );
                   })}
                 </div>
               </section>
@@ -1830,7 +1952,7 @@ export function TranslationScreen({
                     {t("Your AI Translation Topics", "Chủ đề AI bạn đã tạo")}
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {topicGroups.slice(0, 6).map((group) => {
+                    {topicGroups.slice(0, 6).map((group, idx) => {
                       const gDone = group.items.filter(
                         (i) => i.lastScore !== null && i.lastScore >= PASS_SCORE,
                       ).length;
@@ -1838,6 +1960,41 @@ export function TranslationScreen({
                         group.items.length > 0
                           ? Math.round((gDone / group.items.length) * 100)
                           : 0;
+                      const aiPastels = [
+                        {
+                          lightBg: "linear-gradient(135deg, #f5edff 0%, #fbf8ff 100%)",
+                          lightBorder: "#dac2fa",
+                          darkBg: "linear-gradient(135deg, rgba(94, 52, 148, 0.34) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                          darkBorder: "rgba(155, 107, 242, 0.34)",
+                          accent: "#9363ed",
+                          track: "rgba(147, 99, 237, 0.18)",
+                        },
+                        {
+                          lightBg: "linear-gradient(135deg, #eef1ff 0%, #f7f8ff 100%)",
+                          lightBorder: "#c5d0fa",
+                          darkBg: "linear-gradient(135deg, rgba(52, 66, 148, 0.38) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                          darkBorder: "rgba(104, 121, 240, 0.36)",
+                          accent: "#5b6ee1",
+                          track: "rgba(91, 110, 225, 0.18)",
+                        },
+                        {
+                          lightBg: "linear-gradient(135deg, #ebf9f1 0%, #f6fdf9 100%)",
+                          lightBorder: "#b5e4c9",
+                          darkBg: "linear-gradient(135deg, rgba(18, 96, 72, 0.32) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                          darkBorder: "rgba(59, 174, 130, 0.34)",
+                          accent: "#3bae82",
+                          track: "rgba(59, 174, 130, 0.18)",
+                        },
+                        {
+                          lightBg: "linear-gradient(135deg, #fff2e6 0%, #fff9f4 100%)",
+                          lightBorder: "#f5cba8",
+                          darkBg: "linear-gradient(135deg, rgba(132, 68, 24, 0.32) 0%, rgba(24, 28, 44, 0.94) 100%)",
+                          darkBorder: "rgba(232, 138, 72, 0.34)",
+                          accent: "#e58745",
+                          track: "rgba(229, 135, 69, 0.18)",
+                        },
+                      ];
+                      const ap = aiPastels[idx % aiPastels.length];
                       return (
                         <button
                           key={group.key}
@@ -1854,16 +2011,17 @@ export function TranslationScreen({
                             setShowQuestionJump(false);
                             setView("practice");
                           }}
-                          className="luma-card luma-card-interactive p-4 text-left flex items-center justify-between gap-3 group"
+                          className="rounded-[20px] border-[1.5px] p-4 text-left flex flex-col justify-between gap-3 group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                          style={{
+                            background: darkMode ? ap.darkBg : ap.lightBg,
+                            borderColor: darkMode ? ap.darkBorder : ap.lightBorder,
+                          }}
                         >
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="min-w-0 flex-1 space-y-1.5">
                             <div className="flex items-center gap-1.5">
                               <span
                                 className="rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold"
-                                style={{
-                                  backgroundColor: "var(--accent-lavender-soft)",
-                                  color: "var(--accent-lavender-text)",
-                                }}
+                                style={{ backgroundColor: `${ap.accent}22`, color: ap.accent }}
                               >
                                 {group.cefrLevel}
                               </span>
@@ -1871,20 +2029,29 @@ export function TranslationScreen({
                                 {gDone}/{group.items.length} ({gPct}%)
                               </span>
                             </div>
-                            <div className="truncate text-[14px] font-extrabold">
+                            <div className="truncate text-[14.5px] font-extrabold">
                               {group.topic}
                             </div>
                           </div>
-                          <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-bold"
-                            style={{
-                              backgroundColor: "var(--brand-primary-soft)",
-                              color: "var(--brand-primary-text)",
-                            }}
-                          >
-                            <Play className="h-3 w-3 fill-current" />
-                            <span>{t("Open", "Luyện")}</span>
-                          </span>
+
+                          <div className="flex items-center justify-between gap-3 pt-0.5">
+                            <div
+                              className="h-1.5 flex-1 overflow-hidden rounded-full"
+                              style={{ backgroundColor: ap.track }}
+                            >
+                              <div
+                                className="h-full rounded-full transition-all"
+                                style={{ width: `${Math.max(gPct, gDone > 0 ? 6 : 0)}%`, backgroundColor: ap.accent }}
+                              />
+                            </div>
+                            <span
+                              className="inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[11.5px] font-bold text-white shadow-xs transition group-hover:brightness-105"
+                              style={{ backgroundColor: ap.accent }}
+                            >
+                              <span>{gDone > 0 ? t("Continue", "Học tiếp") : t("Practice", "Luyện ngay")}</span>
+                              <Play className="h-2.5 w-2.5 fill-current" />
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
@@ -1926,8 +2093,9 @@ export function TranslationScreen({
             </div>
 
             <div className="hidden lg:flex items-center gap-4 shrink-0">
-              <img
-                src="/illustrations/robots/robot-translate.png"
+              <ThemeMascotImage
+                robotSrc="/illustrations/robots/robot-translate.png"
+                pandaVariant="translate"
                 alt={t("Luma Translation Robot", "Robot Luma chọn trình độ")}
                 className="h-28 w-auto object-contain drop-shadow-md select-none pointer-events-none"
               />
@@ -2100,8 +2268,9 @@ export function TranslationScreen({
                 </p>
               </div>
               <div className="hidden sm:block shrink-0 pointer-events-none select-none">
-                <img
-                  src="/illustrations/robots/robot-translate.png"
+                <ThemeMascotImage
+                  robotSrc="/illustrations/robots/robot-translate.png"
+                  pandaVariant="translate"
                   alt={t("Luma AI Setup Robot", "Robot Luma thiết lập AI")}
                   className="luma-robot-adaptive h-24 w-auto object-contain drop-shadow-md"
                 />
@@ -2399,33 +2568,32 @@ export function TranslationScreen({
         /* ================================================================ */
         /* VIEW 2: PHÒNG LUYỆN DỊCH TẬP TRUNG (DÙNG CHUNG CHO CẢ 2 LUỒNG)   */
         /* ================================================================ */
-        <div className="mx-auto max-w-5xl space-y-4 px-3 pt-2.5 pb-6 lg:px-0 lg:pt-0 lg:pb-0">
+        <div className="mx-auto max-w-[920px] space-y-5 px-3 pt-2.5 pb-6 lg:px-0 lg:pt-0 lg:pb-0">
           {/* Upgraded Unified Focus Studio Top Bar */}
-          <div className="luma-card px-4 py-3 space-y-2.5">
+          <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  stopVoiceInput();
-                  setView("hub");
-                  setShowQuestionJump(false);
-                }}
-                className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition hover:opacity-80"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{t("Back", "Đổi bài")}</span>
-              </button>
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopVoiceInput();
+                    setView("hub");
+                    setShowQuestionJump(false);
+                  }}
+                  className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition hover:opacity-80"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>{t("Back", "Đổi bài")}</span>
+                </button>
 
-              <span
-                className="hidden sm:block flex-1 truncate px-2 text-center text-[14.5px] font-extrabold"
-                style={{ color: "var(--brand-primary-text)" }}
-              >
-                {currentTitle}
-              </span>
+                <h1 className="hidden sm:block truncate text-[18px] sm:text-[21px] font-extrabold tracking-tight">
+                  {currentTitle}
+                </h1>
+              </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <span
-                  className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold"
+                  className="hidden sm:inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-extrabold"
                   style={{
                     backgroundColor:
                       gradingMode === "exact"
@@ -2473,37 +2641,37 @@ export function TranslationScreen({
             </div>
 
             {/* Slim Progress Bar + Inline Combo Pill */}
-            <div className="flex items-center gap-2.5">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[13px] font-bold">
+                <span>
+                  {t("Progress:", "Tiến độ:")} {completedCount} / {items.length}{" "}
+                  {t("sentences", "câu")} ({progressPct}%) 🏁
+                </span>
+                {sessionCombo >= 2 && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                    style={{
+                      backgroundColor: "var(--accent-warm-soft)",
+                      color: "var(--accent-warm-text)",
+                    }}
+                  >
+                    <Flame className="h-3 w-3" />
+                    <span>{sessionCombo}</span>
+                  </span>
+                )}
+              </div>
               <div
-                className="h-1.5 flex-1 rounded-full overflow-hidden"
+                className="h-2.5 w-full rounded-full overflow-hidden"
                 style={{ backgroundColor: "var(--bg-elevated)" }}
               >
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: `${progressPct}%`,
+                    width: `${Math.max(progressPct, completedCount > 0 ? 4 : 0)}%`,
                     backgroundColor: "var(--brand-primary)",
                   }}
                 />
               </div>
-              <span
-                className="text-[11.5px] font-extrabold shrink-0"
-                style={{ color: "var(--brand-primary-text)" }}
-              >
-                {completedCount}/{items.length} ({progressPct}%)
-              </span>
-              {sessionCombo >= 2 && (
-                <span
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                  style={{
-                    backgroundColor: "var(--accent-warm-soft)",
-                    color: "var(--accent-warm-text)",
-                  }}
-                >
-                  <Flame className="h-3 w-3" />
-                  <span>{sessionCombo}</span>
-                </span>
-              )}
             </div>
           </div>
 
@@ -2751,16 +2919,34 @@ export function TranslationScreen({
               {t("Loading translation exercises...", "Đang tải bài tập dịch...")}
             </div>
           ) : activeItem ? (
-            <div className="luma-card p-4 sm:p-6 space-y-4">
+            <div className="relative">
+              <div className="hidden sm:flex items-end justify-end gap-2 pr-4 -mb-3.5 relative z-10 pointer-events-none select-none">
+                <div
+                  className="rounded-2xl rounded-br-sm border px-3.5 py-1.5 text-[12px] font-bold shadow-xs whitespace-nowrap mb-7"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {t("Translate into English! ✏️✨", "Dịch sang tiếng Anh nào! ✏️✨")}
+                </div>
+                <img
+                  src="/illustrations/panda/panda-peek-bare.png"
+                  alt="Luma Panda"
+                  className="h-24 w-auto object-contain drop-shadow-sm"
+                />
+              </div>
+            <div className="luma-card p-4 sm:p-7 space-y-4 relative z-0">
               {/* Source Sentence Hero (clean, focused, zero clutter) */}
               <div
                 className="rounded-2xl p-4 sm:p-5 border"
                 style={{
-                  backgroundColor: "var(--bg-canvas)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: darkMode ? "#1E2336" : "#F3F3FB",
+                  borderColor: darkMode ? "rgba(148, 163, 224, 0.16)" : "#E6E4F4",
                 }}
               >
-                <div className="text-[18px] sm:text-[21px] font-extrabold leading-snug tracking-tight">
+                <div className="text-[18px] sm:text-[20px] font-extrabold leading-snug tracking-tight">
                   {sourcePromptText}
                 </div>
               </div>
@@ -2822,18 +3008,13 @@ export function TranslationScreen({
                           }
                           className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-bold border transition hover:opacity-85"
                           style={{
-                            backgroundColor:
-                              hintLevel > 0
-                                ? "var(--accent-warm-soft)"
-                                : "var(--bg-canvas)",
-                            borderColor:
-                              hintLevel > 0
-                                ? "var(--accent-warm-text)"
-                                : "var(--border-subtle)",
-                            color:
-                              hintLevel > 0
-                                ? "var(--accent-warm-text)"
-                                : "var(--text-secondary)",
+                            backgroundColor: darkMode
+                              ? "rgba(245, 158, 11, 0.16)"
+                              : "#FFF7DF",
+                            borderColor: darkMode
+                              ? "rgba(251, 191, 36, 0.34)"
+                              : "#F0DA9E",
+                            color: darkMode ? "#FCD34D" : "#B87A14",
                           }}
                         >
                           {hintLevel === 3 ? (
@@ -3857,6 +4038,7 @@ export function TranslationScreen({
                   </div>
                 )}
               </div>
+            </div>
             </div>
           ) : (
             <div className="luma-card p-8 text-center space-y-2">

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { UiLanguage } from "@english-learning/shared";
 
-export type ThemeAccent = "sage" | "lavender" | "noel" | "tet";
+export type ThemeAccent = "panda";
 
 interface UiState {
   lang: UiLanguage;
@@ -19,7 +19,7 @@ interface UiState {
 export const useUiStore = create<UiState>((set) => ({
   lang: UiLanguage.VI,
   darkMode: true,
-  accent: "lavender",
+  accent: "panda",
   sidebarCollapsed: false,
   setLang: (lang) => {
     if (typeof window !== "undefined") {
@@ -41,7 +41,7 @@ export const useUiStore = create<UiState>((set) => ({
     }
     set({ darkMode });
   },
-  setAccent: (accent) => set({ accent }),
+  setAccent: () => set({ accent: "panda" }),
   toggleLang: () =>
     set((state) => {
       const next = state.lang === UiLanguage.VI ? UiLanguage.EN : UiLanguage.VI;

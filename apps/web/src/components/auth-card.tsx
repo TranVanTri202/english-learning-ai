@@ -13,7 +13,7 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import { LumaRobotAvatar } from "./luma-mascot";
+import { LumaRobotAvatar, ThemeMascotImage } from "./luma-mascot";
 import { UiLanguage } from "@english-learning/shared";
 import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
@@ -334,8 +334,9 @@ export function AuthCard({
               >
                 Let&apos;s learn! ✨
               </div>
-              <img
-                src="/illustrations/robots/robot-speaking.png"
+              <ThemeMascotImage
+                robotSrc="/illustrations/robots/robot-speaking.png"
+                pandaVariant="speaking"
                 alt="Luma AI Robot"
                 className="h-32 w-32 lg:h-40 lg:w-40 object-contain drop-shadow-[0_14px_24px_rgba(15,23,42,0.18)] select-none pointer-events-none"
               />
