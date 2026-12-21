@@ -868,7 +868,7 @@ export function DashboardShell() {
     {
       items: [
         { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
-        { id: "progress", label: t("Learning Path", "Lộ trình học"), icon: BarChart3 },
+        { id: "progress", label: t("My Progress", "Tiến bộ học tập"), icon: BarChart3 },
       ],
     },
     {
@@ -895,7 +895,7 @@ export function DashboardShell() {
 
   const pandaBreadcrumbLabel: Record<NavTabId, string> = {
     overview: t("Today", "Hôm nay"),
-    progress: t("Learning Path", "Lộ trình học"),
+    progress: t("My Progress", "Tiến bộ học tập"),
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
     reading: t("Reading", "Luyện đọc"),
@@ -1137,7 +1137,7 @@ export function DashboardShell() {
                               color: "var(--brand-primary-text)",
                             }}
                           >
-                            {t("View Path", "Xem lộ trình")}
+                            {t("View Progress", "Xem tiến bộ")}
                           </button>
                           <button
                             type="button"

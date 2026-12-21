@@ -28,7 +28,7 @@ export class ProgressService {
     const [
       totalLessons,
       completedLessons,
-      vocabularyLearned,
+      userVocabRows,
       vocabularyDue,
       listeningAttempts,
       translationAttempts,
@@ -41,15 +41,23 @@ export class ProgressService {
     ] = await this.prisma.$transaction([
       this.prisma.lesson.count({ where: { userId } }),
       this.prisma.lesson.count({ where: { userId, status: "READY" } }),
-      this.prisma.userVocabulary.count({ where: { userId } }),
+      this.prisma.userVocabulary.findMany({
+        where: { userId },
+        select: { status: true, reps: true, createdAt: true },
+      }),
       this.prisma.userVocabulary.count({ where: { userId, nextDueAt: { lte: now } } }),
       this.prisma.exerciseAttempt.findMany({
         where: { userId },
-        select: { accuracyPercent: true, createdAt: true },
+        select: {
+          id: true,
+          accuracyPercent: true,
+          createdAt: true,
+          lesson: { select: { title: true } },
+        },
       }),
       this.prisma.translationAttempt.findMany({
         where: { userId },
-        select: { overallScore: true, createdAt: true },
+        select: { id: true, overallScore: true, createdAt: true },
       }),
       this.prisma.writingAttempt.findMany({
         where: { userId },
@@ -66,17 +74,30 @@ export class ProgressService {
       }),
       this.prisma.toeicAttempt.findMany({
         where: { userId },
-        select: { accuracyPercent: true, createdAt: true },
+        select: { id: true, part: true, accuracyPercent: true, createdAt: true },
       }),
       this.prisma.speakingSession.findMany({
         where: { userId, turnCount: { gt: 0 } },
-        select: { status: true, averageScore: true, turnCount: true, updatedAt: true },
+        select: {
+          id: true,
+          scenarioTitleVi: true,
+          scenarioTitleEn: true,
+          status: true,
+          averageScore: true,
+          turnCount: true,
+          updatedAt: true,
+        },
       }),
       this.prisma.userPreference.findUnique({
         where: { userId },
         select: { studySecondsByDate: true },
       }),
     ]);
+
+    const vocabularyLearned = userVocabRows.length;
+    const vocabularyMastered = userVocabRows.filter(
+      (v) => v.status === "MASTERED" || v.reps >= 3,
+    ).length;
 
     const avg = (nums: number[]): number =>
       nums.length > 0 ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : 0;
@@ -141,6 +162,122 @@ export class ProgressService {
       });
     }
 
+    // Weekly growth comparison: last 7 days vs previous 7 days
+    const thisWeekStart = new Date(sevenDaysAgo);
+    const lastWeekStart = new Date(thisWeekStart.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const isThisWeek = (d: Date) => d >= thisWeekStart;
+    const isLastWeek = (d: Date) => d >= lastWeekStart && d < thisWeekStart;
+
+    let thisWeekSeconds = 0;
+    let lastWeekSeconds = 0;
+    if (
+      userPreference?.studySecondsByDate &&
+      typeof userPreference.studySecondsByDate === "object" &&
+      !Array.isArray(userPreference.studySecondsByDate)
+    ) {
+      for (const [dateKey, rawSeconds] of Object.entries(
+        userPreference.studySecondsByDate as Record<string, unknown>,
+      )) {
+        const secs = typeof rawSeconds === "number" ? rawSeconds : Number(rawSeconds);
+        if (!Number.isFinite(secs) || secs <= 0) continue;
+        const d = new Date(`${dateKey}T00:00:00.000Z`);
+        if (Number.isNaN(d.getTime())) continue;
+        if (isThisWeek(d)) thisWeekSeconds += secs;
+        else if (isLastWeek(d)) lastWeekSeconds += secs;
+      }
+    }
+
+    const allDrillDates: Date[] = [
+      ...listeningAttempts.map((a) => a.createdAt),
+      ...translationAttempts.map((a) => a.createdAt),
+      ...writingAttempts.map((a) => a.createdAt),
+      ...reviews.map((r) => r.reviewedAt),
+      ...toeicAttempts.map((a) => a.createdAt),
+      ...speakingSessions.map((s) => s.updatedAt),
+    ];
+    const thisWeekDrills = allDrillDates.filter(isThisWeek).length;
+    const lastWeekDrills = allDrillDates.filter(isLastWeek).length;
+    const thisWeekWordsLearned = userVocabRows.filter((v) => isThisWeek(v.createdAt)).length;
+    const lastWeekWordsLearned = userVocabRows.filter((v) => isLastWeek(v.createdAt)).length;
+
+    // Chronological score trend (last 14 scored activities)
+    const scoreTrend = [
+      ...listeningAttempts.map((a) => ({
+        date: toDateKey(a.createdAt),
+        ts: a.createdAt.getTime(),
+        skill: "LISTENING" as const,
+        score: a.accuracyPercent,
+      })),
+      ...speakingSessions
+        .filter((s) => s.averageScore > 0)
+        .map((s) => ({
+          date: toDateKey(s.updatedAt),
+          ts: s.updatedAt.getTime(),
+          skill: "SPEAKING" as const,
+          score: s.averageScore,
+        })),
+      ...translationAttempts.map((a) => ({
+        date: toDateKey(a.createdAt),
+        ts: a.createdAt.getTime(),
+        skill: "TRANSLATION" as const,
+        score: a.overallScore,
+      })),
+      ...toeicAttempts.map((a) => ({
+        date: toDateKey(a.createdAt),
+        ts: a.createdAt.getTime(),
+        skill: "TOEIC" as const,
+        score: a.accuracyPercent,
+      })),
+    ]
+      .sort((a, b) => a.ts - b.ts)
+      .slice(-14)
+      .map(({ date, skill, score }) => ({ date, skill, score }));
+
+    // Recent completions feed (top 6 newest)
+    const recentCompletions = [
+      ...listeningAttempts.map((a) => ({
+        id: `listen-${a.id}`,
+        ts: a.createdAt.getTime(),
+        skill: "LISTENING" as const,
+        title: a.lesson?.title ?? "Listening Drill",
+        scoreLabel: `${a.accuracyPercent}%`,
+        completedAt: a.createdAt.toISOString(),
+      })),
+      ...speakingSessions.map((s) => ({
+        id: `speak-${s.id}`,
+        ts: s.updatedAt.getTime(),
+        skill: "SPEAKING" as const,
+        title: s.scenarioTitleVi || s.scenarioTitleEn,
+        scoreLabel: s.averageScore > 0 ? `${s.averageScore}/100` : `${s.turnCount} turns`,
+        completedAt: s.updatedAt.toISOString(),
+      })),
+      ...translationAttempts.map((a) => ({
+        id: `trans-${a.id}`,
+        ts: a.createdAt.getTime(),
+        skill: "TRANSLATION" as const,
+        title: "Translation Practice",
+        scoreLabel: `${a.overallScore}/100`,
+        completedAt: a.createdAt.toISOString(),
+      })),
+      ...toeicAttempts.map((a) => ({
+        id: `toeic-${a.id}`,
+        ts: a.createdAt.getTime(),
+        skill: "TOEIC" as const,
+        title: `TOEIC Part ${a.part}`,
+        scoreLabel: `${a.accuracyPercent}%`,
+        completedAt: a.createdAt.toISOString(),
+      })),
+    ]
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 6)
+      .map(({ id, skill, title, scoreLabel, completedAt }) => ({
+        id,
+        skill,
+        title,
+        scoreLabel,
+        completedAt,
+      }));
+
     return {
       totalLessons,
       completedLessons,
@@ -155,6 +292,17 @@ export class ProgressService {
       toeicAttemptsCount: toeicAttempts.length,
       studyStreakDays,
       weeklyActivity,
+      weeklyComparison: {
+        thisWeekMinutes: Math.floor(thisWeekSeconds / 60),
+        lastWeekMinutes: Math.floor(lastWeekSeconds / 60),
+        thisWeekDrills,
+        lastWeekDrills,
+        thisWeekWordsLearned,
+        lastWeekWordsLearned,
+        vocabularyMastered,
+      },
+      scoreTrend,
+      recentCompletions,
       topMistakes: topMistakes.map((m) => ({
         id: m.id,
         sourceType: m.sourceType,

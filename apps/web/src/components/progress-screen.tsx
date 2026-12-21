@@ -1,7 +1,17 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Cpu, ShieldCheck } from "lucide-react";
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Cpu,
+  Flame,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
 import { apiClient } from "@/lib/api";
 
 interface ProgressScreenProps {
@@ -260,28 +270,380 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
         </div>
       </div>
 
-      {/* 7-day Activity */}
-      <div className="luma-card p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2 font-bold text-[15px]">
-          <BarChart3 className="w-4 h-4" />
-          <span>{t("Weekly Learning Activity", "Hoạt động 7 ngày gần đây")}</span>
-        </div>
-        <div className="grid grid-cols-7 gap-2 items-end h-24 pt-2">
-          {data.weeklyActivity.map((day) => {
-            const pct = Math.round((day.attemptsCount / maxActivity) * 100);
+      {/* Weekly Growth Comparison: This Week vs Last Week */}
+      {(() => {
+        const cmp = data.weeklyComparison ?? {
+          thisWeekMinutes: 0,
+          lastWeekMinutes: 0,
+          thisWeekDrills: 0,
+          lastWeekDrills: 0,
+          thisWeekWordsLearned: 0,
+          lastWeekWordsLearned: 0,
+          vocabularyMastered: 0,
+        };
+        const minDelta = cmp.thisWeekMinutes - cmp.lastWeekMinutes;
+        const drillDelta = cmp.thisWeekDrills - cmp.lastWeekDrills;
+        const wordDelta = cmp.thisWeekWordsLearned - cmp.lastWeekWordsLearned;
+
+        const renderDelta = (delta: number, unit: string, current: number) => {
+          if (current === 0 && delta === 0) {
             return (
-              <div key={day.date} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                <span className="text-[11px] font-semibold">{day.attemptsCount}</span>
-                <div className="w-full max-w-[36px] rounded-t-lg transition-all" style={{
-                  height: `${Math.max(8, pct)}%`,
-                  backgroundColor: day.attemptsCount > 0 ? "var(--brand-primary-action)" : "var(--bg-elevated)",
-                }} />
-                <span className="text-[10.5px]" style={{ color: "var(--text-muted)" }}>
-                  {day.date.slice(5)}
+              <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                {t("Start a session today", "Bắt đầu học hôm nay")}
+              </span>
+            );
+          }
+          if (delta > 0) {
+            return (
+              <span className="inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                ▲ +{delta} {unit} {t("vs last week", "so với tuần trước")}
+              </span>
+            );
+          }
+          if (delta < 0) {
+            return (
+              <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                {delta} {unit} {t("vs last week", "so với tuần trước")}
+              </span>
+            );
+          }
+          return (
+            <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+              {t("Same as last week", "Bằng tuần trước")}
+            </span>
+          );
+        };
+
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="luma-card p-4 sm:p-5 space-y-2">
+              <div className="flex items-center justify-between text-[12px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span>{t("Study Time (7 days)", "Thời gian học (7 ngày)")}</span>
+                <Clock className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
+              </div>
+              <div className="text-2xl font-black tracking-tight">
+                {cmp.thisWeekMinutes} <span className="text-[14px] font-bold">{t("min", "phút")}</span>
+              </div>
+              <div>{renderDelta(minDelta, t("min", "phút"), cmp.thisWeekMinutes)}</div>
+            </div>
+
+            <div className="luma-card p-4 sm:p-5 space-y-2">
+              <div className="flex items-center justify-between text-[12px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span>{t("Completed Drills (7 days)", "Bài luyện hoàn thành (7 ngày)")}</span>
+                <TrendingUp className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-2xl font-black tracking-tight">
+                {cmp.thisWeekDrills} <span className="text-[14px] font-bold">{t("drills", "lượt")}</span>
+              </div>
+              <div>{renderDelta(drillDelta, t("drills", "lượt"), cmp.thisWeekDrills)}</div>
+            </div>
+
+            <div className="luma-card p-4 sm:p-5 space-y-2">
+              <div className="flex items-center justify-between text-[12px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <span>{t("Vocabulary Growth", "Tăng trưởng từ vựng")}</span>
+                <BookOpen className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="text-2xl font-black tracking-tight">
+                +{cmp.thisWeekWordsLearned}{" "}
+                <span className="text-[14px] font-bold">{t("new words", "từ mới")}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {renderDelta(wordDelta, t("words", "từ"), cmp.thisWeekWordsLearned)}
+                <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                  · {cmp.vocabularyMastered} {t("mastered", "đã thuộc vững")}
                 </span>
               </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 7-day Activity + Score Trend Chart side-by-side */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* 7-day Activity */}
+        <div className="luma-card p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-[15px]">
+              <BarChart3 className="w-4 h-4" style={{ color: "var(--brand-primary)" }} />
+              <span>{t("Weekly Learning Activity", "Hoạt động 7 ngày gần đây")}</span>
+            </div>
+            <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+              {t("pts / min", "điểm / phút")}
+            </span>
+          </div>
+          <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+            {data.weeklyActivity.map((day) => {
+              const pct = Math.round((day.attemptsCount / maxActivity) * 100);
+              return (
+                <div key={day.date} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                  <span className="text-[11px] font-semibold">{day.attemptsCount}</span>
+                  <div className="w-full max-w-[36px] rounded-t-lg transition-all" style={{
+                    height: `${Math.max(8, pct)}%`,
+                    backgroundColor: day.attemptsCount > 0 ? "var(--brand-primary-action)" : "var(--bg-elevated)",
+                  }} />
+                  <span className="text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                    {day.date.slice(5)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Score Trend Sparkline */}
+        <div className="luma-card p-4 sm:p-5 space-y-3 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-[15px]">
+              <TrendingUp className="w-4 h-4 text-emerald-500" />
+              <span>{t("Recent Score Trend", "Xu hướng điểm số gần đây")}</span>
+            </div>
+            {(data.scoreTrend?.length ?? 0) >= 2 && (() => {
+              const trend = data.scoreTrend ?? [];
+              const diff = trend[trend.length - 1]!.score - trend[0]!.score;
+              return (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    diff >= 0
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                      : "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                  }`}
+                >
+                  {diff >= 0 ? `▲ +${diff}%` : `▼ ${diff}%`}
+                </span>
+              );
+            })()}
+          </div>
+
+          {(data.scoreTrend?.length ?? 0) >= 2 ? (() => {
+            const trend = data.scoreTrend!;
+            const width = 320;
+            const height = 96;
+            const padX = 14;
+            const padY = 12;
+            const pts = trend.map((pt, i) => {
+              const x = padX + (i / Math.max(1, trend.length - 1)) * (width - padX * 2);
+              const y = height - padY - (Math.min(100, Math.max(0, pt.score)) / 100) * (height - padY * 2);
+              return { x, y, ...pt };
+            });
+            const polylinePoints = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+            return (
+              <div className="space-y-1.5">
+                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-28 overflow-visible">
+                  <line x1={padX} y1={padY} x2={width - padX} y2={padY} stroke="currentColor" strokeOpacity="0.1" strokeDasharray="3 3" />
+                  <line x1={padX} y1={height / 2} x2={width - padX} y2={height / 2} stroke="currentColor" strokeOpacity="0.1" strokeDasharray="3 3" />
+                  <line x1={padX} y1={height - padY} x2={width - padX} y2={height - padY} stroke="currentColor" strokeOpacity="0.12" />
+                  <polyline
+                    fill="none"
+                    stroke="var(--brand-primary)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={polylinePoints}
+                  />
+                  {pts.map((p, idx) => (
+                    <circle
+                      key={`${p.date}-${idx}`}
+                      cx={p.x}
+                      cy={p.y}
+                      r="3.5"
+                      fill="var(--brand-primary-action)"
+                      stroke="var(--bg-card)"
+                      strokeWidth="1.5"
+                    >
+                      <title>{`${p.date} · ${p.skill}: ${p.score}%`}</title>
+                    </circle>
+                  ))}
+                </svg>
+                <div className="flex items-center justify-between text-[10.5px]" style={{ color: "var(--text-muted)" }}>
+                  <span>{trend[0]?.date.slice(5)}</span>
+                  <span>{t(`${trend.length} recent scored drills`, `${trend.length} bài chấm điểm gần nhất`)}</span>
+                  <span>{trend[trend.length - 1]?.date.slice(5)}</span>
+                </div>
+              </div>
             );
-          })}
+          })() : (
+            <div
+              className="flex-1 flex flex-col items-center justify-center rounded-2xl border border-dashed p-5 text-center space-y-1"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <div className="text-[13px] font-bold">
+                {t("Complete 2+ scored drills to unlock your trend line", "Hoàn thành từ 2 bài có chấm điểm để hiện biểu đồ tăng trưởng")}
+              </div>
+              <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                {t(
+                  "Listening dictation, Speaking, Translation, or TOEIC scores will automatically plot here.",
+                  "Điểm Nghe chép, Giao tiếp AI, Luyện dịch hoặc TOEIC sẽ tự động vẽ thành đường tiến bộ tại đây.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Milestones & Recent Completed Achievements */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Milestones (7 cols) */}
+        <div className="luma-card p-4 sm:p-5 lg:col-span-7 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-[15px]">
+              <Award className="w-4 h-4 text-amber-500" />
+              <span>{t("Progress Milestones", "Cột mốc tiến bộ")}</span>
+            </div>
+            <span className="text-[11.5px] font-bold" style={{ color: "var(--brand-primary-text)" }}>
+              {[
+                data.studyStreakDays >= 1,
+                data.studyStreakDays >= 3,
+                data.vocabularyLearned >= 20,
+                (data.weeklyComparison?.vocabularyMastered ?? 0) >= 10,
+                data.completedLessons >= 1,
+                data.toeicAttemptsCount >= 1,
+              ].filter(Boolean).length}/6 {t("unlocked", "đã đạt")}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {[
+              {
+                id: "streak-1",
+                icon: "🔥",
+                title: t("First Spark", "Khởi động bền bỉ"),
+                desc: t("Reach a 1-day study streak", "Đạt chuỗi học 1 ngày"),
+                cur: Math.min(1, data.studyStreakDays),
+                target: 1,
+              },
+              {
+                id: "streak-3",
+                icon: "⚡",
+                title: t("3-Day Habit", "Thói quen 3 ngày"),
+                desc: t("Study 3 days in a row", "Học liên tiếp 3 ngày"),
+                cur: Math.min(3, data.studyStreakDays),
+                target: 3,
+              },
+              {
+                id: "vocab-20",
+                icon: "📚",
+                title: t("Word Collector", "Tích lũy 20 từ"),
+                desc: t("Save 20 words to vocabulary", "Lưu 20 từ vào sổ tay"),
+                cur: Math.min(20, data.vocabularyLearned),
+                target: 20,
+              },
+              {
+                id: "master-10",
+                icon: "🌟",
+                title: t("Memory Master", "Thuộc vững 10 từ"),
+                desc: t("Master 10 words via review", "Ôn thuộc vững 10 từ"),
+                cur: Math.min(10, data.weeklyComparison?.vocabularyMastered ?? 0),
+                target: 10,
+              },
+              {
+                id: "listen-1",
+                icon: "🎧",
+                title: t("Active Listener", "Chinh phục bài nghe"),
+                desc: t("Have 1 ready listening lesson", "Hoàn thành 1 bài luyện nghe"),
+                cur: Math.min(1, data.completedLessons),
+                target: 1,
+              },
+              {
+                id: "toeic-1",
+                icon: "🏆",
+                title: t("TOEIC Challenger", "Thử sức TOEIC"),
+                desc: t("Complete 1 TOEIC drill", "Hoàn thành 1 bài luyện TOEIC"),
+                cur: Math.min(1, data.toeicAttemptsCount),
+                target: 1,
+              },
+            ].map((m) => {
+              const unlocked = m.cur >= m.target;
+              const pct = Math.round((m.cur / m.target) * 100);
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border p-3 flex items-start gap-2.5"
+                  style={{
+                    backgroundColor: unlocked ? "var(--status-success-soft)" : "var(--bg-canvas)",
+                    borderColor: unlocked ? "var(--status-success)" : "var(--border-subtle)",
+                  }}
+                >
+                  <span className={`text-lg leading-none mt-0.5 ${unlocked ? "" : "grayscale opacity-60"}`}>
+                    {m.icon}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[12.5px] font-extrabold truncate">{m.title}</span>
+                      {unlocked ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                      ) : (
+                        <span className="text-[10.5px] font-bold shrink-0" style={{ color: "var(--text-muted)" }}>
+                          {m.cur}/{m.target}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] leading-snug" style={{ color: "var(--text-secondary)" }}>
+                      {m.desc}
+                    </div>
+                    {!unlocked && (
+                      <div className="h-1 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
+                        <div className="h-full rounded-full" style={{ width: `${Math.max(5, pct)}%`, backgroundColor: "var(--brand-primary)" }} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Recent Completions (5 cols) */}
+        <div className="luma-card p-4 sm:p-5 lg:col-span-5 space-y-3">
+          <div className="flex items-center gap-2 font-bold text-[15px]">
+            <Flame className="w-4 h-4 text-orange-500" />
+            <span>{t("Recent Achievements", "Thành quả gần đây")}</span>
+          </div>
+
+          {(data.recentCompletions?.length ?? 0) === 0 ? (
+            <div
+              className="rounded-2xl border border-dashed p-5 text-center space-y-1"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <div className="text-[13px] font-bold">
+                {t("No completed drills yet", "Chưa có bài hoàn thành nào")}
+              </div>
+              <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                {t(
+                  "Every finished listening, speaking, translation, or TOEIC session will appear here as proof of your progress.",
+                  "Mỗi bài Nghe, Giao tiếp, Dịch hoặc TOEIC bạn làm xong sẽ được ghi lại tại đây.",
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(data.recentCompletions ?? []).map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5"
+                  style={{
+                    backgroundColor: "var(--bg-canvas)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-bold truncate">{item.title}</div>
+                    <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                      {item.skill} · {item.completedAt.slice(0, 10)}
+                    </div>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                    style={{
+                      backgroundColor: "var(--brand-primary-soft)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    {item.scoreLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

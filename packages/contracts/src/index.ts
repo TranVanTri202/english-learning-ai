@@ -1007,6 +1007,39 @@ export const progressSummarySchema = z.object({
       occurrenceCount: z.number().int(),
     }),
   ),
+  weeklyComparison: z
+    .object({
+      thisWeekMinutes: z.number().int(),
+      lastWeekMinutes: z.number().int(),
+      thisWeekDrills: z.number().int(),
+      lastWeekDrills: z.number().int(),
+      thisWeekWordsLearned: z.number().int(),
+      lastWeekWordsLearned: z.number().int(),
+      vocabularyMastered: z.number().int(),
+    })
+    .optional(),
+  scoreTrend: z
+    .array(
+      z.object({
+        date: z.string(),
+        skill: z.enum(["LISTENING", "SPEAKING", "TRANSLATION", "TOEIC"]),
+        score: z.number().int(),
+      }),
+    )
+    .optional()
+    .default([]),
+  recentCompletions: z
+    .array(
+      z.object({
+        id: z.string(),
+        skill: z.enum(["LISTENING", "SPEAKING", "TRANSLATION", "TOEIC", "VOCABULARY"]),
+        title: z.string(),
+        scoreLabel: z.string(),
+        completedAt: z.string(),
+      }),
+    )
+    .optional()
+    .default([]),
 });
 
 export type ProgressSummaryDto = z.infer<typeof progressSummarySchema>;
