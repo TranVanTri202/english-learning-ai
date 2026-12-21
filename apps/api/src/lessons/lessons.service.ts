@@ -17,6 +17,7 @@ import { StorageService } from "../storage/storage.service";
 
 export function toLessonDto(
   lesson: Lesson & { user?: { fullName: string; avatarUrl?: string | null } | null },
+  overrideProgressPercent?: number,
 ): LessonDto {
   return {
     id: lesson.id,
@@ -34,7 +35,8 @@ export function toLessonDto(
     cefrLevel: lesson.cefrLevel,
     durationSeconds: lesson.durationSeconds,
     status: lesson.status,
-    progressPercent: lesson.progressPercent,
+    progressPercent:
+      overrideProgressPercent !== undefined ? overrideProgressPercent : lesson.progressPercent,
     errorMessage: lesson.errorMessage,
     lastStudiedAt: lesson.lastStudiedAt ? lesson.lastStudiedAt.toISOString() : null,
     createdAt: lesson.createdAt.toISOString(),
@@ -91,8 +93,52 @@ export class LessonsService {
       this.prisma.lesson.count({ where }),
     ]);
 
+    const readyIds = items.filter((l) => l.status === "READY").map((l) => l.id);
+    const studyProgressMap = new Map<string, number>();
+
+    if (
+      readyIds.length > 0 &&
+      typeof this.prisma.transcript?.findMany === "function" &&
+      typeof this.prisma.exerciseAttempt?.findMany === "function"
+    ) {
+      const [transcripts, attempts] = await Promise.all([
+        this.prisma.transcript.findMany({
+          where: { lessonId: { in: readyIds } },
+          select: { lessonId: true, _count: { select: { sentences: true } } },
+        }),
+        this.prisma.exerciseAttempt.findMany({
+          where: { userId, lessonId: { in: readyIds } },
+          select: { lessonId: true, sentenceId: true },
+          distinct: ["lessonId", "sentenceId"],
+        }),
+      ]);
+
+      const totalByLesson = new Map<string, number>();
+      for (const tr of transcripts) {
+        totalByLesson.set(tr.lessonId, tr._count.sentences);
+      }
+
+      const practicedByLesson = new Map<string, number>();
+      for (const att of attempts) {
+        practicedByLesson.set(att.lessonId, (practicedByLesson.get(att.lessonId) ?? 0) + 1);
+      }
+
+      for (const id of readyIds) {
+        const totalSentences = totalByLesson.get(id) ?? 0;
+        const practiced = practicedByLesson.get(id) ?? 0;
+        const pct =
+          totalSentences > 0 ? Math.min(100, Math.round((practiced / totalSentences) * 100)) : 0;
+        studyProgressMap.set(id, pct);
+      }
+    }
+
     return {
-      items: items.map(toLessonDto),
+      items: items.map((lesson) =>
+        toLessonDto(
+          lesson,
+          lesson.status === "READY" ? (studyProgressMap.get(lesson.id) ?? 0) : undefined,
+        ),
+      ),
       total,
       page,
       limit,
