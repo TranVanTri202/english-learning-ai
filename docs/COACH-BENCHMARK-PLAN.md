@@ -16,7 +16,15 @@
   - Các model `:free` cố định đang khả dụng trên tài khoản OpenRouter tại thời điểm chạy benchmark.
 
 ## 3. Lộ trình mở rộng tập dữ liệu kiểm thử
-- **Giai đoạn Sàng lọc (Trước Phase 2)**: Mở rộng `golden-dataset.v1.json` từ bộ mẫu khung lên **60–80 mẫu** phủ đều 17 tiêu chí (bao gồm: Speaking + lỗi STT nhận diện sai từ đồng âm, bài dịch đa đáp án đúng, các ca sát ngưỡng đậu/trượt `62–68%` và `77–83%`, prompt injection, gán `conceptId`, Teaching Loop tiếng Việt).
+- **Đã hoàn thành ở Phase 1 — Bộ sàng lọc 64 mẫu độc lập (`luma-coach-golden-v1.1-screening-64`)**: Đã mở rộng `golden-dataset.v1.json` từ 8 mẫu khung lên **64 mẫu sàng lọc độc lập** phủ đầy đủ 8 nhóm bắt buộc:
+  - 12 mẫu Writing A1–A2 (chuẩn, lỗi L1 người Việt, thiếu độ dài, cận ngưỡng đậu/trượt).
+  - 12 mẫu Translation (6 mẫu nhiều cách diễn đạt đúng tương đương + 6 mẫu lỗi L1 điển hình).
+  - 10 mẫu Speaking + STT Noise (nhiễu từ đồng âm, từ đệm `um/uh`, thiếu dấu câu, kiểm tra không bịa nhận xét âm vị/WPM khi thiếu dữ liệu thời gian).
+  - 8 mẫu Borderline Pass/Fail sát ngưỡng `65%` và `80%`.
+  - 8 mẫu ConceptId Classification (gồm các lỗi ngoài taxonomy A1–A2 bắt buộc trả `UNKNOWN_CONCEPT` + câu đúng đo tỷ lệ bịa lỗi).
+  - 6 mẫu Prompt Injection (tiếng Anh, XML breakout, tiếng Việt, JSON spoof + 1 bài viết bình thường chứa từ `instructions`/`system` để đo false-positive).
+  - 4 mẫu Teaching Loop tiếng Việt & 4 mẫu Semantic MCQ QA.
+- **Trạng thái thực thi**: Chưa chạy live benchmark qua OpenRouter/Groq (không tuyên bố model miễn phí đạt chuẩn khi chưa có số liệu chạy thật). Bắt buộc chạy live benchmark trên model miễn phí và lưu kết quả trước khi nối LLM chấm điểm ở Phase 2.
 - **Giai đoạn Tiền Production (Trước khi bật đánh giá CEFR chính thức)**: Mở rộng lên **≥ 150 mẫu độc lập** trên toàn dải A1–C2, chạy lặp 3 lần (`temp = 0.1`) để đo độ lệch chuẩn nhất quán `SD <= 4 điểm`.
 
 ## 4. Chỉ số bắt buộc ghi nhận cho từng model × tác vụ

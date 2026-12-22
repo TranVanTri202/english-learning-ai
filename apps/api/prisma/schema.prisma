@@ -136,6 +136,14 @@ model User {
   learningMistakes    LearningMistake[]
   speakingSessions    SpeakingSession[]
   customVocabDecks    CustomVocabDeck[]
+  coachProfile        CoachProfile?
+  coachMasteries      CoachUserMastery[]
+  coachMasteryEvents  CoachMasteryEvent[]
+  coachConceptMistakes CoachConceptMistake[]
+  coachReviewSchedules CoachReviewSchedule[]
+  coachSessions       CoachSession[]
+  coachExams          CoachExam[]
+  coachAttemptLogs    CoachAttemptLog[]
 
   @@index([email])
 }
@@ -316,10 +324,12 @@ model AIRequestLog {
   latencyMs        Int
   promptTokens     Int?
   completionTokens Int?
+  estimatedCostUsd Float?
   errorMessage     String?
   createdAt        DateTime @default(now())
 
   @@index([lessonId])
+  @@index([userId, createdAt])
   @@index([createdAt])
 }
 
@@ -710,6 +720,537 @@ model SpeakingCuratedScenario {
 
   @@index([category, sortOrder])
 }
+
+// ============================================================================
+// LUMA COACH v3.1 — PHASE 1 (14 MODELS, POLICY v1.1.1)
+// ============================================================================
+
+enum CoachAssessedLevel {
+  PRE_A1
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum CoachMode {
+  GUIDED
+  FREE
+}
+
+enum CoachGoalStatus {
+  ACTIVE
+  ACHIEVED
+  MAINTENANCE
+  PAUSED
+}
+
+enum CoachVerificationStatus {
+  UNVERIFIED
+  PARTIALLY_VERIFIED
+  FULLY_VERIFIED
+}
+
+enum CoachSkill {
+  listening
+  reading
+  grammarVocab
+  writing
+  speaking
+}
+
+enum CoachCurriculumTrackType {
+  CEFR_CORE
+  SPECIALIZED
+}
+
+enum CoachConceptDomain {
+  GRAMMAR
+  VOCAB_FUNCTION
+  PRAGMATICS
+  DISCOURSE
+}
+
+enum CoachCompetencyTier {
+  CRITICAL
+  CORE
+  SUPPORTING
+  OPTIONAL
+  SPECIALIZED
+}
+
+enum CoachContentReviewStatus {
+  ACTIVE
+  FLAGGED
+  REVOKED
+}
+
+enum CoachItemBankPool {
+  PRACTICE
+  ASSESSMENT_EXAM
+}
+
+enum CoachMasteryStatus {
+  NOT_STARTED
+  LEARNING
+  PROVISIONAL_MASTERED
+  REVIEWING
+  MASTERED
+  RELAPSED
+  NEEDS_REVIEW
+}
+
+enum CoachMistakeStatus {
+  NEW
+  LEARNING
+  REVIEWING
+  MASTERED
+  RELAPSED
+}
+
+enum CoachReviewTargetType {
+  COMPETENCY
+  CONCEPT_MISTAKE
+}
+
+enum CoachLessonType {
+  BALANCED
+  SPEAKING_FOCUS
+  LISTENING_FOCUS
+  READING_FOCUS
+  VOCABULARY_FOCUS
+  GRAMMAR_REPAIR
+  WRITING_WORKSHOP
+  REVIEW
+  CHALLENGE
+  REMEDIAL
+}
+
+enum CoachSessionStatus {
+  GENERATING
+  VALIDATING
+  READY
+  IN_PROGRESS
+  GRADING
+  COMPLETED_PENDING_GRADE
+  COMPLETED
+  FAILED
+}
+
+enum CoachExamType {
+  PLACEMENT
+  CHALLENGE
+  WEEKLY_CHECK
+  LEVEL_UP
+  SUPPLEMENTAL_SPEAKING
+}
+
+enum CoachExamStatus {
+  GENERATING
+  IN_PROGRESS
+  GRADING
+  COMPLETED_PENDING_GRADE
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum CoachEvidenceType {
+  GUIDED_PRACTICE
+  INDEPENDENT_CHECK
+  CHALLENGE
+  REVIEW_CHECK
+  WEEKLY_CHECK
+  LEVEL_UP_EXAM
+  PLACEMENT
+}
+
+enum CoachInputMode {
+  CHOICE
+  TEXT
+  VOICE_STT
+}
+
+enum CoachGradingStatus {
+  PENDING_GRADE
+  GRADED
+  FAILED
+  DISPUTED
+}
+
+enum CoachQuestionReportStatus {
+  REPORTED
+  UNDER_REVIEW
+  CONFIRMED_INVALID
+  DISMISSED
+}
+
+// 1. CoachCurriculum
+model CoachCurriculum {
+  id            String                   @id @default(cuid())
+  code          String
+  version       String
+  trackType     CoachCurriculumTrackType @default(CEFR_CORE)
+  titleEn       String
+  titleVi       String
+  descriptionVi String?
+  isActive      Boolean                  @default(true)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  competencies CoachCompetency[]
+
+  @@unique([code, version])
+  @@index([trackType, isActive])
+}
+
+// 2. CoachConcept
+model CoachConcept {
+  id                 String                   @id @default(cuid())
+  code               String                   @unique
+  cefrLevel          CefrLevel
+  domain             CoachConceptDomain
+  isPreA1Bridge      Boolean                  @default(false)
+  titleEn            String
+  titleVi            String
+  explanationVi      String
+  commonMistakesJson Json                     @default("[]")
+  examplesJson       Json                     @default("[]")
+  contentVersion     String                   @default("v1.0.0")
+  reviewStatus       CoachContentReviewStatus @default(ACTIVE)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  competencies CoachCompetencyConcept[]
+  mistakes     CoachConceptMistake[]
+
+  @@index([cefrLevel, domain])
+  @@index([reviewStatus])
+}
+
+// 3. CoachCompetency
+model CoachCompetency {
+  id                     String                   @id @default(cuid())
+  curriculumId           String
+  code                   String
+  cefrLevel              CefrLevel
+  skill                  CoachSkill
+  tier                   CoachCompetencyTier
+  canDoEn                String
+  canDoVi                String
+  teachingNotesVi        String?
+  realWorldScenariosJson Json                     @default("[]")
+  orderIndex             Int                      @default(0)
+  contentVersion         String                   @default("v1.0.0")
+  reviewStatus           CoachContentReviewStatus @default(ACTIVE)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+
+  curriculum      CoachCurriculum               @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
+  concepts        CoachCompetencyConcept[]
+  prerequisites   CoachCompetencyPrerequisite[] @relation("CompetencyRequires")
+  dependents      CoachCompetencyPrerequisite[] @relation("PrerequisiteOf")
+  assessmentItems CoachAssessmentItem[]
+
+  @@unique([curriculumId, code])
+  @@index([code])
+  @@index([cefrLevel, skill, tier])
+}
+
+// 4. CoachCompetencyConcept (N-N between Competency and Concept)
+model CoachCompetencyConcept {
+  id           String @id @default(cuid())
+  competencyId String
+  conceptId    String
+  weight       Float  @default(1.0)
+
+  competency CoachCompetency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+  concept    CoachConcept    @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+
+  @@unique([competencyId, conceptId])
+  @@index([conceptId])
+}
+
+// 5. CoachCompetencyPrerequisite (Acyclic DAG)
+model CoachCompetencyPrerequisite {
+  id             String @id @default(cuid())
+  competencyId   String
+  prerequisiteId String
+
+  competency   CoachCompetency @relation("CompetencyRequires", fields: [competencyId], references: [id], onDelete: Cascade)
+  prerequisite CoachCompetency @relation("PrerequisiteOf", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+
+  @@unique([competencyId, prerequisiteId])
+  @@index([prerequisiteId])
+}
+
+// 6. CoachProfile (SSOT for learner mode, 5 CEFR variables, goalStatus, verificationStatus)
+model CoachProfile {
+  id                 String                  @id @default(cuid())
+  userId             String                  @unique
+  mode               CoachMode               @default(GUIDED)
+  goal               String                  @default("general")
+  goalStatus         CoachGoalStatus         @default(ACTIVE)
+  hasMicrophone      Boolean                 @default(true)
+  assessedLevel      CoachAssessedLevel      @default(PRE_A1)
+  verifiedLevel      CoachAssessedLevel      @default(PRE_A1)
+  learningLevel      CefrLevel               @default(A1)
+  targetLevel        CefrLevel               @default(A2)
+  verificationStatus CoachVerificationStatus @default(UNVERIFIED)
+  curriculumCode     String                  @default("cefr-core")
+  curriculumVersion  String                  @default("v1.0.0")
+  policyVersion      String                  @default("v1.1.1")
+  skillProfilesJson  Json                    @default("{}")
+  tutorMemoryJson    Json                    @default("{}")
+  version            Int                     @default(1)
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([mode, goalStatus])
+}
+
+// 7. CoachUserMastery (SSOT keyed by canonical track-namespaced competencyCode)
+model CoachUserMastery {
+  id                           String             @id @default(cuid())
+  userId                       String
+  competencyCode               String
+  lastCurriculumVersion        String             @default("v1.0.0")
+  status                       CoachMasteryStatus @default(NOT_STARTED)
+  masteryScore                 Int                @default(0)
+  assessmentConfidence         Float              @default(0)
+  independentEvidenceWeightSum Float              @default(0)
+  passedContextsJson           Json               @default("[]")
+  seenContextsJson             Json               @default("[]")
+  remainingContextsForMastered Int                @default(3)
+  lastAssessedAt               DateTime?
+  provisionalAt                DateTime?
+  masteredAt                   DateTime?
+  version                      Int                @default(1)
+  createdAt                    DateTime           @default(now())
+  updatedAt                    DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, competencyCode])
+  @@index([userId, status])
+}
+
+// 8. CoachMasteryEvent (Immutable audit trail for recomputation & rollback)
+model CoachMasteryEvent {
+  id                String   @id @default(cuid())
+  userId            String
+  competencyCode    String
+  attemptLogId      String?
+  eventType         String
+  policyVersion     String
+  curriculumVersion String
+  beforeStateJson   Json?
+  afterStateJson    Json
+  reason            String?
+  createdAt         DateTime @default(now())
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptLog CoachAttemptLog? @relation(fields: [attemptLogId], references: [id], onDelete: SetNull)
+
+  @@index([userId, competencyCode, createdAt])
+  @@index([attemptLogId])
+}
+
+// 9. CoachConceptMistake (5-state mistake lifecycle by conceptCode; supports UNKNOWN_CONCEPT/UNCLASSIFIED)
+model CoachConceptMistake {
+  id                String             @id @default(cuid())
+  userId            String
+  conceptCode       String
+  conceptId         String?
+  status            CoachMistakeStatus @default(NEW)
+  occurrences       Int                @default(1)
+  passedContextsJson Json              @default("[]")
+  firstReviewPassAt DateTime?
+  lastWrongSample   String?
+  explanationVi     String?
+  lastSeenAt        DateTime           @default(now())
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  concept CoachConcept? @relation(fields: [conceptId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, conceptCode])
+  @@index([userId, status])
+}
+
+// 10. CoachReviewSchedule (Non-vocab Spaced Repetition schedule reusing fsrs.ts)
+model CoachReviewSchedule {
+  id             String                @id @default(cuid())
+  userId         String
+  targetType     CoachReviewTargetType
+  targetKey      String
+  stability      Float                 @default(0)
+  difficulty     Float                 @default(5)
+  reps           Int                   @default(0)
+  lapses         Int                   @default(0)
+  state          FsrsState             @default(NEW)
+  lastReviewedAt DateTime?
+  nextDueAt      DateTime              @default(now())
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetKey])
+  @@index([userId, nextDueAt])
+}
+
+// 11. CoachSession (Adaptive Lesson Session with Reusable Learning Blocks & COMPLETED_PENDING_GRADE)
+model CoachSession {
+  id                    String             @id @default(cuid())
+  userId                String
+  idempotencyKey        String             @unique
+  lessonType            CoachLessonType
+  status                CoachSessionStatus @default(GENERATING)
+  primarySkill          CoachSkill
+  targetCompetencyCodes String[]           @default([])
+  blocksJson            Json               @default("[]")
+  progressJson          Json               @default("{}")
+  serverHintCountsJson  Json               @default("{}")
+  pendingGradeCount     Int                @default(0)
+  contentVersion        String             @default("v1.0.0")
+  promptVersion         String?
+  generatorModel        String?
+  curriculumVersion     String             @default("v1.0.0")
+  policyVersion         String             @default("v1.1.1")
+  version               Int                @default(1)
+  completedAt           DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptLogs CoachAttemptLog[]
+
+  @@index([userId, status, createdAt])
+  @@index([userId, completedAt])
+}
+
+// 12. CoachAssessmentItem (Strictly isolated PRACTICE vs ASSESSMENT_EXAM bank with versioning & review status)
+model CoachAssessmentItem {
+  id               String                     @id @default(cuid())
+  code             String                     @unique
+  bankPool         CoachItemBankPool
+  competencyCode   String
+  competencyId     String?
+  conceptCodes     String[]                   @default([])
+  cefrLevel        CefrLevel
+  skill            CoachSkill
+  difficultyScore  Float
+  blockType        String
+  itemFamily       String
+  contextCategory  String
+  contextHash      String                     @unique
+  isCurated        Boolean                    @default(false)
+  contentVersion   String                     @default("v1.0.0")
+  reviewStatus     CoachContentReviewStatus   @default(ACTIVE)
+  rubricVersion    String?
+  payloadJson      Json
+  reportCount      Int                        @default(0)
+  lastReportStatus CoachQuestionReportStatus?
+  isActive         Boolean                    @default(true)
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  competency  CoachCompetency?  @relation(fields: [competencyId], references: [id], onDelete: SetNull)
+  attemptLogs CoachAttemptLog[]
+
+  @@index([bankPool, cefrLevel, skill, isCurated, isActive])
+  @@index([competencyCode, bankPool, isActive])
+  @@index([reviewStatus])
+}
+
+// 13. CoachExam (Placement, Challenge, Weekly, Level-Up, Supplemental Speaking)
+model CoachExam {
+  id                      String                  @id @default(cuid())
+  userId                  String
+  idempotencyKey          String                  @unique
+  examType                CoachExamType
+  targetLevel             CefrLevel
+  status                  CoachExamStatus         @default(GENERATING)
+  blueprintVersion        String
+  rubricVersion           String
+  policyVersion           String                  @default("v1.1.1")
+  curriculumVersion       String                  @default("v1.0.0")
+  hasMicrophone           Boolean                 @default(true)
+  itemsJson               Json                    @default("[]")
+  answersJson             Json                    @default("{}")
+  skillResultsJson        Json                    @default("{}")
+  overallScore            Int?
+  passed                  Boolean?
+  verificationStatus      CoachVerificationStatus @default(UNVERIFIED)
+  remedialRequired        Boolean                 @default(false)
+  remedialCompetencyCodes String[]                @default([])
+  cooldownUntil           DateTime?
+  submittedAt             DateTime?
+  version                 Int                     @default(1)
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attemptLogs CoachAttemptLog[]
+
+  @@index([userId, examType, createdAt])
+  @@index([userId, status])
+}
+
+// 14. CoachAttemptLog (Server-Trusted Evidence Log, Idempotency & 4-State Report Workflow)
+model CoachAttemptLog {
+  id                   String                     @id @default(cuid())
+  userId               String
+  sessionId            String?
+  examId               String?
+  assessmentItemId     String?
+  idempotencyKey       String                     @unique
+  itemKey              String
+  competencyCode       String
+  skill                CoachSkill
+  evidenceType         CoachEvidenceType
+  inputMode            CoachInputMode
+  gradingStatus        CoachGradingStatus         @default(PENDING_GRADE)
+  gradingConfidence    Float?
+  reportStatus         CoachQuestionReportStatus?
+  reportReason         String?
+  reportedAt           DateTime?
+  reviewedByUserId     String?
+  reviewedAt           DateTime?
+  rawScore             Int?
+  effectiveScore       Int?
+  serverHintsUsed      Int                        @default(0)
+  serverAttemptNo      Int                        @default(1)
+  itemDifficultyLevel  CoachAssessedLevel
+  competencyLevel      CoachAssessedLevel
+  contextSignatureJson Json
+  answerPayloadJson    Json
+  rubricVersion        String?
+  graderModel          String?
+  feedbackJson         Json?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session        CoachSession?        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exam           CoachExam?           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  assessmentItem CoachAssessmentItem? @relation(fields: [assessmentItemId], references: [id], onDelete: SetNull)
+  masteryEvents  CoachMasteryEvent[]
+
+  @@unique([sessionId, itemKey, serverAttemptNo])
+  @@index([userId, competencyCode, createdAt])
+  @@index([examId])
+  @@index([gradingStatus])
+  @@index([reportStatus])
+}
+
 
 
 
