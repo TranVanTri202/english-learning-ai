@@ -29,6 +29,99 @@ export interface DailyCoachStep {
   done: boolean;
 }
 
+export interface DailyTheme {
+  id: string;
+  emoji: string;
+  titleVi: string;
+  titleEn: string;
+  targetWords: string[];
+}
+
+export const DAILY_THEMES: DailyTheme[] = [
+  {
+    id: "cafe-food",
+    emoji: "☕",
+    titleVi: "Quán cà phê & Gọi món",
+    titleEn: "Cafe & Ordering Food",
+    targetWords: ["iced", "recommend", "takeaway", "receipt", "specialty"],
+  },
+  {
+    id: "work-meetings",
+    emoji: "💼",
+    titleVi: "Công việc & Họp nhóm",
+    titleEn: "Work & Team Meetings",
+    targetWords: ["agenda", "deadline", "reschedule", "feedback", "priority"],
+  },
+  {
+    id: "travel-airport",
+    emoji: "✈️",
+    titleVi: "Du lịch & Sân bay",
+    titleEn: "Travel & Airport",
+    targetWords: ["boarding", "itinerary", "luggage", "delay", "reservation"],
+  },
+  {
+    id: "job-interview",
+    emoji: "🎯",
+    titleVi: "Phỏng vấn & Sự nghiệp",
+    titleEn: "Job Interview & Career",
+    targetWords: ["strength", "collaborate", "achieve", "challenge", "flexible"],
+  },
+  {
+    id: "health-lifestyle",
+    emoji: "🌿",
+    titleVi: "Sức khỏe & Thói quen",
+    titleEn: "Health & Daily Habits",
+    targetWords: ["routine", "energetic", "balanced", "hydrate", "consistent"],
+  },
+  {
+    id: "tech-ai",
+    emoji: "💻",
+    titleVi: "Công nghệ & Đời sống số",
+    titleEn: "Technology & Digital Life",
+    targetWords: ["automate", "efficient", "privacy", "interface", "innovative"],
+  },
+  {
+    id: "city-shopping",
+    emoji: "🛍️",
+    titleVi: "Mua sắm & Đời sống phố thị",
+    titleEn: "Shopping & City Life",
+    targetWords: ["discount", "exchange", "affordable", "convenient", "quality"],
+  },
+  {
+    id: "weekend-hobbies",
+    emoji: "🎨",
+    titleVi: "Cuối tuần & Sở thích",
+    titleEn: "Weekend & Hobbies",
+    targetWords: ["unwind", "hang out", "explore", "memorable", "recharge"],
+  },
+];
+
+export interface LevelUpRequirement {
+  minDays: number;
+  minWords: number;
+}
+
+export function getLevelUpRequirement(currentLevel: CefrLevel): LevelUpRequirement {
+  switch (currentLevel) {
+    case "A1":
+      return { minDays: 3, minWords: 15 };
+    case "A2":
+      return { minDays: 5, minWords: 40 };
+    case "B1":
+      return { minDays: 7, minWords: 80 };
+    case "B2":
+      return { minDays: 10, minWords: 140 };
+    case "C1":
+      return { minDays: 14, minWords: 200 };
+    default:
+      return { minDays: 14, minWords: 200 };
+  }
+}
+
+export function getDailyThemeForSeed(seed: number): DailyTheme {
+  return DAILY_THEMES[Math.abs(seed) % DAILY_THEMES.length]!;
+}
+
 export interface CoachPersistedState {
   mode: StudyMode;
   placementDone: boolean;
@@ -63,7 +156,8 @@ interface CoachStore extends CoachPersistedState {
   isTabUnlocked: (tab: CoachTabTarget) => boolean;
   completeStep: (stepId: string) => void;
   generateBonusSet: () => void;
-  canLevelUpToday: () => boolean;
+  canLevelUpToday: (savedVocabCount?: number) => boolean;
+  getDailyTheme: () => DailyTheme;
   getNextLevel: () => CefrLevel | null;
   levelUp: () => CefrLevel | null;
   completeBossLevelUp: () => CefrLevel | null;
@@ -96,20 +190,21 @@ export function buildDailySteps(
   const primaryWeak = weakSkills[0] ?? "grammar";
   const isBonus = rotationSeed >= 1000;
   const seed = rotationSeed % 1000;
+  const theme = getDailyThemeForSeed(seed);
 
   // Step 1: Warm-up
   // Priority 1: Due FSRS words
   // Priority 2: TOEIC Error Bank wrong items
-  // Priority 3: Level-matched Vocab / Grammar warm-up
+  // Priority 3: Topic-locked Vocab / Grammar warm-up
   const warmupPool: DailyCoachStep[] = [
     {
       id: `step-1-${rotationSeed}`,
       order: 1,
       tab: "vocabulary",
-      titleVi: `Học 5 từ vựng trọng tâm (${assessedLevel})`,
-      titleEn: `Learn 5 core words (${assessedLevel})`,
-      reasonVi: "Khởi động nhẹ giúp não vào nhịp tiếng Anh và nạp từ vựng đúng trình độ.",
-      reasonEn: "Light warm-up to lock in level-matched vocabulary.",
+      titleVi: `Nạp 5 từ chủ đề "${theme.titleVi}" (${assessedLevel})`,
+      titleEn: `Learn 5 "${theme.titleEn}" words (${assessedLevel})`,
+      reasonVi: `Contextual Recycling: Nạp trước 5 từ khóa (${theme.targetWords.slice(0, 3).join(", ")}...) để dùng lại ở Chặng 2 & 3.`,
+      reasonEn: `Contextual Recycling: Pre-load key words (${theme.targetWords.slice(0, 3).join(", ")}...) for Steps 2 & 3.`,
       durationMin: 4,
       done: false,
     },
@@ -117,10 +212,10 @@ export function buildDailySteps(
       id: `step-1-${rotationSeed}`,
       order: 1,
       tab: "grammar",
-      titleVi: `Ôn nhanh 1 thì cốt lõi (${assessedLevel})`,
-      titleEn: `Quick core tense drill (${assessedLevel})`,
-      reasonVi: "Chắc cấu trúc câu giúp bạn nói và viết tự tin hơn ngay trong buổi học.",
-      reasonEn: "Solid tense accuracy boosts both speaking and writing fluency.",
+      titleVi: `Ôn nhanh cấu trúc cho "${theme.titleVi}" (${assessedLevel})`,
+      titleEn: `Quick grammar for "${theme.titleEn}" (${assessedLevel})`,
+      reasonVi: "Chắc cấu trúc câu giúp bạn nói và viết tự tin hơn ngay trong chủ đề hôm nay.",
+      reasonEn: "Solid grammar boosts both speaking and writing in today's theme.",
       durationMin: 4,
       done: false,
     },
@@ -596,13 +691,26 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
     persist(next);
   },
 
-  canLevelUpToday: () => {
+  getDailyTheme: () => {
+    const s = get();
+    const seed = getDaySeed(s.planDate || getTodayKey()) + s.bonusSetIndex;
+    return getDailyThemeForSeed(seed);
+  },
+
+  canLevelUpToday: (savedVocabCount) => {
     const s = get();
     const idx = CEFR_ORDER.indexOf(s.assessedLevel);
     if (idx < 0 || idx >= CEFR_ORDER.length - 1) return false;
     const allDone = s.dailySteps.length > 0 && s.dailySteps.every((st) => st.done);
     if (!allDone) return false;
-    return s.lastLevelUpDate !== getTodayKey();
+    if (s.lastLevelUpDate === getTodayKey()) return false;
+    if (typeof savedVocabCount === "number") {
+      const req = getLevelUpRequirement(s.assessedLevel);
+      if (s.completedDaysCount < req.minDays || savedVocabCount < req.minWords) {
+        return false;
+      }
+    }
+    return true;
   },
 
   getNextLevel: () => {

@@ -25,7 +25,7 @@ import { AiPlacementModal } from "@/components/ai-placement-modal";
 import { AiBossTestModal } from "@/components/ai-boss-test-modal";
 import { LessonCoverIllustration } from "@/components/vocab-illustrations";
 import { ClayIcon } from "@/components/luma-clay-icons";
-import { useCoachStore } from "@/stores/coach-store";
+import { getLevelUpRequirement, useCoachStore } from "@/stores/coach-store";
 import { useUiStore } from "@/stores/ui-store";
 
 interface TodayHomeProps {
@@ -485,7 +485,7 @@ export function TodayHome({
                     >
                       <span>⚡ {t("Study 3 More Steps Today", "Học thêm 3 chặng mới hôm nay")}</span>
                     </button>
-                    {coach.canLevelUpToday() && coach.getNextLevel() && (
+                    {coach.canLevelUpToday(savedVocabCount) && coach.getNextLevel() && (
                       <button
                         type="button"
                         onClick={() => setShowBossModal(true)}
@@ -499,6 +499,45 @@ export function TodayHome({
                   </div>
                 )}
               </div>
+
+              {/* Topic-locked Daily Theme & CEFR Readiness Bar */}
+              {(() => {
+                const theme = coach.getDailyTheme();
+                const req = getLevelUpRequirement(coach.assessedLevel);
+                const nextLvl = coach.getNextLevel();
+                return (
+                  <div
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-[12px]"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-extrabold">
+                        {theme.emoji} {t("Today's Theme:", "Chủ đề hôm nay:")} {t(theme.titleEn, theme.titleVi)}
+                      </span>
+                      <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        · {theme.targetWords.slice(0, 4).join(", ")}
+                      </span>
+                    </div>
+                    {nextLvl && (
+                      <span
+                        className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                        style={{
+                          backgroundColor: "var(--bg-elevated)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {t(
+                          `Unlock ${nextLvl} Boss: ${Math.min(coach.completedDaysCount, req.minDays)}/${req.minDays}d · ${Math.min(savedVocabCount, req.minWords)}/${req.minWords} words`,
+                          `Mở khóa Thi ${nextLvl}: ${Math.min(coach.completedDaysCount, req.minDays)}/${req.minDays} ngày · ${Math.min(savedVocabCount, req.minWords)}/${req.minWords} từ`,
+                        )}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {coach.dailySteps.map((st) => {
