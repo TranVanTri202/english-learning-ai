@@ -1728,29 +1728,33 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                           setInPractice(false);
                           void loadBank(true);
                         }}
-                        className="inline-flex h-8 items-center gap-1 rounded-full glass-pill px-3 text-xs font-bold hover:opacity-85 shrink-0"
+                        className="inline-flex h-8 w-8 sm:w-auto items-center justify-center sm:justify-start gap-1 rounded-full glass-pill sm:px-3 text-xs font-bold hover:opacity-85 shrink-0"
+                        title={t("TOEIC Hub", "Tổng quan")}
+                        aria-label={t("TOEIC Hub", "Tổng quan")}
                       >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                        <span>{t("TOEIC Hub", "Tổng quan")}</span>
+                        <ChevronLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                        <span className="hidden sm:inline">{t("TOEIC Hub", "Tổng quan")}</span>
                       </button>
                       <span
-                        className="rounded-full px-2.5 py-1 text-[11.5px] font-extrabold shrink-0"
+                        className="rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-[11.5px] font-extrabold shrink-0"
                         style={{
                           backgroundColor: "var(--brand-primary-soft)",
                           color: "var(--brand-primary-text)",
                         }}
                       >
-                        Part {part}
+                        <span className="sm:hidden">P{part}</span>
+                        <span className="hidden sm:inline">Part {part}</span>
                       </span>
                       <span className="text-xs sm:text-sm font-extrabold truncate" style={{ color: "var(--text-primary)" }}>
-                        {t("Q", "Câu")} {currentIndex + 1} / {currentList.length}
+                        <span className="sm:hidden">{currentIndex + 1}/{currentList.length}</span>
+                        <span className="hidden sm:inline">{t("Q", "Câu")} {currentIndex + 1} / {currentList.length}</span>
                       </span>
                       <span className="hidden sm:inline-block text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
                         · {doneCount}/{currentList.length} ({partPct}%)
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                       {part <= 4 && (
                         <>
                           <button
@@ -1759,7 +1763,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                               setRate((r) => (r === 1 ? 0.85 : r === 0.85 ? 1.15 : 1.0))
                             }
                             title={t("Playback speed", "Tốc độ nghe")}
-                            className="flex sm:hidden h-8 items-center justify-center rounded-full glass-pill px-2.5 text-[11px] font-extrabold hover:opacity-85"
+                            className="flex sm:hidden h-8 items-center justify-center rounded-full glass-pill px-2 text-[11px] font-extrabold hover:opacity-85"
                           >
                             {rate === 1 ? "1.0x" : `${rate}x`}
                           </button>
@@ -1801,7 +1805,9 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                       <button
                         type="button"
                         onClick={() => setShowQuestionList((v) => !v)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition"
+                        title={t("List & AI", "Danh sách & AI")}
+                        aria-label={t("List & AI", "Danh sách & AI")}
+                        className="inline-flex h-8 w-8 sm:w-auto items-center justify-center gap-1.5 rounded-full sm:px-3 text-xs font-bold transition"
                         style={
                           showQuestionList
                             ? { backgroundColor: "var(--brand-primary-action)", color: "#ffffff" }
@@ -1812,17 +1818,17 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                         }
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>{t("List & AI", "Danh sách & AI")}</span>
-                        <span className="text-[10px] opacity-75">
+                        <span className="hidden sm:inline">{t("List & AI", "Danh sách & AI")}</span>
+                        <span className="hidden sm:inline text-[10px] opacity-75">
                           {showQuestionList ? "▲" : "▼"}
                         </span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Smooth Progress Bar + Quick Part 1-7 Switcher */}
-                  <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                    <div className="flex items-center gap-2 flex-1 max-w-md">
+                  {/* Smooth Progress Bar + Quick Part 1-7 Switcher (desktop only) */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 flex-1 md:max-w-md">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                         <div
                           className="h-full rounded-full transition-all duration-300"
@@ -1837,7 +1843,7 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+                    <div className="hidden md:flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
                       {([1, 2, 3, 4, 5, 6, 7] as const).map((p) => {
                         const isCur = p === part;
                         return (
