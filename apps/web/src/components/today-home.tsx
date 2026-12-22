@@ -22,6 +22,7 @@ import {
 import type { LessonDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { AiPlacementModal } from "@/components/ai-placement-modal";
+import { AiBossTestModal } from "@/components/ai-boss-test-modal";
 import { LessonCoverIllustration } from "@/components/vocab-illustrations";
 import { ClayIcon } from "@/components/luma-clay-icons";
 import { useCoachStore } from "@/stores/coach-store";
@@ -126,6 +127,7 @@ export function TodayHome({
   const darkMode = useUiStore((s) => s.darkMode);
   const coach = useCoachStore();
   const [placementOpen, setPlacementOpen] = useState(false);
+  const [showBossModal, setShowBossModal] = useState(false);
 
   useEffect(() => {
     coach.hydrate();
@@ -486,18 +488,11 @@ export function TodayHome({
                     {coach.canLevelUpToday() && coach.getNextLevel() && (
                       <button
                         type="button"
-                        onClick={() => {
-                          const upgraded = coach.levelUp();
-                          if (upgraded) {
-                            void apiClient
-                              .updateMyPreferences({ cefrLevel: upgraded })
-                              .catch(() => {});
-                          }
-                        }}
+                        onClick={() => setShowBossModal(true)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11.5px] font-extrabold text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition"
                       >
                         <span>
-                          🚀 {t(`Upgrade to ${coach.getNextLevel()}`, `Nâng cấp lên ${coach.getNextLevel()}`)}
+                          🚀 {t(`Boss Test → ${coach.getNextLevel()}`, `Thi lên hạng ${coach.getNextLevel()}`)}
                         </span>
                       </button>
                     )}
@@ -1115,6 +1110,14 @@ export function TodayHome({
             ))}
           </div>
         </section>
+      )}
+
+      {showBossModal && coach.getNextLevel() && (
+        <AiBossTestModal
+          t={t}
+          targetLevel={coach.getNextLevel()!}
+          onClose={() => setShowBossModal(false)}
+        />
       )}
     </div>
   );

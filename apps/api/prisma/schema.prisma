@@ -151,6 +151,7 @@ model UserPreference {
   studySecondsByDate    Json      @default("{}")
   gameStats             Json      @default("{}")
   listeningPositions    Json      @default("{}")
+  coachStateJson        Json?
   ttsVoice              String    @default("en-US-AvaMultilingualNeural")
   ttsRate               Float     @default(1.0)
   ttsUseCharacterVoices Boolean   @default(true)

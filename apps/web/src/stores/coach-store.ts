@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import type { CefrLevel } from "@english-learning/contracts";
+import { apiClient } from "@/lib/api";
 
 export type StudyMode = "guided" | "free";
 export type CoachGoal = "foundation" | "work_speaking" | "toeic" | "reading_tech";
@@ -28,7 +29,7 @@ export interface DailyCoachStep {
   done: boolean;
 }
 
-interface CoachPersistedState {
+export interface CoachPersistedState {
   mode: StudyMode;
   placementDone: boolean;
   goal: CoachGoal;
@@ -40,11 +41,13 @@ interface CoachPersistedState {
   completedDaysCount: number;
   bonusSetIndex: number;
   lastLevelUpDate: string;
+  unlockedTabsToday: CoachTabTarget[];
 }
 
 interface CoachStore extends CoachPersistedState {
   hydrated: boolean;
   hydrate: () => void;
+  hydrateFromServer: (raw: Record<string, unknown> | null | undefined) => void;
   setMode: (mode: StudyMode) => void;
   setTargetLevel: (targetLevel: CefrLevel) => void;
   completePlacement: (params: {
@@ -53,13 +56,17 @@ interface CoachStore extends CoachPersistedState {
     targetLevel?: CefrLevel;
     weakSkills: CoachTabTarget[];
     dueReviewCount?: number;
+    wrongToeicCount?: number;
   }) => void;
-  ensureTodayPlan: (dueReviewCount: number) => void;
+  ensureTodayPlan: (dueReviewCount: number, wrongToeicCount?: number) => void;
+  markTabActivity: (tab: CoachTabTarget) => void;
+  isTabUnlocked: (tab: CoachTabTarget) => boolean;
   completeStep: (stepId: string) => void;
   generateBonusSet: () => void;
   canLevelUpToday: () => boolean;
   getNextLevel: () => CefrLevel | null;
   levelUp: () => CefrLevel | null;
+  completeBossLevelUp: () => CefrLevel | null;
   resetPlacement: () => void;
 }
 
@@ -84,12 +91,16 @@ export function buildDailySteps(
   dueReviewCount: number,
   assessedLevel: CefrLevel = "A2",
   rotationSeed = 0,
+  wrongToeicCount = 0,
 ): DailyCoachStep[] {
   const primaryWeak = weakSkills[0] ?? "grammar";
   const isBonus = rotationSeed >= 1000;
   const seed = rotationSeed % 1000;
 
-  // Step 1: Warm-up (due FSRS flashcards on first set, else rotate between Vocabulary & Grammar)
+  // Step 1: Warm-up
+  // Priority 1: Due FSRS words
+  // Priority 2: TOEIC Error Bank wrong items
+  // Priority 3: Level-matched Vocab / Grammar warm-up
   const warmupPool: DailyCoachStep[] = [
     {
       id: `step-1-${rotationSeed}`,
@@ -115,22 +126,36 @@ export function buildDailySteps(
     },
   ];
 
-  const step1: DailyCoachStep =
-    !isBonus && dueReviewCount > 0
-      ? {
-          id: `step-1-${rotationSeed}`,
-          order: 1,
-          tab: "review",
-          titleVi: `Ôn ${dueReviewCount} từ sắp quên (FSRS)`,
-          titleEn: `Review ${dueReviewCount} due flashcards`,
-          reasonVi: "Khởi động 3 phút giữ trí nhớ dài hạn trước khi học bài mới.",
-          reasonEn: "Quick 3-min warm-up to lock in words before you forget them.",
-          durationMin: 3,
-          done: false,
-        }
-      : warmupPool[(seed + (primaryWeak === "grammar" ? 1 : 0)) % warmupPool.length]!;
+  let step1: DailyCoachStep;
+  if (!isBonus && dueReviewCount > 0) {
+    step1 = {
+      id: `step-1-${rotationSeed}`,
+      order: 1,
+      tab: "review",
+      titleVi: `Ôn ${dueReviewCount} từ sắp quên (FSRS)`,
+      titleEn: `Review ${dueReviewCount} due flashcards`,
+      reasonVi: "Ưu tiên 1: Khởi động 3 phút giữ trí nhớ dài hạn trước khi học bài mới.",
+      reasonEn: "Priority 1: Quick 3-min warm-up to lock in words before forgetting.",
+      durationMin: 3,
+      done: false,
+    };
+  } else if (!isBonus && wrongToeicCount > 0) {
+    step1 = {
+      id: `step-1-${rotationSeed}`,
+      order: 1,
+      tab: "toeic",
+      titleVi: `Ôn lại ${Math.min(3, wrongToeicCount)} câu sai (Error Bank)`,
+      titleEn: `Fix ${Math.min(3, wrongToeicCount)} Error Bank items`,
+      reasonVi: "Ưu tiên 2: Xử lý dứt điểm các câu từng làm sai để không lặp lại lỗi cũ.",
+      reasonEn: "Priority 2: Clear past mistakes from your Error Bank first.",
+      durationMin: 4,
+      done: false,
+    };
+  } else {
+    step1 = warmupPool[(seed + (primaryWeak === "grammar" ? 1 : 0)) % warmupPool.length]!;
+  }
 
-  // Step 2: Core Input (rotates daily & on bonus sets across Listening, Reading, TOEIC, Grammar)
+  // Step 2: Core Input (rotates daily & on bonus sets)
   const inputPool: DailyCoachStep[] =
     goal === "toeic"
       ? [
@@ -285,12 +310,21 @@ export function buildDailySteps(
   return [step1, step2, step3];
 }
 
-function persist(state: CoachPersistedState) {
+function persist(state: CoachPersistedState, syncServer = true) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // ignore quota errors
+  }
+  if (syncServer) {
+    void apiClient
+      .updateMyPreferences({
+        coachStateJson: state as unknown as Record<string, unknown>,
+      })
+      .catch(() => {
+        // ignore transient network/auth errors
+      });
   }
 }
 
@@ -307,6 +341,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
   completedDaysCount: 0,
   bonusSetIndex: 0,
   lastLevelUpDate: "",
+  unlockedTabsToday: [],
 
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
@@ -327,6 +362,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
           completedDaysCount: typeof parsed.completedDaysCount === "number" ? parsed.completedDaysCount : 0,
           bonusSetIndex: typeof parsed.bonusSetIndex === "number" ? parsed.bonusSetIndex : 0,
           lastLevelUpDate: typeof parsed.lastLevelUpDate === "string" ? parsed.lastLevelUpDate : "",
+          unlockedTabsToday: Array.isArray(parsed.unlockedTabsToday) ? parsed.unlockedTabsToday : [],
         });
         return;
       }
@@ -334,6 +370,44 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       // ignore
     }
     set({ hydrated: true });
+  },
+
+  hydrateFromServer: (raw) => {
+    if (!raw || typeof raw !== "object") return;
+    const parsed = raw as Partial<CoachPersistedState>;
+    const current = get();
+    // Only overwrite local state if server has placementDone and local doesn't,
+    // or if server has a newer/higher completedDaysCount or planDate
+    const shouldUseServer =
+      (Boolean(parsed.placementDone) && !current.placementDone) ||
+      (typeof parsed.completedDaysCount === "number" &&
+        parsed.completedDaysCount > current.completedDaysCount) ||
+      (typeof parsed.planDate === "string" && parsed.planDate > current.planDate);
+
+    if (!shouldUseServer) return;
+    const merged: CoachPersistedState = {
+      mode: parsed.mode === "free" ? "free" : "guided",
+      placementDone: Boolean(parsed.placementDone),
+      goal: parsed.goal ?? current.goal,
+      assessedLevel: parsed.assessedLevel ?? current.assessedLevel,
+      targetLevel: parsed.targetLevel ?? current.targetLevel,
+      weakSkills: Array.isArray(parsed.weakSkills) ? parsed.weakSkills : current.weakSkills,
+      planDate: parsed.planDate ?? current.planDate,
+      dailySteps: Array.isArray(parsed.dailySteps) ? parsed.dailySteps : current.dailySteps,
+      completedDaysCount:
+        typeof parsed.completedDaysCount === "number"
+          ? parsed.completedDaysCount
+          : current.completedDaysCount,
+      bonusSetIndex:
+        typeof parsed.bonusSetIndex === "number" ? parsed.bonusSetIndex : current.bonusSetIndex,
+      lastLevelUpDate:
+        typeof parsed.lastLevelUpDate === "string" ? parsed.lastLevelUpDate : current.lastLevelUpDate,
+      unlockedTabsToday: Array.isArray(parsed.unlockedTabsToday)
+        ? parsed.unlockedTabsToday
+        : current.unlockedTabsToday,
+    };
+    set({ ...merged, hydrated: true });
+    persist(merged, false);
   },
 
   setMode: (mode) => {
@@ -351,6 +425,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: s.bonusSetIndex,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: s.unlockedTabsToday,
     });
   },
 
@@ -369,16 +444,31 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: s.bonusSetIndex,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: s.unlockedTabsToday,
     });
   },
 
-  completePlacement: ({ goal, assessedLevel, targetLevel, weakSkills, dueReviewCount = 0 }) => {
+  completePlacement: ({
+    goal,
+    assessedLevel,
+    targetLevel,
+    weakSkills,
+    dueReviewCount = 0,
+    wrongToeicCount = 0,
+  }) => {
     const today = getTodayKey();
     const daySeed = getDaySeed(today);
     const resolvedTarget =
       targetLevel ??
       (CEFR_ORDER.indexOf(assessedLevel) >= CEFR_ORDER.indexOf("B2") ? "C1" : "B2");
-    const dailySteps = buildDailySteps(goal, weakSkills, dueReviewCount, assessedLevel, daySeed);
+    const dailySteps = buildDailySteps(
+      goal,
+      weakSkills,
+      dueReviewCount,
+      assessedLevel,
+      daySeed,
+      wrongToeicCount,
+    );
     const next: CoachPersistedState = {
       mode: "guided",
       placementDone: true,
@@ -391,17 +481,25 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: get().completedDaysCount,
       bonusSetIndex: 0,
       lastLevelUpDate: get().lastLevelUpDate,
+      unlockedTabsToday: [],
     };
     set(next);
     persist(next);
   },
 
-  ensureTodayPlan: (dueReviewCount) => {
+  ensureTodayPlan: (dueReviewCount, wrongToeicCount = 0) => {
     const s = get();
     const today = getTodayKey();
     if (s.planDate === today && s.dailySteps.length === 3) return;
     const daySeed = getDaySeed(today);
-    const dailySteps = buildDailySteps(s.goal, s.weakSkills, dueReviewCount, s.assessedLevel, daySeed);
+    const dailySteps = buildDailySteps(
+      s.goal,
+      s.weakSkills,
+      dueReviewCount,
+      s.assessedLevel,
+      daySeed,
+      wrongToeicCount,
+    );
     const next: CoachPersistedState = {
       mode: s.mode,
       placementDone: s.placementDone,
@@ -414,9 +512,36 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: 0,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: [],
     };
     set(next);
-    persist(next);
+    persist(next, false);
+  },
+
+  markTabActivity: (tab) => {
+    const s = get();
+    if (s.unlockedTabsToday.includes(tab)) return;
+    const nextUnlocked = [...s.unlockedTabsToday, tab];
+    const next: CoachPersistedState = {
+      mode: s.mode,
+      placementDone: s.placementDone,
+      goal: s.goal,
+      assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
+      weakSkills: s.weakSkills,
+      planDate: s.planDate || getTodayKey(),
+      dailySteps: s.dailySteps,
+      completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: s.bonusSetIndex,
+      lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: nextUnlocked,
+    };
+    set(next);
+    persist(next, false);
+  },
+
+  isTabUnlocked: (tab) => {
+    return get().unlockedTabsToday.includes(tab);
   },
 
   completeStep: (stepId) => {
@@ -441,6 +566,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: nextCompletedDays,
       bonusSetIndex: s.bonusSetIndex,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: s.unlockedTabsToday,
     };
     set(next);
     persist(next);
@@ -464,6 +590,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: nextBonus,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: [],
     };
     set(next);
     persist(next);
@@ -485,6 +612,10 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
   },
 
   levelUp: () => {
+    return get().completeBossLevelUp();
+  },
+
+  completeBossLevelUp: () => {
     const s = get();
     if (!get().canLevelUpToday()) return null;
     const idx = CEFR_ORDER.indexOf(s.assessedLevel);
@@ -502,9 +633,11 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: s.bonusSetIndex,
       lastLevelUpDate: today,
+      unlockedTabsToday: s.unlockedTabsToday,
     };
     set(next);
     persist(next);
+    void apiClient.updateMyPreferences({ cefrLevel: nextLevel }).catch(() => {});
     return nextLevel;
   },
 
@@ -522,6 +655,7 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       completedDaysCount: s.completedDaysCount,
       bonusSetIndex: 0,
       lastLevelUpDate: s.lastLevelUpDate,
+      unlockedTabsToday: [],
     };
     set(next);
     persist(next);

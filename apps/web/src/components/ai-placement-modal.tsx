@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, Sparkles, Target, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, Target, Volume2, X } from "lucide-react";
 import type { CefrLevel } from "@english-learning/contracts";
 import {
   useCoachStore,
@@ -9,6 +9,7 @@ import {
   type CoachTabTarget,
 } from "@/stores/coach-store";
 import { playSuccessSound } from "@/lib/sound-effects";
+import { speakText } from "@/lib/speech";
 
 interface AiPlacementModalProps {
   t: (en: string, vi: string) => string;
@@ -22,6 +23,7 @@ interface DiagnosticQuestion {
   skill: CoachTabTarget;
   levelWeight: number;
   prompt: string;
+  audioText?: string;
   options: string[];
   correctIndex: number;
 }
@@ -53,6 +55,19 @@ const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: "dq-4",
+    skill: "listening",
+    levelWeight: 2,
+    prompt: "Bấm loa nghe câu ngắn rồi chọn ý đúng nhất:",
+    audioText: "Could we reschedule our meeting to Thursday afternoon? I'm fully booked tomorrow.",
+    options: [
+      "Người nói muốn dời lịch họp sang chiều thứ Năm.",
+      "Người nói muốn hủy hẳn cuộc họp tuần này.",
+      "Người nói rảnh cả ngày mai để họp.",
+    ],
+    correctIndex: 0,
+  },
+  {
+    id: "dq-5",
     skill: "reading",
     levelWeight: 2,
     prompt: "'Despite the heavy rain, the outdoor concert continued.' — What happened?",
@@ -64,7 +79,7 @@ const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
   },
   {
-    id: "dq-5",
+    id: "dq-6",
     skill: "translation",
     levelWeight: 2,
     prompt: "Cách nói tự nhiên nhất cho 'Bạn đã ăn trưa chưa?'",
@@ -74,14 +89,6 @@ const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
       "Are you eating lunch yesterday?",
     ],
     correctIndex: 1,
-  },
-  {
-    id: "dq-6",
-    skill: "grammar",
-    levelWeight: 3,
-    prompt: "By the time we arrived at the station, the train _____.",
-    options: ["already left", "has already left", "had already left", "was leaving"],
-    correctIndex: 2,
   },
 ];
 
@@ -292,13 +299,24 @@ export function AiPlacementModal({
             </div>
 
             <div
-              className="rounded-2xl border p-4 text-[15px] font-extrabold leading-relaxed"
+              className="rounded-2xl border p-4 text-[15px] font-extrabold leading-relaxed space-y-3"
               style={{
                 backgroundColor: "var(--bg-elevated)",
                 borderColor: "var(--border-subtle)",
               }}
             >
-              {DIAGNOSTIC_QUESTIONS[qIdx]!.prompt}
+              <div>{DIAGNOSTIC_QUESTIONS[qIdx]!.prompt}</div>
+              {DIAGNOSTIC_QUESTIONS[qIdx]!.audioText && (
+                <button
+                  type="button"
+                  onClick={() => speakText(DIAGNOSTIC_QUESTIONS[qIdx]!.audioText!, 0.95)}
+                  className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-extrabold text-white shadow-xs transition hover:brightness-105"
+                  style={{ backgroundColor: "var(--brand-primary-action)" }}
+                >
+                  <Volume2 className="h-4 w-4" />
+                  <span>{t("Play Audio Sentence", "Bấm nghe câu mẫu")}</span>
+                </button>
+              )}
             </div>
 
             <div className="space-y-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Compass, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Compass, Lock, Sparkles } from "lucide-react";
 import { useCoachStore, type CoachTabTarget } from "@/stores/coach-store";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { useUiStore } from "@/stores/ui-store";
@@ -24,6 +24,7 @@ export function AiGuidedBar({
     placementDone,
     assessedLevel,
     dailySteps,
+    unlockedTabsToday,
     completeStep,
     setMode,
   } = useCoachStore();
@@ -37,6 +38,10 @@ export function AiGuidedBar({
   const isOnTargetTab = currentStep
     ? activeTab === currentStep.tab ||
       (currentStep.tab === "review" && activeTab === "vocabulary")
+    : false;
+  const isStepUnlocked = currentStep
+    ? unlockedTabsToday.includes(currentStep.tab) ||
+      (currentStep.tab === "review" && unlockedTabsToday.includes("vocabulary"))
     : false;
 
   const handleMarkDone = () => {
@@ -105,14 +110,32 @@ export function AiGuidedBar({
       <div className="flex items-center gap-2 shrink-0">
         {currentStep && (
           isOnTargetTab ? (
-            <button
-              type="button"
-              onClick={handleMarkDone}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-[12px] font-extrabold text-white shadow-xs transition"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{t("Complete Step →", "Xong chặng này →")}</span>
-            </button>
+            isStepUnlocked ? (
+              <button
+                type="button"
+                onClick={handleMarkDone}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-[12px] font-extrabold text-white shadow-xs transition"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{t("Complete Step →", "Xong chặng này →")}</span>
+              </button>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11.5px] font-bold opacity-80"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-muted)",
+                }}
+                title={t(
+                  "Complete at least 1 exercise below to unlock this step.",
+                  "Hãy làm ít nhất 1 bài tập bên dưới để mở khóa chặng này.",
+                )}
+              >
+                <Lock className="h-3 w-3 shrink-0" />
+                <span>{t("Practice below to unlock", "Làm bài bên dưới để mở khóa")}</span>
+              </span>
+            )
           ) : (
             <button
               type="button"

@@ -5,7 +5,7 @@ import type {
   UserPreferenceDto,
   UserProfileDto,
 } from "@english-learning/contracts";
-import type { CefrLevel, User, UserPreference } from "@prisma/client";
+import type { CefrLevel, Prisma, User, UserPreference } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
 type TopicRatingValue =
@@ -81,6 +81,10 @@ function toPreferenceDto(pref: UserPreference): UserPreferenceDto {
     studySecondsByDate: normalizeIntMap(pref.studySecondsByDate),
     gameStats: normalizeGameStats(pref.gameStats),
     listeningPositions: normalizeIntMap(pref.listeningPositions),
+    coachStateJson:
+      pref.coachStateJson && typeof pref.coachStateJson === "object" && !Array.isArray(pref.coachStateJson)
+        ? (pref.coachStateJson as Record<string, unknown>)
+        : null,
     ttsVoice: pref.ttsVoice || "en-US-AvaMultilingualNeural",
     ttsRate:
       typeof pref.ttsRate === "number" && Number.isFinite(pref.ttsRate)
@@ -170,6 +174,9 @@ export class UsersService {
         ...(dto.listeningPositions !== undefined
           ? { listeningPositions: dto.listeningPositions }
           : {}),
+        ...(dto.coachStateJson !== undefined
+          ? { coachStateJson: (dto.coachStateJson ?? undefined) as Prisma.InputJsonValue | undefined }
+          : {}),
         ...(dto.ttsVoice !== undefined ? { ttsVoice: dto.ttsVoice } : {}),
         ...(dto.ttsRate !== undefined ? { ttsRate: dto.ttsRate } : {}),
         ...(dto.ttsUseCharacterVoices !== undefined
@@ -193,6 +200,9 @@ export class UsersService {
         studySecondsByDate: dto.studySecondsByDate ?? {},
         gameStats: dto.gameStats ?? { bestCombo: 0, bestScores: {} },
         listeningPositions: dto.listeningPositions ?? {},
+        ...(dto.coachStateJson !== undefined
+          ? { coachStateJson: (dto.coachStateJson ?? undefined) as Prisma.InputJsonValue | undefined }
+          : {}),
         ttsVoice: dto.ttsVoice ?? "en-US-AvaMultilingualNeural",
         ttsRate: dto.ttsRate ?? 1.0,
         ttsUseCharacterVoices: dto.ttsUseCharacterVoices ?? true,

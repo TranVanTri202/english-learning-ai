@@ -1,5 +1,26 @@
 import { create } from "zustand";
 import { apiClient } from "@/lib/api";
+import { useCoachStore, type CoachTabTarget } from "@/stores/coach-store";
+
+const VALID_COACH_TABS = new Set<CoachTabTarget>([
+  "listening",
+  "speaking",
+  "reading",
+  "writing",
+  "translation",
+  "grammar",
+  "vocabulary",
+  "review",
+  "toeic",
+]);
+
+function unlockCurrentCoachTab() {
+  if (typeof window === "undefined") return;
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  if (tab && VALID_COACH_TABS.has(tab as CoachTabTarget)) {
+    useCoachStore.getState().markTabActivity(tab as CoachTabTarget);
+  }
+}
 import { fireConfetti } from "@/lib/confetti";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -133,6 +154,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
   },
 
   recordCorrect: (opts) => {
+    unlockCurrentCoachTab();
     const state = get();
     const nextCombo = state.combo + 1;
     const bestCombo = Math.max(state.bestCombo, nextCombo);
@@ -181,6 +203,7 @@ export const useGamificationStore = create<GamificationState>((set, get) => ({
   },
 
   recordWrong: (opts) => {
+    unlockCurrentCoachTab();
     const state = get();
     const nextEvent: ReactionPopupEvent | null = opts?.silent
       ? state.lastEvent

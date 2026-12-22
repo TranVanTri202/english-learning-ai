@@ -69,6 +69,7 @@ import { speakText } from "@/lib/speech";
 import { ThemeAmbientBg } from "@/components/theme-ambient-bg";
 import { useAuthStore } from "@/stores/auth-store";
 import { useGamificationStore } from "@/stores/gamification-store";
+import { useCoachStore } from "@/stores/coach-store";
 import { type ThemeAccent, useUiStore } from "@/stores/ui-store";
 import {
   SPEECH_RATES,
@@ -841,6 +842,12 @@ export function DashboardShell() {
 
   const dueCount = progressQuery.data?.vocabularyDue ?? 0;
   const readyLessons = (lessonsQuery.data?.items ?? []).filter((l) => l.status === "READY");
+
+  useEffect(() => {
+    if (user?.preference?.coachStateJson) {
+      useCoachStore.getState().hydrateFromServer(user.preference.coachStateJson);
+    }
+  }, [user?.preference?.coachStateJson]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
