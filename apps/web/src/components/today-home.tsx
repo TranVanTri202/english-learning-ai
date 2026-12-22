@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -7,18 +8,23 @@ import {
   BookOpen,
   Bookmark,
   CheckCircle2,
+  Compass,
   Flame,
+  GraduationCap,
   Headphones,
   Heart,
   Languages,
   Play,
   Plus,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
 import type { LessonDto } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { AiPlacementModal } from "@/components/ai-placement-modal";
 import { LessonCoverIllustration } from "@/components/vocab-illustrations";
 import { ClayIcon } from "@/components/luma-clay-icons";
+import { useCoachStore } from "@/stores/coach-store";
 import { useUiStore } from "@/stores/ui-store";
 
 interface TodayHomeProps {
@@ -117,6 +123,19 @@ export function TodayHome({
   onNavigate,
 }: TodayHomeProps) {
   const darkMode = useUiStore((s) => s.darkMode);
+  const coach = useCoachStore();
+  const [placementOpen, setPlacementOpen] = useState(false);
+
+  useEffect(() => {
+    coach.hydrate();
+  }, []);
+
+  useEffect(() => {
+    if (coach.hydrated && coach.placementDone) {
+      coach.ensureTodayPlan(dueReviewCount);
+    }
+  }, [coach.hydrated, coach.placementDone, dueReviewCount]);
+
   const goalPercent = Math.min(
     100,
     Math.round((studiedMinutes / Math.max(1, dailyGoal)) * 100),
@@ -344,6 +363,206 @@ export function TodayHome({
           </div>
         </div>
       </section>
+
+      {/* ================================================================ */}
+      {/* STUDY MODE SWITCHER: AI KÈM 1-1 vs HỌC TỰ DO                     */}
+      {/* ================================================================ */}
+      <section className="space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-0.5">
+          <div
+            className="inline-grid grid-cols-2 sm:inline-flex items-center rounded-2xl border p-1 w-full sm:w-auto"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => coach.setMode("guided")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] sm:text-[13px] font-extrabold transition ${
+                coach.mode === "guided" ? "btn-primary shadow-xs" : ""
+              }`}
+              style={coach.mode === "guided" ? undefined : { color: "var(--text-secondary)" }}
+            >
+              <GraduationCap className="h-4 w-4" />
+              <span>{t("AI 1-on-1 Coach", "AI Kèm 1-1")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => coach.setMode("free")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] sm:text-[13px] font-extrabold transition ${
+                coach.mode === "free" ? "btn-primary shadow-xs" : ""
+              }`}
+              style={coach.mode === "free" ? undefined : { color: "var(--text-secondary)" }}
+            >
+              <Compass className="h-4 w-4" />
+              <span>{t("Free Study", "Học tự do")}</span>
+            </button>
+          </div>
+
+          {coach.mode === "guided" && coach.placementDone && (
+            <button
+              type="button"
+              onClick={() => setPlacementOpen(true)}
+              className="text-[12px] font-bold inline-flex items-center gap-1 hover:underline"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{t("Re-test level", "Đo lại trình độ")}</span>
+            </button>
+          )}
+        </div>
+
+        {coach.mode === "guided" && (
+          !coach.placementDone ? (
+            /* AI COACH ONBOARDING BANNER */
+            <div
+              className="rounded-[22px] border-[1.5px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              style={{
+                background: darkMode
+                  ? "linear-gradient(135deg, rgba(76, 52, 138, 0.32) 0%, rgba(24, 28, 44, 0.94) 100%)"
+                  : "linear-gradient(135deg, #f3f1ff 0%, #faf9ff 100%)",
+                borderColor: darkMode ? "rgba(167, 139, 250, 0.34)" : "#d6d2fa",
+              }}
+            >
+              <div className="space-y-1.5 max-w-xl">
+                <div className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider" style={{ color: "var(--brand-primary)" }}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{t("NEVER FEEL LOST AGAIN", "KHÔNG CÒN LẠC LỐI KHI TỰ HỌC")}</span>
+                </div>
+                <h2 className="text-[17px] sm:text-[19px] font-extrabold">
+                  {t(
+                    "Not sure what you're weak at? Let AI Coach guide you step-by-step!",
+                    "Chưa biết mình yếu gì, nên học gì? Để AI Kèm 1-1 dẫn đường cho bạn!",
+                  )}
+                </h2>
+                <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  {t(
+                    "Take a 2-minute 6-question check. Luma will design your daily 3-step roadmap, stay with you on every screen, and level you up automatically.",
+                    "Làm nhanh 6 câu chẩn đoán trong 2 phút. Luma sẽ tạo lộ trình 3 chặng mỗi ngày, luôn đi theo kèm trên mọi màn hình và tự nâng trình độ khi bạn tiến bộ.",
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlacementOpen(true)}
+                className="btn-primary shrink-0 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[13.5px] font-extrabold shadow-sm"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>{t("Start 2-Min Check →", "Chẩn đoán 2 phút →")}</span>
+              </button>
+            </div>
+          ) : (
+            /* ACTIVE AI 3-STEP DAILY ROADMAP */
+            <div className="luma-card p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                    style={{
+                      backgroundColor: "var(--brand-primary)",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {coach.assessedLevel}
+                  </span>
+                  <h2 className="text-[15.5px] sm:text-[16.5px] font-extrabold">
+                    {t("Today's AI Guided Path", "Lộ trình 3 chặng AI kèm hôm nay")}
+                  </h2>
+                </div>
+                {coach.dailySteps.every((s) => s.done) && (
+                  <button
+                    type="button"
+                    onClick={() => coach.levelUp()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11.5px] font-extrabold text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition"
+                  >
+                    <span>🚀 {t("Level Up Now", "Nâng cấp trình độ ngay")}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {coach.dailySteps.map((st) => {
+                  const isCurrent =
+                    !st.done && coach.dailySteps.find((x) => !x.done)?.id === st.id;
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => onNavigate(st.tab)}
+                      className="rounded-2xl border-[1.5px] p-4 flex flex-col justify-between gap-3 cursor-pointer transition hover:-translate-y-0.5"
+                      style={{
+                        backgroundColor: st.done
+                          ? darkMode
+                            ? "rgba(16,185,129,0.12)"
+                            : "#ECFDF5"
+                          : isCurrent
+                            ? darkMode
+                              ? "rgba(92,92,230,0.18)"
+                              : "#F1F0FF"
+                            : "var(--bg-elevated)",
+                        borderColor: st.done
+                          ? "#10B981"
+                          : isCurrent
+                            ? "var(--brand-primary)"
+                            : "var(--border-subtle)",
+                      }}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                            {t(`Step ${st.order}`, `Chặng ${st.order}`)} · {st.durationMin}p
+                          </span>
+                          {st.done ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                          ) : isCurrent ? (
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
+                              style={{
+                                backgroundColor: "var(--brand-primary)",
+                                color: "#FFFFFF",
+                              }}
+                            >
+                              {t("Next", "Đang làm")}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[14px] font-extrabold leading-snug">
+                          {t(st.titleEn, st.titleVi)}
+                        </div>
+                        <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          {t(st.reasonEn, st.reasonVi)}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <span
+                          className="text-[12px] font-extrabold inline-flex items-center gap-1"
+                          style={{ color: st.done ? "#10B981" : "var(--brand-primary)" }}
+                        >
+                          <span>
+                            {st.done
+                              ? t("Completed", "Đã hoàn thành")
+                              : t("Start step", "Vào học ngay")}
+                          </span>
+                          {!st.done && <ArrowRight className="h-3.5 w-3.5" />}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )
+        )}
+      </section>
+
+      {placementOpen && (
+        <AiPlacementModal
+          t={t}
+          dueReviewCount={dueReviewCount}
+          onClose={() => setPlacementOpen(false)}
+        />
+      )}
 
       {/* ================================================================ */}
       {/* ROW 2: NHIỆM VỤ 15 PHÚT HÔM NAY (3 CLEAN STUDIO CARDS)           */}

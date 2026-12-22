@@ -47,6 +47,7 @@ import {
 import type { CefrLevel } from "@english-learning/contracts";
 import { UiLanguage } from "@english-learning/shared";
 import { AiCoachWidget, type ProactiveCoachAlert } from "@/components/ai-coach-widget";
+import { AiGuidedBar } from "@/components/ai-guided-bar";
 import { AuthCard } from "@/components/auth-card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { GoalCelebration } from "@/components/goal-celebration";
@@ -1434,7 +1435,17 @@ export function DashboardShell() {
                 }
               />
             </div>
-          ) : activeTab === "overview" ? (
+          ) : (
+            <>
+              {activeTab !== "overview" && !isMobileFocusLesson && (
+                <AiGuidedBar
+                  t={t}
+                  activeTab={activeTab}
+                  onNavigate={(tab) => selectTab(tab)}
+                  onToast={showToast}
+                />
+              )}
+              {activeTab === "overview" ? (
             <div className="w-full">
               <TodayHome
                 t={t}
@@ -2866,7 +2877,9 @@ export function DashboardShell() {
                   <span>{t("Back to Overview", "Quay lại Tổng quan")}</span>
                 </button>
               </section>
-            )}
+              )}
+            </>
+          )}
           </main>
         </div>
       </div>
