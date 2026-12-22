@@ -121,6 +121,7 @@ export function DashboardShell() {
   const [importMode, setImportMode] = useState<"youtube" | "url">("youtube");
   const [inlinePlatform, setInlinePlatform] = useState<"youtube" | "tiktok" | "facebook">("youtube");
   const [mobileAiLessonOpen, setMobileAiLessonOpen] = useState(false);
+  const [vocabResetSignal, setVocabResetSignal] = useState(0);
   const [newSourceUrl, setNewSourceUrl] = useState("");
   const [newSubtitleText, setNewSubtitleText] = useState("");
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
@@ -621,6 +622,12 @@ export function DashboardShell() {
     if (id === "listening") {
       setSelectedLessonId(null);
       setListeningInitialMode(undefined);
+      if ((myLessonsStatsQuery.data?.items?.length ?? 0) === 0) {
+        setLessonScope("community");
+      }
+    }
+    if (id === "vocabulary") {
+      setVocabResetSignal((n) => n + 1);
     }
     if (id !== "toeic") {
       setToeicResumeExam(false);
@@ -837,6 +844,13 @@ export function DashboardShell() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (initialized && !user && window.location.search) {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [initialized, user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
@@ -875,7 +889,7 @@ export function DashboardShell() {
     {
       items: [
         { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
-        { id: "progress", label: t("My Progress", "Tiến bộ học tập"), icon: BarChart3 },
+        { id: "progress", label: t("My Progress", "Tiến độ học tập"), icon: BarChart3 },
       ],
     },
     {
@@ -903,7 +917,7 @@ export function DashboardShell() {
 
   const pandaBreadcrumbLabel: Record<NavTabId, string> = {
     overview: t("Today", "Hôm nay"),
-    progress: t("My Progress", "Tiến bộ học tập"),
+    progress: t("My Progress", "Tiến độ học tập"),
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
     reading: t("Reading", "Luyện đọc"),
@@ -935,7 +949,13 @@ export function DashboardShell() {
             }`}
           >
             {/* Sidebar Brand Header */}
-            <div className="h-16 px-4 flex items-center justify-between gap-2 shrink-0">
+            <div
+              className={`flex items-center shrink-0 ${
+                sidebarCollapsed
+                  ? "flex-col justify-center gap-2 px-2 py-3"
+                  : "h-16 px-4 justify-between gap-2"
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => selectTab("overview")}
@@ -1425,11 +1445,13 @@ export function DashboardShell() {
           }`}
         >
           {!initialized ? (
-            <div className="luma-card p-8 flex items-center justify-center gap-3">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span className="text-[14px]">
-                {t("Restoring session...", "Đang khôi phục phiên đăng nhập...")}
-              </span>
+            <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center">
+              <div className="luma-card px-8 py-6 flex items-center justify-center gap-3">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="text-[14px]">
+                  {t("Restoring session...", "Đang khôi phục phiên đăng nhập...")}
+                </span>
+              </div>
             </div>
           ) : !user ? (
             <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-2 sm:py-6">
@@ -2017,6 +2039,9 @@ export function DashboardShell() {
                     {/* Create Lesson with AI Modal Popup */}
                     {mobileAiLessonOpen && (
                       <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={t("Create Lesson with AI", "Tạo bài nghe bằng AI")}
                         className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
                         onClick={() => setMobileAiLessonOpen(false)}
                       >
@@ -2498,6 +2523,7 @@ export function DashboardShell() {
                 onStartReview={() => selectTab("review")}
                 onToast={showToast}
                 onFocusModeChange={setSpeakingFocused}
+                resetSignal={vocabResetSignal}
               />
             ) : activeTab === "review" ? (
               <div className="space-y-4">
@@ -2569,6 +2595,35 @@ export function DashboardShell() {
                         >
                           {darkMode ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
                           <span>{darkMode ? t("Dark", "Tối") : t("Light", "Sáng")}</span>
+                        </button>
+                      </div>
+
+                      <div
+                        className="flex items-center justify-between gap-3 pt-3 border-t"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <div>
+                          <div className="text-[13.5px] font-bold">
+                            {t("Interface Language", "Ngôn ngữ giao diện")}
+                          </div>
+                          <div className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+                            {t(
+                              "Switch between Vietnamese and English",
+                              "Chuyển đổi giữa Tiếng Việt và Tiếng Anh",
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleToggleLang}
+                          className="px-3 py-1.5 rounded-xl border text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <Languages className="w-3.5 h-3.5" />
+                          <span>{lang === UiLanguage.VI ? "Tiếng Việt" : "English"}</span>
                         </button>
                       </div>
                     </div>
@@ -2758,7 +2813,7 @@ export function DashboardShell() {
                         return (
                           <div
                             key={opt.id}
-                            className="flex h-full items-center justify-between gap-2.5 rounded-xl border p-3 text-left transition hover:opacity-95"
+                            className="flex h-full min-h-[76px] items-center justify-between gap-2 rounded-xl border p-3 text-left transition hover:opacity-95"
                             style={{
                               backgroundColor: active
                                 ? "var(--brand-primary-soft)"
@@ -2781,10 +2836,10 @@ export function DashboardShell() {
                               }}
                               className="min-w-0 flex-1 text-left space-y-1 cursor-pointer"
                             >
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[13px] font-extrabold shrink-0">{opt.name}</span>
+                              <div className="flex items-center gap-1 overflow-hidden">
+                                <span className="text-[12.5px] font-extrabold shrink-0">{opt.name}</span>
                                 <span
-                                  className="rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
+                                  className="rounded-md px-1.5 py-0.5 text-[9.5px] font-bold whitespace-nowrap shrink-0"
                                   style={{
                                     backgroundColor: "var(--bg-elevated)",
                                     color: "var(--text-secondary)",
@@ -2794,7 +2849,7 @@ export function DashboardShell() {
                                 </span>
                                 {opt.featured && (
                                   <span
-                                    className="rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0"
+                                    className="rounded-md px-1 py-0.5 text-[9.5px] font-bold whitespace-nowrap shrink-0"
                                     style={{
                                       backgroundColor: "var(--accent-warm-soft)",
                                       color: "var(--accent-warm-text)",
@@ -2804,7 +2859,7 @@ export function DashboardShell() {
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11.5px] leading-snug line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                              <div className="text-[11.5px] leading-snug line-clamp-1" style={{ color: "var(--text-muted)" }}>
                                 {t(opt.tagEn, opt.tagVi)}
                               </div>
                             </button>
@@ -2942,7 +2997,7 @@ export function DashboardShell() {
 
       {toast && (
         <div
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] pointer-events-none px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium text-center"
+          className="fixed top-16 lg:top-20 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] pointer-events-none px-4 py-2.5 rounded-xl shadow-lg text-[13px] font-medium text-center"
           style={{
             backgroundColor: "var(--text-primary)",
             color: "var(--bg-surface)",

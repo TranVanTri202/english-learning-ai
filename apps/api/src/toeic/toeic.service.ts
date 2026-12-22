@@ -236,7 +236,9 @@ export class ToeicService {
       if (a.itemId.startsWith("mini-test-") || a.itemId.startsWith("full-test-")) {
         continue;
       }
-      completedSet.add(a.itemId);
+      if (a.accuracyPercent > 0) {
+        completedSet.add(a.itemId);
+      }
       if (!latestAttemptByItem.has(a.itemId)) {
         latestAttemptByItem.set(a.itemId, {
           part: a.part,

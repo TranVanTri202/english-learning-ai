@@ -105,14 +105,14 @@ export function ShadowingButton({ sentenceText, t }: ShadowingButtonProps) {
       <button
         type="button"
         onClick={handleToggle}
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border transition hover:opacity-85"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold border shadow-xs transition hover:opacity-90"
         style={{
           backgroundColor: listening
             ? "var(--status-error-soft)"
-            : "var(--bg-surface)",
+            : "var(--brand-primary-soft)",
           borderColor: listening
             ? "var(--status-error)"
-            : "var(--border-subtle)",
+            : "var(--brand-primary)",
           color: listening
             ? "var(--status-error-text)"
             : "var(--brand-primary-text)",
@@ -121,13 +121,13 @@ export function ShadowingButton({ sentenceText, t }: ShadowingButtonProps) {
       >
         {listening ? (
           <>
-            <Square className="w-2.5 h-2.5 fill-current" />
+            <Square className="w-3 h-3 fill-current" />
             <span>{t("Listening...", "Đang nghe...")}</span>
           </>
         ) : (
           <>
-            <Mic className="w-3 h-3" />
-            <span>{t("Shadow", "Đọc lại")}</span>
+            <Mic className="w-3.5 h-3.5" />
+            <span>{t("Mic — Shadow", "Micro — Đọc lại")}</span>
           </>
         )}
       </button>

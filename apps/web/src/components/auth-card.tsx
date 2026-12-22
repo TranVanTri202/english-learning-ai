@@ -5,6 +5,8 @@ import {
   Award,
   BookOpen,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Headphones,
   Loader2,
   Mic,
@@ -62,9 +64,11 @@ export function AuthCard({
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [gsiReady, setGsiReady] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -147,10 +151,14 @@ export function AuthCard({
 
   useEffect(() => {
     if (!clientId) return;
+    let cancelled = false;
+    const fallbackTimer = window.setTimeout(() => {
+      if (!cancelled) setGsiReady(true);
+    }, 3000);
 
     const initGoogle = () => {
       const gsi = window.google?.accounts?.id;
-      if (!gsi || !googleBtnRef.current) return;
+      if (!gsi || !googleBtnRef.current || cancelled) return;
 
       gsi.initialize({
         client_id: clientId,
@@ -160,12 +168,12 @@ export function AuthCard({
       });
 
       googleBtnRef.current.innerHTML = "";
-      const availableWidth = googleBtnRef.current.parentElement?.clientWidth ?? 340;
-      const btnWidth = Math.min(340, Math.max(240, availableWidth - 8));
+      const availableWidth = googleBtnRef.current.parentElement?.clientWidth ?? 260;
+      const btnWidth = Math.min(260, Math.max(200, availableWidth - 12));
       gsi.renderButton(googleBtnRef.current, {
         theme: darkMode ? "filled_black" : "outline",
         size: "large",
-        text: "continue_with",
+        text: "signin_with",
         shape: "pill",
         width: btnWidth,
         locale: lang === UiLanguage.VI ? "vi" : "en",
@@ -175,7 +183,10 @@ export function AuthCard({
 
     if (window.google?.accounts?.id) {
       initGoogle();
-      return;
+      return () => {
+        cancelled = true;
+        window.clearTimeout(fallbackTimer);
+      };
     }
 
     const existingScript = document.querySelector<HTMLScriptElement>(
@@ -183,7 +194,11 @@ export function AuthCard({
     );
     if (existingScript) {
       existingScript.addEventListener("load", initGoogle);
-      return () => existingScript.removeEventListener("load", initGoogle);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(fallbackTimer);
+        existingScript.removeEventListener("load", initGoogle);
+      };
     }
 
     const script = document.createElement("script");
@@ -192,6 +207,8 @@ export function AuthCard({
     script.defer = true;
     script.onload = initGoogle;
     script.onerror = () => {
+      if (cancelled) return;
+      setGsiReady(true);
       setError(
         lang === UiLanguage.VI
           ? "Không tải được Google Sign-In. Vui lòng kiểm tra kết nối mạng."
@@ -199,6 +216,10 @@ export function AuthCard({
       );
     };
     document.head.appendChild(script);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallbackTimer);
+    };
   }, [clientId, darkMode, handleCredential, lang]);
 
   const pillars = [
@@ -224,11 +245,16 @@ export function AuthCard({
     },
   ];
 
-  const trustBadges = [
-    t("Free to start", "Miễn phí bắt đầu"),
-    t("Cloud progress sync", "Đồng bộ mọi thiết bị"),
-    t("No password needed", "Không cần mật khẩu"),
-  ];
+  const trustBadges = showEmailForm
+    ? [
+        t("Free to start", "Miễn phí bắt đầu"),
+        t("Cloud progress sync", "Đồng bộ mọi thiết bị"),
+      ]
+    : [
+        t("Free to start", "Miễn phí bắt đầu"),
+        t("Cloud progress sync", "Đồng bộ mọi thiết bị"),
+        t("No password needed", "Không cần mật khẩu"),
+      ];
 
   return (
     <div className="mx-auto w-full max-w-[960px]">
@@ -405,13 +431,20 @@ export function AuthCard({
           <div className="space-y-6 my-auto">
             <div className="space-y-1.5 text-center lg:text-left">
               <h2 className="text-[22px] sm:text-[24px] font-extrabold tracking-tight">
-                {t("Welcome back", "Đăng nhập để bắt đầu")}
+                {showEmailForm && authMode === "register"
+                  ? t("Create your account", "Tạo tài khoản mới")
+                  : t("Welcome back", "Đăng nhập để bắt đầu")}
               </h2>
               <p className="text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                {t(
-                  "Continue with your Google account to sync lessons, vocabulary, and daily streaks.",
-                  "Tiếp tục với tài khoản Google để đồng bộ bài học, từ vựng và chuỗi ngày học.",
-                )}
+                {showEmailForm && authMode === "register"
+                  ? t(
+                      "Sign up with email to save your lessons, vocabulary, and daily streaks.",
+                      "Đăng ký bằng email để lưu bài học, từ vựng và chuỗi ngày học.",
+                    )
+                  : t(
+                      "Continue with your Google account to sync lessons, vocabulary, and daily streaks.",
+                      "Tiếp tục với tài khoản Google để đồng bộ bài học, từ vựng và chuỗi ngày học.",
+                    )}
               </p>
             </div>
 
@@ -429,7 +462,7 @@ export function AuthCard({
 
             {/* Google Sign-In Action Box */}
             <div
-              className="rounded-2xl border p-4 sm:p-5 flex flex-col items-center justify-center space-y-3"
+              className="rounded-2xl border p-3 sm:p-4 flex flex-col items-center justify-center space-y-3"
               style={{
                 backgroundColor: "var(--bg-canvas)",
                 borderColor: "var(--border-subtle)",
@@ -461,7 +494,7 @@ export function AuthCard({
                   )}
                   <div
                     ref={googleBtnRef}
-                    className={`flex min-h-[44px] w-full items-center justify-center ${
+                    className={`flex min-h-[44px] w-full max-w-full overflow-hidden items-center justify-center ${
                       loading ? "pointer-events-none opacity-60" : ""
                     }`}
                   />
@@ -498,6 +531,7 @@ export function AuthCard({
                   {authMode === "register" && (
                     <input
                       type="text"
+                      required
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder={t("Display name", "Tên hiển thị")}
@@ -522,20 +556,61 @@ export function AuthCard({
                       color: "var(--text-primary)",
                     }}
                   />
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t("Password (min 8 chars)", "Mật khẩu (tối thiểu 8 ký tự)")}
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-[13.5px] outline-none"
-                    style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--text-primary)",
-                    }}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t("Password (min 8 chars)", "Mật khẩu (tối thiểu 8 ký tự)")}
+                      className="w-full rounded-xl border px-3.5 py-2.5 pr-10 text-[13.5px] outline-none"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? t("Hide password", "Ẩn mật khẩu") : t("Show password", "Hiện mật khẩu")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition hover:opacity-80"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {authMode === "login" && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInfoMsg(
+                            t(
+                              "You can sign in instantly with Google using the same email, or contact support to reset your password.",
+                              "Bạn có thể đăng nhập nhanh bằng Google cùng email, hoặc liên hệ hỗ trợ để đặt lại mật khẩu.",
+                            ),
+                          )
+                        }
+                        className="text-[11.5px] font-semibold hover:underline underline-offset-2"
+                        style={{ color: "var(--brand-primary)" }}
+                      >
+                        {t("Forgot password?", "Quên mật khẩu?")}
+                      </button>
+                    </div>
+                  )}
+                  {infoMsg && (
+                    <div
+                      className="rounded-xl px-3 py-2 text-[12px] font-medium"
+                      style={{
+                        backgroundColor: "var(--brand-primary-soft)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {infoMsg}
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={loading}
@@ -550,7 +625,11 @@ export function AuthCard({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAuthMode((m) => (m === "login" ? "register" : "login"))}
+                    onClick={() => {
+                      setAuthMode((m) => (m === "login" ? "register" : "login"));
+                      setInfoMsg(null);
+                      setError(null);
+                    }}
                     className="w-full text-center text-[12px] font-medium"
                     style={{ color: "var(--text-muted)" }}
                   >
@@ -594,10 +673,15 @@ export function AuthCard({
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <span>
-              {t(
-                "Secured with Google OAuth 2.0",
-                "Bảo mật 1 chạm qua Google OAuth 2.0",
-              )}
+              {showEmailForm
+                ? t(
+                    "Protected with Argon2id encryption & HTTPS",
+                    "Bảo mật tài khoản với mã hóa Argon2id & HTTPS",
+                  )
+                : t(
+                    "Secured with Google OAuth 2.0",
+                    "Bảo mật 1 chạm qua Google OAuth 2.0",
+                  )}
             </span>
           </div>
         </div>

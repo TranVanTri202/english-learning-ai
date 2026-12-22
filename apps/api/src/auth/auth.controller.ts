@@ -9,6 +9,7 @@ import {
   Query,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -164,9 +165,12 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
-    this.assertCsrf(req);
     const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
-    const result = await this.authService.refresh(rawRefreshToken ?? "");
+    if (!rawRefreshToken) {
+      throw new UnauthorizedException("No active session");
+    }
+    this.assertCsrf(req);
+    const result = await this.authService.refresh(rawRefreshToken);
     this.setAuthCookies(req, res, result.refreshToken, result.response.csrfToken);
     return result.response;
   }

@@ -46,22 +46,30 @@ export class WritingService {
     });
     const vocabList = savedVocab.map((v) => v.vocabularyItem.term);
 
-    let lessonTitle = "your recent English topic";
+    let lessonTitle = "daily life and healthy habits";
     let sampleSentence = "Technology is changing how we learn and work every day.";
-    if (lessonId) {
-      const lesson = await this.prisma.lesson.findFirst({
-        where: { id: lessonId, userId },
-        include: {
-          transcript: {
-            include: { sentences: { orderBy: { orderIndex: "asc" }, take: 2 } },
+    const lesson = lessonId
+      ? await this.prisma.lesson.findFirst({
+          where: { id: lessonId, userId },
+          include: {
+            transcript: {
+              include: { sentences: { orderBy: { orderIndex: "asc" }, take: 2 } },
+            },
           },
-        },
-      });
-      if (lesson) {
-        lessonTitle = lesson.title;
-        if (lesson.transcript?.sentences[0]) {
-          sampleSentence = lesson.transcript.sentences[0].enText;
-        }
+        })
+      : await this.prisma.lesson.findFirst({
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+          include: {
+            transcript: {
+              include: { sentences: { orderBy: { orderIndex: "asc" }, take: 2 } },
+            },
+          },
+        });
+    if (lesson) {
+      lessonTitle = lesson.title;
+      if (lesson.transcript?.sentences[0]) {
+        sampleSentence = lesson.transcript.sentences[0].enText;
       }
     }
 

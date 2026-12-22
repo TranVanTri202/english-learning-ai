@@ -192,6 +192,17 @@ export function AiCoachWidget({
   }, [proactiveAlert, open]);
 
   useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
     if (open && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
@@ -272,6 +283,8 @@ export function AiCoachWidget({
     >
       {open && (
         <div
+          role="dialog"
+          aria-label="Luma AI Coach"
           className="mb-3 flex h-[460px] max-h-[calc(100dvh-11.5rem)] lg:max-h-[76vh] w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
           style={{
             backgroundColor: "var(--bg-surface)",

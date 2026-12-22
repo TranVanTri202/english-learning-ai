@@ -164,7 +164,7 @@ const MODE_META: Record<
 
 export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenProps) {
   const darkMode = useUiStore((s) => s.darkMode);
-  const { recordCorrect } = useGamificationStore();
+  const { recordCorrect, recordWrong } = useGamificationStore();
 
   const [selectedPrompt, setSelectedPrompt] = useState<WritingPromptItem | null>(null);
   const [draft, setDraft] = useState("");
@@ -202,8 +202,12 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
     },
     onSuccess: (res) => {
       setEvaluation(res);
-      playSuccessSound(res.overallScore >= 80 ? "big" : "normal");
-      recordCorrect({ baseXp: 20 });
+      if (res.overallScore >= 60) {
+        playSuccessSound(res.overallScore >= 80 ? "big" : "normal");
+        recordCorrect({ baseXp: res.overallScore >= 80 ? 20 : 12 });
+      } else {
+        recordWrong();
+      }
       const words = countWords(draft);
       setStats((prev) => {
         const next: WritingLocalStats = {
@@ -404,7 +408,9 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
                 <span>
                   {evaluateMutation.isPending
                     ? t("AI is grading...", "AI đang chấm bài...")
-                    : t("Submit for AI Grading", "Chấm bài & Sửa lỗi")}
+                    : evaluation
+                      ? t("Re-grade After Editing", "Chấm lại sau khi sửa")
+                      : t("Submit for AI Grading", "Chấm bài & Sửa lỗi")}
                 </span>
               </button>
             </div>
@@ -565,7 +571,7 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
                 </p>
               </div>
               <img
-                src="/illustrations/panda/panda-translate.png"
+                src="/illustrations/panda/panda-study.png"
                 alt="Luma Panda Writing"
                 className="sm:hidden h-24 w-24 shrink-0 object-contain drop-shadow-sm select-none pointer-events-none"
               />
@@ -587,7 +593,7 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
 
           <div className="hidden sm:flex relative shrink-0 items-end justify-end self-end -mb-3 -mr-1 select-none pointer-events-none">
             <img
-              src="/illustrations/panda/panda-translate.png"
+              src="/illustrations/panda/panda-study.png"
               alt="Luma Panda Writing"
               className="h-40 w-40 lg:h-44 lg:w-44 object-contain drop-shadow-md"
             />
@@ -596,12 +602,40 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
 
         {/* Writing Progress Card */}
         <section className="luma-card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between gap-3.5">
-          <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
-            <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-            <span>{t("Writing Progress", "Tiến độ luyện viết")}</span>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-[14.5px] font-extrabold">
+              <BarChart3 className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
+              <span>{t("Writing Progress", "Tiến độ luyện viết")}</span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="text-[13.5px]">
+                  <span className="text-[16px] font-extrabold">{stats.essaysSubmitted}/5</span>{" "}
+                  <span style={{ color: "var(--text-secondary)" }}>
+                    {t("weekly essays", "bài viết tuần này")}
+                  </span>
+                </div>
+                <span className="text-[13px] font-extrabold" style={{ color: "var(--brand-primary-text)" }}>
+                  {Math.min(100, Math.round((stats.essaysSubmitted / 5) * 100))}%
+                </span>
+              </div>
+              <div
+                className="h-2.5 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: "var(--bg-elevated)" }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.round((stats.essaysSubmitted / 5) * 100))}%`,
+                    backgroundColor: "var(--brand-primary)",
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
             <div className="rounded-xl p-2.5 text-center border bg-emerald-50/90 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25">
               <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" />
@@ -643,13 +677,16 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {prompts.map((prompt) => {
+          {prompts.map((prompt, idx) => {
             const meta = MODE_META[prompt.mode] ?? MODE_META.FREE_WRITING!;
+            const isOrphanLast = idx === prompts.length - 1 && prompts.length % 3 === 1;
             return (
               <div
                 key={prompt.mode}
                 onClick={() => openPrompt(prompt)}
-                className="rounded-[20px] border-[1.5px] p-4 sm:p-5 flex flex-col justify-between gap-3.5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                className={`rounded-[20px] border-[1.5px] p-4 sm:p-5 flex flex-col justify-between gap-3.5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                  isOrphanLast ? "sm:col-span-2 lg:col-span-3" : ""
+                }`}
                 style={{
                   background: darkMode ? meta.darkBg : meta.lightBg,
                   borderColor: darkMode ? meta.darkBorder : meta.lightBorder,
@@ -659,10 +696,10 @@ export function WritingScreen({ t, onToast, onFocusModeChange }: WritingScreenPr
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[20px]">{meta.emoji}</span>
                     <span
-                      className="rounded-md px-2 py-0.5 text-[10.5px] font-extrabold"
+                      className="rounded-md px-2 py-0.5 text-[10.5px] font-extrabold whitespace-nowrap"
                       style={{ backgroundColor: `${meta.accent}20`, color: meta.accent }}
                     >
-                      {prompt.titleEn}
+                      {t("AI Graded", "AI chấm bài")}
                     </span>
                   </div>
                   <h3 className="text-[16px] font-extrabold leading-snug">

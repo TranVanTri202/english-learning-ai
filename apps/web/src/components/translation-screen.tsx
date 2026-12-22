@@ -1544,7 +1544,7 @@ export function TranslationScreen({
                           <div
                             className="h-full rounded-full transition-all"
                             style={{
-                              width: `${Math.max(6, activePackPct)}%`,
+                              width: `${activePackPct}%`,
                               backgroundColor: "var(--brand-primary)",
                             }}
                           />
@@ -2579,7 +2579,10 @@ export function TranslationScreen({
         /* ================================================================ */
         <div className="mx-auto max-w-[920px] space-y-5 px-3 pt-2.5 pb-6 lg:px-0 lg:pt-0 lg:pb-0">
           {/* Upgraded Unified Focus Studio Top Bar */}
-          <div className="space-y-4">
+          <div
+            className="sticky top-0 z-20 -mx-3 px-3 py-2.5 lg:mx-0 lg:px-0 backdrop-blur-md space-y-3"
+            style={{ backgroundColor: "color-mix(in srgb, var(--bg-canvas) 88%, transparent)" }}
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <button

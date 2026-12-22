@@ -749,7 +749,7 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: `${Math.max(practicePct, 4)}%`,
+                    width: `${practicePct}%`,
                     backgroundColor: "var(--brand-primary)",
                   }}
                 />

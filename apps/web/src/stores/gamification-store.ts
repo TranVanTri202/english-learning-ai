@@ -33,7 +33,7 @@ const HAPPY_LINES_VI = [
   "Chuẩn luôn! Giữ nhịp nhé ✨",
   "Đỉnh quá! Não đang bắt sóng rồi!",
   "Quá mượt! Tiếp tục nào 🚀",
-  "Chính xác! Bạn nhớ từ chắc lắm!",
+  "Chính xác! Bạn làm rất tốt!",
 ];
 const HAPPY_LINES_EN = [
   "Spot on! Keep the flow going ✨",

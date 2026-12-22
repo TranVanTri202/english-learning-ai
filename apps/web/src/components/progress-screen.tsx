@@ -200,7 +200,7 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
               <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
                 <div
                   className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.max(4, s.pct)}%`, backgroundColor: "var(--brand-primary-action)" }}
+                  style={{ width: `${s.pct}%`, backgroundColor: "var(--brand-primary-action)" }}
                 />
               </div>
             </div>
@@ -582,7 +582,7 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
                     </div>
                     {!unlocked && (
                       <div className="h-1 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--bg-elevated)" }}>
-                        <div className="h-full rounded-full" style={{ width: `${Math.max(5, pct)}%`, backgroundColor: "var(--brand-primary)" }} />
+                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--brand-primary)" }} />
                       </div>
                     )}
                   </div>

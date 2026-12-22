@@ -49,7 +49,18 @@ export class ListeningService {
       throw new NotFoundException("Lesson transcript not found");
     }
 
-    const sentences = lesson.transcript.sentences.map((sentence) => {
+    const isSoundCueOnly = (text: string) =>
+      text.replace(/\[[^\]]*\]|\([^)]*\)|[♪♫]/g, "").trim().length === 0;
+
+    const filteredRawSentences = lesson.transcript.sentences.filter(
+      (s) => !isSoundCueOnly(s.enText),
+    );
+    const activeSentences =
+      filteredRawSentences.length > 0
+        ? filteredRawSentences
+        : lesson.transcript.sentences;
+
+    const sentences = activeSentences.map((sentence) => {
       const blankIndices =
         mode === "FILL_BLANKS"
           ? new Set(selectBlankIndices(sentence.words, difficulty))

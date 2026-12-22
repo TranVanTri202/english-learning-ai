@@ -46,6 +46,7 @@ interface VocabularyScreenProps {
   onStartReview: () => void;
   onToast: (msg: string) => void;
   onFocusModeChange?: (focused: boolean) => void;
+  resetSignal?: number;
 }
 
 type FlashcardCheckVerdict = "exact" | "close" | "wrong";
@@ -200,7 +201,7 @@ function buildLetterHint(term: string): string {
     .join("   ");
 }
 
-export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange }: VocabularyScreenProps) {
+export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange, resetSignal }: VocabularyScreenProps) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const setPreference = useAuthStore((s) => s.setPreference);
@@ -214,6 +215,13 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
   // Library navigation state
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    setSpace("library");
+    setSelectedTrackId(null);
+    setSelectedTopicId(null);
+  }, [resetSignal]);
   const [topicPage, setTopicPage] = useState(1);
   const [topicSearch, setTopicSearch] = useState("");
   const [topicCefrFilter, setTopicCefrFilter] = useState<string>("ALL");
@@ -1439,7 +1447,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
               <div className="rounded-xl p-2.5 text-center border bg-amber-50/90 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25">
                 <div className="inline-flex items-center justify-center gap-1 text-[15px] font-extrabold leading-tight text-amber-700 dark:text-amber-300">
                   <Sparkles className="h-4 w-4 shrink-0" />
-                  <span>{space === "notebook" ? notebookDueCount : dueLibraryWords.length}</span>
+                  <span>{space === "notebook" ? notebookDueCount : dueLibraryWords.length + notebookDueCount}</span>
                 </div>
                 <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--text-secondary)" }}>
                   {t("Due", "Đến hạn")}
@@ -4821,7 +4829,7 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                   type="button"
                   onClick={() => setNotebookMode("game")}
                   disabled={allNotebookItems.length < 1}
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-45"
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
                   style={{ backgroundColor: "var(--accent-lavender-action)" }}
                   title={
                     allNotebookItems.length < 1
@@ -4915,8 +4923,8 @@ export function VocabularyScreen({ t, onStartReview, onToast, onFocusModeChange 
                       "Thử xóa từ khóa tìm kiếm hoặc chuyển về xem Tất cả từ đã lưu.",
                     )
                   : t(
-                      "Browse the Vocabulary Library to save words from TOEIC, IELTS, Common, or Communication tracks.",
-                      "Ghé qua Kho từ vựng để lưu những từ hay từ TOEIC, IELTS, Thông dụng hoặc Giao tiếp vào đây nhé.",
+                      "Browse the Vocabulary Library to save words from TOEIC, Communication, Common, or Travel tracks.",
+                      "Ghé qua Kho từ vựng để lưu những từ hay từ TOEIC, Giao tiếp, Thông dụng hoặc Du lịch vào đây nhé.",
                     )}
               </p>
               {search.trim() || notebookStatusFilter !== "all" ? (
