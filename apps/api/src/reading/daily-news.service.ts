@@ -9,6 +9,7 @@ import { lookup } from "dns/promises";
 import { isIP } from "net";
 import { z } from "zod";
 import { PrismaService } from "../prisma/prisma.service";
+import { evaluateModelAccess, readAiBudgetPolicy } from "../ai/ai-model-policy";
 
 const FREE_NEWS_MODELS = [
   "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -236,7 +237,19 @@ export class DailyNewsService {
 
     const userPrompt = `Source: ${article.sourceHost}\nTitle: ${article.title}\nContent:\n${article.bodyText}`;
 
+    const policy = readAiBudgetPolicy(this.configService);
     for (const model of FREE_NEWS_MODELS) {
+      const decision = evaluateModelAccess({
+        provider: "openrouter",
+        model,
+        isFallback: model !== FREE_NEWS_MODELS[0],
+        policy,
+      });
+      if (!decision.allowed) {
+        this.logger.warn(`DailyNews policy blocked openrouter/${model} (${decision.reason})`);
+        continue;
+      }
+      const started = Date.now();
       try {
         const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -258,9 +271,25 @@ export class DailyNewsService {
             ],
           }),
         });
-        if (!res.ok) continue;
+        const latencyMs = Date.now() - started;
+        if (!res.ok) {
+          await this.prisma.aIRequestLog
+            .create({
+              data: {
+                task: "daily_news_rewrite",
+                provider: "openrouter",
+                model,
+                status: "failed",
+                latencyMs,
+                errorMessage: `HTTP ${res.status}`,
+              },
+            })
+            .catch(() => {});
+          continue;
+        }
         const json = (await res.json()) as {
           choices?: Array<{ message?: { content?: string } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
         const raw = json.choices?.[0]?.message?.content?.trim() ?? "";
         if (!raw) continue;
@@ -276,6 +305,19 @@ export class DailyNewsService {
 
         const parsed = aiArticleSchema.safeParse(JSON.parse(cleaned.slice(start, end + 1)));
         if (parsed.success) {
+          await this.prisma.aIRequestLog
+            .create({
+              data: {
+                task: "daily_news_rewrite",
+                provider: "openrouter",
+                model,
+                status: "success",
+                latencyMs,
+                promptTokens: json.usage?.prompt_tokens ?? null,
+                completionTokens: json.usage?.completion_tokens ?? null,
+              },
+            })
+            .catch(() => {});
           return parsed.data;
         }
       } catch {

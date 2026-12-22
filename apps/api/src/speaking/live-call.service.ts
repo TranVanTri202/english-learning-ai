@@ -7,9 +7,16 @@ import type {
 import type { CefrLevel, Prisma } from "@prisma/client";
 import type { Response } from "express";
 import { PrismaService } from "../prisma/prisma.service";
+import {
+  evaluateModelAccess,
+  filterAllowedModelCandidates,
+  readAiBudgetPolicy,
+  type ModelCandidate,
+} from "../ai/ai-model-policy";
 
-const LIVE_FAST_MODEL = "google/gemini-2.5-flash-lite";
-const LIVE_FALLBACK_MODEL = "openai/gpt-4o-mini";
+const LIVE_FREE_GROQ_MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+const LIVE_FREE_OPENROUTER_MODELS = ["openrouter/free"];
+const LIVE_OPTIN_PAID_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-4o-mini"];
 
 @Injectable()
 export class LiveCallService {
@@ -53,6 +60,18 @@ export class LiveCallService {
       "English and Vietnamese conversation between an English learner and a bilingual tutor.",
     );
 
+    const policy = readAiBudgetPolicy(this.configService);
+    const sttDecision = evaluateModelAccess({
+      provider: "groq",
+      model: "whisper-large-v3-turbo",
+      isFallback: false,
+      policy,
+    });
+    if (!sttDecision.allowed) {
+      throw new BadRequestException("Model STT không được phép theo chính sách ngân sách hiện tại.");
+    }
+
+    const started = Date.now();
     const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
       headers: {
@@ -61,11 +80,37 @@ export class LiveCallService {
       body: formData,
     });
 
+    const latencyMs = Date.now() - started;
+
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
       this.logger.warn(`Groq Whisper live STT failed (${response.status}): ${errText.slice(0, 160)}`);
+      await this.prisma.aIRequestLog
+        .create({
+          data: {
+            task: "live_call_stt",
+            provider: "groq",
+            model: "whisper-large-v3-turbo",
+            status: "failed",
+            latencyMs,
+            errorMessage: `HTTP ${response.status}: ${errText.slice(0, 200)}`,
+          },
+        })
+        .catch(() => {});
       throw new BadRequestException("Không nhận diện được giọng nói, bạn thử nói lại nhé.");
     }
+
+    await this.prisma.aIRequestLog
+      .create({
+        data: {
+          task: "live_call_stt",
+          provider: "groq",
+          model: "whisper-large-v3-turbo",
+          status: "success",
+          latencyMs,
+        },
+      })
+      .catch(() => {});
 
     const data = (await response.json()) as { text?: string };
     const text = (data.text ?? "").trim();
@@ -92,10 +137,75 @@ export class LiveCallService {
     res: Response,
   ): Promise<void> {
     this.checkRateLimit(userId);
-    const apiKey = this.configService.get<string>("OPENROUTER_API_KEY")?.trim();
-    if (!apiKey) {
-      res.status(500).json({ message: "OPENROUTER_API_KEY chưa được cấu hình." });
+    const openRouterKey = this.configService.get<string>("OPENROUTER_API_KEY")?.trim();
+    const groqKey = this.configService.get<string>("GROQ_API_KEY")?.trim();
+    if (!openRouterKey && !groqKey) {
+      res.status(500).json({ message: "Chưa cấu hình khóa AI (OPENROUTER_API_KEY / GROQ_API_KEY)." });
       return;
+    }
+
+    const policy = readAiBudgetPolicy(this.configService);
+    let taskAllowPaid = false;
+    let taskPrimary: ModelCandidate | null = null;
+    try {
+      const taskCfg = await this.prisma.aITaskConfig.findUnique({
+        where: { task: "live_call_turn" },
+      });
+      if (taskCfg) {
+        if (!taskCfg.enabled) {
+          res.status(503).json({ message: "Tính năng gọi Live đang tạm tắt." });
+          return;
+        }
+        taskAllowPaid = taskCfg.allowPaidFallback;
+        if (
+          (taskCfg.provider === "groq" || taskCfg.provider === "openrouter") &&
+          taskCfg.primaryModel.trim()
+        ) {
+          taskPrimary = {
+            provider: taskCfg.provider,
+            model: taskCfg.primaryModel.trim(),
+            isFallback: false,
+          };
+        }
+      }
+    } catch {
+      // ignore if table not initialized in tests
+    }
+
+    const rawCandidates: ModelCandidate[] = [
+      ...(taskPrimary ? [taskPrimary] : []),
+      // Prefer fast free Groq streaming models first when GROQ_API_KEY is available, then free OpenRouter
+      ...(groqKey
+        ? LIVE_FREE_GROQ_MODELS.map((m, i) => ({
+            provider: "groq" as const,
+            model: m,
+            isFallback: Boolean(taskPrimary) || i > 0,
+          }))
+        : []),
+      ...(openRouterKey
+        ? LIVE_FREE_OPENROUTER_MODELS.map((m) => ({
+            provider: "openrouter" as const,
+            model: m,
+            isFallback: true,
+          }))
+        : []),
+      // Paid candidates are ONLY permitted if policy.dailyPaidBudgetUsd > 0 AND allowPaidFallback=true
+      ...(openRouterKey
+        ? LIVE_OPTIN_PAID_MODELS.map((m) => ({
+            provider: "openrouter" as const,
+            model: m,
+            isFallback: true,
+          }))
+        : []),
+    ];
+
+    const { allowed: allowedCandidates, blocked } = filterAllowedModelCandidates({
+      candidates: rawCandidates,
+      policy,
+      taskAllowPaidFallback: taskAllowPaid,
+    });
+    for (const b of blocked) {
+      this.logger.warn(`LiveCall policy blocked ${b.provider}/${b.model} (${b.decision.reason})`);
     }
 
     const topicText = dto.topic?.trim() || "Everyday English conversation";
@@ -139,34 +249,75 @@ export class LiveCallService {
       abortController.abort();
     });
 
-    const callOpenRouter = async (model: string) =>
-      fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const callCandidate = async (cand: ModelCandidate) => {
+      if (cand.provider === "groq") {
+        return fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          signal: abortController.signal,
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: cand.model,
+            stream: true,
+            max_tokens: 280,
+            temperature: 0.65,
+            messages,
+          }),
+        });
+      }
+      return fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         signal: abortController.signal,
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${openRouterKey}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "https://luma-ai.local",
           "X-Title": "Luma AI English Live",
         },
         body: JSON.stringify({
-          model,
+          model: cand.model,
           stream: true,
           max_tokens: 280,
           temperature: 0.65,
           messages,
         }),
       });
+    };
 
     try {
-      let upstream = await callOpenRouter(LIVE_FAST_MODEL);
-      if (!upstream.ok && upstream.status >= 400) {
-        this.logger.warn(`Primary live model ${LIVE_FAST_MODEL} returned ${upstream.status}, trying fallback.`);
-        upstream = await callOpenRouter(LIVE_FALLBACK_MODEL);
+      let upstream: globalThis.Response | null = null;
+      let activeCandidate: ModelCandidate | null = null;
+      const started = Date.now();
+
+      for (const cand of allowedCandidates) {
+        const resp = await callCandidate(cand);
+        if (resp.ok && resp.body) {
+          upstream = resp;
+          activeCandidate = cand;
+          break;
+        }
+        this.logger.warn(
+          `Live model ${cand.provider}/${cand.model} returned ${resp.status}, trying next permitted model.`,
+        );
+        await this.prisma.aIRequestLog
+          .create({
+            data: {
+              userId,
+              task: "live_call_turn",
+              provider: cand.provider,
+              model: cand.model,
+              status: "failed",
+              latencyMs: Date.now() - started,
+              errorMessage: `HTTP ${resp.status}`,
+            },
+          })
+          .catch(() => {});
       }
 
-      if (!upstream.ok || !upstream.body) {
-        res.write(`data: ${JSON.stringify({ error: "AI tạm thời bận, bạn thử nói lại nhé." })}\n\n`);
+      if (!upstream || !upstream.body || !activeCandidate) {
+        res.write(`data: ${JSON.stringify({ error: "AI miễn phí tạm thời bận, bạn thử nói lại nhé." })}\n\n`);
         res.write("data: [DONE]\n\n");
         res.end();
         return;
@@ -199,6 +350,19 @@ export class LiveCallService {
           }
         }
       }
+
+      await this.prisma.aIRequestLog
+        .create({
+          data: {
+            userId,
+            task: "live_call_turn",
+            provider: activeCandidate.provider,
+            model: activeCandidate.model,
+            status: "success",
+            latencyMs: Date.now() - started,
+          },
+        })
+        .catch(() => {});
 
       res.write("data: [DONE]\n\n");
       res.end();

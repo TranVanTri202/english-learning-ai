@@ -4,6 +4,7 @@ import { readFile } from "fs/promises";
 import { basename } from "path";
 import type { AudioChunk } from "../media/ffmpeg.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { evaluateModelAccess, readAiBudgetPolicy } from "./ai-model-policy";
 import { groqVerboseTranscriptionSchema } from "./ai.schemas";
 
 export interface MergedWordTimestamp {
@@ -150,6 +151,20 @@ export class GroqSttService {
       );
     }
 
+    const sttModel =
+      this.configService.get<string>("GROQ_WHISPER_MODEL")?.trim() || this.model;
+    const sttDecision = evaluateModelAccess({
+      provider: "groq",
+      model: sttModel,
+      isFallback: false,
+      policy: readAiBudgetPolicy(this.configService),
+    });
+    if (!sttDecision.allowed) {
+      throw new ServiceUnavailableException(
+        `STT model "${sttModel}" blocked by AI budget policy (${sttDecision.reason})`,
+      );
+    }
+
     const chunkResults: Array<{
       offsetMs: number;
       data: ReturnType<typeof groqVerboseTranscriptionSchema.parse>;
@@ -160,7 +175,7 @@ export class GroqSttService {
       const buffer = await readFile(chunk.filePath);
       const form = new FormData();
       form.append("file", new Blob([buffer], { type: "audio/mpeg" }), basename(chunk.filePath));
-      form.append("model", this.model);
+      form.append("model", sttModel);
       form.append("response_format", "verbose_json");
       form.append("timestamp_granularities[]", "word");
       form.append("timestamp_granularities[]", "segment");
@@ -183,7 +198,7 @@ export class GroqSttService {
             lessonId: context.lessonId,
             task: "stt_transcription",
             provider: "groq",
-            model: this.model,
+            model: sttModel,
             status: "failed",
             latencyMs,
             errorMessage: `HTTP ${response.status}: ${errText.slice(0, 300)}`,
@@ -203,7 +218,7 @@ export class GroqSttService {
           lessonId: context.lessonId,
           task: "stt_transcription",
           provider: "groq",
-          model: this.model,
+          model: sttModel,
           status: "success",
           latencyMs,
         },
