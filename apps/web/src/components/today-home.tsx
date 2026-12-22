@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowRight,
+  BookOpen,
   Bookmark,
   CheckCircle2,
   Flame,
@@ -42,6 +43,8 @@ interface TodayHomeProps {
       | "vocabulary"
       | "review"
       | "speaking"
+      | "reading"
+      | "grammar"
       | "toeic"
       | "translation"
       | "progress",
@@ -113,6 +116,7 @@ export function TodayHome({
   onTranslateLesson,
   onNavigate,
 }: TodayHomeProps) {
+  const darkMode = useUiStore((s) => s.darkMode);
   const goalPercent = Math.min(
     100,
     Math.round((studiedMinutes / Math.max(1, dailyGoal)) * 100),
@@ -236,7 +240,15 @@ export function TodayHome({
       {/* ================================================================ */}
       {/* ROW 1: PANDA GREETING + 3-METRIC STUDIO CARD                     */}
       {/* ================================================================ */}
-      <section className="luma-card relative overflow-hidden p-4 sm:px-6 sm:py-5">
+      <section
+        className="luma-card relative overflow-hidden p-4 sm:px-6 sm:py-5"
+        style={{
+          background: darkMode
+            ? "linear-gradient(135deg, #191e34 0%, #232a4b 100%)"
+            : "linear-gradient(135deg, #ececf9 0%, #f7f6fd 100%)",
+          borderColor: !darkMode ? "#e2e0f4" : undefined,
+        }}
+      >
         <div className="flex items-center gap-3.5 sm:gap-5">
           {/* Cute Time-of-Day Panda Mascot */}
           <img
@@ -348,21 +360,31 @@ export function TodayHome({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {/* Mission 1: Listening (Dictation deep-link) */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
-            <div className="space-y-1">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Mission 1: Listening (Indigo Pastel) */}
+          <div
+            className="rounded-[20px] border-[1.5px] luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3"
+            style={{
+              background: darkMode
+                ? "linear-gradient(135deg, rgba(58, 72, 168, 0.30) 0%, rgba(24, 28, 44, 0.94) 100%)"
+                : "linear-gradient(135deg, #eef1ff 0%, #f7f8ff 100%)",
+              borderColor: darkMode ? "rgba(129, 140, 248, 0.32)" : "#c5d0fa",
+            }}
+          >
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
                 <div className="flex items-center gap-1.5 min-w-0">
+                  <Headphones className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
                   <span className="truncate">{t("Listen & Dictate", "Nghe & chép lại")}</span>
-                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
-                    · 5 {t("min", "phút")}
-                  </span>
                 </div>
-                {isAllLessonsCompleted && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                {isAllLessonsCompleted ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                     <CheckCircle2 className="h-3 w-3" />
                     <span>{t("Done", "Xong")}</span>
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-bold shrink-0 text-indigo-600 dark:text-indigo-300">
+                    5 {t("min", "phút")}
                   </span>
                 )}
               </div>
@@ -378,33 +400,68 @@ export function TodayHome({
                 onClick={() =>
                   latestLesson ? onOpenLesson(latestLesson.id, "DICTATION") : onNavigate("listening")
                 }
-                className={`${
-                  isAllLessonsCompleted
-                    ? "bg-[#ececf9] hover:bg-[#e1e1f8] text-[#4a4ac9] border border-[#c7c7f4] dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 dark:border-indigo-400/30"
-                    : "btn-primary"
-                } inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition`}
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:brightness-105"
+                style={{ backgroundColor: "#5C5CE6" }}
               >
                 <span>{isAllLessonsCompleted ? t("Practice Again", "Luyện lại") : t("Start", "Bắt đầu")}</span>
-                {isAllLessonsCompleted ? (
-                  <span className="text-[13px] leading-none">↻</span>
-                ) : (
-                  <Play className="h-3 w-3 fill-current" />
-                )}
+                <Play className="h-3 w-3 fill-current" />
               </button>
             </div>
           </div>
 
-          {/* Mission 2: TOEIC */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
-            <div className="space-y-1">
+          {/* Mission 2: Smart Reading & Daily News (Mint/Emerald Pastel) */}
+          <div
+            className="rounded-[20px] border-[1.5px] luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3"
+            style={{
+              background: darkMode
+                ? "linear-gradient(135deg, rgba(16, 100, 74, 0.30) 0%, rgba(24, 28, 44, 0.94) 100%)"
+                : "linear-gradient(135deg, #ebf9f1 0%, #f6fdf9 100%)",
+              borderColor: darkMode ? "rgba(52, 211, 153, 0.32)" : "#b5e4c9",
+            }}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <BookOpen className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                  <span className="truncate">{t("Daily Reading", "Luyện đọc hôm nay")}</span>
+                </div>
+                <span className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  ✨ {t("New", "Mới")}
+                </span>
+              </div>
+              <p className="truncate text-[12.5px]" style={{ color: "var(--text-secondary)" }}>
+                {t("Bilingual stories & your daily news", "Bài đọc song ngữ & tin tức mỗi ngày")}
+              </p>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => onNavigate("reading")}
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:brightness-105"
+                style={{ backgroundColor: "#16A34A" }}
+              >
+                <span>{t("Read now", "Đọc ngay")}</span>
+                <Play className="h-3 w-3 fill-current" />
+              </button>
+            </div>
+          </div>
+
+          {/* Mission 3: TOEIC (Warm Amber Pastel) */}
+          <div
+            className="rounded-[20px] border-[1.5px] luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3"
+            style={{
+              background: darkMode
+                ? "linear-gradient(135deg, rgba(132, 86, 20, 0.30) 0%, rgba(24, 28, 44, 0.94) 100%)"
+                : "linear-gradient(135deg, #fff8e6 0%, #fffdf5 100%)",
+              borderColor: darkMode ? "rgba(251, 191, 36, 0.32)" : "#f3d89b",
+            }}
+          >
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="truncate">{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
-                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
-                    · 5 {t("min", "phút")}
-                  </span>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
                   <span>🔥</span>
                   <span>{pausedToeicDraft ? t("In Progress", "Đang làm") : t("Open", "Đang mở")}</span>
                 </span>
@@ -417,7 +474,8 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => (pausedToeicDraft && onResumeToeicTest ? onResumeToeicTest() : onNavigate("toeic"))}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:brightness-105"
+                style={{ backgroundColor: "#D97706" }}
               >
                 <span>{pausedToeicDraft ? t("Resume", "Làm tiếp") : t("Start", "Bắt đầu")}</span>
                 <Play className="h-3 w-3 fill-current" />
@@ -425,18 +483,23 @@ export function TodayHome({
             </div>
           </div>
 
-          {/* Mission 3: Flashcard */}
-          <div className="luma-card luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3">
-            <div className="space-y-1">
+          {/* Mission 4: Flashcard (Soft Rose Pastel) */}
+          <div
+            className="rounded-[20px] border-[1.5px] luma-card-interactive flex flex-col justify-between p-4 sm:p-5 space-y-3"
+            style={{
+              background: darkMode
+                ? "linear-gradient(135deg, rgba(165, 38, 72, 0.28) 0%, rgba(24, 28, 44, 0.94) 100%)"
+                : "linear-gradient(135deg, #fff1f2 0%, #fff8f9 100%)",
+              borderColor: darkMode ? "rgba(251, 113, 133, 0.32)" : "#fecdd3",
+            }}
+          >
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="truncate">{t("Review Flashcards", "Ôn Flashcard")}</span>
-                  <span className="text-[12px] font-medium shrink-0" style={{ color: "var(--text-muted)" }}>
-                    · 5 {t("min", "phút")}
-                  </span>
                 </div>
                 {hasDueWarning && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300">
                     <span>⚡</span>
                     <span>
                       {dueReviewCount} {t("due", "đến hạn")}
@@ -457,7 +520,8 @@ export function TodayHome({
               <button
                 type="button"
                 onClick={() => onNavigate(hasDueWarning ? "review" : "vocabulary")}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold transition"
+                className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold text-white shadow-xs transition hover:brightness-105"
+                style={{ backgroundColor: "#E11D48" }}
               >
                 <span>{hasDueWarning ? t("Review now", "Ôn ngay") : t("Start", "Bắt đầu")}</span>
                 <Play className="h-3 w-3 fill-current" />

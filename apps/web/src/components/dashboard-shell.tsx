@@ -2871,11 +2871,11 @@ export function DashboardShell() {
         </div>
       </div>
 
-      {user && activeTab !== "speaking" && !isMobileFocusLesson && (
+      {user && (
         <AiCoachWidget
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
-          onNavigate={(tab) => selectTab(tab === "reading" ? "overview" : tab)}
+          onNavigate={(tab) => selectTab(tab)}
           proactiveAlert={proactiveAlert}
           hidden={true}
           onHide={handleHideAiCoach}

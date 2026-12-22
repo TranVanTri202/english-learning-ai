@@ -23,6 +23,7 @@ import {
   MessageSquare,
   Mic,
   MicOff,
+  Phone,
   Plane,
   Play,
   Plus,
@@ -43,6 +44,7 @@ import type {
   SpeakingChatMessageDto,
   SpeakingSessionDto,
 } from "@english-learning/contracts";
+import { LiveCallScreen } from "@/components/live-call-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText, stopSpeech, type NeuralVoice } from "@/lib/speech";
@@ -662,6 +664,7 @@ export function SpeakingScreen({
   const [mobilePopup, setMobilePopup] = useState<"context" | "feedback" | null>(null);
   const [summarySession, setSummarySession] = useState<SpeakingSessionDto | null>(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [liveCallOpen, setLiveCallOpen] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [savingVocabTerm, setSavingVocabTerm] = useState<string | null>(null);
   const [savedVocabTerms, setSavedVocabTerms] = useState<Record<string, boolean>>({});
@@ -900,7 +903,7 @@ export function SpeakingScreen({
   };
 
   useEffect(() => {
-    onFocusModeChange?.(Boolean(activeSession));
+    onFocusModeChange?.(Boolean(activeSession) || liveCallOpen);
     if (activeSession) {
       const isHigherLevel = ["B1", "B2", "C1", "C2"].includes(activeSession.cefrLevel);
       setBlindMode(isHigherLevel);
@@ -908,7 +911,7 @@ export function SpeakingScreen({
       setHintsExpanded(!isHigherLevel);
     }
     return () => onFocusModeChange?.(false);
-  }, [activeSession?.id, onFocusModeChange]);
+  }, [activeSession?.id, liveCallOpen, onFocusModeChange]);
 
   useEffect(() => {
     const container = chatEndRef.current?.parentElement;
@@ -1947,6 +1950,19 @@ export function SpeakingScreen({
       });
     };
 
+    if (liveCallOpen) {
+      return (
+        <LiveCallScreen
+          t={t}
+          onClose={() => setLiveCallOpen(false)}
+          onToast={onToast}
+          onSessionSaved={() => {
+            void queryClient.invalidateQueries({ queryKey: ["speaking-sessions"] });
+          }}
+        />
+      );
+    }
+
     return (
       <div className="space-y-3.5 sm:space-y-5 pb-10 page-enter">
             {/* PANDA STUDIO ROW 1: HERO BANNER (8 cols) + WEEKLY GOAL TARGET CARD (4 cols) */}
@@ -2022,8 +2038,8 @@ export function SpeakingScreen({
                         style={{ color: "var(--text-secondary)" }}
                       >
                         {t(
-                          "Practice real-life English conversations or chat freely with AI scoring, instant corrections, and natural phrasing suggestions.",
-                          "Hội thoại tiếng Anh theo tình huống thực tế hoặc trò chuyện tự do với AI chấm điểm, sửa lỗi và gợi ý cách diễn đạt tự nhiên.",
+                          "Call your AI tutor hands-free or practice real-life scenarios with instant corrections.",
+                          "Gọi trực tiếp với gia sư AI hoặc luyện hội thoại theo tình huống, có sửa lỗi tức thì.",
                         )}
                       </p>
                     </div>
@@ -2037,20 +2053,11 @@ export function SpeakingScreen({
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <button
                       type="button"
-                      onClick={() => {
-                        const target = document.getElementById("panda-speaking-scenarios");
-                        if (target) {
-                          target.scrollIntoView({ behavior: "smooth", block: "start" });
-                        } else if (continueSession) {
-                          resumeExistingSession(continueSession);
-                        } else {
-                          startScenario(fallbackRecommendedScenario);
-                        }
-                      }}
+                      onClick={() => setLiveCallOpen(true)}
                       className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold shadow-sm transition hover:opacity-95"
                     >
-                      <span>{t("Choose a scenario now", "Chọn tình huống học ngay")}</span>
-                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>{t("Live Voice Call", "Gọi trực tiếp (Live)")}</span>
                     </button>
 
                     <button
@@ -2067,7 +2074,7 @@ export function SpeakingScreen({
                       }}
                     >
                       <MessageSquare className="h-4 w-4" style={{ color: "var(--brand-primary)" }} />
-                      <span>{t("Free talk with AI", "Nói chuyện tự do với AI")}</span>
+                      <span>{t("Free AI Chat", "Chat tự do với AI")}</span>
                     </button>
                   </div>
                 </div>

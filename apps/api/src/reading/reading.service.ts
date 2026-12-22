@@ -81,6 +81,8 @@ export class ReadingService {
       "en-AU-WilliamNeural",
       "en-CA-ClaraNeural",
       "en-CA-LiamNeural",
+      "vi-VN-HoaiMyNeural",
+      "vi-VN-NamMinhNeural",
     ]);
     const selectedVoice = allowedVoices.has(voice)
       ? voice
@@ -158,14 +160,24 @@ export class ReadingService {
     }));
 
     const curatedRows = await this.prisma.readingCuratedStory.findMany({
+      where: { NOT: { id: { startsWith: "news-" } } },
       orderBy: { sortOrder: "asc" },
     });
-    const curatedStories =
-      curatedRows.length > 0
-        ? curatedRows.map((r) => r.payloadJson as unknown as ReadingStoryDto)
-        : CURATED_READING_STORIES;
+    const dbCurated = curatedRows.map((r) => r.payloadJson as unknown as ReadingStoryDto);
+    const seenIds = new Set<string>(dbCurated.map((s) => s.id));
+    const mergedCurated = [
+      ...dbCurated,
+      ...CURATED_READING_STORIES.filter((s) => !seenIds.has(s.id)),
+    ];
 
-    return [...mappedGenerated, ...curatedStories];
+    return [...mappedGenerated, ...mergedCurated];
+  }
+
+  async deleteGeneratedStory(userId: string, storyId: string): Promise<{ deleted: boolean }> {
+    await this.prisma.generatedReadingStory.deleteMany({
+      where: { id: storyId, userId },
+    });
+    return { deleted: true };
   }
 
   async generateStory(

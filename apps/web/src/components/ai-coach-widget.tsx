@@ -57,10 +57,12 @@ export function AiCoachWidget({
     moved: boolean;
   } | null>(null);
 
+  const prevSignalRef = useRef(forceOpenSignal);
   useEffect(() => {
-    if (forceOpenSignal > 0) {
+    if (forceOpenSignal > prevSignalRef.current) {
       setOpen(true);
     }
+    prevSignalRef.current = forceOpenSignal;
   }, [forceOpenSignal]);
 
   useEffect(() => {

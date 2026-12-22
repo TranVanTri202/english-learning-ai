@@ -5,15 +5,24 @@ import {
   Get,
   Param,
   Post,
+  Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
 import {
   createCustomSpeakingSessionSchema,
+  liveCallSaveSessionSchema,
+  liveCallTurnRequestSchema,
   roleplayTurnRequestSchema,
   sendSpeakingTurnSchema,
   startSpeakingSessionSchema,
   type CreateCustomSpeakingSessionDto,
+  type LiveCallSaveSessionDto,
+  type LiveCallTurnRequestDto,
   type RoleplayTurnRequestDto,
   type SendSpeakingTurnDto,
   type StartSpeakingSessionDto,
@@ -24,6 +33,7 @@ import {
   type AuthenticatedUser,
 } from "../common/decorators/current-user.decorator";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { LiveCallService } from "./live-call.service";
 import { SpeakingService } from "./speaking.service";
 
 @ApiTags("Speaking")
@@ -31,7 +41,39 @@ import { SpeakingService } from "./speaking.service";
 @UseGuards(JwtAuthGuard)
 @Controller("speaking")
 export class SpeakingController {
-  constructor(private readonly speakingService: SpeakingService) {}
+  constructor(
+    private readonly speakingService: SpeakingService,
+    private readonly liveCallService: LiveCallService,
+  ) {}
+
+  @Post("live/stt")
+  @UseInterceptors(FileInterceptor("audio", { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @ApiOperation({ summary: "Transcribe a single live call voice turn using Groq Whisper (EN + VI)" })
+  liveStt(@UploadedFile() file?: Express.Multer.File) {
+    return this.liveCallService.transcribeAudio(
+      file?.buffer ?? Buffer.alloc(0),
+      file?.mimetype ?? "audio/webm",
+    );
+  }
+
+  @Post("live/turn")
+  @ApiOperation({ summary: "Stream a fast bilingual/English AI tutor reply via SSE" })
+  liveTurn(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(liveCallTurnRequestSchema)) dto: LiveCallTurnRequestDto,
+    @Res() res: Response,
+  ) {
+    return this.liveCallService.streamTurn(user.id, dto, res);
+  }
+
+  @Post("live/save")
+  @ApiOperation({ summary: "Save a completed English Live call to SpeakingSession history" })
+  saveLiveSession(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(liveCallSaveSessionSchema)) dto: LiveCallSaveSessionDto,
+  ) {
+    return this.liveCallService.saveSession(user.id, dto);
+  }
 
   @Post("roleplay/turn")
   @ApiOperation({ summary: "Send a learner speech/text turn and get an AI roleplay reply + feedback" })

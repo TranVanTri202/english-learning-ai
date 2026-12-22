@@ -10,15 +10,23 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Eye,
   EyeOff,
+  Globe,
+  Link2,
   Loader2,
   Minus,
+  Newspaper,
+  Pencil,
   Play,
   Plus,
+  RefreshCw,
+  Rss,
   Sparkles,
   Square,
+  Trash2,
   Volume2,
   X,
   XCircle,
@@ -64,6 +72,62 @@ const QUICK_TOPICS = [
   { labelVi: "Truyện ngắn truyền cảm hứng", labelEn: "Short Story", value: "A heartwarming short story about friendship" },
 ];
 
+interface PersonalReadingFeed {
+  id: string;
+  label: string;
+  url: string;
+  cefrLevel: CefrLevel;
+  dailyHour?: number;
+  lastSyncedDate?: string;
+}
+
+const DAILY_HOUR_OPTIONS = [
+  { hour: 6, label: "06:00" },
+  { hour: 7, label: "07:00" },
+  { hour: 8, label: "08:00" },
+  { hour: 12, label: "12:00" },
+  { hour: 20, label: "20:00" },
+];
+
+const FEEDS_STORAGE_KEY = "luma_personal_reading_feeds_v1";
+
+const PRESET_FEEDS: Array<{ label: string; url: string; tag: string }> = [
+  { label: "TechCrunch (Tech & AI)", url: "https://techcrunch.com/feed/", tag: "💻 Tech" },
+  { label: "Dev.to (Lập trình)", url: "https://dev.to/feed", tag: "👨‍💻 Dev" },
+  { label: "BBC World News", url: "https://feeds.bbci.co.uk/news/world/rss.xml", tag: "🌍 World" },
+  { label: "BBC Business", url: "https://feeds.bbci.co.uk/news/business/rss.xml", tag: "💼 Business" },
+  { label: "BBC Science", url: "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", tag: "🔬 Science" },
+];
+
+function getTodayKey(): string {
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+
+function validateArticleUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return "Vui lòng nhập đường dẫn URL.";
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return "Đường dẫn không hợp lệ (cần bắt đầu bằng https:// hoặc http://).";
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return "Chỉ hỗ trợ đường dẫn https:// hoặc http://.";
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    !host.includes(".")
+  ) {
+    return "Tên miền không hợp lệ hoặc thuộc mạng nội bộ.";
+  }
+  return null;
+}
+
 export function ReadingScreen({
   t,
   defaultLevel = "B1",
@@ -74,7 +138,19 @@ export function ReadingScreen({
   const darkMode = useUiStore((s) => s.darkMode);
   const { recordCorrect, recordWrong } = useGamificationStore();
 
+  const [hubTab, setHubTab] = useState<"library" | "news">("library");
   const [levelFilter, setLevelFilter] = useState<CefrLevel | "ALL">("ALL");
+  const [personalFeeds, setPersonalFeeds] = useState<PersonalReadingFeed[]>([]);
+  const [feedsExpanded, setFeedsExpanded] = useState<boolean>(false);
+  const [newsModalOpen, setNewsModalOpen] = useState<boolean>(false);
+  const [newsModalMode, setNewsModalMode] = useState<"article" | "feed">("article");
+  const [editingFeedId, setEditingFeedId] = useState<string | null>(null);
+  const [importUrl, setImportUrl] = useState<string>("");
+  const [importUrlError, setImportUrlError] = useState<string | null>(null);
+  const [importLabel, setImportLabel] = useState<string>("");
+  const [importLevel, setImportLevel] = useState<CefrLevel>("B1");
+  const [importHour, setImportHour] = useState<number>(6);
+  const [syncingFeedId, setSyncingFeedId] = useState<string | null>(null);
   const [selectedStory, setSelectedStory] = useState<ReadingStoryDto | null>(null);
   const [mobileRoomTab, setMobileRoomTab] = useState<"story" | "quiz">("story");
   const [fontSize, setFontSize] = useState<number>(16);
@@ -117,6 +193,11 @@ export function ReadingScreen({
       if (raw) setCompletedStoryIds(JSON.parse(raw) as Record<string, boolean>);
       const rawSaved = window.localStorage.getItem("luma_reading_saved_words");
       if (rawSaved) setSavedWordsCount(Number(rawSaved) || 0);
+      const rawFeeds = window.localStorage.getItem(FEEDS_STORAGE_KEY);
+      if (rawFeeds) {
+        const parsed = JSON.parse(rawFeeds) as PersonalReadingFeed[];
+        if (Array.isArray(parsed)) setPersonalFeeds(parsed);
+      }
     } catch {
       // ignore
     }
@@ -145,6 +226,87 @@ export function ReadingScreen({
     queryKey: ["reading-stories"],
     queryFn: () => apiClient.listReadingStories(),
   });
+
+  const saveFeeds = (next: PersonalReadingFeed[]) => {
+    setPersonalFeeds(next);
+    try {
+      window.localStorage.setItem(FEEDS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const importUrlMutation = useMutation({
+    mutationFn: (dto: { url: string; cefrLevel: CefrLevel; sourceLabel?: string }) =>
+      apiClient.importReadingFromUrl(dto),
+    onSuccess: (story) => {
+      setNewsModalOpen(false);
+      setImportUrl("");
+      setImportLabel("");
+      setHubTab("news");
+      void queryClient.invalidateQueries({ queryKey: ["reading-stories"] });
+      openStory(story);
+      onToast?.(t("Imported bilingual article!", "Đã tạo bài đọc song ngữ từ link của bạn!"));
+    },
+    onError: (err) => {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not import this link", "Không lấy được nội dung từ link này"),
+      );
+    },
+  });
+
+  const deleteStoryMutation = useMutation({
+    mutationFn: (storyId: string) => apiClient.deleteReadingStory(storyId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["reading-stories"] });
+      onToast?.(t("Deleted article", "Đã xóa bài đọc"));
+    },
+    onError: () => {
+      onToast?.(t("Could not delete article", "Không xóa được bài đọc"));
+    },
+  });
+
+  const handleSyncFeed = async (feed: PersonalReadingFeed) => {
+    if (syncingFeedId) return;
+    setSyncingFeedId(feed.id);
+    try {
+      await apiClient.importReadingFromUrl({
+        url: feed.url,
+        cefrLevel: feed.cefrLevel,
+        sourceLabel: feed.label,
+      });
+      const today = getTodayKey();
+      saveFeeds(
+        personalFeeds.map((f) => (f.id === feed.id ? { ...f, lastSyncedDate: today } : f)),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["reading-stories"] });
+      onToast?.(t(`Fetched today's article from ${feed.label}!`, `Đã lấy tin hôm nay từ ${feed.label}!`));
+    } catch (err) {
+      onToast?.(
+        err instanceof Error
+          ? err.message
+          : t("Could not sync this source", "Không lấy được tin từ nguồn này"),
+      );
+    } finally {
+      setSyncingFeedId(null);
+    }
+  };
+
+  // Auto-sync 1 personal daily feed per day after its scheduled hour when opening the tab
+  useEffect(() => {
+    if (hubTab !== "news" || syncingFeedId || personalFeeds.length === 0) return;
+    const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const today = vnNow.toISOString().slice(0, 10);
+    const currentHour = vnNow.getUTCHours();
+    const pending = personalFeeds.find(
+      (f) => f.lastSyncedDate !== today && currentHour >= (f.dailyHour ?? 6),
+    );
+    if (pending) {
+      void handleSyncFeed(pending);
+    }
+  }, [hubTab, personalFeeds.length]);
 
   const generateMutation = useMutation({
     mutationFn: () =>
@@ -270,8 +432,12 @@ export function ReadingScreen({
   };
 
   const stories = storiesQuery.data ?? [];
+  const dailyNewsStories = stories.filter((s) => s.isGenerated);
+  const libraryStories = stories.filter((s) => !s.isGenerated);
   const filteredStories =
-    levelFilter === "ALL" ? stories : stories.filter((s) => s.cefrLevel === levelFilter);
+    levelFilter === "ALL"
+      ? libraryStories
+      : libraryStories.filter((s) => s.cefrLevel === levelFilter);
   const completedCount = stories.filter((s) => completedStoryIds[s.id]).length;
   const overallPct = stories.length > 0 ? Math.round((completedCount / stories.length) * 100) : 0;
   const resumeStory =
@@ -410,6 +576,9 @@ export function ReadingScreen({
               <img
                 src={selectedStory.imageUrl}
                 alt={selectedStory.title}
+                onError={(e) => {
+                  e.currentTarget.src = "/stories/story-b1.jpg";
+                }}
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
@@ -965,6 +1134,388 @@ export function ReadingScreen({
         </section>
       </div>
 
+      {/* HUB TAB SWITCHER: LIBRARY vs DAILY NEWS */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-grid grid-cols-2 sm:inline-flex items-center rounded-2xl border p-1 w-full sm:w-auto"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-subtle)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setHubTab("library")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold transition ${
+              hubTab === "library" ? "btn-primary shadow-xs" : ""
+            }`}
+            style={hubTab === "library" ? undefined : { color: "var(--text-secondary)" }}
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>{t("Story Library", "Thư viện bài đọc")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setHubTab("news")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-bold transition ${
+              hubTab === "news" ? "btn-primary shadow-xs" : ""
+            }`}
+            style={hubTab === "news" ? undefined : { color: "var(--text-secondary)" }}
+          >
+            <Newspaper className="h-4 w-4" />
+            <span>{t("My News & Links", "Tin & Link của tôi")}</span>
+            {dailyNewsStories.length > 0 && (
+              <span
+                className="rounded-full px-1.5 py-0.2 text-[10.5px] font-extrabold"
+                style={{
+                  backgroundColor: hubTab === "news" ? "rgba(255,255,255,0.22)" : "var(--brand-primary-soft)",
+                  color: hubTab === "news" ? "#FFFFFF" : "var(--brand-primary-text)",
+                }}
+              >
+                {dailyNewsStories.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {hubTab === "news" && (
+          <button
+            type="button"
+            onClick={() => {
+              setNewsModalMode("article");
+              setNewsModalOpen(true);
+            }}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold shadow-xs transition hover:opacity-95"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{t("Paste Link / Add Source", "Dán link / Thêm nguồn")}</span>
+          </button>
+        )}
+      </div>
+
+      {hubTab === "news" ? (
+        /* TAB 2: PERSONAL NEWS, LINKS & DAILY FEEDS */
+        <div className="space-y-4">
+          {/* Compact Collapsible Daily Auto-Sync Sources Dropdown */}
+          <div className="luma-card overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setFeedsExpanded((v) => !v)}
+              className="w-full px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-left transition hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  <Rss className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-extrabold truncate">
+                    {t("Daily Auto-Sync Sources", "Nguồn tin tự động hằng ngày")} ({personalFeeds.length})
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: "var(--text-muted)" }}>
+                    {personalFeeds.length > 0
+                      ? t("Tap to manage, edit or sync your sources", "Chạm để xem, sửa hoặc lấy tin ngay")
+                      : t("Tap to follow RSS/blog sources for daily lessons", "Chạm để thêm nguồn tin tự động mỗi ngày")}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden sm:inline text-[12px] font-bold" style={{ color: "var(--brand-primary)" }}>
+                  {feedsExpanded ? t("Collapse", "Thu gọn") : t("Manage", "Quản lý")}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform duration-200 ${feedsExpanded ? "rotate-180" : ""}`}
+                  style={{ color: "var(--text-muted)" }}
+                />
+              </div>
+            </button>
+
+            {feedsExpanded && (
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t space-y-3" style={{ borderColor: "var(--border-subtle)" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                    {t(
+                      "Auto-fetches 1 fresh bilingual article/day when you open this tab · Free AI",
+                      "Tự lấy 1 bài mới mỗi ngày khi mở tab này · AI miễn phí (0đ)",
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingFeedId(null);
+                      setImportUrl("");
+                      setImportLabel("");
+                      setImportLevel("B1");
+                      setNewsModalMode("feed");
+                      setNewsModalOpen(true);
+                    }}
+                    className="glass-pill shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-bold"
+                  >
+                    <Plus className="h-3.5 w-3.5" style={{ color: "var(--brand-primary)" }} />
+                    <span>{t("Add", "Thêm")}</span>
+                  </button>
+                </div>
+
+                {personalFeeds.length === 0 ? (
+                  <div
+                    className="rounded-2xl border border-dashed p-3.5 flex flex-wrap items-center justify-between gap-2.5"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <span className="text-[12px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                      {t("Quick 1-tap presets:", "Gợi ý thêm nhanh 1 bấm:")}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_FEEDS.slice(0, 3).map((p) => (
+                        <button
+                          key={p.url}
+                          type="button"
+                          onClick={() => {
+                            const newFeed: PersonalReadingFeed = {
+                              id: `feed-${Date.now()}`,
+                              label: p.label,
+                              url: p.url,
+                              cefrLevel: "B1",
+                            };
+                            saveFeeds([newFeed]);
+                            void handleSyncFeed(newFeed);
+                          }}
+                          className="rounded-full border px-2.5 py-1 text-[11.5px] font-bold transition hover:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          + {p.tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {personalFeeds.map((feed) => {
+                      const isSyncing = syncingFeedId === feed.id;
+                      const syncedToday = feed.lastSyncedDate === getTodayKey();
+                      return (
+                        <div
+                          key={feed.id}
+                          className="rounded-2xl border p-3 flex items-center justify-between gap-3"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <Globe className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--brand-primary)" }} />
+                              <span className="text-[13px] font-extrabold truncate">{feed.label}</span>
+                              <span
+                                className="rounded px-1.5 py-0.5 text-[10px] font-extrabold"
+                                style={{
+                                  backgroundColor: "var(--brand-primary-soft)",
+                                  color: "var(--brand-primary-text)",
+                                }}
+                              >
+                                {feed.cefrLevel}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  syncedToday
+                                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                }`}
+                              >
+                                {syncedToday
+                                  ? t("Synced today", "✓ Đã lấy hôm nay")
+                                  : t("Pending today", "Chờ lấy hôm nay")}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                              <span>⏰ {String(feed.dailyHour ?? 6).padStart(2, "0")}:00 {t("daily", "hằng ngày")}</span>
+                              <span>·</span>
+                              <span className="truncate">{feed.url}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              disabled={Boolean(syncingFeedId)}
+                              onClick={() => void handleSyncFeed(feed)}
+                              className="rounded-lg border p-1.5 hover:opacity-80 disabled:opacity-50"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              title={t("Fetch latest article now", "Lấy bài mới ngay")}
+                            >
+                              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? "animate-spin" : ""}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingFeedId(feed.id);
+                                setImportLabel(feed.label);
+                                setImportUrl(feed.url);
+                                setImportLevel(feed.cefrLevel);
+                                setImportHour(feed.dailyHour ?? 6);
+                                setNewsModalMode("feed");
+                                setNewsModalOpen(true);
+                              }}
+                              className="rounded-lg border p-1.5 hover:opacity-80"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              title={t("Edit source", "Sửa nguồn")}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => saveFeeds(personalFeeds.filter((f) => f.id !== feed.id))}
+                              className="rounded-lg border p-1.5 text-rose-500 hover:bg-rose-500/10"
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              title={t("Remove source", "Xóa nguồn")}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {dailyNewsStories.length === 0 ? (
+            <div className="luma-card p-8 text-center space-y-3">
+              <Link2 className="mx-auto h-9 w-9 opacity-70" style={{ color: "var(--brand-primary)" }} />
+              <div className="space-y-1">
+                <div className="text-[15px] font-extrabold">
+                  {t("Read exactly what you care about", "Đọc đúng thứ bạn quan tâm mỗi ngày")}
+                </div>
+                <p className="text-[12.5px] max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>
+                  {t(
+                    "Paste any English article/blog URL or follow your favorite RSS sources — free AI turns them into bilingual reading lessons for you.",
+                    "Dán bất kỳ link bài báo/blog tiếng Anh nào hoặc lưu nguồn RSS yêu thích — AI miễn phí sẽ chuyển thành bài đọc song ngữ riêng cho bạn.",
+                  )}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewsModalMode("article");
+                    setNewsModalOpen(true);
+                  }}
+                  className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span>{t("Paste Article Link", "Dán link bài báo")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewsModalMode("feed");
+                    setNewsModalOpen(true);
+                  }}
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold"
+                >
+                  <Rss className="h-3.5 w-3.5" style={{ color: "var(--brand-primary)" }} />
+                  <span>{t("Add Daily Source", "Theo dõi nguồn hằng ngày")}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {dailyNewsStories.map((story) => {
+                const isDone = Boolean(completedStoryIds[story.id]);
+                const lvlStyle = LEVEL_STYLES[story.cefrLevel];
+                return (
+                  <div
+                    key={story.id}
+                    onClick={() => openStory(story)}
+                    className="luma-card overflow-hidden flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md group"
+                  >
+                    <div>
+                      <div className="relative h-44 w-full overflow-hidden">
+                        <img
+                          src={story.imageUrl}
+                          alt={story.title}
+                          onError={(e) => {
+                            e.currentTarget.src = "/stories/story-b1.jpg";
+                          }}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                        <span
+                          className="absolute top-3 left-3 rounded-md px-2 py-0.5 text-[10.5px] font-extrabold shadow-xs"
+                          style={{
+                            backgroundColor: darkMode ? lvlStyle.darkBg : lvlStyle.lightBg,
+                            color: darkMode ? lvlStyle.darkColor : lvlStyle.color,
+                          }}
+                        >
+                          {story.cefrLevel}
+                        </span>
+                        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                          {isDone && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-xs">
+                              <Check className="h-3 w-3" />
+                              <span>{t("Done", "Đã đọc")}</span>
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteStoryMutation.mutate(story.id);
+                            }}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-rose-500"
+                            title={t("Delete article", "Xóa bài đọc")}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <div className="absolute bottom-2.5 left-3 right-3 text-[11px] font-bold text-white/90 truncate">
+                          {story.topic}
+                        </div>
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="text-[15px] font-extrabold leading-snug line-clamp-2">
+                          {story.title}
+                        </h3>
+                        <p className="text-[12.5px] line-clamp-1" style={{ color: "var(--text-muted)" }}>
+                          {story.titleVi}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
+                      <span className="text-[11.5px] font-semibold" style={{ color: "var(--text-secondary)" }}>
+                        {story.paragraphs.length} {t("paragraphs", "đoạn")} · {story.questions.length} {t("questions", "câu hỏi")}
+                      </span>
+                      <span className="text-[12.5px] font-extrabold" style={{ color: "var(--brand-primary)" }}>
+                        {isDone ? t("Read again", "Đọc lại") : t("Read now", "Đọc ngay")}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* TAB 1: CURATED STORY LIBRARY */
+        <div className="space-y-4">
       {/* LEVEL FILTER: Dropdown on Mobile (< 640px), Pills on sm+ */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="sm:hidden w-full">
@@ -1089,6 +1640,309 @@ export function ReadingScreen({
               </div>
             );
           })}
+        </div>
+      )}
+        </div>
+      )}
+
+      {/* PERSONAL LINK & DAILY FEED POPUP MODAL */}
+      {newsModalOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setNewsModalOpen(false);
+            setEditingFeedId(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: "var(--bg-surface-strong)",
+              borderColor: "var(--border-subtle)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl"
+                  style={{
+                    backgroundColor: "var(--brand-primary-soft)",
+                    color: "var(--brand-primary-text)",
+                  }}
+                >
+                  {newsModalMode === "article" ? <Link2 className="h-5 w-5" /> : <Rss className="h-5 w-5" />}
+                </div>
+                <div>
+                  <h3 className="text-[16px] font-extrabold leading-tight">
+                    {editingFeedId
+                      ? t("Edit Daily News Source", "Chỉnh sửa nguồn tin hằng ngày")
+                      : newsModalMode === "article"
+                        ? t("Import Article from Link", "Tạo bài đọc từ Link")
+                        : t("Follow Daily News Source", "Theo dõi nguồn tin hằng ngày")}
+                  </h3>
+                  <p className="text-[12px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                    {newsModalMode === "article"
+                      ? t("Paste any English article or blog URL.", "Dán link bài báo/blog tiếng Anh bất kỳ.")
+                      : t("Auto-fetches 1 fresh bilingual article every day.", "Mỗi ngày tự lấy 1 bài mới từ nguồn của bạn.")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewsModalOpen(false);
+                  setEditingFeedId(null);
+                }}
+                className="rounded-xl p-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Mode switcher inside modal (hidden when editing an existing feed) */}
+            {!editingFeedId && (
+            <div
+              className="grid grid-cols-2 rounded-xl border p-1"
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setNewsModalMode("article")}
+                className={`rounded-lg py-1.5 text-[12px] font-bold transition ${
+                  newsModalMode === "article" ? "btn-primary" : ""
+                }`}
+                style={newsModalMode === "article" ? undefined : { color: "var(--text-secondary)" }}
+              >
+                🔗 {t("Single Link", "Đọc 1 link ngay")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewsModalMode("feed")}
+                className={`rounded-lg py-1.5 text-[12px] font-bold transition ${
+                  newsModalMode === "feed" ? "btn-primary" : ""
+                }`}
+                style={newsModalMode === "feed" ? undefined : { color: "var(--text-secondary)" }}
+              >
+                📡 {t("Daily Source", "Theo dõi mỗi ngày")}
+              </button>
+            </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                  {newsModalMode === "article" ? t("Article URL", "Đường dẫn bài viết") : t("RSS / Blog URL", "Link RSS / Trang tin")}
+                </label>
+                <input
+                  type="url"
+                  value={importUrl}
+                  onChange={(e) => {
+                    setImportUrl(e.target.value);
+                    if (importUrlError) setImportUrlError(null);
+                  }}
+                  placeholder="https://techcrunch.com/..."
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-[13px] font-medium outline-none focus:border-[var(--brand-primary)]"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    borderColor: importUrlError ? "#EF4444" : "var(--border-subtle)",
+                  }}
+                />
+                {importUrlError && (
+                  <p className="text-[11.5px] font-semibold text-rose-500">{importUrlError}</p>
+                )}
+              </div>
+
+              {newsModalMode === "feed" && (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                      {t("Source Name", "Tên nguồn (tùy chọn)")}
+                    </label>
+                    <input
+                      type="text"
+                      value={importLabel}
+                      onChange={(e) => setImportLabel(e.target.value)}
+                      placeholder={t("e.g., TechCrunch AI", "VD: Tin Công nghệ TechCrunch")}
+                      className="w-full rounded-xl border px-3.5 py-2 text-[13px] font-medium outline-none focus:border-[var(--brand-primary)]"
+                      style={{
+                        backgroundColor: "var(--bg-elevated)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-[11.5px] font-bold" style={{ color: "var(--text-muted)" }}>
+                      {t("Quick presets:", "Gợi ý nguồn chuẩn 1 bấm:")}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_FEEDS.map((p) => (
+                        <button
+                          key={p.url}
+                          type="button"
+                          onClick={() => {
+                            setImportUrl(p.url);
+                            setImportLabel(p.label);
+                          }}
+                          className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition hover:border-[var(--brand-primary)]"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          {p.tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {newsModalMode === "feed" && (
+                <div className="space-y-1.5">
+                  <div className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                    {t("Daily Update Time", "Giờ tự động lấy tin mỗi ngày")}
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {DAILY_HOUR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.hour}
+                        type="button"
+                        onClick={() => setImportHour(opt.hour)}
+                        className={`rounded-xl border py-1.5 text-[12px] font-bold transition ${
+                          importHour === opt.hour ? "btn-primary border-transparent" : ""
+                        }`}
+                        style={
+                          importHour === opt.hour
+                            ? undefined
+                            : {
+                                backgroundColor: "var(--bg-elevated)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--text-secondary)",
+                              }
+                        }
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <div className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                  {t("Target Reading Level", "Trình độ muốn chuyển đổi")}
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(["A2", "B1", "B2", "C1"] as const).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setImportLevel(lvl)}
+                      className={`rounded-xl border py-2 text-[12px] font-extrabold transition ${
+                        importLevel === lvl ? "btn-primary border-transparent" : ""
+                      }`}
+                      style={
+                        importLevel === lvl
+                          ? undefined
+                          : {
+                              backgroundColor: "var(--bg-elevated)",
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--text-secondary)",
+                            }
+                      }
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <button
+                type="button"
+                onClick={() => setNewsModalOpen(false)}
+                className="rounded-xl border px-4 py-2 text-[13px] font-bold"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                {t("Cancel", "Hủy")}
+              </button>
+              <button
+                type="button"
+                disabled={!importUrl.trim() || importUrlMutation.isPending}
+                onClick={() => {
+                  const trimmedUrl = importUrl.trim();
+                  const urlErr = validateArticleUrl(trimmedUrl);
+                  if (urlErr) {
+                    setImportUrlError(urlErr);
+                    return;
+                  }
+                  setImportUrlError(null);
+                  if (newsModalMode === "feed") {
+                    let fallbackHost = "My Feed";
+                    try {
+                      fallbackHost = new URL(trimmedUrl).hostname.replace(/^www\./, "");
+                    } catch {
+                      // ignore
+                    }
+                    const updatedFeed: PersonalReadingFeed = {
+                      id: editingFeedId ?? `feed-${Date.now()}`,
+                      label: importLabel.trim() || fallbackHost,
+                      url: trimmedUrl,
+                      cefrLevel: importLevel,
+                      dailyHour: importHour,
+                      lastSyncedDate: editingFeedId
+                        ? personalFeeds.find((f) => f.id === editingFeedId)?.lastSyncedDate
+                        : undefined,
+                    };
+                    if (editingFeedId) {
+                      saveFeeds(personalFeeds.map((f) => (f.id === editingFeedId ? updatedFeed : f)));
+                      onToast?.(t("Updated daily source!", "Đã cập nhật nguồn tin!"));
+                    } else {
+                      saveFeeds([updatedFeed, ...personalFeeds.filter((f) => f.url !== trimmedUrl)]);
+                      void handleSyncFeed(updatedFeed);
+                    }
+                    setEditingFeedId(null);
+                    setNewsModalOpen(false);
+                    setImportUrl("");
+                    setImportLabel("");
+                    setHubTab("news");
+                  } else {
+                    importUrlMutation.mutate({
+                      url: trimmedUrl,
+                      cefrLevel: importLevel,
+                      sourceLabel: importLabel.trim() || undefined,
+                    });
+                  }
+                }}
+                className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-[13px] font-bold disabled:opacity-60"
+              >
+                {importUrlMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                <span>
+                  {importUrlMutation.isPending
+                    ? t("Importing...", "Đang tạo bài...")
+                    : editingFeedId
+                      ? t("Save Changes", "Lưu thay đổi")
+                      : newsModalMode === "feed"
+                        ? t("Save & Fetch Today", "Lưu & lấy tin ngay")
+                        : t("Import & Read", "Tạo bài đọc ngay")}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

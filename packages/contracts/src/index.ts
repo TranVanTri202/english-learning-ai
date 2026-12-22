@@ -1372,6 +1372,48 @@ export type GenerateGrammarExercisesResponseDto = z.infer<
   typeof generateGrammarExercisesResponseSchema
 >;
 
+export const liveCallModeSchema = z.enum(["bilingual_tutor", "english_only"]);
+export type LiveCallModeDto = z.infer<typeof liveCallModeSchema>;
+
+export const liveCallHistoryMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  text: z.string().max(1200),
+});
+export type LiveCallHistoryMessageDto = z.infer<typeof liveCallHistoryMessageSchema>;
+
+export const liveCallTurnRequestSchema = z.object({
+  userMessage: z.string().trim().min(1).max(1200),
+  cefrLevel: cefrLevelSchema.optional().default("B1"),
+  topic: z.string().trim().max(160).optional(),
+  mode: liveCallModeSchema.optional().default("bilingual_tutor"),
+  history: z.array(liveCallHistoryMessageSchema).max(16).optional().default([]),
+});
+export type LiveCallTurnRequestDto = z.infer<typeof liveCallTurnRequestSchema>;
+
+export const liveCallSaveSessionSchema = z.object({
+  topic: z.string().trim().min(1).max(160),
+  cefrLevel: cefrLevelSchema.optional().default("B1"),
+  mode: liveCallModeSchema.optional().default("bilingual_tutor"),
+  durationSeconds: z.coerce.number().int().min(0).max(14400).optional().default(0),
+  turns: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().min(1).max(2000),
+        viSubtitle: z.string().max(2000).optional(),
+        correction: z.string().max(1000).optional(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+export type LiveCallSaveSessionDto = z.infer<typeof liveCallSaveSessionSchema>;
+
+export const liveCallSttResponseSchema = z.object({
+  text: z.string(),
+});
+export type LiveCallSttResponseDto = z.infer<typeof liveCallSttResponseSchema>;
+
 
 
 

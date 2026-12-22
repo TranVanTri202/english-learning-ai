@@ -20,8 +20,12 @@ import {
   roleplayTurnResponseSchema,
   sendSpeakingTurnResponseSchema,
   generateGrammarExercisesResponseSchema,
+  liveCallSttResponseSchema,
   type GenerateGrammarExercisesDto,
   type GenerateGrammarExercisesResponseDto,
+  type LiveCallSaveSessionDto,
+  type LiveCallSttResponseDto,
+  type LiveCallTurnRequestDto,
   speakingSessionSchema,
   toeicBankResponseSchema,
   revealListeningWordResultSchema,
@@ -850,6 +854,24 @@ export class ApiClient {
     });
   }
 
+  importReadingFromUrl(dto: {
+    url: string;
+    cefrLevel?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+    sourceLabel?: string;
+  }): Promise<ReadingStoryDto> {
+    return this.request("/reading/import-url", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: readingStorySchema,
+    });
+  }
+
+  deleteReadingStory(storyId: string): Promise<{ deleted: boolean }> {
+    return this.request(`/reading/stories/${encodeURIComponent(storyId)}`, {
+      method: "DELETE",
+    });
+  }
+
   getToeicBank(): Promise<ToeicBankResponseDto> {
     return this.request("/toeic/bank", {
       method: "GET",
@@ -1066,6 +1088,91 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: generateGrammarExercisesResponseSchema,
+    });
+  }
+
+  async transcribeLiveAudio(audioBlob: Blob, signal?: AbortSignal): Promise<LiveCallSttResponseDto> {
+    const formData = new FormData();
+    formData.append("audio", audioBlob, "turn.webm");
+    const response = await this.fetchWithAuthRetry(
+      `${this.baseUrl}/speaking/live/stt`,
+      (token) => {
+        const headers = new Headers();
+        if (token) headers.set("Authorization", `Bearer ${token}`);
+        return {
+          method: "POST",
+          headers,
+          body: formData,
+          credentials: "include",
+          signal,
+        };
+      },
+      true,
+    );
+    if (!response.ok) {
+      throw new ApiError(response.status, "Failed to transcribe speech");
+    }
+    const json: unknown = await response.json();
+    return liveCallSttResponseSchema.parse(json);
+  }
+
+  async streamLiveTurn(
+    dto: LiveCallTurnRequestDto,
+    onDelta: (chunk: string) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const response = await this.fetchWithAuthRetry(
+      `${this.baseUrl}/speaking/live/turn`,
+      (token) => {
+        const headers = new Headers({ "Content-Type": "application/json" });
+        if (token) headers.set("Authorization", `Bearer ${token}`);
+        return {
+          method: "POST",
+          headers,
+          body: JSON.stringify(dto),
+          credentials: "include",
+          signal,
+        };
+      },
+      true,
+    );
+    if (!response.ok || !response.body) {
+      throw new ApiError(response.status, "Failed to stream AI reply");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim();
+          if (!payload || payload === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(payload) as { delta?: string; error?: string };
+            if (parsed.error) throw new Error(parsed.error);
+            if (parsed.delta) onDelta(parsed.delta);
+          } catch (err) {
+            if (err instanceof Error && err.message && !err.message.includes("JSON")) {
+              throw err;
+            }
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
+  saveLiveCallSession(dto: LiveCallSaveSessionDto): Promise<{ id: string }> {
+    return this.request("/speaking/live/save", {
+      method: "POST",
+      body: JSON.stringify(dto),
     });
   }
 
