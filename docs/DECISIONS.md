@@ -14,3 +14,13 @@
 - **Context**: User provided `luma_ai_english_learning_platform.tsx` as the UI reference.
 - **Decision**: Adopt Luma AI's sage/mint + lavender + warm amber CSS token system, `Plus Jakarta Sans` + `Be Vietnam Pro` typography, and Vietnamese-first (`vi` default) bilingual shell in `apps/web`.
 - **Consequences**: Cohesive, accessible UI that matches the user's approved prototype from Day 1.
+
+## ADR-004: Quality-First Free AI Strategy & Fail-Closed `$0` Budget Guard
+- **Context**: Luma AI targets sustainable operation with `AI_DAILY_PAID_BUDGET_USD=0` and `ALLOW_PAID_AI_FALLBACK=false` by default without compromising educational rigor.
+- **Decision**: Enforce `AiModelPolicyGuard` (`apps/api/src/ai/ai-model-policy.ts`) fail-closed before every provider HTTP request (`OpenRouterLlmService`, `LiveCallService`, `DailyNewsService`, `GroqSttService`). Prioritize Deterministic Backend → Curated Bank → Validated Cache → Benchmarked Free Models (fixed Groq/OpenRouter free models rather than random routers for critical grading).
+- **Consequences**: Zero accidental paid API spend even when `.env` or `AITaskConfig` is misconfigured; open items gracefully defer to `COMPLETED_PENDING_GRADE` when free quotas are exhausted without blocking learners.
+
+## ADR-005: Luma Coach v3.1 Mastery-Based Adaptive Engine & A1–A2 Vertical Slice
+- **Context**: Simple fixed daily checklists and manual level-ups create an illusion of competence and plateau learners.
+- **Decision**: Separate Coach Studio (`GUIDED`) from Free Study (`FREE`), build a pure deterministic Policy Engine (`COACH_POLICY_V1.1.1`) backed by 14 Prisma models, key `CoachUserMastery` by canonical track-namespaced `competencyCode` (`cefr:*`), strictly isolate `PRACTICE` (289 items incl. verified Free Study reuse, ≥ 8 contexts/competency) from `ASSESSMENT_EXAM` (81 items with Form A/B retakes), and validate the full lifecycle on A1–A2 before expanding to B1–C2.
+- **Consequences**: Prevents mastery farming, guarantees anti-exhaustion during LLM outages, and separates Learning Scope from Voice Speaking Verification Scope (`PARTIALLY_VERIFIED` Option A for learners without microphones).

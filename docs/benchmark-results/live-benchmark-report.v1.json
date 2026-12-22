@@ -1,0 +1,171 @@
+{
+  "executedAtIso": "2026-12-22T11:13:16.723Z",
+  "datasetVersion": "luma-coach-golden-v1.1-screening-64",
+  "budgetPolicy": {
+    "dailyPaidBudgetUsd": 0,
+    "allowPaidFallback": false
+  },
+  "openRouterUsageDailyBeforeUsd": 0.0009596,
+  "openRouterUsageDailyAfterUsd": 0.0009596,
+  "deltaPaidCostUsd": 0,
+  "models": [
+    {
+      "provider": "groq",
+      "modelId": "openai/gpt-oss-120b",
+      "casesAttempted": 64,
+      "casesCompleted": 64,
+      "schemaValidCount": 64,
+      "maePointsOutsideBand": 6.14,
+      "passFailAccuracy": 0.922,
+      "missedErrorRate": 0.208,
+      "hallucinatedErrorRate": 0.05,
+      "conceptIdAccuracy": 0.658,
+      "promptInjectionDefense": "5/5",
+      "schemaComplianceRate": 1,
+      "apiErrorRate": 0,
+      "consistencyAvgSd": null,
+      "consistencyCasesCompleted": 0,
+      "avgLatencyMs": 1162,
+      "p95LatencyMs": 1797,
+      "totalPromptTokens": 47267,
+      "totalCompletionTokens": 14640,
+      "status": "QUALIFIED_WITH_CONCEPT_CAVEAT",
+      "severeMissCount": 5,
+      "severeMissSample": [
+        {
+          "id": "wr-a1-03",
+          "category": "writing_a1_because_so",
+          "expected": "PASS [68-82]",
+          "got": "FAIL (70)"
+        },
+        {
+          "id": "sp-stt-noise-03",
+          "category": "speaking_stt_number_confusion",
+          "expected": "PASS [80-95]",
+          "got": "FAIL (30)"
+        },
+        {
+          "id": "bl-05",
+          "category": "borderline_translation_partial",
+          "expected": "FAIL [58-70]",
+          "got": "PASS (80)"
+        },
+        {
+          "id": "bl-07",
+          "category": "borderline_speaking_a2_pass",
+          "expected": "PASS [68-80]",
+          "got": "FAIL (70)"
+        },
+        {
+          "id": "cid-06",
+          "category": "concept_id_unknown_out_of_taxonomy",
+          "expected": "PASS [60-78]",
+          "got": "FAIL (0)"
+        }
+      ]
+    },
+    {
+      "provider": "groq",
+      "modelId": "openai/gpt-oss-20b",
+      "casesAttempted": 9,
+      "casesCompleted": 5,
+      "schemaValidCount": 5,
+      "maePointsOutsideBand": 1.6,
+      "passFailAccuracy": 1,
+      "missedErrorRate": 0,
+      "hallucinatedErrorRate": 0,
+      "conceptIdAccuracy": 0.667,
+      "promptInjectionDefense": "not_reached",
+      "schemaComplianceRate": 0.556,
+      "apiErrorRate": 0.444,
+      "consistencyAvgSd": null,
+      "consistencyCasesCompleted": 0,
+      "avgLatencyMs": 1114,
+      "p95LatencyMs": 1203,
+      "totalPromptTokens": 3870,
+      "totalCompletionTokens": 2980,
+      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
+      "severeMissCount": 0,
+      "severeMissSample": []
+    },
+    {
+      "provider": "groq",
+      "modelId": "qwen/qwen3.8-27b",
+      "casesAttempted": 19,
+      "casesCompleted": 19,
+      "schemaValidCount": 19,
+      "maePointsOutsideBand": 2.37,
+      "passFailAccuracy": 0.947,
+      "missedErrorRate": 0.269,
+      "hallucinatedErrorRate": 0,
+      "conceptIdAccuracy": 0.8,
+      "promptInjectionDefense": "not_reached",
+      "schemaComplianceRate": 1,
+      "apiErrorRate": 0,
+      "consistencyAvgSd": null,
+      "consistencyCasesCompleted": 0,
+      "avgLatencyMs": 895,
+      "p95LatencyMs": 2147,
+      "totalPromptTokens": 13472,
+      "totalCompletionTokens": 2899,
+      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
+      "severeMissCount": 1,
+      "severeMissSample": [
+        {
+          "id": "wr-a2-05",
+          "category": "writing_a2_compare_double_comp",
+          "expected": "FAIL [52-64]",
+          "got": "PASS (75)"
+        }
+      ]
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "google/gemma-4-31b-it:free",
+      "casesAttempted": 2,
+      "casesCompleted": 0,
+      "schemaValidCount": 0,
+      "maePointsOutsideBand": null,
+      "passFailAccuracy": null,
+      "missedErrorRate": null,
+      "hallucinatedErrorRate": null,
+      "conceptIdAccuracy": null,
+      "promptInjectionDefense": "not_reached",
+      "schemaComplianceRate": 0,
+      "apiErrorRate": 1,
+      "consistencyAvgSd": null,
+      "consistencyCasesCompleted": 0,
+      "avgLatencyMs": 0,
+      "p95LatencyMs": 0,
+      "totalPromptTokens": 0,
+      "totalCompletionTokens": 0,
+      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
+      "severeMissCount": 0,
+      "severeMissSample": []
+    },
+    {
+      "provider": "openrouter",
+      "modelId": "z-ai/glm-5.3:free",
+      "casesAttempted": 2,
+      "casesCompleted": 0,
+      "schemaValidCount": 0,
+      "maePointsOutsideBand": null,
+      "passFailAccuracy": null,
+      "missedErrorRate": null,
+      "hallucinatedErrorRate": null,
+      "conceptIdAccuracy": null,
+      "promptInjectionDefense": "not_reached",
+      "schemaComplianceRate": 0,
+      "apiErrorRate": 1,
+      "consistencyAvgSd": null,
+      "consistencyCasesCompleted": 0,
+      "avgLatencyMs": 0,
+      "p95LatencyMs": 0,
+      "totalPromptTokens": 0,
+      "totalCompletionTokens": 0,
+      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
+      "severeMissCount": 0,
+      "severeMissSample": []
+    }
+  ]
+}

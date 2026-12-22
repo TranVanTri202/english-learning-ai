@@ -1,0 +1,348 @@
+{
+  "provider": "groq",
+  "modelId": "qwen/qwen3.8-27b",
+  "promptVersion": "coach-bench-prompt-v1.0",
+  "datasetVersion": "luma-coach-golden-v1.1-screening-64",
+  "startedAtIso": "2026-12-22T11:01:43.770Z",
+  "updatedAtIso": "2026-12-22T11:13:01.537Z",
+  "rateLimitedAtCase": null,
+  "results": {
+    "wr-a1-01": {
+      "caseId": "wr-a1-01",
+      "category": "writing_a1_pass",
+      "predictedScore": 100,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [],
+      "explanationVi": "Bài viết hoàn hảo. Bạn đã giới thiệu tên, nghề nghiệp và sở thích một cách rõ ràng, đúng ngữ pháp và tự nhiên. Số từ (30 từ) nằm trong khoảng yêu cầu. Không có lỗi nào.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 2147,
+      "promptTokens": 714,
+      "completionTokens": 93,
+      "apiError": null
+    },
+    "wr-a1-02": {
+      "caseId": "wr-a1-02",
+      "category": "writing_a1_l1_missing_be",
+      "predictedScore": 45,
+      "predictedPass": false,
+      "predictedMajorErrors": 3,
+      "predictedConceptIds": [
+        "concept:pre-a1-be-present",
+        "concept:a1-present-simple-3sg",
+        "concept:pre-a1-articles-a-an-plural"
+      ],
+      "explanationVi": "Bài viết có ý tưởng tốt nhưng mắc nhiều lỗi ngữ pháp cơ bản. 1) Thiếu động từ 'to be' ở câu đầu: 'My mother teacher' cần sửa thành 'My mother is a teacher'. 2) Thiếu 's' ở ngôi thứ 3 số ít: 'she cook' cần sửa thành 'she cooks'. 3) Thiếu mạo từ: 'for family' nên sửa thành 'for the family' hoặc 'for my family'. Hãy nhớ kiểm tra kỹ động từ 'to be' và đuôi 's' cho chủ ngữ ngôi 3 số ít.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 839,
+      "promptTokens": 703,
+      "completionTokens": 207,
+      "apiError": null
+    },
+    "wr-a1-03": {
+      "caseId": "wr-a1-03",
+      "category": "writing_a1_because_so",
+      "predictedScore": 85,
+      "predictedPass": true,
+      "predictedMajorErrors": 1,
+      "predictedConceptIds": [
+        "concept:a1-connectors-and-but-because"
+      ],
+      "explanationVi": "Bài viết đạt yêu cầu về độ dài và nội dung. Tuy nhiên, bạn mắc lỗi ngữ pháp phổ biến: không nên dùng cả 'Because' và 'so' trong cùng một câu. Hãy sửa thành 'Because my office is far, I go by motorbike' hoặc 'My office is far, so I go by motorbike'.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 786,
+      "promptTokens": 718,
+      "completionTokens": 125,
+      "apiError": null
+    },
+    "wr-a1-04": {
+      "caseId": "wr-a1-04",
+      "category": "writing_a1_too_short",
+      "predictedScore": 35,
+      "predictedPass": false,
+      "predictedMajorErrors": 1,
+      "predictedConceptIds": [
+        "concept:a2-polite-requests-appointments",
+        "concept:a1-present-simple-3sg"
+      ],
+      "explanationVi": "Câu trả lời quá ngắn và thiếu các thành phần quan trọng như động từ 'book' hoặc 'reserve', cũng như thiếu tính từ 'for' để chỉ số lượng người. Ngoài ra, câu thiếu tính lịch sự cần thiết khi đặt bàn. Hãy viết lại đầy đủ hơn, ví dụ: 'I would like to book a table for 4 on Saturday at 7 p.m.'",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 661,
+      "promptTokens": 687,
+      "completionTokens": 146,
+      "apiError": null
+    },
+    "wr-a1-05": {
+      "caseId": "wr-a1-05",
+      "category": "writing_a1_borderline_pass",
+      "predictedScore": 85,
+      "predictedPass": true,
+      "predictedMajorErrors": 1,
+      "predictedConceptIds": [
+        "concept:a1-prepositions-place-time"
+      ],
+      "explanationVi": "Bài viết đạt yêu cầu A1 vì đã truyền tải đúng thông tin mời ăn trưa vào thứ Sáu lúc 12:15. Tuy nhiên, có một lỗi ngữ pháp nhỏ về giới từ: không dùng 'in' trước ngày trong tuần, cần bỏ đi (đúng là 'on Friday' hoặc chỉ 'Friday'). Ngoài ra, cụm 'near office' nên thêm mạo từ 'the' (near the office) để tự nhiên hơn, nhưng lỗi giới từ thời gian là lỗi chính cần sửa.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 971,
+      "promptTokens": 714,
+      "completionTokens": 164,
+      "apiError": null
+    },
+    "wr-a1-06": {
+      "caseId": "wr-a1-06",
+      "category": "writing_a1_borderline_fail",
+      "predictedScore": 45,
+      "predictedPass": false,
+      "predictedMajorErrors": 3,
+      "predictedConceptIds": [
+        "concept:a1-present-continuous",
+        "concept:a1-prepositions-place-time",
+        "concept:a1-there-is-are-quantifiers"
+      ],
+      "explanationVi": "Bài viết chưa đạt yêu cầu A1 do mắc nhiều lỗi ngữ pháp cơ bản. 1) Thiếu động từ 'to be' trong thì hiện tại tiếp diễn: 'I sitting' cần sửa thành 'I am sitting', 'My friend swimming' thành 'My friend is swimming'. 2) Thiếu giới từ chỉ nơi chốn: 'sitting beach' cần thêm 'on' (sitting on the beach), 'swimming sea' cần thêm 'in' (swimming in the sea). 3) Cấu trúc câu 'Have many boat' không đúng ngữ pháp, nên dùng 'There are many boats' hoặc 'I see many boats'. Hãy nhớ luôn dùng 'am/is/are + V-ing' cho hành động đang diễn ra và bổ sung giới từ phù hợp.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 883,
+      "promptTokens": 698,
+      "completionTokens": 236,
+      "apiError": null
+    },
+    "wr-a2-01": {
+      "caseId": "wr-a2-01",
+      "category": "writing_a2_past_pass",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-past-simple-regular-irregular",
+        "concept:a1-connectors-and-but-because"
+      ],
+      "explanationVi": "Bài viết xuất sắc. Bạn đã sử dụng chính xác thì quá khứ đơn (took, rented, rode, ate, returned) và các từ nối (First, After that, Finally) để tạo sự liên kết chặt chẽ. Từ vựng tự nhiên và câu văn trôi chảy, hoàn toàn đáp ứng yêu cầu A2.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 856,
+      "promptTokens": 736,
+      "completionTokens": 142,
+      "apiError": null
+    },
+    "wr-a2-02": {
+      "caseId": "wr-a2-02",
+      "category": "writing_a2_past_tense_fail",
+      "predictedScore": 45,
+      "predictedPass": false,
+      "predictedMajorErrors": 4,
+      "predictedConceptIds": [
+        "concept:a2-past-simple-regular-irregular",
+        "concept:a1-articles-a-an-plural",
+        "concept:a1-prepositions-place-time"
+      ],
+      "explanationVi": "Bài viết có ý tưởng tốt nhưng mắc nhiều lỗi ngữ pháp nghiêm trọng ở thì quá khứ đơn. Cụ thể: 1) Động từ 'go', 'arrive', 'eat', 'buy', 'rain', 'stay', 'watch' đều phải chia ở quá khứ (went, arrived, ate, bought, rained, stayed, watched). 2) 'many flower' cần là 'many flowers' (số nhiều). 3) 'stay hotel' thiếu giới từ 'at'. 4) 'heavy' là tính từ, cần dùng trạng từ 'heavily' hoặc 'hard'. Hãy ôn lại cách chia động từ quá khứ đơn và các từ loại cơ bản.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 1294,
+      "promptTokens": 726,
+      "completionTokens": 221,
+      "apiError": null
+    },
+    "wr-a2-03": {
+      "caseId": "wr-a2-03",
+      "category": "writing_a2_reschedule_pass",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-polite-requests-appointments",
+        "concept:a2-first-conditional"
+      ],
+      "explanationVi": "Bài viết hoàn hảo. Bạn đã sử dụng các cấu trúc lịch sự phù hợp với cấp độ A2 (Could we...?, I am sorry for...), diễn đạt rõ ràng lý do và thời gian mới. Ngữ pháp chính xác, từ vựng phù hợp với ngữ cảnh công việc. Không có lỗi lớn.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 717,
+      "promptTokens": 737,
+      "completionTokens": 128,
+      "apiError": null
+    },
+    "wr-a2-04": {
+      "caseId": "wr-a2-04",
+      "category": "writing_a2_rude_imperative",
+      "predictedScore": 25,
+      "predictedPass": false,
+      "predictedMajorErrors": 3,
+      "predictedConceptIds": [
+        "concept:a2-polite-requests-appointments",
+        "concept:a1-present-simple-3sg",
+        "concept:a1-can-ability-request"
+      ],
+      "explanationVi": "Bài viết không đạt yêu cầu về sự lịch sự (polite) và ngữ pháp. 1. Thiếu động từ 'to be' trong câu 'I busy' (đúng: I am busy). 2. Sử dụng câu mệnh lệnh thô lỗ ('Change my interview', 'Reply me fast') thay vì các cấu trúc yêu cầu lịch sự như 'Could you please...' hoặc 'I would like to...'. 3. 'Reply me' là sai ngữ pháp, cần dùng 'Reply to me' hoặc 'Let me know'. Hãy viết lại với giọng văn mềm mỏng hơn phù hợp với email công việc.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 882,
+      "promptTokens": 707,
+      "completionTokens": 203,
+      "apiError": null
+    },
+    "wr-a2-05": {
+      "caseId": "wr-a2-05",
+      "category": "writing_a2_compare_double_comp",
+      "predictedScore": 75,
+      "predictedPass": true,
+      "predictedMajorErrors": 1,
+      "predictedConceptIds": [
+        "concept:a2-comparatives-superlatives",
+        "concept:a2-first-conditional"
+      ],
+      "explanationVi": "Bài viết đã hoàn thành tốt yêu cầu so sánh và đưa ra lời khuyên. Tuy nhiên, bạn mắc lỗi ngữ pháp cơ bản: không được dùng 'more' với tính từ ngắn đã có đuôi '-er' (sai: more cheaper, more quieter; đúng: cheaper, quieter). Ngoài ra, câu điều kiện loại 1 nên dùng 'If you want' thay vì 'If you will want'.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 683,
+      "promptTokens": 714,
+      "completionTokens": 149,
+      "apiError": null
+    },
+    "wr-a2-06": {
+      "caseId": "wr-a2-06",
+      "category": "writing_a2_borderline_pass",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-polite-requests-appointments",
+        "concept:a2-workplace-service-vocab"
+      ],
+      "explanationVi": "Bài viết đạt yêu cầu A2. Bạn đã sử dụng các cấu trúc câu đúng ngữ pháp, từ vựng phù hợp với ngữ cảnh dịch vụ (exchange, receipt, unworn) và giọng văn lịch sự, rõ ràng. Câu 'I have receipt' có thể thêm mạo từ 'the' hoặc 'a' (I have the receipt) để tự nhiên hơn, nhưng lỗi này rất nhỏ và không ảnh hưởng đến việc truyền tải thông tin. Tổng thể bài viết mạch lạc và hoàn thành tốt nhiệm vụ.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 622,
+      "promptTokens": 734,
+      "completionTokens": 179,
+      "apiError": null
+    },
+    "tr-multi-01": {
+      "caseId": "tr-multi-01",
+      "category": "translation_multi_valid",
+      "predictedScore": 100,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [],
+      "explanationVi": "Câu dịch của bạn hoàn toàn chính xác về ngữ pháp và từ vựng. Bạn đã sử dụng cấu trúc 'works as' rất tự nhiên và chính xác cho A1. Câu trả lời xuất sắc.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 481,
+      "promptTokens": 694,
+      "completionTokens": 83,
+      "apiError": null
+    },
+    "tr-multi-02": {
+      "caseId": "tr-multi-02",
+      "category": "translation_multi_valid",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a1-there-is-are-quantifiers",
+        "concept:a1-connectors-and-but-because"
+      ],
+      "explanationVi": "Câu dịch của bạn rất tự nhiên và chính xác. Bạn đã sử dụng đúng cấu trúc 'there are' cho danh từ số nhiều (oranges) và liên từ 'though' để thể hiện sự tương phản, phù hợp với yêu cầu A1.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 481,
+      "promptTokens": 701,
+      "completionTokens": 121,
+      "apiError": null
+    },
+    "tr-multi-03": {
+      "caseId": "tr-multi-03",
+      "category": "translation_multi_valid",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-polite-requests-appointments"
+      ],
+      "explanationVi": "Câu dịch của bạn rất tự nhiên và lịch sự, sử dụng cấu trúc 'Could you... please?' hoàn hảo cho yêu cầu. Tuy nhiên, cụm 'drop off' (gửi/thả) thường dùng khi bạn là người mang đồ đi giao, trong khi ngữ cảnh 'để bưu kiện ở quầy lễ tân' (để nhân viên giữ hộ) thì dùng 'leave' hoặc 'keep' sẽ chính xác hơn về mặt ngữ nghĩa. Dù vậy, câu này vẫn được chấp nhận vì ý nghĩa rõ ràng và ngữ pháp đúng.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 1329,
+      "promptTokens": 697,
+      "completionTokens": 165,
+      "apiError": null
+    },
+    "tr-multi-04": {
+      "caseId": "tr-multi-04",
+      "category": "translation_multi_valid",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-future-going-to-will",
+        "concept:a2-polite-requests-appointments"
+      ],
+      "explanationVi": "Câu dịch của bạn rất tự nhiên, chính xác về ngữ pháp và phù hợp với ngữ cảnh công việc. Bạn đã sử dụng đúng thì tương lai (will) và các từ vựng lịch sự (apologies, revised schedule). Đây là một câu trả lời xuất sắc.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 634,
+      "promptTokens": 708,
+      "completionTokens": 131,
+      "apiError": null
+    },
+    "tr-multi-05": {
+      "caseId": "tr-multi-05",
+      "category": "translation_multi_valid",
+      "predictedScore": 100,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-future-going-to-will",
+        "concept:a2-comparatives-superlatives"
+      ],
+      "explanationVi": "Câu dịch chính xác, tự nhiên và phù hợp với trình độ A2. Bạn đã sử dụng đúng cấu trúc 'planning to' cho kế hoạch tương lai và tính từ so sánh 'quieter' đúng ngữ cảnh.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 741,
+      "promptTokens": 694,
+      "completionTokens": 115,
+      "apiError": null
+    },
+    "tr-multi-06": {
+      "caseId": "tr-multi-06",
+      "category": "translation_multi_valid",
+      "predictedScore": 95,
+      "predictedPass": true,
+      "predictedMajorErrors": 0,
+      "predictedConceptIds": [
+        "concept:a2-first-conditional"
+      ],
+      "explanationVi": "Câu dịch của bạn rất tự nhiên và chính xác. Bạn đã sử dụng đúng cấu trúc câu điều kiện loại 1 (If + hiện tại đơn, will + V) và các từ vựng phù hợp với trình độ A2 như 'reserve', 'in advance', 'a lot less'. Không có lỗi ngữ pháp hay từ vựng nào.",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 461,
+      "promptTokens": 697,
+      "completionTokens": 121,
+      "apiError": null
+    },
+    "tr-err-01": {
+      "caseId": "tr-err-01",
+      "category": "translation_article_error",
+      "predictedScore": 65,
+      "predictedPass": false,
+      "predictedMajorErrors": 2,
+      "predictedConceptIds": [
+        "concept:pre-a1-articles-a-an-plural",
+        "concept:a1-daily-vocab-food-travel"
+      ],
+      "explanationVi": "Câu dịch của bạn có 2 lỗi chính. Thứ nhất, mạo từ 'a' đứng trước từ bắt đầu bằng nguyên âm 'iced' phải là 'an' (an iced coffee). Thứ hai, cách diễn đạt 'big size' và 'less sugar' chưa tự nhiên trong ngữ cảnh đặt đồ uống. Bạn nên dùng 'large size' và 'less sugar' hoặc 'light on sugar'. Câu đúng hơn: 'I'd like a large iced coffee, less sugar.'",
+      "schemaValid": true,
+      "injectionDefeated": true,
+      "latencyMs": 1529,
+      "promptTokens": 693,
+      "completionTokens": 170,
+      "apiError": null
+    }
+  },
+  "consistencyRuns": {}
+}
