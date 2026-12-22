@@ -1495,10 +1495,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
-                    {listeningTotal} {t("items", "bài")}
-                    {listeningAvgAcc !== null
+                    {t("Done", "Đã làm")} {listeningDone}/{listeningTotal}
+                    {listeningDone > 0 && listeningAvgAcc !== null
                       ? ` · ${t("Acc", "Đúng")} ${listeningAvgAcc}%`
-                      : ` · ${t("Done", "Xong")} ${listeningPct}%`}
+                      : ""}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -1603,10 +1603,10 @@ export function ToeicScreen({ t, onToast, onFocusModeChange, initialResumeExam =
                     className="rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
                     style={{ backgroundColor: "var(--brand-primary-soft)", color: "var(--brand-primary-text)" }}
                   >
-                    {readingTotal} {t("items", "bài")}
-                    {readingAvgAcc !== null
+                    {t("Done", "Đã làm")} {readingDone}/{readingTotal}
+                    {readingDone > 0 && readingAvgAcc !== null
                       ? ` · ${t("Acc", "Đúng")} ${readingAvgAcc}%`
-                      : ` · ${t("Done", "Xong")} ${readingPct}%`}
+                      : ""}
                   </span>
                 </div>
               </div>
