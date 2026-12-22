@@ -60,13 +60,19 @@ export class ListeningService {
         ? filteredRawSentences
         : lesson.transcript.sentences;
 
+    const isCueWord = (word: string) =>
+      /^[\s]*(\[[^\]]*\]|\([^)]*\)|[♪♫]+)[\s.,!?]*$/u.test(word.trim());
+
     const sentences = activeSentences.map((sentence) => {
+      const strippedWords = sentence.words.filter((w) => !isCueWord(w.word));
+      const cleanWords = strippedWords.length > 0 ? strippedWords : sentence.words;
+
       const blankIndices =
         mode === "FILL_BLANKS"
-          ? new Set(selectBlankIndices(sentence.words, difficulty))
+          ? new Set(selectBlankIndices(cleanWords, difficulty))
           : new Set<number>();
 
-      const tokens = sentence.words.map((w) => {
+      const tokens = cleanWords.map((w) => {
         const isBlank = mode === "DICTATION" || blankIndices.has(w.orderIndex);
         return {
           wordIndex: w.orderIndex,
@@ -79,7 +85,7 @@ export class ListeningService {
 
       const blanks =
         mode === "FILL_BLANKS"
-          ? sentence.words
+          ? cleanWords
               .filter((w) => blankIndices.has(w.orderIndex))
               .map((w) => ({
                 wordIndex: w.orderIndex,

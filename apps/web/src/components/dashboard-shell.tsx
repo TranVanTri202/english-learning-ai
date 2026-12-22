@@ -2348,12 +2348,6 @@ export function DashboardShell() {
                                         {lesson.sourceType === "UPLOAD_MP4" ? <Film className="w-7 h-7" /> : <Music className="w-7 h-7" />}
                                       </div>
                                     )}
-                                    <span
-                                      className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10.5px] font-bold"
-                                      style={{ backgroundColor: "rgba(15,118,110,0.92)", color: "#FFFFFF" }}
-                                    >
-                                      {lesson.cefrLevel ?? "B1"}
-                                    </span>
                                     {dur && (
                                       <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-[10.5px] font-semibold text-white">
                                         {dur}
