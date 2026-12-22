@@ -95,19 +95,19 @@ const GOALS: Array<{ id: CoachGoal; emoji: string; titleVi: string; descVi: stri
   {
     id: "work_speaking",
     emoji: "💼",
-    titleVi: "Giao tiếp & Công việc",
+    titleVi: "Giao tiếp & Công việc (A2–B2)",
     descVi: "Tập trung gọi Live song ngữ, tình huống thực tế và dịch câu.",
   },
   {
     id: "toeic",
     emoji: "🏆",
-    titleVi: "Luyện thi TOEIC",
+    titleVi: "Luyện thi TOEIC (A2–C1)",
     descVi: "Tăng điểm nhanh đủ 7 Part, ngữ pháp & từ vựng TOEIC.",
   },
   {
     id: "reading_tech",
     emoji: "📰",
-    titleVi: "Đọc báo & Tài liệu",
+    titleVi: "Đọc báo & Tài liệu (B1–C1)",
     descVi: "Đọc tin tức hằng ngày, mở rộng từ vựng chuyên ngành.",
   },
 ];
@@ -121,6 +121,7 @@ export function AiPlacementModal({
   const completePlacement = useCoachStore((s) => s.completePlacement);
   const [step, setStep] = useState<"goal" | "quiz" | "result">("goal");
   const [selectedGoal, setSelectedGoal] = useState<CoachGoal>("foundation");
+  const [selectedTarget, setSelectedTarget] = useState<CefrLevel>("B2");
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [resultSummary, setResultSummary] = useState<{
@@ -156,6 +157,7 @@ export function AiPlacementModal({
       completePlacement({
         goal: selectedGoal,
         assessedLevel: level,
+        targetLevel: selectedTarget,
         weakSkills,
         dueReviewCount,
       });
@@ -236,6 +238,32 @@ export function AiPlacementModal({
                   </button>
                 );
               })}
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[12.5px] font-bold" style={{ color: "var(--text-secondary)" }}>
+                {t("Target CEFR Level (your roadmap destination)", "Trình độ mục tiêu đầu ra (đích đến lộ trình)")}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {(["A2", "B1", "B2", "C1"] as const).map((lvl) => {
+                  const active = selectedTarget === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setSelectedTarget(lvl)}
+                      className="rounded-xl border py-2 text-[12.5px] font-extrabold transition"
+                      style={{
+                        backgroundColor: active ? "var(--brand-primary)" : "var(--bg-elevated)",
+                        borderColor: active ? "var(--brand-primary)" : "var(--border-subtle)",
+                        color: active ? "#FFFFFF" : "var(--text-primary)",
+                      }}
+                    >
+                      {lvl}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <button

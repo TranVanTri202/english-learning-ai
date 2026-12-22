@@ -50,6 +50,7 @@ interface TodayHomeProps {
       | "review"
       | "speaking"
       | "reading"
+      | "writing"
       | "grammar"
       | "toeic"
       | "translation"
@@ -456,28 +457,51 @@ export function TodayHome({
             /* ACTIVE AI 3-STEP DAILY ROADMAP */
             <div className="luma-card p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold whitespace-nowrap"
                     style={{
                       backgroundColor: "var(--brand-primary)",
                       color: "#FFFFFF",
                     }}
                   >
-                    {coach.assessedLevel}
+                    {coach.assessedLevel} → {coach.targetLevel}
                   </span>
                   <h2 className="text-[15.5px] sm:text-[16.5px] font-extrabold">
-                    {t("Today's AI Guided Path", "Lộ trình 3 chặng AI kèm hôm nay")}
+                    {coach.bonusSetIndex > 0
+                      ? t(`Bonus Set #${coach.bonusSetIndex} Today`, `Chặng học thêm #${coach.bonusSetIndex} hôm nay`)
+                      : t("Today's AI Guided Path", "Lộ trình 3 chặng AI kèm hôm nay")}
                   </h2>
                 </div>
                 {coach.dailySteps.every((s) => s.done) && (
-                  <button
-                    type="button"
-                    onClick={() => coach.levelUp()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11.5px] font-extrabold text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition"
-                  >
-                    <span>🚀 {t("Level Up Now", "Nâng cấp trình độ ngay")}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => coach.generateBonusSet()}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-extrabold text-white shadow-xs transition hover:brightness-105"
+                      style={{ backgroundColor: "var(--brand-primary-action)" }}
+                    >
+                      <span>⚡ {t("Study 3 More Steps Today", "Học thêm 3 chặng mới hôm nay")}</span>
+                    </button>
+                    {coach.canLevelUpToday() && coach.getNextLevel() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const upgraded = coach.levelUp();
+                          if (upgraded) {
+                            void apiClient
+                              .updateMyPreferences({ cefrLevel: upgraded })
+                              .catch(() => {});
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11.5px] font-extrabold text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition"
+                      >
+                        <span>
+                          🚀 {t(`Upgrade to ${coach.getNextLevel()}`, `Nâng cấp lên ${coach.getNextLevel()}`)}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 

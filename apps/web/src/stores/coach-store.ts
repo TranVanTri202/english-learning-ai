@@ -9,6 +9,7 @@ export type CoachTabTarget =
   | "listening"
   | "speaking"
   | "reading"
+  | "writing"
   | "translation"
   | "grammar"
   | "vocabulary"
@@ -32,25 +33,33 @@ interface CoachPersistedState {
   placementDone: boolean;
   goal: CoachGoal;
   assessedLevel: CefrLevel;
+  targetLevel: CefrLevel;
   weakSkills: CoachTabTarget[];
   planDate: string;
   dailySteps: DailyCoachStep[];
   completedDaysCount: number;
+  bonusSetIndex: number;
+  lastLevelUpDate: string;
 }
 
 interface CoachStore extends CoachPersistedState {
   hydrated: boolean;
   hydrate: () => void;
   setMode: (mode: StudyMode) => void;
+  setTargetLevel: (targetLevel: CefrLevel) => void;
   completePlacement: (params: {
     goal: CoachGoal;
     assessedLevel: CefrLevel;
+    targetLevel?: CefrLevel;
     weakSkills: CoachTabTarget[];
     dueReviewCount?: number;
   }) => void;
   ensureTodayPlan: (dueReviewCount: number) => void;
   completeStep: (stepId: string) => void;
-  levelUp: () => void;
+  generateBonusSet: () => void;
+  canLevelUpToday: () => boolean;
+  getNextLevel: () => CefrLevel | null;
+  levelUp: () => CefrLevel | null;
   resetPlacement: () => void;
 }
 
@@ -61,21 +70,55 @@ function getTodayKey(): string {
   return now.toISOString().slice(0, 10);
 }
 
-const CEFR_ORDER: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+function getDaySeed(dateKey: string): number {
+  const parts = dateKey.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return 0;
+  return (parts[0]! * 366 + parts[1]! * 31 + parts[2]!) % 997;
+}
+
+export const CEFR_ORDER: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export function buildDailySteps(
   goal: CoachGoal,
   weakSkills: CoachTabTarget[],
   dueReviewCount: number,
+  assessedLevel: CefrLevel = "A2",
+  rotationSeed = 0,
 ): DailyCoachStep[] {
   const primaryWeak = weakSkills[0] ?? "grammar";
-  const secondaryWeak = weakSkills[1] ?? "reading";
+  const isBonus = rotationSeed >= 1000;
+  const seed = rotationSeed % 1000;
 
-  // Step 1: Warm-up (due FSRS flashcards if any, else core vocabulary or grammar)
+  // Step 1: Warm-up (due FSRS flashcards on first set, else rotate between Vocabulary & Grammar)
+  const warmupPool: DailyCoachStep[] = [
+    {
+      id: `step-1-${rotationSeed}`,
+      order: 1,
+      tab: "vocabulary",
+      titleVi: `Học 5 từ vựng trọng tâm (${assessedLevel})`,
+      titleEn: `Learn 5 core words (${assessedLevel})`,
+      reasonVi: "Khởi động nhẹ giúp não vào nhịp tiếng Anh và nạp từ vựng đúng trình độ.",
+      reasonEn: "Light warm-up to lock in level-matched vocabulary.",
+      durationMin: 4,
+      done: false,
+    },
+    {
+      id: `step-1-${rotationSeed}`,
+      order: 1,
+      tab: "grammar",
+      titleVi: `Ôn nhanh 1 thì cốt lõi (${assessedLevel})`,
+      titleEn: `Quick core tense drill (${assessedLevel})`,
+      reasonVi: "Chắc cấu trúc câu giúp bạn nói và viết tự tin hơn ngay trong buổi học.",
+      reasonEn: "Solid tense accuracy boosts both speaking and writing fluency.",
+      durationMin: 4,
+      done: false,
+    },
+  ];
+
   const step1: DailyCoachStep =
-    dueReviewCount > 0
+    !isBonus && dueReviewCount > 0
       ? {
-          id: "step-1",
+          id: `step-1-${rotationSeed}`,
           order: 1,
           tab: "review",
           titleVi: `Ôn ${dueReviewCount} từ sắp quên (FSRS)`,
@@ -85,101 +128,159 @@ export function buildDailySteps(
           durationMin: 3,
           done: false,
         }
-      : {
-          id: "step-1",
-          order: 1,
-          tab: primaryWeak === "grammar" ? "grammar" : "vocabulary",
-          titleVi: primaryWeak === "grammar" ? "Ôn nhanh 1 thì cốt lõi" : "Học 5 từ vựng mới",
-          titleEn: primaryWeak === "grammar" ? "Quick core tense drill" : "Learn 5 new words",
-          reasonVi: "Khởi động nhẹ giúp não vào nhịp tiếng Anh ngay lập tức.",
-          reasonEn: "Light warm-up to get your brain into English mode.",
-          durationMin: 4,
-          done: false,
-        };
+      : warmupPool[(seed + (primaryWeak === "grammar" ? 1 : 0)) % warmupPool.length]!;
 
-  // Step 2: Core focus based on goal & weakest skill
-  let step2: DailyCoachStep;
-  if (goal === "toeic") {
-    step2 = {
-      id: "step-2",
-      order: 2,
-      tab: "toeic",
-      titleVi: "Luyện 10 câu TOEIC trọng tâm",
-      titleEn: "Practice 10 focused TOEIC items",
-      reasonVi: "Bám sát mục tiêu TOEIC của bạn, rèn tốc độ và độ chính xác.",
-      reasonEn: "Directly builds speed and accuracy for your TOEIC goal.",
-      durationMin: 6,
-      done: false,
-    };
-  } else if (goal === "reading_tech") {
-    step2 = {
-      id: "step-2",
-      order: 2,
-      tab: "reading",
-      titleVi: "Đọc 1 bài song ngữ / Tin của bạn",
-      titleEn: "Read 1 bilingual article or news",
-      reasonVi: "Đọc hiểu theo ngữ cảnh, chạm từ lạ lưu thẳng vào sổ tay.",
-      reasonEn: "Build reading fluency and save unfamiliar words in context.",
-      durationMin: 6,
-      done: false,
-    };
-  } else if (primaryWeak === "grammar") {
-    step2 = {
-      id: "step-2",
-      order: 2,
-      tab: "grammar",
-      titleVi: "Luyện 10 câu Ngữ pháp & 12 Thì",
-      titleEn: "Practice 10 Grammar & Tenses drills",
-      reasonVi: "AI phát hiện bạn cần chắc hơn phần chia thì để nói & viết tự tin.",
-      reasonEn: "AI spotted tense accuracy as your highest-leverage upgrade.",
-      durationMin: 6,
-      done: false,
-    };
-  } else {
-    step2 = {
-      id: "step-2",
-      order: 2,
-      tab: secondaryWeak === "listening" ? "listening" : "reading",
-      titleVi:
-        secondaryWeak === "listening"
-          ? "Nghe & chép 5 câu video ngắn"
-          : "Đọc 1 bài ngắn theo trình độ",
-      titleEn:
-        secondaryWeak === "listening"
-          ? "Listen & dictate 5 video sentences"
-          : "Read 1 graded bilingual story",
-      reasonVi: "Nạp đầu vào chuẩn tự nhiên để tăng phản xạ hiểu nhanh.",
-      reasonEn: "Natural comprehensible input to speed up comprehension.",
-      durationMin: 6,
-      done: false,
-    };
-  }
+  // Step 2: Core Input (rotates daily & on bonus sets across Listening, Reading, TOEIC, Grammar)
+  const inputPool: DailyCoachStep[] =
+    goal === "toeic"
+      ? [
+          {
+            id: `step-2-${rotationSeed}`,
+            order: 2,
+            tab: "toeic",
+            titleVi: `Luyện 10 câu TOEIC trọng tâm (${assessedLevel})`,
+            titleEn: `Practice 10 focused TOEIC items (${assessedLevel})`,
+            reasonVi: "Bám sát mục tiêu TOEIC của bạn, rèn tốc độ và độ chính xác.",
+            reasonEn: "Directly builds speed and accuracy for your TOEIC goal.",
+            durationMin: 6,
+            done: false,
+          },
+          {
+            id: `step-2-${rotationSeed}`,
+            order: 2,
+            tab: "listening",
+            titleVi: `Nghe & chép 5 câu video (${assessedLevel})`,
+            titleEn: `Listen & dictate 5 video lines (${assessedLevel})`,
+            reasonVi: "Tăng phản xạ nghe nối âm và bắt từ khóa tự nhiên.",
+            reasonEn: "Sharpen real-world listening and keyword recognition.",
+            durationMin: 6,
+            done: false,
+          },
+          {
+            id: `step-2-${rotationSeed}`,
+            order: 2,
+            tab: "reading",
+            titleVi: `Đọc 1 bài song ngữ (${assessedLevel})`,
+            titleEn: `Read 1 bilingual article (${assessedLevel})`,
+            reasonVi: "Mở rộng từ vựng theo ngữ cảnh, chạm từ lạ lưu thẳng vào FSRS.",
+            reasonEn: "Build reading speed and save unfamiliar words in context.",
+            durationMin: 6,
+            done: false,
+          },
+        ]
+      : goal === "reading_tech"
+        ? [
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "reading",
+              titleVi: `Đọc 1 bài song ngữ / Tin tức (${assessedLevel})`,
+              titleEn: `Read 1 bilingual article / news (${assessedLevel})`,
+              reasonVi: "Đọc hiểu theo ngữ cảnh, chạm từ lạ lưu thẳng vào sổ tay.",
+              reasonEn: "Build reading fluency and save unfamiliar words in context.",
+              durationMin: 6,
+              done: false,
+            },
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "listening",
+              titleVi: `Nghe & chép 5 câu video (${assessedLevel})`,
+              titleEn: `Listen & dictate 5 video lines (${assessedLevel})`,
+              reasonVi: "Kết hợp nghe chủ động giúp nhớ sâu từ vựng chuyên ngành.",
+              reasonEn: "Active listening reinforces vocabulary you read.",
+              durationMin: 6,
+              done: false,
+            },
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "grammar",
+              titleVi: `Luyện 10 câu Ngữ pháp & 12 Thì (${assessedLevel})`,
+              titleEn: `Practice 10 Grammar drills (${assessedLevel})`,
+              reasonVi: "Củng cố cấu trúc câu dài để đọc tài liệu nhanh và chuẩn xác hơn.",
+              reasonEn: "Master complex structures for faster technical reading.",
+              durationMin: 6,
+              done: false,
+            },
+          ]
+        : [
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "listening",
+              titleVi: `Nghe & chép 5 câu video ngắn (${assessedLevel})`,
+              titleEn: `Listen & dictate 5 video lines (${assessedLevel})`,
+              reasonVi: "Nạp đầu vào tự nhiên để tai quen ngữ điệu người bản xứ.",
+              reasonEn: "Natural comprehensible input to train your ear.",
+              durationMin: 6,
+              done: false,
+            },
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "reading",
+              titleVi: `Đọc 1 bài truyện ngắn song ngữ (${assessedLevel})`,
+              titleEn: `Read 1 graded bilingual story (${assessedLevel})`,
+              reasonVi: "Đọc hiểu nhẹ nhàng theo trình độ, tích lũy cụm từ tự nhiên.",
+              reasonEn: "Graded reading to absorb natural collocations.",
+              durationMin: 6,
+              done: false,
+            },
+            {
+              id: `step-2-${rotationSeed}`,
+              order: 2,
+              tab: "grammar",
+              titleVi: `Luyện 10 câu Ngữ pháp & 12 Thì (${assessedLevel})`,
+              titleEn: `Practice 10 Grammar & Tenses drills (${assessedLevel})`,
+              reasonVi: "Rèn phản xạ chia thì chuẩn để không bị khựng khi nói và viết.",
+              reasonEn: "Build automatic tense accuracy for speaking and writing.",
+              durationMin: 6,
+              done: false,
+            },
+          ];
 
-  // Step 3: Active output (Live Call or Translation)
-  const step3: DailyCoachStep =
-    goal === "work_speaking" || goal === "foundation"
-      ? {
-          id: "step-3",
-          order: 3,
-          tab: "speaking",
-          titleVi: "Gọi English Live 3 phút cùng gia sư",
-          titleEn: "3-min English Live call with tutor",
-          reasonVi: "Thực hành nói thành tiếng ngay để biến kiến thức thành phản xạ thật.",
-          reasonEn: "Turn passive knowledge into active speaking reflexes.",
-          durationMin: 5,
-          done: false,
-        }
-      : {
-          id: "step-3",
-          order: 3,
-          tab: "translation",
-          titleVi: "Luyện dịch 5 câu Việt → Anh",
-          titleEn: "Translate 5 Vietnamese → English sentences",
-          reasonVi: "Ép não tự đặt câu chuẩn cấu trúc, sửa lỗi diễn đạt ngay lập tức.",
-          reasonEn: "Force active sentence construction with instant AI feedback.",
-          durationMin: 5,
-          done: false,
-        };
+  const step2 = inputPool[seed % inputPool.length]!;
+
+  // Step 3: Active Output (rotates across Speaking, Translation, Writing)
+  const outputPool: DailyCoachStep[] = [
+    {
+      id: `step-3-${rotationSeed}`,
+      order: 3,
+      tab: "speaking",
+      titleVi: `Giao tiếp AI 3 phút (${assessedLevel})`,
+      titleEn: `3-min AI Speaking practice (${assessedLevel})`,
+      reasonVi: "Thực hành nói thành tiếng ngay để biến kiến thức thành phản xạ thật.",
+      reasonEn: "Turn passive knowledge into active speaking reflexes.",
+      durationMin: 5,
+      done: false,
+    },
+    {
+      id: `step-3-${rotationSeed}`,
+      order: 3,
+      tab: "translation",
+      titleVi: `Luyện dịch 5 câu Việt → Anh (${assessedLevel})`,
+      titleEn: `Translate 5 VI → EN sentences (${assessedLevel})`,
+      reasonVi: "Ép não tự đặt câu chuẩn cấu trúc, AI sửa lỗi diễn đạt ngay lập tức.",
+      reasonEn: "Force active sentence construction with instant AI feedback.",
+      durationMin: 5,
+      done: false,
+    },
+    {
+      id: `step-3-${rotationSeed}`,
+      order: 3,
+      tab: "writing",
+      titleVi: `Luyện viết 1 đoạn ngắn (${assessedLevel})`,
+      titleEn: `Write 1 short paragraph (${assessedLevel})`,
+      reasonVi: "Viết tự do có AI chấm điểm, sửa từng lỗi ngữ pháp và viết lại tự nhiên.",
+      reasonEn: "Practice writing with instant AI rubric & natural rewrites.",
+      durationMin: 5,
+      done: false,
+    },
+  ];
+
+  const outputOffset = goal === "work_speaking" || goal === "foundation" ? 0 : 1;
+  const step3 = outputPool[(seed + outputOffset) % outputPool.length]!;
 
   return [step1, step2, step3];
 }
@@ -199,10 +300,13 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
   placementDone: false,
   goal: "foundation",
   assessedLevel: "A2",
+  targetLevel: "B2",
   weakSkills: ["grammar", "speaking"],
   planDate: "",
   dailySteps: [],
   completedDaysCount: 0,
+  bonusSetIndex: 0,
+  lastLevelUpDate: "",
 
   hydrate: () => {
     if (get().hydrated || typeof window === "undefined") return;
@@ -216,10 +320,13 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
           placementDone: Boolean(parsed.placementDone),
           goal: parsed.goal ?? "foundation",
           assessedLevel: parsed.assessedLevel ?? "A2",
+          targetLevel: parsed.targetLevel ?? "B2",
           weakSkills: Array.isArray(parsed.weakSkills) ? parsed.weakSkills : ["grammar", "speaking"],
           planDate: parsed.planDate ?? "",
           dailySteps: Array.isArray(parsed.dailySteps) ? parsed.dailySteps : [],
           completedDaysCount: typeof parsed.completedDaysCount === "number" ? parsed.completedDaysCount : 0,
+          bonusSetIndex: typeof parsed.bonusSetIndex === "number" ? parsed.bonusSetIndex : 0,
+          lastLevelUpDate: typeof parsed.lastLevelUpDate === "string" ? parsed.lastLevelUpDate : "",
         });
         return;
       }
@@ -237,25 +344,53 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       placementDone: s.placementDone,
       goal: s.goal,
       assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
       weakSkills: s.weakSkills,
       planDate: s.planDate,
       dailySteps: s.dailySteps,
       completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: s.bonusSetIndex,
+      lastLevelUpDate: s.lastLevelUpDate,
     });
   },
 
-  completePlacement: ({ goal, assessedLevel, weakSkills, dueReviewCount = 0 }) => {
+  setTargetLevel: (targetLevel) => {
+    set({ targetLevel });
+    const s = get();
+    persist({
+      mode: s.mode,
+      placementDone: s.placementDone,
+      goal: s.goal,
+      assessedLevel: s.assessedLevel,
+      targetLevel,
+      weakSkills: s.weakSkills,
+      planDate: s.planDate,
+      dailySteps: s.dailySteps,
+      completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: s.bonusSetIndex,
+      lastLevelUpDate: s.lastLevelUpDate,
+    });
+  },
+
+  completePlacement: ({ goal, assessedLevel, targetLevel, weakSkills, dueReviewCount = 0 }) => {
     const today = getTodayKey();
-    const dailySteps = buildDailySteps(goal, weakSkills, dueReviewCount);
+    const daySeed = getDaySeed(today);
+    const resolvedTarget =
+      targetLevel ??
+      (CEFR_ORDER.indexOf(assessedLevel) >= CEFR_ORDER.indexOf("B2") ? "C1" : "B2");
+    const dailySteps = buildDailySteps(goal, weakSkills, dueReviewCount, assessedLevel, daySeed);
     const next: CoachPersistedState = {
       mode: "guided",
       placementDone: true,
       goal,
       assessedLevel,
+      targetLevel: resolvedTarget,
       weakSkills,
       planDate: today,
       dailySteps,
       completedDaysCount: get().completedDaysCount,
+      bonusSetIndex: 0,
+      lastLevelUpDate: get().lastLevelUpDate,
     };
     set(next);
     persist(next);
@@ -265,16 +400,20 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
     const s = get();
     const today = getTodayKey();
     if (s.planDate === today && s.dailySteps.length === 3) return;
-    const dailySteps = buildDailySteps(s.goal, s.weakSkills, dueReviewCount);
+    const daySeed = getDaySeed(today);
+    const dailySteps = buildDailySteps(s.goal, s.weakSkills, dueReviewCount, s.assessedLevel, daySeed);
     const next: CoachPersistedState = {
       mode: s.mode,
       placementDone: s.placementDone,
       goal: s.goal,
       assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
       weakSkills: s.weakSkills,
       planDate: today,
       dailySteps,
       completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: 0,
+      lastLevelUpDate: s.lastLevelUpDate,
     };
     set(next);
     persist(next);
@@ -285,38 +424,88 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
     const wasAllDone = s.dailySteps.length > 0 && s.dailySteps.every((st) => st.done);
     const nextSteps = s.dailySteps.map((st) => (st.id === stepId ? { ...st, done: true } : st));
     const isNowAllDone = nextSteps.length > 0 && nextSteps.every((st) => st.done);
-    const nextCompletedDays = !wasAllDone && isNowAllDone ? s.completedDaysCount + 1 : s.completedDaysCount;
+    const nextCompletedDays =
+      !wasAllDone && isNowAllDone && s.bonusSetIndex === 0
+        ? s.completedDaysCount + 1
+        : s.completedDaysCount;
 
     const next: CoachPersistedState = {
       mode: s.mode,
       placementDone: s.placementDone,
       goal: s.goal,
       assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
       weakSkills: s.weakSkills,
       planDate: s.planDate || getTodayKey(),
       dailySteps: nextSteps,
       completedDaysCount: nextCompletedDays,
+      bonusSetIndex: s.bonusSetIndex,
+      lastLevelUpDate: s.lastLevelUpDate,
     };
     set(next);
     persist(next);
   },
 
-  levelUp: () => {
+  generateBonusSet: () => {
+    const s = get();
+    const today = getTodayKey();
+    const nextBonus = s.bonusSetIndex + 1;
+    const rotationSeed = 1000 + getDaySeed(today) + nextBonus;
+    const dailySteps = buildDailySteps(s.goal, s.weakSkills, 0, s.assessedLevel, rotationSeed);
+    const next: CoachPersistedState = {
+      mode: s.mode,
+      placementDone: s.placementDone,
+      goal: s.goal,
+      assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
+      weakSkills: s.weakSkills,
+      planDate: today,
+      dailySteps,
+      completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: nextBonus,
+      lastLevelUpDate: s.lastLevelUpDate,
+    };
+    set(next);
+    persist(next);
+  },
+
+  canLevelUpToday: () => {
     const s = get();
     const idx = CEFR_ORDER.indexOf(s.assessedLevel);
-    const nextLevel = idx >= 0 && idx < CEFR_ORDER.length - 1 ? CEFR_ORDER[idx + 1]! : s.assessedLevel;
+    if (idx < 0 || idx >= CEFR_ORDER.length - 1) return false;
+    const allDone = s.dailySteps.length > 0 && s.dailySteps.every((st) => st.done);
+    if (!allDone) return false;
+    return s.lastLevelUpDate !== getTodayKey();
+  },
+
+  getNextLevel: () => {
+    const s = get();
+    const idx = CEFR_ORDER.indexOf(s.assessedLevel);
+    return idx >= 0 && idx < CEFR_ORDER.length - 1 ? CEFR_ORDER[idx + 1]! : null;
+  },
+
+  levelUp: () => {
+    const s = get();
+    if (!get().canLevelUpToday()) return null;
+    const idx = CEFR_ORDER.indexOf(s.assessedLevel);
+    const nextLevel = CEFR_ORDER[idx + 1]!;
+    const today = getTodayKey();
     const next: CoachPersistedState = {
       mode: s.mode,
       placementDone: s.placementDone,
       goal: s.goal,
       assessedLevel: nextLevel,
+      targetLevel: s.targetLevel,
       weakSkills: s.weakSkills,
       planDate: s.planDate,
       dailySteps: s.dailySteps,
       completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: s.bonusSetIndex,
+      lastLevelUpDate: today,
     };
     set(next);
     persist(next);
+    return nextLevel;
   },
 
   resetPlacement: () => {
@@ -326,10 +515,13 @@ export const useCoachStore = create<CoachStore>((set, get) => ({
       placementDone: false,
       goal: s.goal,
       assessedLevel: s.assessedLevel,
+      targetLevel: s.targetLevel,
       weakSkills: s.weakSkills,
       planDate: "",
       dailySteps: [],
       completedDaysCount: s.completedDaysCount,
+      bonusSetIndex: 0,
+      lastLevelUpDate: s.lastLevelUpDate,
     };
     set(next);
     persist(next);
