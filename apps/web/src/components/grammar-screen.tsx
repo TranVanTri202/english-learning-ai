@@ -488,7 +488,7 @@ export function GrammarScreen({ t, onToast, onFocusModeChange }: GrammarScreenPr
         : 0;
 
     return (
-      <div className="mx-auto max-w-[1060px] space-y-5 px-4 pt-4 pb-10 sm:px-0 sm:pt-1 page-enter">
+      <div className="mx-auto max-w-[1060px] space-y-5 px-4 pt-4 pb-10 lg:px-0 lg:pt-1 page-enter">
         {/* Top Study Bar */}
         <div className="space-y-3">
           <div>

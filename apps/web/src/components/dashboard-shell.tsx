@@ -28,6 +28,7 @@ import {
   Menu,
   Mic,
   Moon,
+  PenTool,
   Play,
   Plus,
   RefreshCw,
@@ -60,6 +61,7 @@ import { SpeakingScreen } from "@/components/speaking-screen";
 import { ToeicScreen } from "@/components/toeic-screen";
 import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
+import { WritingScreen } from "@/components/writing-screen";
 import { TodayHome } from "@/components/today-home";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
@@ -80,6 +82,7 @@ type NavTabId =
   | "listening"
   | "speaking"
   | "reading"
+  | "writing"
   | "grammar"
   | "toeic"
   | "translation"
@@ -235,6 +238,7 @@ export function DashboardShell() {
       "listening",
       "speaking",
       "reading",
+      "writing",
       "grammar",
       "toeic",
       "translation",
@@ -603,6 +607,7 @@ export function DashboardShell() {
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
     reading: t("Smart Reading Studio", "Luyện đọc thông minh"),
+    writing: t("Smart Writing Studio", "Luyện viết thông minh"),
     grammar: t("Grammar & 12 Tenses", "Ngữ pháp & 12 Thì"),
     toeic: t("TOEIC Practice & Mock Test", "Luyện & Thi TOEIC (7 Part)"),
     vocabulary: t("My Vocabulary", "Sổ tay từ vựng"),
@@ -651,6 +656,7 @@ export function DashboardShell() {
       "listening",
       "speaking",
       "reading",
+      "writing",
       "grammar",
       "toeic",
       "vocabulary",
@@ -677,7 +683,7 @@ export function DashboardShell() {
   const isMobileFocusLesson =
     isListeningFocus ||
     (activeTab === "toeic" && toeicFocused) ||
-    ((activeTab === "speaking" || activeTab === "translation" || activeTab === "vocabulary" || activeTab === "grammar" || activeTab === "reading") && speakingFocused);
+    ((activeTab === "speaking" || activeTab === "translation" || activeTab === "vocabulary" || activeTab === "grammar" || activeTab === "reading" || activeTab === "writing") && speakingFocused);
 
   const primaryTabs = [
     { id: "overview" as const, label: t("Today", "Hôm nay"), mobileLabel: t("Today", "Hôm nay"), icon: Home },
@@ -878,6 +884,7 @@ export function DashboardShell() {
         { id: "listening", label: t("Listening", "Luyện nghe"), icon: Headphones },
         { id: "speaking", label: t("Speaking", "Giao tiếp"), icon: Mic },
         { id: "reading", label: t("Reading", "Luyện đọc"), icon: BookOpen },
+        { id: "writing", label: t("Writing", "Luyện viết"), icon: PenTool },
         { id: "translation", label: t("Translation", "Luyện dịch"), icon: Languages },
         { id: "grammar", label: t("Grammar", "Ngữ pháp"), icon: Layers },
       ],
@@ -900,6 +907,7 @@ export function DashboardShell() {
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
     reading: t("Reading", "Luyện đọc"),
+    writing: t("Writing", "Luyện viết"),
     translation: t("Translation", "Luyện dịch"),
     grammar: t("Grammar", "Ngữ pháp"),
     create: t("Create Lesson", "Tạo bài học"),
@@ -1650,6 +1658,12 @@ export function DashboardShell() {
                   </button>
                 </form>
               </section>
+            ) : activeTab === "writing" ? (
+              <WritingScreen
+                t={t}
+                onToast={showToast}
+                onFocusModeChange={setSpeakingFocused}
+              />
             ) : activeTab === "reading" ? (
               <ReadingScreen
                 t={t}

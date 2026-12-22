@@ -454,7 +454,7 @@ export function ReadingScreen({
     const lvlStyle = LEVEL_STYLES[selectedStory.cefrLevel];
 
     return (
-      <div className="mx-auto max-w-[1120px] space-y-5 px-4 pt-4 pb-12 sm:px-0 sm:pt-1 page-enter">
+      <div className="mx-auto max-w-[1120px] space-y-5 px-4 pt-4 pb-12 lg:px-0 lg:pt-1 page-enter">
         {/* Top Bar */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
