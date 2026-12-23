@@ -63,6 +63,7 @@ import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { WritingScreen } from "@/components/writing-screen";
 import { TodayHome } from "@/components/today-home";
+import { CoachStudioScreen } from "@/components/coach-studio/coach-studio-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
@@ -77,8 +78,11 @@ import {
   useVoiceStore,
 } from "@/stores/voice-store";
 
+const COACH_V3_ENABLED = process.env.NEXT_PUBLIC_COACH_V3_ENABLED !== "false";
+
 type NavTabId =
   | "overview"
+  | "coach-studio"
   | "create"
   | "listening"
   | "speaking"
@@ -237,6 +241,7 @@ export function DashboardShell() {
     setStudiedSeconds((prev) => Math.max(prev, dbSeconds));
 
     const activeStudyTabs: NavTabId[] = [
+      "coach-studio",
       "listening",
       "speaking",
       "reading",
@@ -586,6 +591,15 @@ export function DashboardShell() {
       label: t("LEARN", "HỌC TẬP"),
       items: [
         { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
+        ...(COACH_V3_ENABLED
+          ? [
+              {
+                id: "coach-studio" as const,
+                label: t("Coach Studio", "Coach Studio"),
+                icon: Sparkles,
+              },
+            ]
+          : []),
         { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
         { id: "speaking" as const, label: t("Speaking", "Giao tiếp AI"), icon: Mic },
         { id: "toeic" as const, label: t("TOEIC", "Luyện TOEIC"), icon: Award },
@@ -605,6 +619,7 @@ export function DashboardShell() {
 
   const pageTitleMap: Record<NavTabId, string> = {
     overview: t("Overview", "Tổng quan"),
+    "coach-studio": t("Luma Coach Studio v3.1", "Luma Coach Studio v3.1"),
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
@@ -660,6 +675,7 @@ export function DashboardShell() {
     if (typeof window === "undefined") return;
     const validTabs = new Set<NavTabId>([
       "overview",
+      "coach-studio",
       "create",
       "listening",
       "speaking",
@@ -896,6 +912,9 @@ export function DashboardShell() {
     {
       items: [
         { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
+        ...(COACH_V3_ENABLED
+          ? [{ id: "coach-studio" as const, label: t("Coach Studio", "Coach Studio"), icon: Sparkles }]
+          : []),
         { id: "progress", label: t("My Progress", "Tiến độ học tập"), icon: BarChart3 },
       ],
     },
@@ -924,6 +943,7 @@ export function DashboardShell() {
 
   const pandaBreadcrumbLabel: Record<NavTabId, string> = {
     overview: t("Today", "Hôm nay"),
+    "coach-studio": t("Coach Studio", "Coach Studio v3.1"),
     progress: t("My Progress", "Tiến độ học tập"),
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
@@ -1474,7 +1494,7 @@ export function DashboardShell() {
             </div>
           ) : (
             <>
-              {activeTab !== "overview" && !isMobileFocusLesson && (
+              {activeTab !== "overview" && activeTab !== "coach-studio" && !isMobileFocusLesson && (
                 <AiGuidedBar
                   t={t}
                   activeTab={activeTab}
@@ -1482,7 +1502,12 @@ export function DashboardShell() {
                   onToast={showToast}
                 />
               )}
-              {activeTab === "overview" ? (
+              {activeTab === "coach-studio" && COACH_V3_ENABLED ? (
+                <CoachStudioScreen
+                  lang={lang === UiLanguage.VI ? "vi" : "en"}
+                  onSwitchToFreeStudy={() => selectTab("overview")}
+                />
+              ) : activeTab === "overview" ? (
             <div className="w-full">
               <TodayHome
                 t={t}

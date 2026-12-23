@@ -53,11 +53,11 @@
 - [x] Kết nối Curated Bank (tách cứng `PRACTICE` vs `ASSESSMENT_EXAM`), Qualified Free AI (`coach_open_grade` & `coach_teaching_reexplain`, `$0` guard), hàng đợi `pg-boss` (`coach.grade.retry` trong `jobs.service.ts` + `worker.ts`) cho `COMPLETED_PENDING_GRADE`, và workflow báo lỗi 4 trạng thái + tái tính Mastery khi `CONFIRMED_INVALID`.
 - [x] Integration tests (`apps/api/test/coach/phase2-coach-module.spec.ts`): idempotency, ownership isolation, server-trust hints, Mastery Gate `403`/unlock, AI quota 429 → `COMPLETED_PENDING_GRADE` + worker retry recovery, 4-state report recomputation, Option A No-Mic Placement — **16/16 suites, 80/80 tests PASS**, `tsc` & build **PASS**.
 
-### 📋 Phase 3 — Coach Studio UI (Vertical Slice A1–A2 End-to-End) *(Chưa bắt đầu)*
-- [ ] UI Coach Studio tách biệt + công tắc chuyển Free Study (`COACH_V3_ENABLED`).
-- [ ] Màn Onboarding & Adaptive Placement (5 kỹ năng riêng + Option A No-Mic).
-- [ ] Roadmap & Mastery Hub + Reusable Learning Block Player (3 nấc hint, Teaching Loop, báo lỗi câu hỏi, khôi phục khi mất mạng).
-- [ ] Phòng thi Level-Up A1/A2 + Remedial + Học tiếp không giới hạn + Browser QA E2E Desktop & Mobile (Light/Dark, VI/EN).
+### ✅ Phase 3 — Coach Studio UI (Vertical Slice A1–A2 End-to-End) (`PASS`)
+- [x] UI Coach Studio tách biệt (`apps/web/src/components/coach-studio/coach-studio-screen.tsx`) tích hợp vào `DashboardShell` + cờ `NEXT_PUBLIC_COACH_V3_ENABLED` + nút chuyển đổi `GUIDED` ↔ `FREE` (Free Study).
+- [x] Màn Onboarding & Adaptive Placement (`coach-placement-view.tsx`): chọn mục tiêu, CEFR A1–A2, **Option A No-Mic** (`PARTIALLY_VERIFIED`), adaptive staircase từng kỹ năng & chốt hồ sơ CEFR.
+- [x] Roadmap & Mastery Hub + Reusable Learning Block Player (`coach-session-player.tsx`): lọc theo A1/A2 & 5 kỹ năng, 3 nấc hint Server-Trust, Teaching Loop giảng lại tiếng Việt, báo lỗi câu hỏi 4 trạng thái, `idempotencyKey` an toàn khi mất mạng, và banner khôi phục `COMPLETED_PENDING_GRADE`.
+- [x] Phòng thi Level-Up A1/A2, Supplemental Speaking & Remedial (`coach-exam-room.tsx`) + Sổ lỗi Error Bank & Lịch ôn FSRS đến hạn + học tiếp không giới hạn (hỗ trợ Light/Dark, VI/EN, Desktop/Mobile).
 
 ### 📋 Phase 4 — Mở rộng Giáo trình B1–C2 & Specialized Tracks *(Chưa bắt đầu)*
 - [ ] Mở rộng Concepts, Competencies, Practice/Assessment Banks cho B1, B2, C1, C2 (`cefr-core-v1.1`).

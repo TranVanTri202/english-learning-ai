@@ -1,0 +1,460 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Loader2,
+  Mic,
+  MicOff,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import type {
+  CefrLevel,
+  CoachPlacementSessionDto,
+  CompleteCoachPlacementResponseDto,
+} from "@english-learning/contracts";
+import { apiClient } from "@/lib/api";
+
+interface CoachPlacementViewProps {
+  lang: "en" | "vi";
+  onCompleted: () => void;
+  onCancel?: () => void;
+}
+
+const GOALS = [
+  { id: "general", vi: "Tiếng Anh tổng quát (A1 → A2)", en: "General English (A1 → A2)" },
+  { id: "communication", vi: "Giao tiếp đời sống", en: "Daily Communication" },
+  { id: "work", vi: "Công việc & Văn phòng", en: "Work & Office" },
+  { id: "travel", vi: "Du lịch & Dịch vụ", en: "Travel & Service" },
+];
+
+export function CoachPlacementView({
+  lang,
+  onCompleted,
+  onCancel,
+}: CoachPlacementViewProps) {
+  const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
+
+  const [goal, setGoal] = useState("general");
+  const [targetLevel, setTargetLevel] = useState<CefrLevel>("A2");
+  const [hasMicrophone, setHasMicrophone] = useState(true);
+
+  const [session, setSession] = useState<CoachPlacementSessionDto | null>(null);
+  const [summary, setSummary] =
+    useState<CompleteCoachPlacementResponseDto | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [answerText, setAnswerText] = useState("");
+  const [lastFeedback, setLastFeedback] = useState<{
+    score: number;
+    passed: boolean;
+    theta: number;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleStart = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.startCoachPlacement({
+        idempotencyKey: `pl-start-${Date.now()}`,
+        hasMicrophone,
+        targetLevel,
+        goal,
+      });
+      setSession(res);
+      setLastFeedback(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Failed to start placement", "Không thể bắt đầu đánh giá đầu vào"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAnswer = async () => {
+    if (!session?.nextQuestion) return;
+    const q = session.nextQuestion;
+    if (q.inputMode === "CHOICE" && selectedIndex === null) return;
+    if (q.inputMode !== "CHOICE" && !answerText.trim()) return;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.submitCoachPlacementAnswer(session.examId, {
+        idempotencyKey: `pl-ans-${session.examId}-${q.itemKey}`,
+        itemKey: q.itemKey,
+        inputMode: q.inputMode,
+        selectedIndex: q.inputMode === "CHOICE" ? (selectedIndex ?? undefined) : undefined,
+        answerText: q.inputMode !== "CHOICE" ? answerText.trim() : undefined,
+      });
+
+      setLastFeedback({
+        score: res.score,
+        passed: res.passed,
+        theta: res.estimatedTheta,
+      });
+      setSelectedIndex(null);
+      setAnswerText("");
+      setSession({
+        ...session,
+        answeredCount: res.answeredCount,
+        canComplete: res.canComplete,
+        nextQuestion: res.nextQuestion,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Failed to submit answer", "Gửi câu trả lời thất bại"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!session) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.completeCoachPlacement(session.examId);
+      setSummary(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Failed to finalize placement", "Không thể chốt kết quả"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 1. Final Summary View
+  if (summary) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
+          <ShieldCheck className="h-4 w-4" />
+          {t("Placement Completed", "Hoàn tất đánh giá đầu vào")}
+        </div>
+
+        <h2 className="text-2xl font-bold text-[var(--text-primary)]">
+          {t("Your Personalized CEFR Roadmap is Ready", "Lộ trình CEFR cá nhân hóa đã sẵn sàng")}
+        </h2>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">{summary.summaryVi}</p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t("Assessed", "Ước lượng")}
+            </div>
+            <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+              {summary.assessedLevel}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t("Verified", "Đã xác thực")}
+            </div>
+            <div className="mt-1 text-lg font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
+              {summary.verifiedLevel}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t("Start Level", "Cấp bắt đầu")}
+            </div>
+            <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+              {summary.learningLevel}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+              {t("Verification", "Trạng thái")}
+            </div>
+            <div className="mt-1 text-xs font-semibold text-[var(--text-primary)]">
+              {summary.verificationStatus}
+            </div>
+          </div>
+        </div>
+
+        {summary.pendingVoiceCompetencyCodes.length > 0 && (
+          <div className="mt-4 rounded-2xl border border-amber-300/60 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+            <strong>{t("No-Mic Mode (Option A):", "Chế độ Không Micro (Option A):")}</strong>{" "}
+            {t(
+              "Your reading, listening, grammar, and writing roadmap is unlocked. You can verify Speaking later via Supplemental Speaking.",
+              "Lộ trình Nghe, Đọc, Ngữ pháp và Viết đã mở khóa. Bạn có thể bổ sung xác thực kỹ năng Nói bất cứ lúc nào khi có micro.",
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onCompleted}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3F6A58]"
+        >
+          {t("Open Mastery Roadmap", "Mở Lộ trình Mastery")}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  // 2. Onboarding Setup View
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
+        <div className="flex items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#A6A1D9]/20 px-3 py-1 text-xs font-semibold text-[#665F9F] dark:text-[#C5C1F0]">
+            <Compass className="h-4 w-4" />
+            {t("Adaptive Placement · 5 Skills", "Đánh giá đầu vào thích ứng · 5 kỹ năng")}
+          </div>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {t("Back", "Quay lại")}
+            </button>
+          )}
+        </div>
+
+        <h2 className="mt-4 text-2xl font-bold text-[var(--text-primary)]">
+          {t("Let's map your exact starting point", "Xác định đúng điểm xuất phát của bạn")}
+        </h2>
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {t(
+            "Luma Coach adapts difficulty per skill (Listening, Reading, Grammar/Vocab, Writing, Speaking) so you never waste time on things you already know.",
+            "Luma Coach tự điều chỉnh độ khó riêng cho từng kỹ năng (Nghe, Đọc, Ngữ pháp/Từ vựng, Viết, Nói) để bạn không mất thời gian học lại kiến thức đã vững.",
+          )}
+        </p>
+
+        {/* Goal */}
+        <div className="mt-6">
+          <label className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            {t("Learning Goal", "Mục tiêu học tập")}
+          </label>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {GOALS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setGoal(g.id)}
+                className={`rounded-2xl border px-4 py-3 text-left text-sm font-medium transition ${
+                  goal === g.id
+                    ? "border-[#4E7E6A] bg-[#6B9D89]/15 text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#6B9D89]/50"
+                }`}
+              >
+                {lang === "vi" ? g.vi : g.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Target CEFR */}
+        <div className="mt-5">
+          <label className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            {t("Target CEFR Level (Phase 1–3 Scope)", "Mục tiêu CEFR (Phạm vi A1–A2)")}
+          </label>
+          <div className="mt-2 flex gap-2">
+            {(["A1", "A2"] as CefrLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setTargetLevel(lvl)}
+                className={`flex-1 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition ${
+                  targetLevel === lvl
+                    ? "border-[#4E7E6A] bg-[#4E7E6A] text-white"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                }`}
+              >
+                CEFR {lvl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Option A No-Mic Toggle */}
+        <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {hasMicrophone ? (
+                <Mic className="h-5 w-5 text-[#4E7E6A]" />
+              ) : (
+                <MicOff className="h-5 w-5 text-amber-500" />
+              )}
+              <div>
+                <div className="text-sm font-semibold text-[var(--text-primary)]">
+                  {hasMicrophone
+                    ? t("Microphone available (Full 5 skills)", "Có micro (Đánh giá đủ 5 kỹ năng)")
+                    : t("No microphone right now (Option A)", "Hiện không có micro (Option A)")}
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  {hasMicrophone
+                    ? t("Includes Voice Speaking check.", "Bao gồm kiểm tra kỹ năng Nói bằng giọng nói.")
+                    : t(
+                        "Skips Voice Speaking cleanly (PARTIALLY_VERIFIED) — never penalizes your score.",
+                        "Bỏ qua phần Nói giọng nói an toàn (PARTIALLY_VERIFIED) — không làm giảm điểm.",
+                      )}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setHasMicrophone((v) => !v)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[#6B9D89]/10"
+            >
+              {hasMicrophone
+                ? t("Switch to No-Mic", "Chuyển Không Micro")
+                : t("Enable Mic", "Bật Micro")}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+            {error}
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void handleStart()}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3F6A58] disabled:opacity-60"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
+          {t("Start Adaptive Placement", "Bắt đầu Đánh giá đầu vào")}
+        </button>
+      </div>
+    );
+  }
+
+  // 3. Active Question Staircase View
+  const q = session.nextQuestion;
+  const promptText =
+    (typeof q?.payload.question === "string" && q.payload.question) ||
+    (typeof q?.payload.promptEn === "string" && q.payload.promptEn) ||
+    (typeof q?.payload.promptVi === "string" && q.payload.promptVi) ||
+    "";
+  const options = Array.isArray(q?.payload.options)
+    ? q.payload.options.filter((x): x is string => typeof x === "string")
+    : [];
+
+  return (
+    <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
+          {t("Answered", "Đã trả lời")}: {session.answeredCount} / {session.minimumRequiredItems}
+        </span>
+        {q && (
+          <span className="rounded-full bg-[#A6A1D9]/20 px-3 py-1 text-xs font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
+            {q.skill} · CEFR {q.cefrLevel}
+          </span>
+        )}
+      </div>
+
+      {lastFeedback && (
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <CheckCircle2
+              className={`h-4 w-4 ${lastFeedback.passed ? "text-[#4E7E6A]" : "text-amber-500"}`}
+            />
+            {t("Previous score:", "Điểm câu trước:")} <strong>{lastFeedback.score}/100</strong>
+          </span>
+          <span>θ = {lastFeedback.theta.toFixed(2)}</span>
+        </div>
+      )}
+
+      {q ? (
+        <div className="mt-5">
+          <p className="text-base font-semibold leading-relaxed text-[var(--text-primary)]">
+            {promptText}
+          </p>
+
+          {q.inputMode === "CHOICE" && options.length > 0 ? (
+            <div className="mt-4 space-y-2.5">
+              {options.map((opt, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setSelectedIndex(idx)}
+                  className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${
+                    selectedIndex === idx
+                      ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#6B9D89]/60"
+                  }`}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
+                    {String.fromCharCode(65 + idx)}
+                  </span>
+                  <span>{opt}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <textarea
+              rows={4}
+              value={answerText}
+              onChange={(e) => setAnswerText(e.target.value)}
+              placeholder={t("Type your English response here...", "Nhập câu trả lời tiếng Anh của bạn tại đây...")}
+              className="mt-4 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+            />
+          )}
+
+          {error && (
+            <div className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={
+                loading ||
+                (q.inputMode === "CHOICE" ? selectedIndex === null : !answerText.trim())
+              }
+              onClick={() => void handleAnswer()}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3F6A58] disabled:opacity-50"
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t("Submit Answer", "Gửi đáp án")}
+            </button>
+
+            {session.canComplete && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleComplete()}
+                className="rounded-2xl border border-[#4E7E6A] px-4 py-3 text-sm font-semibold text-[#4E7E6A] transition hover:bg-[#6B9D89]/10 dark:text-[#8EC5AE]"
+              >
+                {t("Finish Now", "Chốt kết quả")}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 text-center">
+          <p className="text-sm text-[var(--text-secondary)]">
+            {t(
+              "All adaptive placement questions are complete. Click below to compute your CEFR profile.",
+              "Bạn đã hoàn thành tất cả câu hỏi đánh giá. Nhấn bên dưới để chốt hồ sơ CEFR.",
+            )}
+          </p>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void handleComplete()}
+            className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-3 text-sm font-semibold text-white hover:bg-[#3F6A58]"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {t("Compute My Roadmap", "Tính toán Lộ trình của tôi")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
