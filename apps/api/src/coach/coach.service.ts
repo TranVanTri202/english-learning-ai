@@ -509,7 +509,7 @@ export class CoachService {
       },
     });
 
-    const probes = await this.prisma.coachAssessmentItem.findMany({
+    const allProbes = await this.prisma.coachAssessmentItem.findMany({
       where: {
         bankPool: "ASSESSMENT_EXAM",
         reviewStatus: "ACTIVE",
@@ -517,14 +517,46 @@ export class CoachService {
         ...(dto.hasMicrophone ? {} : { skill: { not: "speaking" } }),
       },
       orderBy: [{ difficultyScore: "asc" }, { code: "asc" }],
-      take: 40,
+      take: 200,
     });
 
-    if (probes.length === 0) {
+    if (allProbes.length === 0) {
       throw new NotFoundException("Placement assessment bank is empty");
     }
 
-    const candidates = probes.map((p, idx) => toQuestionDto(p, `pl-${idx + 1}`));
+    // Stratified selection across ALL skills & difficulty tiers (A1..C2) so the adaptive staircase can climb from PRE_A1 to C2
+    const stratified: CoachAssessmentItem[] = [];
+    for (const skill of ALL_SKILLS) {
+      if (!dto.hasMicrophone && skill === "speaking") continue;
+      const bySkill = allProbes.filter((p) => p.skill === skill);
+      const byLevel = new Map<string, CoachAssessmentItem[]>();
+      for (const item of bySkill) {
+        const arr = byLevel.get(item.cefrLevel) ?? [];
+        arr.push(item);
+        byLevel.set(item.cefrLevel, arr);
+      }
+      // Round-robin across CEFR levels so every level (A1..C2) is represented for adaptive staircase
+      let added = 0;
+      let round = 0;
+      while (added < 12) {
+        let progressed = false;
+        for (const lvl of ["A1", "A2", "B1", "B2", "C1", "C2"]) {
+          const bucket = byLevel.get(lvl);
+          if (bucket && bucket[round]) {
+            stratified.push(bucket[round]!);
+            added += 1;
+            progressed = true;
+            if (added >= 12) break;
+          }
+        }
+        if (!progressed) break;
+        round += 1;
+      }
+    }
+
+    const candidates = stratified.map((p, idx) =>
+      toQuestionDto(p, `pl-${idx + 1}`),
+    );
     const initialSkillStates: Record<CoachSkill, PlacementSkillState> = {
       listening: createInitialPlacementSkillState("listening", dto.hasMicrophone),
       reading: createInitialPlacementSkillState("reading", dto.hasMicrophone),
@@ -824,14 +856,29 @@ export class CoachService {
 
     const answeredKeys = new Set(Object.keys(answeredMap));
     const answeredCount = answeredKeys.size;
-    const minItems = exam.hasMicrophone ? 5 : 4;
+    // Match COACH_POLICY_V1.placement: 4 closed per skill (grammarVocab/listening/reading) + 2 open per skill (writing/speaking)
+    const activeSkills = ALL_SKILLS.filter(
+      (sk) => exam.hasMicrophone || sk !== "speaking",
+    );
+    const minItems = activeSkills.reduce((sum, sk) => {
+      const targetForSkill =
+        sk === "writing" || sk === "speaking"
+          ? COACH_POLICY_V1.placement.minOpenItemsPerSkill
+          : COACH_POLICY_V1.placement.minClosedItemsPerSkill;
+      const avail = items.filter((i) => i.skill === sk).length;
+      return sum + Math.min(targetForSkill, avail);
+    }, 0);
 
     let nextQuestion: CoachPlacementQuestionDto | null = null;
-    for (const skill of ALL_SKILLS) {
-      if (!exam.hasMicrophone && skill === "speaking") continue;
+    for (const skill of activeSkills) {
       const st =
         skillStates[skill] ??
         createInitialPlacementSkillState(skill, exam.hasMicrophone);
+      const requiredForSkill =
+        skill === "writing" || skill === "speaking"
+          ? COACH_POLICY_V1.placement.minOpenItemsPerSkill
+          : COACH_POLICY_V1.placement.minClosedItemsPerSkill;
+
       const skillCandidates: PlacementItemCandidate[] = items
         .filter((i) => i.skill === skill && !answeredKeys.has(i.itemKey))
         .map((i) => ({
@@ -842,7 +889,7 @@ export class CoachService {
           isOpenEnded: i.inputMode !== "CHOICE",
         }));
 
-      if (st.responses.length < 2 && skillCandidates.length > 0) {
+      if (st.responses.length < requiredForSkill && skillCandidates.length > 0) {
         const picked = selectNextPlacementItem(st, skillCandidates);
         if (picked) {
           nextQuestion = items.find((i) => i.itemKey === picked.id) ?? null;
@@ -1839,7 +1886,7 @@ export class CoachService {
             : { skill: { not: "speaking" } }),
       },
       orderBy: [{ skill: "asc" }, { code: "asc" }],
-      take: 40,
+      take: 80,
     });
 
     if (examPool.length === 0) {
@@ -1854,15 +1901,61 @@ export class CoachService {
       return aUsed - bUsed;
     });
 
-    const targetCount =
+    // Balanced multi-skill blueprint allocation:
+    // - LEVEL_UP: 15 items (3 per skill across all 5 skills, or 12 without mic)
+    // - WEEKLY_CHECK: 10 items (2 per skill)
+    // - CHALLENGE: 10 items (2 per skill)
+    // - SUPPLEMENTAL_SPEAKING: 4 speaking items
+    const perSkillQuota =
       dto.examType === "SUPPLEMENTAL_SPEAKING"
-        ? 3
+        ? 4
         : dto.examType === "LEVEL_UP"
-          ? 10
-          : 5;
-    const selectedItems = freshFirst
-      .slice(0, targetCount)
-      .map((item, idx) => toQuestionDto(item, `ex-${idx + 1}`));
+          ? 3
+          : 2;
+
+    const skillsToAllocate: CoachSkill[] =
+      dto.examType === "SUPPLEMENTAL_SPEAKING"
+        ? ["speaking"]
+        : hasMic
+          ? ALL_SKILLS
+          : ALL_SKILLS.filter((s) => s !== "speaking");
+
+    const pickedPool: CoachAssessmentItem[] = [];
+    const pickedIds = new Set<string>();
+    for (const sk of skillsToAllocate) {
+      const candidatesForSkill = freshFirst.filter(
+        (it) => it.skill === sk && !pickedIds.has(it.id),
+      );
+      for (const it of candidatesForSkill.slice(0, perSkillQuota)) {
+        pickedPool.push(it);
+        pickedIds.add(it.id);
+      }
+    }
+
+    // Fallback fill if a specialized/higher level has fewer items per skill
+    const minTotal =
+      dto.examType === "SUPPLEMENTAL_SPEAKING"
+        ? 4
+        : dto.examType === "LEVEL_UP"
+          ? hasMic
+            ? 15
+            : 12
+          : hasMic
+            ? 10
+            : 8;
+    if (pickedPool.length < minTotal) {
+      for (const it of freshFirst) {
+        if (!pickedIds.has(it.id)) {
+          pickedPool.push(it);
+          pickedIds.add(it.id);
+          if (pickedPool.length >= minTotal) break;
+        }
+      }
+    }
+
+    const selectedItems = pickedPool.map((item, idx) =>
+      toQuestionDto(item, `ex-${idx + 1}`),
+    );
 
     const exam = await this.prisma.coachExam.create({
       data: {

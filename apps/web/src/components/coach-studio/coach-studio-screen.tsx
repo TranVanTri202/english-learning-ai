@@ -296,8 +296,8 @@ export function CoachStudioScreen({
             </h1>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
               {t(
-                "First, take a quick 3-minute placement check so AI knows your level and prepares the right lessons for you.",
-                "Trước tiên, hãy làm bài kiểm tra đầu vào nhanh (~3 phút) để AI biết đúng trình độ của bạn và chọn bài học vừa sức nhất.",
+                "Take a 16-question adaptive placement test across all 5 skills (14 without mic) so AI accurately measures your exact CEFR level (Pre-A1 to C2).",
+                "Làm bài đánh giá đầu vào thích ứng 16 câu phủ đủ 5 kỹ năng (14 câu nếu không dùng micro) để AI đo chính xác trình độ CEFR của bạn từ Pre-A1 đến C2.",
               )}
             </p>
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -307,7 +307,7 @@ export function CoachStudioScreen({
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-7 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6A58]"
               >
                 <Sparkles className="h-4 w-4" />
-                {t("Start 3-Min Placement Test", "Làm bài test đầu vào (~3 phút)")}
+                {t("Start Placement Test (16 Qs)", "Làm bài đánh giá đầu vào (16 câu)")}
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
@@ -698,10 +698,10 @@ export function CoachStudioScreen({
             >
               <div>
                 <div className="text-sm font-bold">
-                  {t(`Level ${masteryGate.level} Promotion Exam`, `Thi lên cấp ${masteryGate.level}`)}
+                  {t(`Level ${masteryGate.level} Promotion Exam (15 Qs)`, `Thi lên cấp ${masteryGate.level} (15 câu · 5 kỹ năng)`)}
                 </div>
                 <div className="mt-0.5 text-xs text-white/80">
-                  {t("Official level promotion test", "Bài thi tổng hợp để lên trình chính thức")}
+                  {t("3 items per skill · Official level promotion", "Đủ 3 câu/kỹ năng (Nghe, Đọc, Ngữ pháp, Viết, Nói)")}
                 </div>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0" />
@@ -716,10 +716,10 @@ export function CoachStudioScreen({
             >
               <div>
                 <div className="text-sm font-bold text-[var(--text-primary)]">
-                  {t("Weekly Checkup", "Kiểm tra nhanh hàng tuần")}
+                  {t("Weekly Checkup (10 Qs)", "Kiểm tra hàng tuần (10 câu)")}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  {t("5 quick questions to test retention", "5 câu kiểm tra nhanh trí nhớ của bạn")}
+                  {t("2 items per skill to verify retention", "2 câu mỗi kỹ năng để kiểm tra độ nhớ dài hạn")}
                 </div>
               </div>
               <Clock className="h-4 w-4 shrink-0 text-[#5E5696]" />

@@ -695,7 +695,10 @@ describe("Phase 2 — CoachModule Backend Integration", () => {
       hasMicrophone: true,
     });
 
-    expect(exam.items.length).toBeGreaterThanOrEqual(5);
+    expect(exam.items.length).toBeGreaterThanOrEqual(10);
+    // Verify balanced multi-skill coverage across all 5 skills (not 100% grammarVocab!)
+    const coveredSkills = new Set(exam.items.map((it) => it.skill));
+    expect(coveredSkills.size).toBe(5);
     // Verify 0 PRACTICE items leaked into ASSESSMENT_EXAM
     for (const it of exam.items) {
       expect(it.itemCode.startsWith("exam:")).toBe(true);
