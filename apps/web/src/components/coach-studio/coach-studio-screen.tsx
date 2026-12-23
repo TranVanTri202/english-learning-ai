@@ -17,6 +17,7 @@ import {
   Play,
   RefreshCw,
   Sparkles,
+  Volume2,
 } from "lucide-react";
 import type {
   CefrLevel,
@@ -24,6 +25,7 @@ import type {
   CoachSkillDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { speakText } from "@/lib/speech";
 import { CoachExamRoom } from "./coach-exam-room";
 import { CoachMarkdown } from "./coach-markdown";
 import { CoachPlacementView } from "./coach-placement-view";
@@ -1045,91 +1047,343 @@ export function CoachStudioScreen({
   }
 
   // ============================================================================
-  // SECTION 4: SỔ LỖI & ÔN TẬP
+  // SECTION 4: SỔ LỖI & ÔN TẬP (Redesigned structured cards + TTS + FSRS)
   // ============================================================================
+  const mistakes = mistakesQuery.data ?? [];
+  const dueReviews = reviewsQuery.data ?? [];
+  const activeMistakeTotal = mistakes.filter((m) => m.status !== "MASTERED").length;
+  const masteredMistakeTotal = mistakes.filter((m) => m.status === "MASTERED").length;
+
+  const parseMistakeCard = (raw: string | null | undefined) => {
+    if (!raw) return { corrected: null, natural: null, detail: null };
+    let text = raw.trim();
+    // If legacy DB row was truncated mid-sentence at 600 chars, trim cleanly to last sentence boundary
+    if (text.length >= 580 && !/[.!?…”"]$/.test(text)) {
+      const lastBoundary = Math.max(
+        text.lastIndexOf("."),
+        text.lastIndexOf("!"),
+        text.lastIndexOf("?"),
+      );
+      if (lastBoundary > 120) {
+        text = text.slice(0, lastBoundary + 1);
+      }
+    }
+
+    let corrected: string | null = null;
+    let natural: string | null = null;
+    let detail = text;
+
+    const corrMatch = detail.match(
+      /\*\*Câu đã sửa:\*\*\s*([\s\S]*?)(?=\*\*Cách nói tự nhiên hơn:\*\*|\n|$)/i,
+    );
+    if (corrMatch?.[1]) {
+      corrected = corrMatch[1].trim().replace(/\.+$/, "") + ".";
+      detail = detail.replace(corrMatch[0], "").trim();
+    }
+
+    const natMatch = detail.match(
+      /\*\*Cách nói tự nhiên hơn:\*\*\s*([\s\S]*?)(?=\n|Câu của bạn|Lỗi chính|Giải thích|$)/i,
+    );
+    if (natMatch?.[1]) {
+      // Split at first Vietnamese explanation marker if they were on the same line
+      const rawNat = natMatch[1].trim();
+      const splitIdx = rawNat.search(
+        /\.\s+(?:Câu của bạn|Lỗi|Chú ý|Trong câu|Bạn cần|1\)|Thì:|Mạo từ:)/,
+      );
+      if (splitIdx > 0) {
+        natural = rawNat.slice(0, splitIdx + 1).trim();
+        detail = rawNat.slice(splitIdx + 1).trim() + (detail.replace(natMatch[0], "").trim() ? "\n" + detail.replace(natMatch[0], "").trim() : "");
+      } else {
+        natural = rawNat;
+        detail = detail.replace(natMatch[0], "").trim();
+      }
+    }
+
+    return {
+      corrected,
+      natural,
+      detail: detail.replace(/^\s*\n+/, "").trim() || null,
+    };
+  };
+
+  const mistakeStatusMeta = (status: string) => {
+    if (status === "MASTERED") {
+      return {
+        label: t("Fixed", "Đã khắc phục"),
+        cls: "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]",
+      };
+    }
+    if (status === "REVIEWING" || status === "FIXED_IN_SESSION") {
+      return {
+        label: t("In Review", "Đang củng cố"),
+        cls: "bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300",
+      };
+    }
+    return {
+      label: t("Needs Fix", "Cần sửa"),
+      cls: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
+    };
+  };
+
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-12">
       {errorBanner}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
-            {t("Mistakes to Fix", "Các lỗi hay mắc")}
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {t(
-              "AI tracks your recurring mistakes so you can fix them for good.",
-              "AI tự động ghi chú các lỗi bạn hay gặp để luyện cho đến khi hết sai.",
-            )}
-          </p>
+
+      {/* Compact Top Overview Strip */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            {t("Active Mistakes", "Lỗi đang theo dõi")}
+          </div>
+          <div className="mt-1 text-2xl font-extrabold text-rose-600 dark:text-rose-400">
+            {activeMistakeTotal}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            {t("Fixed & Mastered", "Đã khắc phục")}
+          </div>
+          <div className="mt-1 text-2xl font-extrabold text-[#4E7E6A] dark:text-[#8EC5AE]">
+            {masteredMistakeTotal}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-xs">
+          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            {t("Due Reviews Today", "Bài ôn hôm nay")}
+          </div>
+          <div className="mt-1 text-2xl font-extrabold text-[#5E5696] dark:text-[#C5C1F0]">
+            {dueReviews.length}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* LEFT (7 cols): Structured Mistake Notebook */}
+        <div className="space-y-3.5 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+                {t("Smart Mistake Notebook", "Sổ tay lỗi hay mắc")}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {t(
+                  "Compare your sentence against native phrasing and listen to reinforce correct patterns.",
+                  "So sánh câu bạn viết với cách nói bản xứ và bấm loa nghe lại để nhớ chuẩn.",
+                )}
+              </p>
+            </div>
+          </div>
+
           {mistakesQuery.isLoading ? (
-            <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
-          ) : (mistakesQuery.data ?? []).length === 0 ? (
-            <div className="mt-4 rounded-2xl bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-secondary)]">
-              {t("No mistakes recorded yet. Keep practicing!", "Chưa có lỗi nào được ghi nhận. Bạn đang làm rất tốt!")}
+            <div className="flex min-h-[160px] items-center justify-center rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+              <Loader2 className="h-5 w-5 animate-spin text-[#4E7E6A]" />
+            </div>
+          ) : mistakes.length === 0 ? (
+            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-[#4E7E6A]" />
+              <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">
+                {t("No mistakes recorded yet!", "Chưa có lỗi nào được ghi nhận!")}
+              </div>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {t(
+                  "Keep practicing — Luma will automatically save any recurring grammar or usage slips here.",
+                  "Bạn đang làm rất tốt! Khi có lỗi ngữ pháp hoặc dùng từ lặp lại, Luma sẽ tự động ghi chú tại đây.",
+                )}
+              </p>
             </div>
           ) : (
-            <div className="mt-4 space-y-2.5">
-              {(mistakesQuery.data ?? []).map((m) => (
-                <div
-                  key={m.id}
-                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {m.conceptTitleVi ||
-                        m.conceptCode
-                          .replace(/^concept:/, "")
-                          .replace(/-/g, " ")}
-                    </span>
-                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                      ×{m.occurrences}
-                    </span>
-                  </div>
-                  {m.explanationVi && (
-                    <div className="mt-1.5 text-[var(--text-secondary)]">
-                      <CoachMarkdown text={m.explanationVi} />
+            <div className="space-y-3.5">
+              {mistakes.map((m) => {
+                const parsed = parseMistakeCard(m.explanationVi);
+                const st = mistakeStatusMeta(m.status);
+                const hasReadableSample =
+                  Boolean(m.lastWrongSample) &&
+                  !/^\d+$/.test((m.lastWrongSample ?? "").trim());
+
+                return (
+                  <div
+                    key={m.id}
+                    className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs transition hover:border-[#6B9D89]/50"
+                  >
+                    {/* Header row */}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-extrabold text-[var(--text-primary)]">
+                          {m.conceptTitleVi ||
+                            m.conceptCode
+                              .replace(/^concept:/, "")
+                              .replace(/-/g, " ")}
+                        </h3>
+                        <div className="text-[11px] text-[var(--text-secondary)]">
+                          {t("Last seen:", "Gặp gần nhất:")}{" "}
+                          {m.lastSeenAt.slice(0, 10)}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${st.cls}`}
+                        >
+                          {st.label}
+                        </span>
+                        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                          ×{m.occurrences}
+                        </span>
+                      </div>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {/* Visual comparison boxes */}
+                    <div className="mt-3.5 space-y-2 text-xs">
+                      {hasReadableSample && (
+                        <div className="rounded-2xl border border-rose-200/60 bg-rose-50/50 px-3.5 py-2.5 dark:border-rose-900/40 dark:bg-rose-950/20">
+                          <div className="text-[10.5px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                            ✗ {t("Your previous answer", "Câu bạn đã viết")}
+                          </div>
+                          <div className="mt-0.5 text-[var(--text-primary)] line-through decoration-rose-400/70">
+                            {m.lastWrongSample}
+                          </div>
+                        </div>
+                      )}
+
+                      {parsed.corrected && (
+                        <div className="flex items-start justify-between gap-2.5 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 px-3.5 py-2.5">
+                          <div>
+                            <div className="text-[10.5px] font-bold uppercase tracking-wide text-[#3E6A58] dark:text-[#8EC5AE]">
+                              ✓ {t("Corrected sentence", "Câu sửa chuẩn")}
+                            </div>
+                            <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                              {parsed.corrected}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => speakText(parsed.corrected!, 0.95)}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#4E7E6A]/15 text-[#3E6A58] hover:bg-[#4E7E6A]/25 dark:text-[#8EC5AE]"
+                            title={t("Listen", "Nghe phát âm")}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {parsed.natural && (
+                        <div className="flex items-start justify-between gap-2.5 rounded-2xl border border-[#A6A1D9]/40 bg-[#A6A1D9]/12 px-3.5 py-2.5">
+                          <div>
+                            <div className="text-[10.5px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
+                              ✨ {t("More natural phrasing", "Cách nói bản xứ tự nhiên")}
+                            </div>
+                            <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                              {parsed.natural}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => speakText(parsed.natural!, 0.95)}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#5E5696]/15 text-[#5E5696] hover:bg-[#5E5696]/25 dark:text-[#C5C1F0]"
+                            title={t("Listen", "Nghe phát âm")}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {parsed.detail && (
+                        <div className="rounded-2xl bg-[var(--bg-surface)] px-3.5 py-3 leading-relaxed text-[var(--text-secondary)]">
+                          <div className="mb-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--text-primary)]">
+                            💡 {t("Why & How to fix", "Giải thích từ Gia sư Luma")}
+                          </div>
+                          <CoachMarkdown text={parsed.detail} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Action footer */}
+                    <div className="mt-3.5 flex items-center justify-end border-t border-[var(--border-subtle)] pt-3">
+                      <button
+                        type="button"
+                        disabled={startSessionMutation.isPending}
+                        onClick={() => startSessionMutation.mutate(undefined)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#3F6A58] disabled:opacity-50"
+                      >
+                        <Play className="h-3 w-3 fill-current" />
+                        {t("Practice Now", "Luyện sửa lỗi ngay")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
-            {t("Due Reviews Today", "Bài ôn tập hôm nay")}
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {t(
-              "Review right before you forget to build long-term memory.",
-              "Ôn lại đúng lúc sắp quên giúp bạn nhớ lâu gấp nhiều lần.",
-            )}
-          </p>
+        {/* RIGHT (5 cols): FSRS Spaced Repetition Queue */}
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+                {t("Due Reviews Today", "Bài ôn tập hôm nay")}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {t(
+                  "FSRS schedules each topic right before you forget.",
+                  "Thuật toán FSRS nhắc ôn đúng lúc sắp quên giúp nhớ lâu gấp nhiều lần.",
+                )}
+              </p>
+            </div>
+          </div>
+
           {reviewsQuery.isLoading ? (
-            <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
-          ) : (reviewsQuery.data ?? []).length === 0 ? (
-            <div className="mt-4 rounded-2xl bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-secondary)]">
-              {t("You are all caught up today!", "Hôm nay bạn đã ôn xong hết rồi!")}
+            <div className="flex min-h-[140px] items-center justify-center">
+              <Loader2 className="h-5 w-5 animate-spin text-[#4E7E6A]" />
+            </div>
+          ) : dueReviews.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-[#6B9D89]/30 bg-[#6B9D89]/8 p-6 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6B9D89]/20 text-[#4E7E6A]">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">
+                {t("You are all caught up today!", "Hôm nay bạn đã ôn xong hết rồi!")}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                {t(
+                  "No topics are overdue right now. Ready to learn a new lesson or strengthen your mistakes?",
+                  "Hiện không có chủ điểm nào sắp quên. Bạn có thể học tiếp bài mới để tăng tiến độ lên cấp!",
+                )}
+              </p>
+              <button
+                type="button"
+                disabled={startSessionMutation.isPending}
+                onClick={() => startSessionMutation.mutate(undefined)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-4 py-2 text-xs font-bold text-white hover:bg-[#3F6A58] disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t("Start New Lesson", "Học bài mới ngay")}
+              </button>
             </div>
           ) : (
             <div className="mt-4 space-y-2.5">
-              {(reviewsQuery.data ?? []).map((r) => (
+              {dueReviews.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs transition hover:border-[#6B9D89]"
                 >
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#4E7E6A]" />
-                    <span className="font-bold text-[var(--text-primary)]">
-                      {r.targetTitleVi ||
-                        r.targetKey.replace(/^(cefr|spec):/, "").replace(/-/g, " ")}
-                    </span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#6B9D89]/15 text-[#4E7E6A]">
+                      <BookOpen className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-[var(--text-primary)]">
+                        {r.targetTitleVi ||
+                          r.targetKey.replace(/^(cefr|spec):/, "").replace(/-/g, " ")}
+                      </div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">
+                        {t(`Reviewed ${r.reps} times`, `Đã ôn ${r.reps} lần`)}
+                      </div>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => startSessionMutation.mutate(r.targetKey)}
-                    className="rounded-xl bg-[#4E7E6A] px-3 py-1.5 font-semibold text-white hover:bg-[#3F6A58]"
+                    className="shrink-0 rounded-xl bg-[#4E7E6A] px-3.5 py-2 font-bold text-white hover:bg-[#3F6A58]"
                   >
                     {t("Review", "Ôn ngay")}
                   </button>

@@ -336,6 +336,14 @@ export class CoachMasteryPersistenceService {
           COACH_POLICY_V1,
         );
 
+        const cleanExplanation = (() => {
+          const raw = params.explanationVi.trim();
+          if (raw.length <= 2400) return raw;
+          const cut = raw.slice(0, 2400);
+          const lastDot = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
+          return lastDot > 200 ? cut.slice(0, lastDot + 1) : cut;
+        })();
+
         await tx.coachConceptMistake.upsert({
           where: {
             userId_conceptCode: {
@@ -353,8 +361,8 @@ export class CoachMasteryPersistenceService {
             firstReviewPassAt: nextMistake.firstReviewPassAt,
             lastWrongSample: passedAttempt
               ? null
-              : params.learnerAnswerText.slice(0, 400),
-            explanationVi: params.explanationVi.slice(0, 600),
+              : params.learnerAnswerText.slice(0, 600),
+            explanationVi: cleanExplanation,
             lastSeenAt: now,
           },
           update: {
@@ -365,8 +373,10 @@ export class CoachMasteryPersistenceService {
             firstReviewPassAt: nextMistake.firstReviewPassAt,
             lastWrongSample: passedAttempt
               ? existingMistake?.lastWrongSample ?? null
-              : params.learnerAnswerText.slice(0, 400),
-            explanationVi: params.explanationVi.slice(0, 600),
+              : params.learnerAnswerText.slice(0, 600),
+            explanationVi: passedAttempt
+              ? existingMistake?.explanationVi || cleanExplanation
+              : cleanExplanation,
             lastSeenAt: now,
             version: { increment: 1 },
           },
