@@ -28,6 +28,12 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
     queryFn: () => apiClient.getProgressSummary(),
   });
 
+  const coachProfileQuery = useQuery({
+    queryKey: ["coach-v3-profile"],
+    queryFn: () => apiClient.getCoachProfile(),
+    retry: false,
+  });
+
   const adminConfigsQuery = useQuery({
     queryKey: ["admin-ai-configs"],
     queryFn: () => apiClient.getAdminAiConfigs(),
@@ -66,16 +72,67 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
   const overallMastery = Math.round(
     activeSkills.reduce((a, b) => a + b, 0) / activeSkills.length,
   );
-  const estimatedCefr =
+  const CEFR_META: Record<string, { rank: number; next: string; labelVi: string; labelEn: string }> = {
+    A1: { rank: 1, next: "A2", labelVi: "Căn bản", labelEn: "Beginner" },
+    A2: { rank: 2, next: "B1", labelVi: "Sơ trung cấp", labelEn: "Elementary" },
+    B1: { rank: 3, next: "B2", labelVi: "Trung cấp", labelEn: "Intermediate" },
+    B2: { rank: 4, next: "C1", labelVi: "Trung cao cấp", labelEn: "Upper-Intermediate" },
+    C1: { rank: 5, next: "C2", labelVi: "Cao cấp", labelEn: "Advanced" },
+    C2: { rank: 6, next: "C2+", labelVi: "Thành thạo", labelEn: "Mastery" },
+  };
+  const freeStudyCefrCode =
     overallMastery >= 85
-      ? { level: "C1", next: "C2", labelVi: "Cao cấp", labelEn: "Advanced" }
+      ? "C1"
       : overallMastery >= 68
-        ? { level: "B2", next: "C1", labelVi: "Trung cao cấp", labelEn: "Upper-Intermediate" }
+        ? "B2"
         : overallMastery >= 48
-          ? { level: "B1", next: "B2", labelVi: "Trung cấp", labelEn: "Intermediate" }
+          ? "B1"
           : overallMastery >= 25
-            ? { level: "A2", next: "B1", labelVi: "Sơ trung cấp", labelEn: "Elementary" }
-            : { level: "A1", next: "A2", labelVi: "Căn bản", labelEn: "Beginner" };
+            ? "A2"
+            : "A1";
+  const coachCefrCode = coachProfileQuery.data?.learningLevel ?? null;
+  const resolvedCefrCode =
+    coachCefrCode &&
+    (CEFR_META[coachCefrCode]?.rank ?? 0) >= (CEFR_META[freeStudyCefrCode]?.rank ?? 0)
+      ? coachCefrCode
+      : freeStudyCefrCode;
+  const resolvedMeta = CEFR_META[resolvedCefrCode] ?? CEFR_META.A1!;
+  const estimatedCefr = {
+    level: resolvedCefrCode,
+    next: resolvedMeta.next,
+    labelVi: resolvedMeta.labelVi,
+    labelEn: resolvedMeta.labelEn,
+  };
+
+  const formatSkillLabel = (raw: string) => {
+    const map: Record<string, [string, string]> = {
+      LISTENING: ["Listening", "Luyện nghe"],
+      SPEAKING: ["Speaking", "Giao tiếp"],
+      TRANSLATION: ["Translation", "Luyện dịch"],
+      WRITING: ["Writing", "Luyện viết"],
+      TOEIC: ["TOEIC", "Luyện TOEIC"],
+      VOCABULARY: ["Vocabulary", "Từ vựng"],
+    };
+    const found = map[raw.toUpperCase()];
+    return found ? t(found[0], found[1]) : raw;
+  };
+  const formatCategoryLabel = (raw: string) => {
+    const map: Record<string, [string, string]> = {
+      GRAMMAR: ["Grammar", "Ngữ pháp"],
+      SPELLING: ["Spelling", "Chính tả"],
+      WORD_CHOICE: ["Word Choice", "Chọn từ"],
+      NATURALNESS: ["Naturalness", "Độ tự nhiên"],
+      STRUCTURE: ["Structure", "Cấu trúc câu"],
+    };
+    const found = map[raw.toUpperCase()];
+    return found ? t(found[0], found[1]) : raw;
+  };
+  const formatCompletionTitle = (title: string) =>
+    title === "Translation Practice"
+      ? t("Translation Practice", "Luyện dịch Việt - Anh")
+      : title === "Listening Drill"
+        ? t("Listening Drill", "Bài luyện nghe")
+        : title;
 
   const localReadingDone = (() => {
     if (typeof window === "undefined") return 0;
@@ -626,9 +683,11 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-[12.5px] font-bold truncate">{item.title}</div>
+                    <div className="text-[12.5px] font-bold truncate">
+                      {formatCompletionTitle(item.title)}
+                    </div>
                     <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                      {item.skill} · {item.completedAt.slice(0, 10)}
+                      {formatSkillLabel(item.skill)} · {item.completedAt.slice(0, 10)}
                     </div>
                   </div>
                   <span
@@ -690,7 +749,7 @@ export function ProgressScreen({ t, isAdmin, onToast }: ProgressScreenProps) {
               >
                 <div className="flex items-center justify-between text-[11px] font-semibold">
                   <span style={{ color: "var(--accent-warm-text)" }}>
-                    {m.sourceType} · {m.category}
+                    {formatSkillLabel(m.sourceType)} · {formatCategoryLabel(m.category)}
                   </span>
                   <span style={{ color: "var(--text-muted)" }}>x{m.occurrenceCount}</span>
                 </div>

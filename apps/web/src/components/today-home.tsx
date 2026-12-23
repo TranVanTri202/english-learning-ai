@@ -708,7 +708,7 @@ export function TodayHome({
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <BookOpen className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                  <span className="truncate">{t("Daily Reading", "Luyện đọc hôm nay")}</span>
+                  <span className="leading-snug">{t("Daily Reading", "Luyện đọc hôm nay")}</span>
                 </div>
                 <span className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                   ✨ {t("New", "Mới")}
@@ -744,7 +744,7 @@ export function TodayHome({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[14.5px] font-extrabold">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="truncate">{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
+                  <span className="leading-snug">{t("Quick TOEIC Drill", "Luyện nhanh TOEIC")}</span>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
                   <span>🔥</span>
@@ -934,7 +934,7 @@ export function TodayHome({
               <div className="space-y-1">
                 <div className="font-bold">{t("No lessons yet", "Chưa có bài học nào")}</div>
                 <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-                  {t("Paste a YouTube/TikTok/Facebook link or upload audio to start.", "Dán link YouTube/Facebook/TikTok hoặc tải file audio để bắt đầu.")}
+                  {t("Paste a YouTube, TikTok, or Facebook link to start.", "Dán link YouTube, TikTok hoặc Facebook để tạo bài nghe AI.")}
                 </p>
               </div>
               <button

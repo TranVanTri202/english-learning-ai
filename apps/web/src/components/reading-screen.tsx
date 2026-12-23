@@ -176,6 +176,17 @@ export function ReadingScreen({
   const [vocabLookup, setVocabLookup] = useState<VocabularyLookupResponseDto | null>(null);
 
   useEffect(() => {
+    if (!vocabModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setVocabModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [vocabModalOpen]);
+
+  useEffect(() => {
     onFocusModeChange?.(Boolean(selectedStory));
     return () => onFocusModeChange?.(false);
   }, [selectedStory, onFocusModeChange]);

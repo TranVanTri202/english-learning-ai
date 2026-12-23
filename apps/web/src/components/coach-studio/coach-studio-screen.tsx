@@ -277,7 +277,7 @@ export function CoachStudioScreen({
       <div className="pb-12">
         <CoachPlacementView
           lang={lang}
-          defaultTargetLevel={profile.targetLevel}
+          defaultTargetLevel={profile.learningLevel}
           onCompleted={() => {
             refreshAll();
             setPlacementOpen(false);

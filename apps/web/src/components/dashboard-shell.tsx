@@ -1919,8 +1919,8 @@ export function DashboardShell() {
 
                           <p className="text-[12.5px] sm:text-[13.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                             {t(
-                              "Paste any YouTube, TikTok, or audio/video link — AI generates bilingual subtitles, dictation exercises, and smart vocabulary.",
-                              "Dán link YouTube, TikTok hoặc tải audio/video lên — AI tự tạo phụ đề song ngữ, bài nghe chép chính tả và lưu từ vựng.",
+                              "Paste any YouTube, TikTok, or Facebook video link — AI generates bilingual subtitles, dictation exercises, and smart vocabulary.",
+                              "Dán link YouTube, TikTok hoặc Facebook — AI tự tạo phụ đề song ngữ, bài nghe chép chính tả và lưu từ vựng.",
                             )}
                           </p>
 

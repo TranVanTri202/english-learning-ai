@@ -2580,7 +2580,7 @@ export function TranslationScreen({
         <div className="mx-auto max-w-[920px] space-y-5 px-3 pt-2.5 pb-6 lg:px-0 lg:pt-0 lg:pb-0">
           {/* Upgraded Unified Focus Studio Top Bar */}
           <div
-            className="sticky top-0 z-20 -mx-3 px-3 py-2.5 lg:mx-0 lg:px-0 backdrop-blur-md space-y-3"
+            className="sticky top-14 sm:top-16 z-20 -mx-3 px-3 py-2.5 lg:mx-0 lg:px-0 backdrop-blur-md space-y-3"
             style={{ backgroundColor: "color-mix(in srgb, var(--bg-canvas) 88%, transparent)" }}
           >
             <div className="flex items-center justify-between gap-2">
