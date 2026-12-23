@@ -98,6 +98,9 @@ export function CoachSessionPlayer({
   const [askingTutor, setAskingTutor] = useState(false);
   const [correctStreak, setCorrectStreak] = useState(0);
   const [lastMasteryScore, setLastMasteryScore] = useState<number | null>(null);
+  const [sessionMistakes, setSessionMistakes] = useState<
+    Array<{ itemKey: string; questionNo: number; note: string }>
+  >([]);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const block = session.blocks[activeIdx];
@@ -298,10 +301,36 @@ export function CoachSessionPlayer({
               {t("Topic Mastery", "Độ thành thạo")}
             </div>
             <div className="mt-1 text-xl font-extrabold text-[#5E5696] dark:text-[#C5C1F0]">
-              {lastMasteryScore !== null ? `${lastMasteryScore}%` : "✓"}
+              {lastMasteryScore !== null && lastMasteryScore > 0
+                ? `${lastMasteryScore}%`
+                : `${avgScore}%`}
             </div>
           </div>
         </div>
+
+        {sessionMistakes.length > 0 && (
+          <div className="mt-5 rounded-2xl border border-amber-200/70 bg-amber-50/50 p-4 text-left dark:border-amber-800/40 dark:bg-amber-950/20">
+            <div className="text-xs font-bold text-amber-800 dark:text-amber-300">
+              {t(
+                `Notes saved to Mistake Bank (${sessionMistakes.length}):`,
+                `Điểm cần lưu ý đã lưu vào Sổ lỗi (${sessionMistakes.length}):`,
+              )}
+            </div>
+            <ul className="mt-2 space-y-1.5 text-xs text-[var(--text-secondary)]">
+              {sessionMistakes.map((m) => (
+                <li key={m.itemKey} className="flex items-start gap-2">
+                  <span className="mt-0.5 font-bold text-amber-600">•</span>
+                  <span>
+                    <strong className="text-[var(--text-primary)]">
+                      {t(`Q${m.questionNo}`, `Câu ${m.questionNo}`)}:
+                    </strong>{" "}
+                    {m.note}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
           {onStartNextLesson && (
@@ -391,6 +420,9 @@ export function CoachSessionPlayer({
         tone: "hint",
         text: `💡 **${t(`Hint ${res.hintTier}`, `Gợi ý ${res.hintTier}`)}:** ${cleanedHint}`,
       });
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        setMobileTutorOpen(true);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -472,7 +504,7 @@ export function CoachSessionPlayer({
       });
 
       setLastResult(res);
-      setLastMasteryScore(res.masteryScore);
+      setLastMasteryScore((prev) => Math.max(prev ?? 0, res.masteryScore));
       setPendingKey(null);
       setAttemptCounters((prev) => ({
         ...prev,
@@ -499,6 +531,18 @@ export function CoachSessionPlayer({
         });
       } else {
         setCorrectStreak(0);
+        setSessionMistakes((prev) => {
+          if (prev.some((x) => x.itemKey === block.itemKey)) return prev;
+          const shortNote = res.explanationVi.replace(/\*\*/g, "").slice(0, 140);
+          return [
+            ...prev,
+            {
+              itemKey: block.itemKey,
+              questionNo: activeIdx + 1,
+              note: shortNote,
+            },
+          ];
+        });
         appendTutorMsg({
           role: "tutor",
           tone: "retry",
@@ -1000,7 +1044,11 @@ export function CoachSessionPlayer({
                   )}
                   {lastResult.passed
                     ? t(`Passed · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`, `Đạt · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`)
-                    : t("Try again", "Thử chọn lại nhé")}
+                    : block.inputMode === "CHOICE"
+                      ? t("Try another option", "Thử chọn lại nhé")
+                      : block.inputMode === "VOICE_STT"
+                        ? t("Try speaking again", "Thử nói lại nhé")
+                        : t("Try rewriting", "Thử viết lại nhé")}
                 </span>
                 <button
                   type="button"

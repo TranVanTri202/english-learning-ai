@@ -37,6 +37,32 @@ export function CoachExamRoom({
   onCancel,
 }: CoachExamRoomProps) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
+  const examTypeLabel = (code: string) => {
+    const map: Record<string, { en: string; vi: string }> = {
+      LEVEL_UP: { en: "Level-Up Exam", vi: "Thi lên cấp" },
+      WEEKLY_CHECK: { en: "Weekly Checkup", vi: "Kiểm tra tuần" },
+      CHALLENGE: { en: "Fast-Track Challenge", vi: "Thử thách nhanh" },
+      SUPPLEMENTAL_SPEAKING: { en: "Speaking Verification", vi: "Thi bổ sung Nói" },
+    };
+    const m = map[code];
+    return m ? (lang === "vi" ? m.vi : m.en) : code;
+  };
+  const skillLabel = (skill: string) => {
+    const map: Record<string, { en: string; vi: string }> = {
+      listening: { en: "Listening", vi: "Nghe hiểu" },
+      reading: { en: "Reading", vi: "Đọc hiểu" },
+      grammarVocab: { en: "Grammar & Vocab", vi: "Ngữ pháp & Từ vựng" },
+      writing: { en: "Writing", vi: "Luyện viết" },
+      speaking: { en: "Speaking", vi: "Kỹ năng Nói" },
+    };
+    const m = map[skill];
+    return m ? (lang === "vi" ? m.vi : m.en) : skill;
+  };
+  const verificationLabel = (status: string) => {
+    if (status === "FULLY_VERIFIED") return t("Fully Verified", "Đã xác thực đầy đủ");
+    if (status === "PARTIALLY_VERIFIED") return t("Partially Verified", "Xác thực một phần");
+    return t("Unverified", "Chưa xác thực");
+  };
 
   const [examType, setExamType] = useState(initialExamType);
   const [exam, setExam] = useState<CoachExamDto | null>(null);
@@ -172,7 +198,7 @@ export function CoachExamRoom({
             <strong className="text-[#4E7E6A] dark:text-[#8EC5AE]">
               {result.newLearningLevel}
             </strong>{" "}
-            · {result.verificationStatus}
+            · {verificationLabel(result.verificationStatus)}
           </div>
         </div>
 
@@ -195,7 +221,7 @@ export function CoachExamRoom({
       <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-[#F5D99B]/40 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
           <ShieldCheck className="h-4 w-4" />
-          {examType} · CEFR {targetLevel}
+          {examTypeLabel(examType)} · CEFR {targetLevel}
         </div>
         <h2 className="mt-4 text-xl font-bold text-[var(--text-primary)]">
           {examType === "LEVEL_UP"
@@ -281,7 +307,7 @@ export function CoachExamRoom({
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
         <span className="text-sm font-bold text-[var(--text-primary)]">
-          {exam.examType} · CEFR {exam.targetLevel}
+          {examTypeLabel(exam.examType)} · CEFR {exam.targetLevel}
         </span>
         <span className="text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
           {t("Answered:", "Đã làm:")} {answeredCount}/{exam.items.length}
@@ -317,7 +343,7 @@ export function CoachExamRoom({
             className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5"
           >
             <div className="text-xs font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-              #{idx + 1} · {it.skill} · CEFR {it.cefrLevel}
+              {t(`Question ${idx + 1}`, `Câu ${idx + 1}`)} · {skillLabel(it.skill)} · CEFR {it.cefrLevel}
             </div>
             {audioScript && (
               <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#6B9D89]/10 px-3 py-2 text-xs">

@@ -1906,6 +1906,7 @@ export type CoachAttemptReportResponseDto = z.infer<
 export const coachMistakeItemSchema = z.object({
   id: z.string(),
   conceptCode: z.string(),
+  conceptTitleVi: z.string().optional(),
   status: z.string(),
   occurrences: z.number().int(),
   lastWrongSample: z.string().nullable(),
@@ -1920,6 +1921,7 @@ export const coachReviewItemSchema = z.object({
   id: z.string(),
   targetType: z.enum(["COMPETENCY", "CONCEPT_MISTAKE"]),
   targetKey: z.string(),
+  targetTitleVi: z.string().optional(),
   state: z.string(),
   stability: z.number(),
   difficulty: z.number(),

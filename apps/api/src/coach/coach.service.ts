@@ -65,7 +65,7 @@ import {
   selectNextAdaptiveLesson,
   type SelectorCompetencySnapshot,
 } from "./engine/adaptive-selector";
-import { SPECIALIZED_TRACKS } from "./curriculum";
+import { ALL_COACH_CONCEPTS, SPECIALIZED_TRACKS } from "./curriculum";
 import {
   CEFR_RANK,
   COACH_POLICY_V1,
@@ -183,6 +183,38 @@ const SECRET_PAYLOAD_KEYS = new Set([
   "evidenceSentenceEn",
 ]);
 
+const CONCEPT_BY_CODE = new Map(
+  ALL_COACH_CONCEPTS.map((c) => [c.code, c]),
+);
+
+function formatConceptCodeVi(code: string): string {
+  const found = CONCEPT_BY_CODE.get(code);
+  if (found) return found.titleVi;
+  return code
+    .replace(/^concept:/, "")
+    .replace(/^(pre-a1|a1|a2|b1|b2|c1|c2|spec-[a-z]+)-/, "")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function replaceConceptSlugs(text: string, lang: "en" | "vi"): string {
+  let out = text.replace(
+    /demonstrating\s+(concept:[a-z0-9-]+)\.?/gi,
+    (_m, code: string) => {
+      const found = CONCEPT_BY_CODE.get(code);
+      const label = found ? found.titleEn : formatConceptCodeVi(code);
+      return `using "${label}" (e.g. compare two real-world options such as remote work vs. office work, and give a clear recommendation).`;
+    },
+  );
+  out = out.replace(/\(\s*concept:[a-z0-9-]+\s*\)/gi, "");
+  out = out.replace(/concept:[a-z0-9-]+/gi, (code) => {
+    const found = CONCEPT_BY_CODE.get(code);
+    if (found) return lang === "vi" ? found.titleVi : found.titleEn;
+    return formatConceptCodeVi(code);
+  });
+  return out.replace(/\s{2,}/g, " ").trim();
+}
+
 function stripDebugPrefix(text: string): string {
   return text
     .replace(
@@ -203,7 +235,9 @@ function sanitizeClientPayload(raw: Record<string, unknown>): Record<string, unk
         k === "question" ||
         k === "aiOpeningEn")
     ) {
-      out[k] = stripDebugPrefix(v);
+      out[k] = replaceConceptSlugs(stripDebugPrefix(v), "en");
+    } else if (typeof v === "string" && (k === "promptVi" || k === "viPrompt")) {
+      out[k] = replaceConceptSlugs(v, "vi");
     } else {
       out[k] = v;
     }
@@ -1253,11 +1287,19 @@ export class CoachService {
         .findUnique({ where: { code: primaryConceptCode } })
         .catch(() => null);
       if (conceptRow) {
+        const firstBlock = selectedBlocks[0];
+        const notesMatchFirstBlock =
+          primaryComp &&
+          firstBlock &&
+          primaryComp.code === firstBlock.competencyCode &&
+          primaryComp.skill === firstBlock.skill;
         conceptBrief = {
           titleVi: conceptRow.titleVi,
           titleEn: conceptRow.titleEn,
           explanationVi: conceptRow.explanationVi,
-          teachingNotesVi: primaryComp?.teachingNotesVi ?? null,
+          teachingNotesVi: notesMatchFirstBlock
+            ? (primaryComp?.teachingNotesVi ?? null)
+            : null,
           examples: Array.isArray(conceptRow.examplesJson)
             ? (conceptRow.examplesJson as Array<{ en: string; vi: string }>).slice(0, 3)
             : [],
@@ -1298,11 +1340,16 @@ export class CoachService {
   }
 
   async getActiveSession(userId: string): Promise<CoachSessionDto | null> {
-    const active = await this.prisma.coachSession.findFirst({
-      where: { userId, status: "IN_PROGRESS" },
+    // Only resume if the learner's MOST RECENT session is still IN_PROGRESS
+    // (prevents older abandoned sessions from reappearing after completing a newer lesson).
+    const latest = await this.prisma.coachSession.findFirst({
+      where: { userId },
       orderBy: { createdAt: "desc" },
     });
-    return active ? toSessionDto(active) : null;
+    if (!latest || latest.status !== "IN_PROGRESS") {
+      return null;
+    }
+    return toSessionDto(latest);
   }
 
   async getSession(userId: string, sessionId: string): Promise<CoachSessionDto> {
@@ -1395,7 +1442,7 @@ export class CoachService {
       itemKey: dto.itemKey,
       hintTier,
       serverHintsUsed: nextHints,
-      hintTextVi,
+      hintTextVi: replaceConceptSlugs(hintTextVi, "vi"),
       guidedCapApplied: nextHints >= 1 && nextHints < 3,
       solutionViewed: nextHints >= 3,
     };
@@ -1770,10 +1817,33 @@ export class CoachService {
         block.itemCode,
     );
 
-    let explanationVi = gradeResult.explanationVi;
+    const isFirstMcqMiss =
+      dto.inputMode === "CHOICE" && !isAnswerCorrect && serverAttemptNo === 1;
+    const nonSpoilingFirstMissHint = (() => {
+      const rawHints = Array.isArray(block.payload.hintsVi)
+        ? block.payload.hintsVi
+        : Array.isArray(block.payload.hints)
+          ? block.payload.hints
+          : [];
+      const firstHint = rawHints.find(
+        (x): x is string => typeof x === "string" && x.trim().length > 0,
+      );
+      if (firstHint) {
+        return replaceConceptSlugs(
+          firstHint.replace(/^Gợi ý\s*\d+\s*:\s*/i, ""),
+          "vi",
+        );
+      }
+      return "Chưa chính xác lắm — bạn hãy chú ý thì động từ và cấu trúc ngữ pháp của câu rồi thử chọn lại nhé!";
+    })();
+
+    let explanationVi = isFirstMcqMiss
+      ? nonSpoilingFirstMissHint
+      : replaceConceptSlugs(gradeResult.explanationVi, "vi");
     let teachingLoopAction: "NONE" | "REEXPLAIN_RETRY" | "NEEDS_REVIEW" = "NONE";
     if (
       !isAnswerCorrect &&
+      !isFirstMcqMiss &&
       (loopResult.action === "TRIGGER_REEXPLAIN_EASIER" ||
         loopResult.action === "TRIGGER_PREREQUISITE_REEXPLAIN")
     ) {
@@ -1784,16 +1854,19 @@ export class CoachService {
         typeof block.payload.options[dto.selectedIndex] === "string"
           ? String(block.payload.options[dto.selectedIndex])
           : dto.answerText ?? String(dto.selectedIndex ?? "");
-      explanationVi = await this.aiGrader.generateTeachingLoopReexplanation({
-        userId,
-        cefrLevel: block.cefrLevel,
-        competencyCode: block.competencyCode,
-        itemPrompt: itemPromptClean,
-        learnerAnswer: selectedOptionText,
-        fallbackExplanationVi: gradeResult.explanationVi,
-        // Don't spoil the exact answer on the very first miss; reveal on round 2+
-        revealAnswer: serverAttemptNo >= 2,
-      });
+      explanationVi = replaceConceptSlugs(
+        await this.aiGrader.generateTeachingLoopReexplanation({
+          userId,
+          cefrLevel: block.cefrLevel,
+          competencyCode: block.competencyCode,
+          itemPrompt: itemPromptClean,
+          learnerAnswer: selectedOptionText,
+          fallbackExplanationVi: gradeResult.explanationVi,
+          // Don't spoil the exact answer on the very first miss; reveal on round 2+
+          revealAnswer: serverAttemptNo >= 2,
+        }),
+        "vi",
+      );
     } else if (loopResult.markCompetencyNeedsReview) {
       teachingLoopAction = "NEEDS_REVIEW";
     }
@@ -2551,10 +2624,13 @@ export class CoachService {
     return rows.map((r) => ({
       id: r.id,
       conceptCode: r.conceptCode,
+      conceptTitleVi: formatConceptCodeVi(r.conceptCode),
       status: r.status,
       occurrences: r.occurrences,
       lastWrongSample: r.lastWrongSample,
-      explanationVi: r.explanationVi,
+      explanationVi: r.explanationVi
+        ? replaceConceptSlugs(r.explanationVi, "vi")
+        : null,
       lastSeenAt: r.lastSeenAt.toISOString(),
     }));
   }
@@ -2569,6 +2645,13 @@ export class CoachService {
       id: r.id,
       targetType: r.targetType,
       targetKey: r.targetKey,
+      targetTitleVi:
+        r.targetType === "CONCEPT_MISTAKE"
+          ? formatConceptCodeVi(r.targetKey)
+          : r.targetKey
+              .replace(/^(cefr|spec):/, "")
+              .replace(/-/g, " ")
+              .toUpperCase(),
       state: r.state,
       stability: r.stability,
       difficulty: r.difficulty,

@@ -126,11 +126,33 @@ export function CoachVoiceInput({
 
     rec.onerror = (ev: any) => {
       if (activeItemKeyRef.current !== currentKey) return;
-      if (ev?.error === "not-allowed") {
+      const code = String(ev?.error ?? "");
+      if (code === "not-allowed" || code === "service-not-allowed") {
         setMicError(
           t(
-            "Microphone permission denied. Please allow mic access or type your answer below.",
-            "Trình duyệt đang chặn quyền Micro. Hãy cho phép Micro hoặc gõ câu trả lời bên dưới.",
+            "Microphone permission denied. Please allow mic access in browser settings or type your answer below.",
+            "Trình duyệt đang chặn quyền Micro. Hãy cấp quyền Micro trong cài đặt trình duyệt hoặc gõ câu trả lời bên dưới.",
+          ),
+        );
+      } else if (code === "audio-capture") {
+        setMicError(
+          t(
+            "No microphone detected on this device. You can type your answer below instead.",
+            "Không tìm thấy thiết bị Micro trên máy này. Bạn có thể gõ câu trả lời bên dưới nhé.",
+          ),
+        );
+      } else if (code === "no-speech") {
+        setMicError(
+          t(
+            "No speech detected. Try speaking closer to the mic or type your answer below.",
+            "Chưa nghe thấy giọng nói. Bạn thử nói gần micro hơn hoặc gõ câu trả lời bên dưới nhé.",
+          ),
+        );
+      } else if (code !== "aborted") {
+        setMicError(
+          t(
+            "Voice recognition is unavailable right now. You can type your answer below instead.",
+            "Trình duyệt không thể khởi động nhận diện giọng nói lúc này. Bạn có thể gõ câu trả lời bên dưới nhé.",
           ),
         );
       }
@@ -145,6 +167,12 @@ export function CoachVoiceInput({
     try {
       rec.start();
     } catch {
+      setMicError(
+        t(
+          "Could not start microphone recording. You can type your answer below instead.",
+          "Không thể mở Micro lúc này. Bạn có thể gõ câu trả lời trực tiếp vào ô bên dưới nhé.",
+        ),
+      );
       stopRecording();
     }
   };
@@ -152,13 +180,19 @@ export function CoachVoiceInput({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
-        <span className="text-[var(--text-secondary)]">
-          {recording
-            ? t(`Recording... (${elapsedSec}s) — Tap Stop when done`, `Đang ghi âm... (${elapsedSec}s) — Bấm Dừng khi nói xong`)
-            : usedVoice
-              ? t(`Voice captured (${countWords(value)} words).`, `Đã thu âm giọng nói (${countWords(value)} từ).`)
-              : t("Tap Record to speak, or type your response below.", "Bấm Ghi âm để nói, hoặc gõ câu trả lời bên dưới.")}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
+          <span>
+            {recording
+              ? t(`Recording... (${elapsedSec}s) — Tap Stop when done`, `Đang ghi âm... (${elapsedSec}s) — Bấm Dừng khi nói xong`)
+              : usedVoice
+                ? t("Voice captured.", "Đã thu âm giọng nói.")
+                : t("Tap Record to speak, or type your response below.", "Bấm Ghi âm để nói, hoặc gõ câu trả lời bên dưới.")}
+          </span>
+          <span className="rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
+            {countWords(value)} {t("words", "từ")}
+            {elapsedSec > 0 ? ` · ${elapsedSec}s` : ""}
+          </span>
+        </div>
         {recording ? (
           <button
             type="button"

@@ -25,6 +25,7 @@ import type {
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
 import { CoachExamRoom } from "./coach-exam-room";
+import { CoachMarkdown } from "./coach-markdown";
 import { CoachPlacementView } from "./coach-placement-view";
 import { CoachSessionPlayer } from "./coach-session-player";
 
@@ -903,16 +904,19 @@ export function CoachStudioScreen({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-[var(--text-primary)]">
-                      {m.conceptCode.replace(/^concept:/, "").replace(/-/g, " ")}
+                      {m.conceptTitleVi ||
+                        m.conceptCode
+                          .replace(/^concept:/, "")
+                          .replace(/-/g, " ")}
                     </span>
                     <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
                       ×{m.occurrences}
                     </span>
                   </div>
                   {m.explanationVi && (
-                    <p className="mt-1.5 text-[var(--text-secondary)]">
-                      {m.explanationVi}
-                    </p>
+                    <div className="mt-1.5 text-[var(--text-secondary)]">
+                      <CoachMarkdown text={m.explanationVi} />
+                    </div>
                   )}
                 </div>
               ))}
@@ -946,7 +950,8 @@ export function CoachStudioScreen({
                   <div className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-[#4E7E6A]" />
                     <span className="font-bold text-[var(--text-primary)]">
-                      {r.targetKey.replace(/^cefr:/, "").replace(/-/g, " ")}
+                      {r.targetTitleVi ||
+                        r.targetKey.replace(/^(cefr|spec):/, "").replace(/-/g, " ")}
                     </span>
                   </div>
                   <button
