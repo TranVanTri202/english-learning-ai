@@ -10,6 +10,7 @@ import {
   MicOff,
   ShieldCheck,
   Sparkles,
+  Volume2,
 } from "lucide-react";
 import type {
   CefrLevel,
@@ -17,6 +18,7 @@ import type {
   CompleteCoachPlacementResponseDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { speakText } from "@/lib/speech";
 
 interface CoachPlacementViewProps {
   lang: "en" | "vi";
@@ -252,21 +254,21 @@ export function CoachPlacementView({
         {/* Target CEFR */}
         <div className="mt-5">
           <label className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
-            {t("Target CEFR Level (Phase 1–3 Scope)", "Mục tiêu CEFR (Phạm vi A1–A2)")}
+            {t("Target CEFR Level (A1–C2)", "Mục tiêu CEFR (A1–C2)")}
           </label>
-          <div className="mt-2 flex gap-2">
-            {(["A1", "A2"] as CefrLevel[]).map((lvl) => (
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {(["A1", "A2", "B1", "B2", "C1", "C2"] as CefrLevel[]).map((lvl) => (
               <button
                 key={lvl}
                 type="button"
                 onClick={() => setTargetLevel(lvl)}
-                className={`flex-1 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition ${
+                className={`rounded-2xl border px-3 py-2.5 text-sm font-semibold transition ${
                   targetLevel === lvl
                     ? "border-[#4E7E6A] bg-[#4E7E6A] text-white"
                     : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                 }`}
               >
-                CEFR {lvl}
+                {lvl}
               </button>
             ))}
           </div>
@@ -342,6 +344,12 @@ export function CoachPlacementView({
     (typeof q?.payload.aiOpeningEn === "string" && q.payload.aiOpeningEn) ||
     (typeof q?.payload.promptVi === "string" && q.payload.promptVi) ||
     "";
+  const passageText =
+    typeof q?.payload.passageEn === "string" && q.payload.passageEn !== promptText
+      ? q.payload.passageEn
+      : null;
+  const audioScript =
+    typeof q?.payload.audioScriptEn === "string" ? q.payload.audioScriptEn : null;
   const options = Array.isArray(q?.payload.options)
     ? q.payload.options.filter((x): x is string => typeof x === "string")
     : [];
@@ -373,6 +381,28 @@ export function CoachPlacementView({
 
       {q ? (
         <div className="mt-5">
+          {audioScript && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-3.5">
+              <div className="text-xs text-[var(--text-secondary)]">
+                {t("Listening Audio Prompt — Click Play to hear the recording.", "Đề bài Nghe — Bấm Nghe để phát đoạn hội thoại.")}
+              </div>
+              <button
+                type="button"
+                onClick={() => speakText(audioScript)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {t("Play Audio", "Nghe")}
+              </button>
+            </div>
+          )}
+
+          {passageText && (
+            <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm leading-relaxed text-[var(--text-primary)]">
+              {passageText}
+            </div>
+          )}
+
           <p className="text-base font-semibold leading-relaxed text-[var(--text-primary)]">
             {promptText}
           </p>

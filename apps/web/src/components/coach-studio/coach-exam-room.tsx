@@ -8,6 +8,7 @@ import {
   Loader2,
   ShieldCheck,
   Sparkles,
+  Volume2,
 } from "lucide-react";
 import type {
   CefrLevel,
@@ -15,6 +16,7 @@ import type {
   CoachExamResultDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { speakText } from "@/lib/speech";
 
 interface CoachExamRoomProps {
   lang: "en" | "vi";
@@ -28,13 +30,14 @@ interface CoachExamRoomProps {
 export function CoachExamRoom({
   lang,
   targetLevel,
-  examType,
+  examType: initialExamType,
   hasMicrophone,
   onFinished,
   onCancel,
 }: CoachExamRoomProps) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
 
+  const [examType, setExamType] = useState(initialExamType);
   const [exam, setExam] = useState<CoachExamDto | null>(null);
   const [result, setResult] = useState<CoachExamResultDto | null>(null);
   const [answers, setAnswers] = useState<
@@ -189,6 +192,33 @@ export function CoachExamRoom({
           )}
         </p>
 
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(
+            [
+              { id: "LEVEL_UP", vi: "Thi lên cấp", en: "Level-Up" },
+              { id: "WEEKLY_CHECK", vi: "Kiểm tra tuần", en: "Weekly Check" },
+              { id: "CHALLENGE", vi: "Thử thách nhanh", en: "Challenge" },
+              { id: "SUPPLEMENTAL_SPEAKING", vi: "Bổ sung Nói", en: "Speaking Check" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setExamType(opt.id);
+                setError(null);
+              }}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                examType === opt.id
+                  ? "bg-[#4E7E6A] text-white"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {lang === "vi" ? opt.vi : opt.en}
+            </button>
+          ))}
+        </div>
+
         {error && (
           <div className="mt-4 rounded-2xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
             {error}
@@ -248,6 +278,15 @@ export function CoachExamRoom({
           (typeof it.payload.aiOpeningEn === "string" && it.payload.aiOpeningEn) ||
           (typeof it.payload.promptVi === "string" && it.payload.promptVi) ||
           it.itemCode;
+        const passageText =
+          typeof it.payload.passageEn === "string" &&
+          it.payload.passageEn !== promptText
+            ? it.payload.passageEn
+            : null;
+        const audioScript =
+          typeof it.payload.audioScriptEn === "string"
+            ? it.payload.audioScriptEn
+            : null;
         const options = Array.isArray(it.payload.options)
           ? it.payload.options.filter((x): x is string => typeof x === "string")
           : [];
@@ -261,6 +300,26 @@ export function CoachExamRoom({
             <div className="text-xs font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
               #{idx + 1} · {it.skill} · CEFR {it.cefrLevel}
             </div>
+            {audioScript && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#6B9D89]/10 px-3 py-2 text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  {t("Listening recording", "Đoạn nghe đề thi")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => speakText(audioScript)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#4E7E6A] px-2.5 py-1 font-semibold text-white"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  {t("Play", "Nghe")}
+                </button>
+              </div>
+            )}
+            {passageText && (
+              <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-primary)]">
+                {passageText}
+              </div>
+            )}
             <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
               {promptText}
             </p>

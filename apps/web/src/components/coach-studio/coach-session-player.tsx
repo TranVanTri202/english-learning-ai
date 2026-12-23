@@ -9,9 +9,12 @@ import {
   Flag,
   HelpCircle,
   Loader2,
+  Mic,
+  MicOff,
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Volume2,
 } from "lucide-react";
 import type {
   CoachHintResponseDto,
@@ -19,6 +22,7 @@ import type {
   CoachSubmitAttemptResponseDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
+import { speakText } from "@/lib/speech";
 
 interface CoachSessionPlayerProps {
   lang: "en" | "vi";
@@ -49,6 +53,8 @@ export function CoachSessionPlayer({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportSent, setReportSent] = useState<string | null>(null);
+  const [usedVoiceMic, setUsedVoiceMic] = useState(false);
+  const [listeningMic, setListeningMic] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const block = session.blocks[activeIdx];
@@ -77,13 +83,15 @@ export function CoachSessionPlayer({
     (typeof block.payload.promptVi === "string" && block.payload.promptVi) ||
     (typeof block.payload.passageEn === "string" && block.payload.passageEn) ||
     "";
+  const audioScript =
+    typeof block.payload.audioScriptEn === "string"
+      ? block.payload.audioScriptEn
+      : null;
   const passageText =
     typeof block.payload.passageEn === "string" &&
     block.payload.passageEn !== promptText
       ? block.payload.passageEn
-      : typeof block.payload.audioScriptEn === "string"
-        ? block.payload.audioScriptEn
-        : null;
+      : null;
   const options = Array.isArray(block.payload.options)
     ? block.payload.options.filter((x): x is string => typeof x === "string")
     : [];
@@ -125,10 +133,16 @@ export function CoachSessionPlayer({
     setPendingKey(idemKey);
 
     try {
+      const effectiveInputMode =
+        block.inputMode === "VOICE_STT"
+          ? usedVoiceMic
+            ? "VOICE_STT"
+            : "TEXT"
+          : block.inputMode;
       const res = await apiClient.submitCoachAttempt(session.id, {
         idempotencyKey: idemKey,
         itemKey: block.itemKey,
-        inputMode: block.inputMode,
+        inputMode: effectiveInputMode,
         selectedIndex:
           block.inputMode === "CHOICE" ? (selectedIndex ?? undefined) : undefined,
         answerText: block.inputMode !== "CHOICE" ? answerText.trim() : undefined,
@@ -188,12 +202,52 @@ export function CoachSessionPlayer({
     }
   };
 
+  const handleVoiceDictate = () => {
+    if (typeof window === "undefined") return;
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => any }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => any })
+        .webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError(
+        t(
+          "Your browser does not support Speech Recognition. You can type your response instead (graded under TEXT mode).",
+          "Trình duyệt chưa hỗ trợ thu âm giọng nói. Bạn có thể gõ câu trả lời thay thế (hệ thống ghi nhận kênh TEXT).",
+        ),
+      );
+      return;
+    }
+    const recognition = new SpeechRec();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    setListeningMic(true);
+    setError(null);
+    recognition.onresult = (event: any) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript;
+      if (typeof transcript === "string" && transcript.trim()) {
+        setAnswerText((prev) => (prev ? `${prev} ${transcript.trim()}` : transcript.trim()));
+        setUsedVoiceMic(true);
+      }
+      setListeningMic(false);
+    };
+    recognition.onerror = () => {
+      setListeningMic(false);
+    };
+    recognition.onend = () => {
+      setListeningMic(false);
+    };
+    recognition.start();
+  };
+
   const moveToBlock = (nextIdx: number) => {
     setActiveIdx(nextIdx);
     setSelectedIndex(null);
     setAnswerText("");
     setLastResult(null);
     setPendingKey(null);
+    setUsedVoiceMic(false);
+    setListeningMic(false);
     setReportOpen(false);
     setReportSent(null);
     setError(null);
@@ -276,6 +330,31 @@ export function CoachSessionPlayer({
           </span>
         </div>
 
+        {block.completed && !lastResult && (
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#6B9D89]/15 px-3 py-1.5 text-xs font-semibold text-[#3E6A58] dark:text-[#8EC5AE]">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {block.lastScore !== null
+              ? t(`Already completed · Score: ${block.lastScore}/100`, `Đã hoàn thành · Điểm: ${block.lastScore}/100`)
+              : t("Submitted (pending AI grade)", "Đã nộp (đang chờ AI chấm nền)")}
+          </div>
+        )}
+
+        {audioScript && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-3.5">
+            <span className="text-xs text-[var(--text-secondary)]">
+              {t("Listening Audio — Click Play to listen before answering.", "Đề bài Nghe — Bấm Nghe để phát đoạn hội thoại trước khi trả lời.")}
+            </span>
+            <button
+              type="button"
+              onClick={() => speakText(audioScript)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              {t("Play Audio", "Nghe")}
+            </button>
+          </div>
+        )}
+
         {passageText && (
           <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm leading-relaxed text-[var(--text-primary)]">
             {passageText}
@@ -308,16 +387,48 @@ export function CoachSessionPlayer({
             ))}
           </div>
         ) : (
-          <textarea
-            rows={4}
-            value={answerText}
-            onChange={(e) => setAnswerText(e.target.value)}
-            placeholder={t(
-              "Write your English answer here...",
-              "Viết câu trả lời tiếng Anh của bạn tại đây...",
+          <div className="mt-4 space-y-2.5">
+            {block.inputMode === "VOICE_STT" && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
+                <span className="text-[var(--text-secondary)]">
+                  {usedVoiceMic
+                    ? t("Voice transcript captured (VOICE_STT credit).", "Đã thu âm giọng nói (tính điểm kỹ năng Nói).")
+                    : t("Speak with microphone for Voice credit, or type below (TEXT mode).", "Bấm Micro để nói (tính điểm Nói), hoặc gõ bên dưới (kênh TEXT).")}
+                </span>
+                <button
+                  type="button"
+                  disabled={listeningMic}
+                  onClick={handleVoiceDictate}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold text-white ${
+                    listeningMic ? "bg-rose-500 animate-pulse" : "bg-[#4E7E6A] hover:bg-[#3F6A58]"
+                  }`}
+                >
+                  {listeningMic ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                  {listeningMic ? t("Listening...", "Đang nghe...") : t("Record Voice", "Nói bằng Micro")}
+                </button>
+              </div>
             )}
-            className="mt-4 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
-          />
+            <textarea
+              rows={4}
+              value={answerText}
+              onChange={(e) => {
+                setAnswerText(e.target.value);
+                if (!e.target.value.trim()) setUsedVoiceMic(false);
+              }}
+              placeholder={
+                block.inputMode === "VOICE_STT"
+                  ? t(
+                      "Your spoken transcript will appear here (or type your response)...",
+                      "Nội dung bạn nói sẽ hiện tại đây (hoặc bạn có thể gõ câu trả lời)...",
+                    )
+                  : t(
+                      "Write your English answer here...",
+                      "Viết câu trả lời tiếng Anh của bạn tại đây...",
+                    )
+              }
+              className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+            />
+          </div>
         )}
 
         {/* Server-tracked Hint Drawer */}

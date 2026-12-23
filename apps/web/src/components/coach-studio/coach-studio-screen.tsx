@@ -216,14 +216,36 @@ export function CoachStudioScreen({
           <button
             type="button"
             disabled={modeMutation.isPending}
-            onClick={() => modeMutation.mutate("FREE")}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            onClick={() =>
+              modeMutation.mutate(profile.mode === "GUIDED" ? "FREE" : "GUIDED")
+            }
+            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-semibold transition ${
+              profile.mode === "FREE"
+                ? "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3E6A58] dark:text-[#8EC5AE]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
           >
             <Layers className="h-3.5 w-3.5" />
-            {t("Switch to Free Study", "Chuyển sang Tự học tự do")}
+            {profile.mode === "GUIDED"
+              ? t("Switch to Free Study", "Chuyển sang Tự học tự do")
+              : t("Enable Guided Coach Mode", "Bật lại chế độ Guided Coach")}
           </button>
         </div>
       </div>
+
+      {/* Global error banner visible on every sub-tab */}
+      {actionError && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="font-bold underline"
+          >
+            {t("Dismiss", "Đóng")}
+          </button>
+        </div>
+      )}
 
       {/* Sub-navigation bar */}
       <div className="flex flex-wrap gap-2">
@@ -356,6 +378,7 @@ export function CoachStudioScreen({
         <>
           {activeSession ? (
             <CoachSessionPlayer
+              key={activeSession.id}
               lang={lang}
               session={activeSession}
               onSessionUpdated={(s) => setActiveSession(s)}
@@ -398,8 +421,9 @@ export function CoachStudioScreen({
       {/* VIEW: EXAM ROOM */}
       {view === "exam" && (
         <CoachExamRoom
+          key={`${examConfig.examType}-${examConfig.targetLevel}`}
           lang={lang}
-          targetLevel={examConfig.targetLevel}
+          targetLevel={examConfig.targetLevel || masteryGate.level}
           examType={examConfig.examType}
           hasMicrophone={profile.hasMicrophone}
           onFinished={() => {
