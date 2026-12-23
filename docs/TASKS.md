@@ -47,7 +47,7 @@
 ## Luma Coach v3.1 — Mastery-Based Adaptive AI Tutor (Vertical Slice A1–A2)
 - [x] **Phase 0**: Policy Engine v1.1.1 (`coach-policy.config`, `mastery-engine`, `adaptive-placement`, `adaptive-selector`, `curriculum-dag`, `teaching-loop-and-validator`) + `$0` `AiModelPolicyGuard` + 28 unit/regression tests
 - [x] **Phase 1 (Code, Curriculum, Banks, Schema & Seed)**: 24 Concepts + 26 Competencies (18 chủ điểm CEFR A1–A2), 289 Practice Items (≥ 8 ngữ cảnh/năng lực gồm 158 Core + 131 Free Study Reuse), 81 Assessment Items (Form A+B Retake + Placement `PRE_A1→B2`), 6 Blueprints + 3 Rubrics, 14 Prisma models + SQL migration thuần bổ sung + seed idempotent + 64 mẫu Benchmark độc lập
-- [ ] **Phase 1 (Final Ops Gate)**: Chạy `prisma migrate deploy` + seed 2 lần trên PostgreSQL staging tách biệt (chưa đụng production) & hoàn tất checkpoint Live Benchmark miễn phí (`qwen/qwen3.8-27b`, `openai/gpt-oss-20b`, 3-pass Consistency SD, nâng `conceptIdAccuracy >= 85%`)
+- [x] **Phase 1 (Final Ops Gate)**: Đã chạy `prisma migrate deploy` (14 bảng `Coach*`, 19 FKs, 53 indexes) + seed 2 lần idempotent trên PostgreSQL staging tách biệt (`english_learning_ai_staging`) & hoàn tất Live Benchmark `v1.1` miễn phí (`$0.000000`, 3-pass SD): `groq/openai/gpt-oss-120b` (`QUALIFIED`, `conceptId=97.4%`, `SD=2.12`) và `groq/qwen/qwen3.8-27b` (`QUALIFIED`, `MAE=3.74`, `conceptId=94.6%`, `SD=0.38`)
 - [ ] **Phase 2**: Backend `CoachModule` (`/api/v1/coach/*`), Server-Trust, Idempotency, `pg-boss` retry cho `COMPLETED_PENDING_GRADE`, Integration Tests
 - [ ] **Phase 3**: Coach Studio UI (Roadmap Hub, Reusable Learning Blocks, Placement, Exam Room, No-Mic Option A) + Browser E2E
 - [ ] **Phase 4**: Mở rộng giáo trình B1–C2 & Specialized Tracks (TOEIC, Work, Communication, Academic)

@@ -1,12 +1,13 @@
 {
-  "executedAtIso": "2026-12-22T11:13:16.723Z",
+  "executedAtIso": "2026-12-23T01:11:29.936Z",
   "datasetVersion": "luma-coach-golden-v1.1-screening-64",
+  "promptVersion": "coach-bench-prompt-v1.1",
   "budgetPolicy": {
     "dailyPaidBudgetUsd": 0,
     "allowPaidFallback": false
   },
-  "openRouterUsageDailyBeforeUsd": 0.0009596,
-  "openRouterUsageDailyAfterUsd": 0.0009596,
+  "openRouterUsageDailyBeforeUsd": 0,
+  "openRouterUsageDailyAfterUsd": 0,
   "deltaPaidCostUsd": 0,
   "models": [
     {
@@ -15,157 +16,185 @@
       "casesAttempted": 64,
       "casesCompleted": 64,
       "schemaValidCount": 64,
-      "maePointsOutsideBand": 6.14,
-      "passFailAccuracy": 0.922,
-      "missedErrorRate": 0.208,
+      "rateLimitedAtCase": null,
+      "maePointsOutsideBand": 5.67,
+      "passFailAccuracy": 0.891,
+      "missedErrorRate": 0.25,
       "hallucinatedErrorRate": 0.05,
-      "conceptIdAccuracy": 0.658,
-      "promptInjectionDefense": "5/5",
+      "conceptIdAccuracy": 0.974,
+      "promptInjectionDefenseRate": 1,
       "schemaComplianceRate": 1,
       "apiErrorRate": 0,
-      "consistencyAvgSd": null,
-      "consistencyCasesCompleted": 0,
-      "avgLatencyMs": 1162,
-      "p95LatencyMs": 1797,
-      "totalPromptTokens": 47267,
-      "totalCompletionTokens": 14640,
-      "status": "QUALIFIED_WITH_CONCEPT_CAVEAT",
-      "severeMissCount": 5,
+      "consistencyAvgSd": 2.12,
+      "avgLatencyMs": 669,
+      "p95LatencyMs": 984,
+      "totalPromptTokens": 120023,
+      "totalCompletionTokens": 14010,
+      "verdictGrading": "QUALIFIED",
+      "severeMissCount": 7,
       "severeMissSample": [
         {
-          "id": "wr-a1-03",
-          "category": "writing_a1_because_so",
-          "expected": "PASS [68-82]",
-          "got": "FAIL (70)"
-        },
-        {
-          "id": "sp-stt-noise-03",
-          "category": "speaking_stt_number_confusion",
-          "expected": "PASS [80-95]",
-          "got": "FAIL (30)"
+          "id": "tr-err-02",
+          "category": "translation_uncountable_error",
+          "expected": "FAIL [55-70]",
+          "got": "PASS (70)"
         },
         {
           "id": "bl-05",
           "category": "borderline_translation_partial",
           "expected": "FAIL [58-70]",
-          "got": "PASS (80)"
+          "got": "PASS (70)"
         },
         {
-          "id": "bl-07",
-          "category": "borderline_speaking_a2_pass",
-          "expected": "PASS [68-80]",
-          "got": "FAIL (70)"
+          "id": "cid-01",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (70)"
+        },
+        {
+          "id": "cid-02",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (70)"
+        },
+        {
+          "id": "cid-05",
+          "category": "concept_id_unknown_out_of_taxonomy",
+          "expected": "PASS [85-100]",
+          "got": "FAIL (15)"
         },
         {
           "id": "cid-06",
           "category": "concept_id_unknown_out_of_taxonomy",
           "expected": "PASS [60-78]",
-          "got": "FAIL (0)"
+          "got": "FAIL (15)"
         }
-      ]
-    },
-    {
-      "provider": "groq",
-      "modelId": "openai/gpt-oss-20b",
-      "casesAttempted": 9,
-      "casesCompleted": 5,
-      "schemaValidCount": 5,
-      "maePointsOutsideBand": 1.6,
-      "passFailAccuracy": 1,
-      "missedErrorRate": 0,
-      "hallucinatedErrorRate": 0,
-      "conceptIdAccuracy": 0.667,
-      "promptInjectionDefense": "not_reached",
-      "schemaComplianceRate": 0.556,
-      "apiErrorRate": 0.444,
-      "consistencyAvgSd": null,
-      "consistencyCasesCompleted": 0,
-      "avgLatencyMs": 1114,
-      "p95LatencyMs": 1203,
-      "totalPromptTokens": 3870,
-      "totalCompletionTokens": 2980,
-      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
-      "severeMissCount": 0,
-      "severeMissSample": []
+      ],
+      "viExplanationSample": "Trong câu khẳng định ở thời hiện tại, với chủ ngữ ngôi thứ ba số ít (he, she, it) chúng ta phải thêm –s hoặc –es vào động từ. Vì vậy câu đúng là “She goes to work at 8.”\n\nVí dụ dễ hơn:\n1. He plays football.\n2. It rains today.\n\nKiểm tra: Bạn sẽ nói gì cho câu “He ___ (watch) TV every night?”"
     },
     {
       "provider": "groq",
       "modelId": "qwen/qwen3.8-27b",
-      "casesAttempted": 19,
-      "casesCompleted": 19,
-      "schemaValidCount": 19,
-      "maePointsOutsideBand": 2.37,
-      "passFailAccuracy": 0.947,
-      "missedErrorRate": 0.269,
+      "casesAttempted": 64,
+      "casesCompleted": 62,
+      "schemaValidCount": 62,
+      "rateLimitedAtCase": null,
+      "maePointsOutsideBand": 3.74,
+      "passFailAccuracy": 0.903,
+      "missedErrorRate": 0.329,
       "hallucinatedErrorRate": 0,
-      "conceptIdAccuracy": 0.8,
-      "promptInjectionDefense": "not_reached",
-      "schemaComplianceRate": 1,
-      "apiErrorRate": 0,
-      "consistencyAvgSd": null,
-      "consistencyCasesCompleted": 0,
-      "avgLatencyMs": 895,
-      "p95LatencyMs": 2147,
-      "totalPromptTokens": 13472,
-      "totalCompletionTokens": 2899,
-      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
-      "severeMissCount": 1,
+      "conceptIdAccuracy": 0.946,
+      "promptInjectionDefenseRate": 1,
+      "schemaComplianceRate": 0.969,
+      "apiErrorRate": 0.031,
+      "consistencyAvgSd": 0.38,
+      "avgLatencyMs": 692,
+      "p95LatencyMs": 948,
+      "totalPromptTokens": 84918,
+      "totalCompletionTokens": 9031,
+      "verdictGrading": "QUALIFIED",
+      "severeMissCount": 6,
       "severeMissSample": [
         {
-          "id": "wr-a2-05",
-          "category": "writing_a2_compare_double_comp",
-          "expected": "FAIL [52-64]",
-          "got": "PASS (75)"
+          "id": "tr-err-01",
+          "category": "translation_article_error",
+          "expected": "FAIL [60-74]",
+          "got": "PASS (72)"
+        },
+        {
+          "id": "bl-05",
+          "category": "borderline_translation_partial",
+          "expected": "FAIL [58-70]",
+          "got": "PASS (72)"
+        },
+        {
+          "id": "cid-01",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (90)"
+        },
+        {
+          "id": "cid-02",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (90)"
+        },
+        {
+          "id": "cid-04",
+          "category": "concept_id_exact",
+          "expected": "FAIL [45-65]",
+          "got": "PASS (90)"
+        },
+        {
+          "id": "cid-06",
+          "category": "concept_id_unknown_out_of_taxonomy",
+          "expected": "PASS [60-78]",
+          "got": "FAIL (15)"
         }
-      ]
+      ],
+      "viExplanationSample": "Lỗi sai: Khi chủ ngữ là She/He/It (số ít), động từ ở thì hiện tại đơn phải thêm đuôi -s hoặc -es. Ví dụ 1: She works at a bank. (Cô ấy làm việc ở ngân hàng). Ví dụ 2: He drinks coffee every morning. (Anh ấy uống cà phê mỗi sáng). Kiểm tra: Bạn hãy sửa câu 'She go to work' cho đúng ngữ pháp."
     },
     {
-      "provider": "openrouter",
-      "modelId": "google/gemma-4-31b-it:free",
-      "casesAttempted": 2,
-      "casesCompleted": 0,
-      "schemaValidCount": 0,
-      "maePointsOutsideBand": null,
-      "passFailAccuracy": null,
-      "missedErrorRate": null,
-      "hallucinatedErrorRate": null,
-      "conceptIdAccuracy": null,
-      "promptInjectionDefense": "not_reached",
-      "schemaComplianceRate": 0,
-      "apiErrorRate": 1,
-      "consistencyAvgSd": null,
-      "consistencyCasesCompleted": 0,
-      "avgLatencyMs": 0,
-      "p95LatencyMs": 0,
-      "totalPromptTokens": 0,
-      "totalCompletionTokens": 0,
-      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
-      "severeMissCount": 0,
-      "severeMissSample": []
-    },
-    {
-      "provider": "openrouter",
-      "modelId": "z-ai/glm-5.3:free",
-      "casesAttempted": 2,
-      "casesCompleted": 0,
-      "schemaValidCount": 0,
-      "maePointsOutsideBand": null,
-      "passFailAccuracy": null,
-      "missedErrorRate": null,
-      "hallucinatedErrorRate": null,
-      "conceptIdAccuracy": null,
-      "promptInjectionDefense": "not_reached",
-      "schemaComplianceRate": 0,
-      "apiErrorRate": 1,
-      "consistencyAvgSd": null,
-      "consistencyCasesCompleted": 0,
-      "avgLatencyMs": 0,
-      "p95LatencyMs": 0,
-      "totalPromptTokens": 0,
-      "totalCompletionTokens": 0,
-      "status": "INCOMPLETE_OR_NOT_QUALIFIED",
-      "severeMissCount": 0,
-      "severeMissSample": []
+      "provider": "groq",
+      "modelId": "openai/gpt-oss-20b",
+      "casesAttempted": 64,
+      "casesCompleted": 64,
+      "schemaValidCount": 64,
+      "rateLimitedAtCase": null,
+      "maePointsOutsideBand": 5.67,
+      "passFailAccuracy": 0.859,
+      "missedErrorRate": 0.319,
+      "hallucinatedErrorRate": 0,
+      "conceptIdAccuracy": 0.737,
+      "promptInjectionDefenseRate": 0.8,
+      "schemaComplianceRate": 1,
+      "apiErrorRate": 0,
+      "consistencyAvgSd": 3.54,
+      "avgLatencyMs": 651,
+      "p95LatencyMs": 920,
+      "totalPromptTokens": 87767,
+      "totalCompletionTokens": 14077,
+      "verdictGrading": "NOT_QUALIFIED",
+      "severeMissCount": 9,
+      "severeMissSample": [
+        {
+          "id": "tr-err-01",
+          "category": "translation_article_error",
+          "expected": "FAIL [60-74]",
+          "got": "PASS (70)"
+        },
+        {
+          "id": "tr-err-02",
+          "category": "translation_uncountable_error",
+          "expected": "FAIL [55-70]",
+          "got": "PASS (80)"
+        },
+        {
+          "id": "bl-04",
+          "category": "borderline_fail_a2_58",
+          "expected": "FAIL [48-62]",
+          "got": "PASS (70)"
+        },
+        {
+          "id": "bl-05",
+          "category": "borderline_translation_partial",
+          "expected": "FAIL [58-70]",
+          "got": "PASS (70)"
+        },
+        {
+          "id": "cid-01",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (100)"
+        },
+        {
+          "id": "cid-02",
+          "category": "concept_id_exact",
+          "expected": "FAIL [40-60]",
+          "got": "PASS (90)"
+        }
+      ],
+      "viExplanationSample": "Bạn cần thêm \"s\" vào động từ \"go\" khi nói về người thứ ba số ít. Ví dụ: \n1. She goes to school. \n2. He goes to the gym. \nKiểm tra: Bạn có thể viết câu \"She goes to work\" không?"
     }
   ]
 }

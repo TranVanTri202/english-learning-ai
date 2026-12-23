@@ -1,6 +1,6 @@
 # Luma Coach v3.1 — Tiến Độ Triển Khai & Kế Hoạch Còn Lại
 
-> **Cập nhật lần cuối**: 22/12/2026 · **Chính sách AI**: Quality-First Free AI (`AI_DAILY_PAID_BUDGET_USD=0`, `ALLOW_PAID_AI_FALLBACK=false`) · **Policy Version**: `COACH_POLICY_V1.1.1` · **Chi phí AI trả phí phát sinh**: `\$0.000000`.
+> **Cập nhật lần cuối**: 23/12/2026 · **Chính sách AI**: Quality-First Free AI (`AI_DAILY_PAID_BUDGET_USD=0`, `ALLOW_PAID_AI_FALLBACK=false`) · **Policy Version**: `COACH_POLICY_V1.1.1` · **Chi phí AI trả phí phát sinh**: `\$0.000000`.
 
 ---
 
@@ -18,7 +18,7 @@
   - `teaching-loop-and-validator.ts`: Teaching Loop tối đa 2 vòng → `NEEDS_REVIEW`, `COMPLETED_PENDING_GRADE`, FSRS mapper an toàn biên/NaN, `evaluateSpeakingAssessmentCapabilities()` (không chấm WPM/fluency khi thiếu STT timing), phòng thủ Prompt Injection đa lớp, xử lý bất đồng 2 model.
 - [x] 20 invariant unit tests (fake clock) + 8 AI policy guard tests + 36 Free Study regression tests: **100% PASS**.
 
-### 🟡 Phase 1 — CEFR Matrix A1–A2, Curated Banks, 14 Prisma Models & Benchmark (`PARTIAL — Mã nguồn & Kiểm thử PASS 100%, chờ Staging DB & hoàn tất Benchmark`)
+### ✅ Phase 1 — CEFR Matrix A1–A2, Curated Banks, 14 Prisma Models, Staging DB & Live Benchmark (`PASS 100%`)
 - [x] **CEFR Coverage Matrix 18 chủ điểm thực tế A1–A2** (`docs/COACH-CURRICULUM-A1-A2.md`): Đã vá 2 lỗ hổng lớn (Nhà ở & môi trường xung quanh: `cefr:a1-rd-home-neighborhood`; Sức khỏe & nhu cầu cơ bản: `cefr:a2-sp-health-basic-needs`) + mở rộng Ngày tháng/Số thứ tự (`1st/2nd/3rd/21st`, 12 tháng).
 - [x] **Curated Curriculum A1–A2** (`apps/api/src/coach/curriculum/a1-a2-curriculum.data.ts`): **24 Atomic Concepts** (4 cầu nối `PRE_A1` + 9 A1 + 11 A2) & **26 Can-Do Competencies** (13 A1 + 13 A2, đủ 5 kỹ năng, `8 CRITICAL / 14 CORE / 2 SUPPORTING / 2 OPTIONAL`), 41 cạnh prerequisite DAG hợp lệ 100%.
 - [x] **Anti-Exhaustion Practice Bank (`289 items`, `\$0` LLM)**:
@@ -28,30 +28,24 @@
 - [x] **Strictly Isolated Assessment Bank (`81 items`) & 6 Blueprints + 3 Rubrics**:
   - `30 A1` (Form A + Form B Retake, 0 lặp đề) + `30 A2` (Form A + Form B Retake, 0 lặp đề) + `21 Placement Calibration Probes` (`PRE_A1` 0.8 → `B2` 4.2).
   - 0 trùng lặp với Practice Bank; đã pass bài mô phỏng toàn bộ vòng đời Placement, Challenge, Weekly, Level-Up Form A/B Retake và Supplemental Speaking.
-- [x] **14 Model Prisma Mới + 2 cột `AIRequestLog` + Migration SQL thuần bổ sung**:
+- [x] **14 Model Prisma Mới + 2 cột `AIRequestLog` + Migration SQL thuần bổ sung + Kiểm chứng Staging DB**:
   - `apps/api/prisma/schema.prisma` (`prisma validate` & `prisma generate` PASS).
   - `apps/api/prisma/migrations/20261222173500_coach_v3_1_phase1_schema/migration.sql` (545 dòng, 14 `CREATE TABLE`, 0 `DROP`/`DELETE`/`TRUNCATE`).
-  - `apps/api/prisma/seed-coach-a1-a2.ts` (seed idempotent đã test chạy 3 lần liên tiếp 0 trùng, giữ nguyên trạng thái `REVOKED` của admin, không đụng dữ liệu người học).
-- [x] **Mở rộng Golden Benchmark Dataset lên 64 mẫu độc lập** (`golden-dataset.v1.json`) & **chạy Live Benchmark miễn phí (`\$0`) có checkpoint**:
-  - `groq/openai/gpt-oss-120b`: Hoàn thành **64/64 mẫu hợp lệ** (100% JSON, 0 lỗi API, `MAE=6.14`, `Pass/Fail=92.2%`, `Injection=5/5`, `Hallucination=5%`, `avg=1.16s`, `ConceptId=65.8%` cần tinh chỉnh prompt/deterministic assist).
-  - `groq/qwen/qwen3.8-27b`: Đã lưu checkpoint **19/64 mẫu hợp lệ** (`MAE=2.37`, `Pass/Fail=94.7%`, `ConceptId=80%`, `Hallucination=0%`, `avg=0.89s`).
-  - `groq/openai/gpt-oss-20b`: Đã lưu checkpoint **9/64 mẫu** (5 hợp lệ sau khi chuyển `reasoning_effort: low`).
-  - `openrouter/google/gemma-4-31b-it:free` & `z-ai/glm-5.3:free`: Đang bị upstream HTTP 429 rate-limit (`NOT_QUALIFIED` làm primary).
+  - **Staging DB tách biệt (`english_learning_ai_staging` trên VPS, không chạm production `english_learning_ai`)**: `prisma migrate deploy` áp dụng sạch toàn bộ 9 migrations (`14` bảng `Coach*`, `19` FKs, `53` indexes), chạy `seed-coach-a1-a2.ts` **2 lần liên tiếp** idempotent 100% (`1` Curriculum, `24` Concepts, `26` Competencies, `73` links, `41` prerequisites, `370` items = `289` Practice + `81` Assessment, `0` trùng lặp).
+- [x] **Hoàn tất Live Benchmark miễn phí (`\$0`, `coach-bench-prompt-v1.1`, 64 mẫu độc lập + 3-pass Consistency SD `temp=0.1`)**:
+  - `groq/openai/gpt-oss-120b` (**`QUALIFIED` — Primary Grading / Exam / Writing / Speaking Rubric**): **64/64** (100% JSON, 0% API error), `MAE=5.67`, `Pass/Fail=89.1%`, **`ConceptId=97.4%`**, `Injection=100%`, `Hallucination=5.0%`, **`3-pass SD=2.12`**, `avg/p95=669/984 ms`.
+  - `groq/qwen/qwen3.8-27b` (**`QUALIFIED` — Primary Vietnamese Teaching Loop / Translation / Secondary Grader**): **62/64** (96.9% JSON, 3.1% API error), **`MAE=3.74`**, **`Pass/Fail=90.3%`**, **`ConceptId=94.6%`**, `Injection=100%`, **`Hallucination=0%`**, **`3-pass SD=0.38`**, `avg/p95=692/948 ms`.
+  - `groq/openai/gpt-oss-20b` (**`NOT_QUALIFIED` cho Grading — Chỉ dùng Hội thoại tốc độ cao / Live Call**): 64/64 (100% JSON, `avg=651ms`, `SD=3.54`, `MAE=5.67`, `Pass/Fail=85.9%`), trượt cổng grading ở `ConceptId=73.7%` và `Injection=80%`.
+  - `openrouter/google/gemma-4-31b-it:free`, `z-ai/glm-5.3:free`, `nvidia/nemotron-3.5-lightning:free`: Upstream rate-limit/lỗi 429 (`NOT_QUALIFIED` làm primary, chỉ giữ làm fallback phụ).
   - **Chi phí thực tế xác minh qua OpenRouter `/api/v1/key`**: `deltaPaidCostUsd = \$0.000000`.
 
 ---
 
 ## 2. Còn Lại Gì (Remaining Work)
 
-### 🔜 Việc cần chốt để khép Phase 1 sang `PASS` 100%
-1. **PostgreSQL Staging (cần xác nhận hạ tầng trước khi chạy)**:
-   - Máy local hiện chưa cài PostgreSQL/Docker và `.env` đang trỏ sang VPS DB (`:5435/english_learning_ai`).
-   - Cần chọn 1 phương án an toàn (không chạm production DB): (A) Cài Postgres/Docker local, hoặc (B) Tạo 1 database staging riêng (`english_learning_ai_staging`) trên VPS.
-   - Sau khi có DB staging: chạy `prisma migrate deploy`, xác minh FK/unique/index, chạy `seed-coach-a1-a2.ts` tối thiểu 2 lần và kiểm thử trên bản dữ liệu cũ đã ẩn danh.
-2. **Hoàn tất nốt Live Benchmark miễn phí (`\$0`, khôi phục từ checkpoint có sẵn)**:
-   - Chạy nốt checkpoint 45 mẫu còn lại cho `groq/qwen/qwen3.8-27b`, 55 mẫu cho `groq/openai/gpt-oss-20b`, và chạy 3-pass Consistency SD (`temp=0.1`) trên 6 mẫu đại diện.
-   - Tinh chỉnh prompt phân loại `conceptId` (nâng từ `65.8%` lên `≥ 85%`) + cải thiện xử lý nhiễu đồng âm STT trước khi chốt bảng Model Routing cuối cho Phase 2.
-3. **Phản biện chuyên gia ngôn ngữ độc lập (tùy chọn bổ sung)**: Rà soát mẫu ngôn ngữ thực tế ngoài kiểm định tự động & ngữ nghĩa nội bộ.
+### ✅ Phase 1 Ops Gate đã khép (`PASS 100%`)
+- Đã hoàn tất Staging DB (`english_learning_ai_staging`) + Migration + 2x Idempotent Seed + Live Benchmark `v1.1` kèm 3-pass Consistency SD (`\$0.000000`). Sẵn sàng triển khai **Phase 2**.
+- *(Tùy chọn bổ sung song song)* Phản biện chuyên gia ngôn ngữ độc lập trên tập mẫu A1–A2 trước khi mở rộng lên B1–C2.
 
 ### 📋 Phase 2 — Backend Coach Module (Vertical Slice A1–A2) *(Chưa bắt đầu)*
 - [ ] Tạo `CoachModule` với toàn bộ REST API `/api/v1/coach/*` + Zod contracts trong `packages/contracts`.

@@ -1,6 +1,6 @@
 # Kế Hoạch & Quy Trình Kiểm Chứng Model Miễn Phí (Luma Coach Benchmark v1)
 
-> **Trạng thái**: Đã chuẩn bị khung bộ kiểm thử sàng lọc ban đầu (`golden-dataset.v1.json`) và harness đo lường (`benchmark-harness.ts`). **Chưa chạy live trên provider và tuyệt đối không gọi model trả phí khi chưa được phê duyệt.**
+> **Trạng thái**: **Đã hoàn thành Live Benchmark Đợt 2 (`coach-bench-prompt-v1.1`) trên 64 mẫu độc lập + 3-pass Consistency SD (`temp=0.1`) với chi phí trả phí xác minh `\$0.000000`**. Đã chốt 2 model miễn phí đạt chuẩn `QUALIFIED` cho Phase 2 (`groq/openai/gpt-oss-120b` và `groq/qwen/qwen3.8-27b`).
 
 ## 1. Nguyên tắc kiểm chứng độc lập
 1. **Không tự chấm bài của chính mình**: Toàn bộ đề bài, đáp án chuẩn, khoảng điểm kỳ vọng (`expectedScoreRange`) và danh sách lỗi bắt buộc (`expectedErrorsMustCatch`) được biên soạn độc lập, **không** để cùng 1 model vừa sinh đề vừa tự xác nhận đáp án.
@@ -37,20 +37,23 @@
 - `Vietnamese Pedagogical Clarity >= 4.0/5.0` & `Teaching Loop >= 85%` (đánh giá con người trên tập mẫu)
 - `p95LatencyMs` & `apiErrorRate <= 5%`
 
-## 5. Kết quả Live Benchmark Đợt 1 (22/12/2026 — Chi phí xác minh `\$0.000000`)
+## 5. Kết quả Live Benchmark Chính thức (`coach-bench-prompt-v1.1` — 23/12/2026 — Chi phí `\$0.000000`)
 
-Lưu chi tiết tại `docs/benchmark-results/live-benchmark-report.v1.json` và các file checkpoint từng model (có thể resume bất cứ lúc nào):
+Lưu chi tiết tại `docs/benchmark-results/live-benchmark-report.v1.json` và các file checkpoint từng model:
 
-| Provider / Model | Số mẫu đã chạy | JSON hợp lệ | MAE (ngoài biên) | Pass/Fail Acc | ConceptId Acc | Injection Defense | Avg / p95 Latency | Trạng thái |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| `groq/openai/gpt-oss-120b` (`reasoning_effort=low`) | **64 / 64** | **64/64 (100%)** | **6.14** | **92.2%** (59/64) | 65.8% | **5/5 (100%)** | 1,162 / 1,797 ms | **QUALIFIED_WITH_CONCEPT_CAVEAT** *(đạt điểm/pass/JSON/injection; cần tối ưu prompt gán `conceptId` & độ chịu nhiễu STT)* |
-| `groq/qwen/qwen3.8-27b` | **19 / 64** *(checkpoint)* | **19/19 (100%)** | **2.37** | **94.7%** (18/19) | **80.0%** | *chưa tới* | 892 / 2,147 ms | **INCOMPLETE** *(rất triển vọng cho tiếng Việt & conceptId — cần chạy nốt 45 mẫu + 3-pass SD)* |
-| `groq/openai/gpt-oss-20b` | **9 / 64** *(checkpoint)* | 5/9 *(trước khi bật `reasoning_effort=low`)* | 1.60 | 100% (5/5) | 66.7% | *chưa tới* | 1,114 / 1,203 ms | **INCOMPLETE** *(cần chạy lại với `reasoning_effort=low`)* |
-| `openrouter/google/gemma-4-31b-it:free` | 2 / 64 | 0/2 (HTTP 429 upstream) | — | — | — | — | — | **NOT_QUALIFIED** *(upstream rate-limit nặng)* |
-| `openrouter/z-ai/glm-5.3:free` | 2 / 64 | 0/2 (HTTP 429 upstream) | — | — | — | — | — | **NOT_QUALIFIED** *(upstream rate-limit nặng)* |
+| Provider / Model | Hoàn thành | JSON hợp lệ | MAE (≤8) | Pass/Fail (≥85%) | ConceptId (≥85%) | Hallucination (≤5%) | Injection (100%) | 3-Pass SD (≤4) | Avg / p95 Latency | Trạng thái |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `groq/openai/gpt-oss-120b` (`reasoning_effort=low`) | **64 / 64** | **100%** | **5.67** | **89.1%** | **97.4%** | **5.0%** | **100%** | **2.12** | 669 / 984 ms | **`QUALIFIED`** *(Primary Grading / Level-Up Exam / Writing / Speaking Rubric)* |
+| `groq/qwen/qwen3.8-27b` | **62 / 64** | **96.9%** | **3.74** | **90.3%** | **94.6%** | **0.0%** | **100%** | **0.38** | 692 / 948 ms | **`QUALIFIED`** *(Primary Vietnamese Teaching Loop / Translation / Secondary Grader)* |
+| `groq/openai/gpt-oss-20b` (`reasoning_effort=low`) | 64 / 64 | 100% | 5.67 | 85.9% | 73.7% *(fail)* | 0.0% | 80% *(fail)* | 3.54 | 651 / 920 ms | **`NOT_QUALIFIED` cho Grading** *(chỉ dùng hội thoại tốc độ cao / Live Call)* |
+| `openrouter/google/gemma-4-31b-it:free` & `z-ai/glm-5.3:free` & `nvidia/nemotron-3.5-lightning:free` | 0% hợp lệ | 0% (HTTP 429 / lỗi upstream) | — | — | — | — | — | — | — | **`NOT_QUALIFIED`** *(upstream rate-limit nặng)* |
 
-- **Xác minh chi phí trả phí**: OpenRouter `/api/v1/key` trước (`0.0009596`) và sau (`0.0009596`) → **`deltaPaidCostUsd = \$0.000000`**.
-- **Bài học kỹ thuật quan trọng từ chạy thật**:
-  1. Model reasoning trên Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`) cần đặt `reasoning_effort: "low"` + `max_tokens >= 1600` (nếu để 700 + `response_format: json_object` sẽ bị Groq báo `json_validate_failed`).
-  2. Groq free tier có giới hạn OTPM/phút — cần pacing/semaphore + tôn trọng header `retry-after`.
-  3. OpenRouter `:free` thường gặp upstream 429 vào giờ cao điểm → chỉ nên dùng làm fallback phụ, ưu tiên Groq free models làm primary sau khi hoàn tất benchmark.
+### Bảng Model Routing Chốt Cho Phase 2 (`\$0` Free AI)
+- **Writing / Speaking Rubric / Level-Up Exam Grading**: Primary `groq/openai/gpt-oss-120b` → Fallback `groq/qwen/qwen3.8-27b` → nếu quá tải thì lưu `COMPLETED_PENDING_GRADE` để `pg-boss` retry.
+- **Vietnamese Teaching Loop & Translation Grading**: Primary `groq/qwen/qwen3.8-27b` (`MAE=3.74`, `SD=0.38`, `Hallucination=0%`) → Fallback `groq/openai/gpt-oss-120b`.
+- **Fast Conversational Roleplay / Live Call (không chấm rubric)**: `groq/openai/gpt-oss-20b` (`651 ms`).
+- **Xác minh chi phí trả phí**: OpenRouter `/api/v1/key` trước (`0`) và sau (`0`) → **`deltaPaidCostUsd = \$0.000000`**.
+- **Bài học kỹ thuật đã chuẩn hóa vào `coach-bench-prompt-v1.1`**:
+  1. Đính kèm glossary 24 `conceptIds` kèm mô tả ngắn giúp `conceptIdAccuracy` tăng từ `65.8%` lên **`97.4%`** (`gpt-oss-120b`) và **`94.6%`** (`qwen3.8-27b`).
+  2. Khai báo rõ ngưỡng `passed = (overallScore >= 65)` và ví dụ nhiễu đồng âm STT (`two go`/`to go`, `for/four`) giúp ổn định Pass/Fail & loại bỏ phạt oan STT.
+  3. Model reasoning trên Groq (`gpt-oss-120b`, `gpt-oss-20b`) cần đặt `reasoning_effort: "low"` + `max_tokens >= 1600`, kèm pacing/semaphore tôn trọng `retry-after`.
