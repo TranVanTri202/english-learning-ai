@@ -335,8 +335,11 @@ export function CoachPlacementView({
   // 3. Active Question Staircase View
   const q = session.nextQuestion;
   const promptText =
+    (typeof q?.payload.questionEn === "string" && q.payload.questionEn) ||
     (typeof q?.payload.question === "string" && q.payload.question) ||
+    (typeof q?.payload.viPrompt === "string" && q.payload.viPrompt) ||
     (typeof q?.payload.promptEn === "string" && q.payload.promptEn) ||
+    (typeof q?.payload.aiOpeningEn === "string" && q.payload.aiOpeningEn) ||
     (typeof q?.payload.promptVi === "string" && q.payload.promptVi) ||
     "";
   const options = Array.isArray(q?.payload.options)

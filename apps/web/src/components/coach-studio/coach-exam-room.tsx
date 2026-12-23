@@ -241,8 +241,11 @@ export function CoachExamRoom({
 
       {exam.items.map((it, idx) => {
         const promptText =
+          (typeof it.payload.questionEn === "string" && it.payload.questionEn) ||
           (typeof it.payload.question === "string" && it.payload.question) ||
+          (typeof it.payload.viPrompt === "string" && it.payload.viPrompt) ||
           (typeof it.payload.promptEn === "string" && it.payload.promptEn) ||
+          (typeof it.payload.aiOpeningEn === "string" && it.payload.aiOpeningEn) ||
           (typeof it.payload.promptVi === "string" && it.payload.promptVi) ||
           it.itemCode;
         const options = Array.isArray(it.payload.options)

@@ -38,6 +38,7 @@ function createInMemoryCoachPrisma() {
     id: "cur_1",
     code: "cefr-core",
     version: "v1.0.0",
+    trackType: "CEFR_CORE",
     isActive: true,
     createdAt: new Date("2026-12-01T00:00:00Z"),
     competencies: [
@@ -168,7 +169,34 @@ function createInMemoryCoachPrisma() {
     $transaction: async (fn: (tx: any) => Promise<any>) => fn(db),
 
     coachCurriculum: {
-      findFirst: async () => curriculum,
+      findFirst: async ({ where }: any = {}) => {
+        if (where?.code === "spec-toeic") {
+          return {
+            id: "cur_toeic",
+            code: "spec-toeic",
+            version: "v1.0.0",
+            trackType: "SPECIALIZED",
+            isActive: true,
+            createdAt: new Date("2026-12-02T00:00:00Z"),
+            competencies: [
+              {
+                id: "comp_toeic_1",
+                code: "spec:toeic-gv-part5-6",
+                cefrLevel: "B1",
+                skill: "grammarVocab",
+                tier: "SPECIALIZED",
+                canDoEn: "Solve TOEIC Part 5-6 word forms",
+                canDoVi: "Giải nhanh từ loại TOEIC Part 5-6",
+                orderIndex: 1,
+                reviewStatus: "ACTIVE",
+                concepts: [{ concept: { code: "concept:spec-toeic-word-forms" } }],
+                prerequisites: [],
+              },
+            ],
+          };
+        }
+        return curriculum;
+      },
     },
 
     coachProfile: {
@@ -807,5 +835,77 @@ describe("Phase 2 — CoachModule Backend Integration", () => {
     const profile = await coachService.getProfile("user_nomic");
     expect(profile.verificationStatus).toBe("PARTIALLY_VERIFIED");
     expect(profile.hasMicrophone).toBe(false);
+  });
+
+  it("supports switching to SPECIALIZED track (B1) from A1 learningLevel and serves curated payload.hints", async () => {
+    db._state.items.set("item_spec_toeic_1", {
+      id: "item_spec_toeic_1",
+      code: "prac:spec-toeic-gv-01",
+      bankPool: "PRACTICE",
+      competencyCode: "spec:toeic-gv-part5-6",
+      conceptCodes: ["concept:spec-toeic-word-forms"],
+      cefrLevel: "B1",
+      skill: "grammarVocab",
+      difficultyScore: 3.3,
+      blockType: "RECALL_CHOICE",
+      itemFamily: "prac-spec-toeic",
+      contextCategory: "toeic-1",
+      contextHash: "hash_spec_toeic_1",
+      isCurated: true,
+      reviewStatus: "ACTIVE",
+      isActive: true,
+      reportCount: 0,
+      lastReportStatus: null,
+      payloadJson: {
+        kind: "MCQ",
+        promptEn: "All requests must be submitted ___.",
+        options: ["prompt", "promptly", "promptness", "prompted"],
+        correctIndex: 1,
+        explanationVi: "Cần trạng từ 'promptly' bổ nghĩa cho động từ 'submitted'.",
+        hints: [
+          "Gợi ý 1 TOEIC: Xác định từ loại đứng sau động từ bị động.",
+          "Gợi ý 2 TOEIC: Trạng từ thường có đuôi -ly.",
+          "Đáp án TOEIC: promptly.",
+        ],
+      },
+    });
+
+    await coachService.updateProfile("user_spec", { curriculumCode: "spec-toeic" });
+    const roadmap = await coachService.getRoadmap("user_spec");
+    expect(roadmap.curriculumCode).toBe("spec-toeic");
+    expect(roadmap.competencies.length).toBe(1);
+
+    const session = await coachService.createNextSession("user_spec", {
+      idempotencyKey: "idem-spec-sess-1",
+    });
+    expect(session.blocks.length).toBe(1);
+
+    const h1 = await coachService.requestHint("user_spec", session.id, {
+      itemKey: "blk-1",
+    });
+    expect(h1.hintTextVi).toContain("Gợi ý 1 TOEIC");
+  });
+
+  it("computes Stage Graduation Report accurately with recommended Specialized Tracks", async () => {
+    await db.coachUserMastery.create({
+      data: {
+        userId: "user_grad",
+        competencyCode: "cefr:a1-gv-be-intro",
+        status: "MASTERED",
+        masteryScore: 95,
+        assessmentConfidence: 0.9,
+        independentEvidenceWeightSum: 3.0,
+        passedContextsJson: [],
+        seenContextsJson: [],
+        remainingContextsForMastered: 0,
+      },
+    });
+
+    const report = await coachService.getGraduationReport("user_grad");
+    expect(report.totalCompetencies).toBe(2);
+    expect(report.masteredCompetencies).toBe(1);
+    expect(report.completionPct).toBe(50);
+    expect(report.strongestSkill).toBe("grammarVocab");
+    expect(report.recommendedNextTracks.length).toBe(4);
   });
 });

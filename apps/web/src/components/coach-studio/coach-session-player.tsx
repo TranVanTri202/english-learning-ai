@@ -69,8 +69,11 @@ export function CoachSessionPlayer({
   );
 
   const promptText =
+    (typeof block.payload.questionEn === "string" && block.payload.questionEn) ||
     (typeof block.payload.question === "string" && block.payload.question) ||
+    (typeof block.payload.viPrompt === "string" && block.payload.viPrompt) ||
     (typeof block.payload.promptEn === "string" && block.payload.promptEn) ||
+    (typeof block.payload.aiOpeningEn === "string" && block.payload.aiOpeningEn) ||
     (typeof block.payload.promptVi === "string" && block.payload.promptVi) ||
     (typeof block.payload.passageEn === "string" && block.payload.passageEn) ||
     "";
@@ -78,7 +81,9 @@ export function CoachSessionPlayer({
     typeof block.payload.passageEn === "string" &&
     block.payload.passageEn !== promptText
       ? block.payload.passageEn
-      : null;
+      : typeof block.payload.audioScriptEn === "string"
+        ? block.payload.audioScriptEn
+        : null;
   const options = Array.isArray(block.payload.options)
     ? block.payload.options.filter((x): x is string => typeof x === "string")
     : [];

@@ -355,9 +355,12 @@ export class CoachService {
 
     const masteryByCode = new Map(masteries.map((m) => [m.competencyCode, m]));
 
-    const levelCompetencies = curriculum.competencies.filter(
-      (c) => c.cefrLevel === profile.learningLevel,
-    );
+    const levelCompetencies =
+      curriculum.trackType === "SPECIALIZED"
+        ? curriculum.competencies
+        : curriculum.competencies.filter(
+            (c) => c.cefrLevel === profile.learningLevel,
+          );
 
     const gateDecision = evaluateMasteryGate(
       {
@@ -856,11 +859,11 @@ export class CoachService {
 
     const curriculum = await this.prisma.coachCurriculum.findFirst({
       where: { code: profile.curriculumCode, isActive: true },
+      orderBy: { createdAt: "desc" },
       include: {
         competencies: {
           where: {
             reviewStatus: "ACTIVE",
-            cefrLevel: profile.learningLevel,
           },
           orderBy: { orderIndex: "asc" },
           include: {
@@ -874,9 +877,20 @@ export class CoachService {
 
     if (!curriculum || curriculum.competencies.length === 0) {
       throw new NotFoundException(
-        `No active competencies found for level ${profile.learningLevel}`,
+        `No active competencies found for curriculum ${profile.curriculumCode}`,
       );
     }
+
+    const activeCompetencies =
+      curriculum.trackType === "SPECIALIZED"
+        ? curriculum.competencies
+        : curriculum.competencies.filter(
+            (c) => c.cefrLevel === profile.learningLevel,
+          );
+    const scopedCompetencies =
+      activeCompetencies.length > 0
+        ? activeCompetencies
+        : curriculum.competencies;
 
     const [masteries, recentSessions, dueReviewCount, relapsedConceptCount, latestFailedExam] =
       await Promise.all([
@@ -900,7 +914,7 @@ export class CoachService {
 
     const masteryByCode = new Map(masteries.map((m) => [m.competencyCode, m]));
     const nowMs = Date.now();
-    const snapshots: SelectorCompetencySnapshot[] = curriculum.competencies.map(
+    const snapshots: SelectorCompetencySnapshot[] = scopedCompetencies.map(
       (c) => {
         const m = masteryByCode.get(c.code);
         const prereqs = c.prerequisites.map((p) => p.prerequisite.code);
@@ -973,7 +987,7 @@ export class CoachService {
       ? [dto.focusCompetencyCode]
       : rec.targetCompetencyCodes.length > 0
         ? rec.targetCompetencyCodes
-        : [curriculum.competencies[0]!.code];
+        : [scopedCompetencies[0]!.code];
 
     // Pull strictly from PRACTICE pool (NEVER ASSESSMENT_EXAM!)
     const practiceItems = await this.prisma.coachAssessmentItem.findMany({
@@ -1102,9 +1116,14 @@ export class CoachService {
     }
 
     const hintTier = Math.min(3, nextHints);
-    const payloadHints = Array.isArray(block.payload.hintsVi)
-      ? block.payload.hintsVi.filter((x): x is string => typeof x === "string")
-      : [];
+    const rawHints = Array.isArray(block.payload.hints)
+      ? block.payload.hints
+      : Array.isArray(block.payload.hintsVi)
+        ? block.payload.hintsVi
+        : [];
+    const payloadHints = rawHints.filter(
+      (x): x is string => typeof x === "string",
+    );
     const sampleAnswer =
       typeof block.payload.sampleAnswerEn === "string"
         ? block.payload.sampleAnswerEn
