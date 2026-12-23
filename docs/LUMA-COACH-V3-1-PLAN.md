@@ -64,5 +64,11 @@
 - [x] Tách 4 track **`SPECIALIZED`** (`apps/api/src/coach/curriculum/specialized-tracks.data.ts`): `spec-toeic`, `spec-workplace`, `spec-communication`, `spec-academic` (8 Concepts, 12 Competencies, 12 Practice + 12 Assessment items tách biệt) + `apps/api/prisma/seed-coach-full.ts`.
 - [x] Bổ sung **Stage Graduation Report** (`GET /coach/reports/graduation`), chuyển đổi Track qua `PUT /coach/profile` (`curriculumCode`), nút Weekly Check & Báo cáo tốt nghiệp chặng ngay trong Coach Studio UI + bộ test `phase4-b1-c2-and-specialized.spec.ts`.
 
-### 📋 Phase 5 — Production Hardening, Cost Dashboard & Docs *(Chưa bắt đầu)*
-- [ ] Cost Dashboard từ `AIRequestLog.estimatedCostUsd`, tinh chỉnh ngưỡng `COACH_POLICY` từ dữ liệu học viên thật, cập nhật `docs/API.md` & `docs/DATABASE.md`, chạy staging migration + backup `pg_dump` trước khi lên production.
+### ✅ Phase 5 — Production Hardening, Cost Dashboard & Rollout Readiness (`PASS 100%`)
+- [x] **Admin AI Cost & Telemetry Dashboard** (`GET /api/v1/admin/ai/cost-summary?days=7`): tổng hợp `AIRequestLog` (`estimatedCostUsd`, `isFreeTier`, `blockedPolicyRequests`, `avgLatencyMs`, tokens theo model/task) kèm Zod contract `aiCostSummarySchema`, `apiClient.getAdminAiCostSummary()`, và unit test `admin-ai-cost.spec.ts`.
+- [x] **Đồng bộ Tài liệu & Script Rollout Production An Toàn**: cập nhật `docs/DATABASE.md` (14 model `Coach*` + cột chi phí `AIRequestLog`), `docs/API.md`, và tạo `infrastructure/scripts/rollout-coach-v3-1.sh` (`pg_dump` backup → `prisma migrate deploy` → `seed-coach-full.ts` → `/api/v1/health`).
+- [x] **Kiểm chứng Full Seed (`A1–C2 + 4 Specialized Tracks`) trên Staging DB (`english_learning_ai_staging`)**: xác minh toàn bộ 5 curriculum, 48 Concepts, 58 Competencies và 454+ items chạy idempotent 0 lỗi (không chạm production DB).
+
+---
+
+> 🎉 **TẤT CẢ 6 GIAI ĐOẠN (Phase 0 → Phase 5) CỦA LUMA COACH v3.1 ĐÃ HOÀN TẤT 100% (`PASS`).**

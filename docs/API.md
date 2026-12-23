@@ -26,7 +26,7 @@
 - `/api/v1/writing` — Writing exercises & AI feedback
 - `/api/v1/review` — FSRS due queue & rating submission
 - `/api/v1/progress` — Dashboard stats, streaks, mistake analytics
-- `/api/v1/admin/ai` — AI provider/task/prompt configuration & usage logs
+- `/api/v1/admin/ai` — AI provider/task/prompt configuration, usage logs & `$0` Cost Dashboard (`GET /admin/ai/cost-summary?days=7`)
 - `/api/v1/coach` — Luma Coach v3.1 Mastery-Based Adaptive AI Tutor (Phase 2):
   - `GET /coach/profile`, `PUT /coach/profile` — Learner Coach mode (`GUIDED | FREE`), goal, target level, microphone preference (optimistic lock `version`)
   - `GET /coach/roadmap` — CEFR A1–A2 competency roadmap, Mastery Gate readiness, due review & mistake counts

@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { AiTaskConfigDto, UpdateAiTaskConfigDto } from "@english-learning/contracts";
+import { ConfigService } from "@nestjs/config";
+import type {
+  AiCostSummaryDto,
+  AiTaskConfigDto,
+  UpdateAiTaskConfigDto,
+} from "@english-learning/contracts";
 import type { AITaskConfig } from "@prisma/client";
+import { readAiBudgetPolicy } from "../ai/ai-model-policy";
 import { PrismaService } from "../prisma/prisma.service";
 
 const DEFAULT_AI_TASKS = [
@@ -61,7 +67,10 @@ function toDto(row: AITaskConfig): AiTaskConfigDto {
 
 @Injectable()
 export class AdminAiService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async listConfigs(): Promise<AiTaskConfigDto[]> {
     const count = await this.prisma.aITaskConfig.count();
@@ -98,5 +107,109 @@ export class AdminAiService {
       },
     });
     return toDto(updated);
+  }
+
+  async getCostSummary(windowDaysRaw = 7): Promise<AiCostSummaryDto> {
+    const windowDays = Math.min(90, Math.max(1, Math.floor(windowDaysRaw || 7)));
+    const policy = readAiBudgetPolicy(this.configService);
+    const now = new Date();
+    const since = new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
+    const startOfTodayUtc = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+
+    const logs = await this.prisma.aIRequestLog.findMany({
+      where: { createdAt: { gte: since } },
+      orderBy: { createdAt: "desc" },
+      take: 5000,
+    });
+
+    let todayEstimatedPaidUsd = 0;
+    let windowEstimatedPaidUsd = 0;
+    let freeRequests = 0;
+    let blockedPolicyRequests = 0;
+
+    const groups = new Map<
+      string,
+      {
+        provider: string;
+        model: string;
+        task: string;
+        requestCount: number;
+        successCount: number;
+        failedCount: number;
+        blockedCount: number;
+        promptTokens: number;
+        completionTokens: number;
+        estimatedCostUsd: number;
+        latencySum: number;
+      }
+    >();
+
+    for (const row of logs) {
+      const cost = Number(row.estimatedCostUsd ?? 0);
+      windowEstimatedPaidUsd += cost;
+      if (row.createdAt >= startOfTodayUtc) {
+        todayEstimatedPaidUsd += cost;
+      }
+      if (row.status === "blocked") {
+        blockedPolicyRequests += 1;
+      } else if (cost === 0) {
+        freeRequests += 1;
+      }
+
+      const key = `${row.provider}|${row.model}|${row.task}`;
+      const cur = groups.get(key) ?? {
+        provider: row.provider,
+        model: row.model,
+        task: row.task,
+        requestCount: 0,
+        successCount: 0,
+        failedCount: 0,
+        blockedCount: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        estimatedCostUsd: 0,
+        latencySum: 0,
+      };
+      cur.requestCount += 1;
+      if (row.status === "success") cur.successCount += 1;
+      else if (row.status === "blocked") cur.blockedCount += 1;
+      else cur.failedCount += 1;
+      cur.promptTokens += row.promptTokens ?? 0;
+      cur.completionTokens += row.completionTokens ?? 0;
+      cur.estimatedCostUsd += cost;
+      cur.latencySum += row.latencyMs ?? 0;
+      groups.set(key, cur);
+    }
+
+    const byModelTask = Array.from(groups.values())
+      .map((g) => ({
+        provider: g.provider,
+        model: g.model,
+        task: g.task,
+        requestCount: g.requestCount,
+        successCount: g.successCount,
+        failedCount: g.failedCount,
+        blockedCount: g.blockedCount,
+        promptTokens: g.promptTokens,
+        completionTokens: g.completionTokens,
+        estimatedCostUsd: Number(g.estimatedCostUsd.toFixed(6)),
+        avgLatencyMs: g.requestCount ? Math.round(g.latencySum / g.requestCount) : 0,
+      }))
+      .sort((a, b) => b.requestCount - a.requestCount);
+
+    return {
+      windowDays,
+      dailyPaidBudgetUsd: policy.dailyPaidBudgetUsd,
+      allowPaidFallback: policy.allowPaidFallback,
+      todayEstimatedPaidUsd: Number(todayEstimatedPaidUsd.toFixed(6)),
+      windowEstimatedPaidUsd: Number(windowEstimatedPaidUsd.toFixed(6)),
+      totalRequests: logs.length,
+      freeRequests,
+      blockedPolicyRequests,
+      byModelTask,
+      generatedAt: now.toISOString(),
+    };
   }
 }

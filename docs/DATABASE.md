@@ -14,7 +14,11 @@
 - **Translation**: `TranslationExercise`, `TranslationAttempt`
 - **Writing**: `WritingExercise`, `WritingAttempt`
 - **Progress & Mistakes**: `LearningMistake`, `LearningSession`, `DailyLearningStat`
-- **AI Governance**: `AIProviderConfig`, `AITaskConfig`, `AIPromptTemplate`, `AIRequestLog`
+- **AI Governance**: `AIProviderConfig`, `AITaskConfig`, `AIPromptTemplate`, `AIRequestLog` *(includes `estimatedCostUsd` for `$0` Cost Dashboard telemetry)*
+- **Luma Coach v3.1 (14 Models, Policy v1.1.1)**:
+  - Curriculum & Content: `CoachCurriculum` (`CEFR_CORE` A1–C2 + `SPECIALIZED` tracks), `CoachConcept`, `CoachCompetency`, `CoachCompetencyConcept`, `CoachCompetencyPrerequisite` (acyclic DAG), `CoachAssessmentItem` (`PRACTICE` vs strictly isolated `ASSESSMENT_EXAM` pool with `reviewStatus` & `reportCount`).
+  - Learner State & Audit: `CoachProfile` (SSOT for mode, 5 CEFR variables, `goalStatus`, `verificationStatus`, optimistic lock `version`), `CoachUserMastery` (keyed by canonical `competencyCode`), `CoachMasteryEvent` (immutable audit trail), `CoachConceptMistake` (5-state mistake lifecycle), `CoachReviewSchedule` (FSRS spaced repetition).
+  - Execution & Evidence: `CoachSession` (reusable blocks, `serverHintCountsJson`, `pendingGradeCount`, `COMPLETED_PENDING_GRADE`), `CoachExam` (`PLACEMENT`, `CHALLENGE`, `WEEKLY_CHECK`, `LEVEL_UP`, `SUPPLEMENTAL_SPEAKING`), `CoachAttemptLog` (server-trust evidence, `idempotencyKey`, 4-state question report workflow).
 
 ## 3. Phase 0 Initial Schema
 Phase 0 initializes Prisma with `User`, `UserPreference`, `RefreshToken`, and `SystemSetting` (or core foundation models) so database connectivity, migrations, and health checks are verified early. Subsequent phases expand the schema via incremental Prisma migrations.

@@ -1917,6 +1917,34 @@ export type CoachGraduationReportDto = z.infer<
   typeof coachGraduationReportSchema
 >;
 
+export const aiCostSummaryItemSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  task: z.string(),
+  requestCount: z.number().int().min(0),
+  successCount: z.number().int().min(0),
+  failedCount: z.number().int().min(0),
+  blockedCount: z.number().int().min(0),
+  promptTokens: z.number().int().min(0),
+  completionTokens: z.number().int().min(0),
+  estimatedCostUsd: z.number().min(0),
+  avgLatencyMs: z.number().int().min(0),
+});
+
+export const aiCostSummarySchema = z.object({
+  windowDays: z.number().int().min(1).max(90),
+  dailyPaidBudgetUsd: z.number().min(0),
+  allowPaidFallback: z.boolean(),
+  todayEstimatedPaidUsd: z.number().min(0),
+  windowEstimatedPaidUsd: z.number().min(0),
+  totalRequests: z.number().int().min(0),
+  freeRequests: z.number().int().min(0),
+  blockedPolicyRequests: z.number().int().min(0),
+  byModelTask: z.array(aiCostSummaryItemSchema),
+  generatedAt: z.string(),
+});
+export type AiCostSummaryDto = z.infer<typeof aiCostSummarySchema>;
+
 
 
 

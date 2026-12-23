@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Patch, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
   updateAiTaskConfigSchema,
+  type AiCostSummaryDto,
   type AiTaskConfigDto,
   type UpdateAiTaskConfigDto,
 } from "@english-learning/contracts";
@@ -32,5 +33,14 @@ export class AdminAiController {
     @Body(new ZodValidationPipe(updateAiTaskConfigSchema)) dto: UpdateAiTaskConfigDto,
   ): Promise<AiTaskConfigDto> {
     return this.adminAiService.updateConfig(task, dto);
+  }
+
+  @Get("cost-summary")
+  @ApiOperation({ summary: "AI request volume, latency, and $0 paid budget cost dashboard (Admin only)" })
+  getCostSummary(@Query("days") days?: string): Promise<AiCostSummaryDto> {
+    const parsedDays = days ? Number(days) : 7;
+    return this.adminAiService.getCostSummary(
+      Number.isFinite(parsedDays) ? parsedDays : 7,
+    );
   }
 }

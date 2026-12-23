@@ -1,5 +1,6 @@
 import {
   addCoreVocabularyResultSchema,
+  aiCostSummarySchema,
   authResponseSchema,
   checkListeningResultSchema,
   checkListeningWordResultSchema,
@@ -40,6 +41,7 @@ import {
   coachSessionSchema,
   coachSubmitAttemptResponseSchema,
   completeCoachPlacementResponseSchema,
+  type AiCostSummaryDto,
   type CoachAttemptReportResponseDto,
   type CoachExamDto,
   type CoachExamResultDto,
@@ -1383,6 +1385,14 @@ export class ApiClient {
     return this.request("/coach/reports/graduation", {
       method: "GET",
       schema: coachGraduationReportSchema,
+    });
+  }
+
+  getAdminAiCostSummary(days = 7): Promise<AiCostSummaryDto> {
+    const qs = new URLSearchParams({ days: String(days) }).toString();
+    return this.request(`/admin/ai/cost-summary?${qs}`, {
+      method: "GET",
+      schema: aiCostSummarySchema,
     });
   }
 }
