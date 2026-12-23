@@ -168,10 +168,12 @@ export function CoachPlacementView({
           </div>
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
             <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-              {t("Verification", "Trạng thái")}
+              {t("Speaking Mic", "Trạng thái Micro")}
             </div>
             <div className="mt-1 text-xs font-semibold text-[var(--text-primary)]">
-              {summary.verificationStatus}
+              {summary.pendingVoiceCompetencyCodes.length > 0
+                ? t("Can add later", "Bổ sung sau")
+                : t("Completed", "Đã đủ 5 kỹ năng")}
             </div>
           </div>
         </div>
@@ -373,9 +375,10 @@ export function CoachPlacementView({
             <CheckCircle2
               className={`h-4 w-4 ${lastFeedback.passed ? "text-[#4E7E6A]" : "text-amber-500"}`}
             />
-            {t("Previous score:", "Điểm câu trước:")} <strong>{lastFeedback.score}/100</strong>
+            {lastFeedback.passed
+              ? t("Good job on the previous question!", "Câu trước bạn trả lời rất tốt!")
+              : t("Noted — AI is adjusting difficulty for you.", "Đã ghi nhận — AI đang điều chỉnh độ khó phù hợp.")}
           </span>
-          <span>θ = {lastFeedback.theta.toFixed(2)}</span>
         </div>
       )}
 

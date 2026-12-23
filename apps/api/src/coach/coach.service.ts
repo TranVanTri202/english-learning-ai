@@ -779,6 +779,8 @@ export class CoachService {
           learningLevel,
           verificationStatus: summary.verificationStatus,
           skillProfilesJson: {
+            placementCompleted: true,
+            placementCompletedAt: new Date().toISOString(),
             skillLevels: summary.skillLevels,
             skillScores: Object.fromEntries(
               skillStateList.map((s) => [

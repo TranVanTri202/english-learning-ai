@@ -266,15 +266,12 @@ export function CoachSessionPlayer({
           <button
             type="button"
             onClick={onSessionFinished}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            ← {t("Roadmap", "Lộ trình")}
+            ← {t("Exit", "Thoát")}
           </button>
-          <span className="rounded-full bg-[#4E7E6A]/15 px-3 py-1 text-xs font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
-            {session.lessonType}
-          </span>
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            {t("Block", "Bài")} {activeIdx + 1} / {session.blocks.length}
+          <span className="text-xs font-bold text-[var(--text-primary)]">
+            {t("Question", "Câu")} {activeIdx + 1} / {session.blocks.length}
           </span>
         </div>
 
@@ -326,15 +323,19 @@ export function CoachSessionPlayer({
       {/* Main Learning Block Card */}
       <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-            {block.competencyCode} · CEFR {block.cefrLevel} · {block.skill}
+          <span className="rounded-full bg-[#A6A1D9]/20 px-3 py-1 font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
+            {t("Level", "Cấp độ")} {block.cefrLevel} ·{" "}
+            {block.inputMode === "CHOICE"
+              ? t("Choose the best answer", "Chọn đáp án đúng")
+              : block.inputMode === "VOICE_STT"
+                ? t("Speak or type your answer", "Nói hoặc gõ câu trả lời")
+                : t("Write your English answer", "Viết câu trả lời tiếng Anh")}
           </span>
-          <span className="text-[var(--text-secondary)]">
-            {t("Server hints used:", "Gợi ý đã dùng:")}{" "}
-            <strong className={serverHintsUsed >= 3 ? "text-amber-600" : ""}>
-              {serverHintsUsed}/3
-            </strong>
-          </span>
+          {serverHintsUsed > 0 && (
+            <span className="text-[var(--text-secondary)]">
+              {t("Hints used:", "Đã dùng gợi ý:")} <strong>{serverHintsUsed}/3</strong>
+            </span>
+          )}
         </div>
 
         {block.completed && !lastResult && (
@@ -447,12 +448,10 @@ export function CoachSessionPlayer({
                 className="rounded-2xl border border-[#A6A1D9]/40 bg-[#A6A1D9]/10 px-4 py-2.5 text-xs text-[var(--text-primary)]"
               >
                 <div className="font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-                  {t(`Hint Tier ${h.hintTier}`, `Gợi ý nấc ${h.hintTier}`)}
+                  {t(`Hint ${h.hintTier}`, `Gợi ý ${h.hintTier}`)}
                   {h.solutionViewed
-                    ? ` · ${t("Solution viewed (no mastery gain)", "Đã xem đáp án (không cộng Mastery)")}`
-                    : h.guidedCapApplied
-                      ? ` · ${t("Guided Cap 70", "Giới hạn Guided 70")}`
-                      : ""}
+                    ? ` · ${t("Sample answer shown", "Đã xem đáp án mẫu")}`
+                    : ""}
                 </div>
                 <p className="mt-1 leading-relaxed">{h.hintTextVi}</p>
               </div>
@@ -530,7 +529,7 @@ export function CoachSessionPlayer({
               </div>
 
               <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Mastery: <strong>{lastResult.masteryScore}%</strong> ({lastResult.masteryStatus})
+                {t("Progress:", "Độ thành thạo:")} <strong>{lastResult.masteryScore}%</strong>
               </span>
             </div>
 
