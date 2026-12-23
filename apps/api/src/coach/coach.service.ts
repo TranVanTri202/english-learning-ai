@@ -759,18 +759,41 @@ export class CoachService {
       };
     }
 
-    const grade = await this.aiGrader.gradeAttempt({
-      userId,
-      cefrLevel: item.cefrLevel,
-      skill: item.skill,
-      inputMode: dto.inputMode,
-      blockType: item.blockType,
-      payload: item.payload,
-      answerText: dto.answerText,
-      selectedIndex: dto.selectedIndex,
-      sttWordCount: dto.sttWordCount,
-      audioDurationSec: dto.audioDurationSec,
-    });
+    let grade: Awaited<ReturnType<CoachAiGraderService["gradeAttempt"]>>;
+    try {
+      grade = await this.aiGrader.gradeAttempt({
+        userId,
+        cefrLevel: item.cefrLevel,
+        skill: item.skill,
+        inputMode: dto.inputMode,
+        blockType: item.blockType,
+        payload: item.payload,
+        answerText: dto.answerText,
+        selectedIndex: dto.selectedIndex,
+        sttWordCount: dto.sttWordCount,
+        audioDurationSec: dto.audioDurationSec,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Placement grading fallback for exam=${exam.id} item=${item.itemKey}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      const words = (dto.answerText ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+      const fallbackScore = words >= 12 ? 72 : words >= 5 ? 58 : 0;
+      grade = {
+        rawScore: fallbackScore,
+        passed: fallbackScore >= 65,
+        majorErrorCount: fallbackScore >= 65 ? 0 : 1,
+        conceptIds: [],
+        explanationVi:
+          "Hệ thống AI tạm bận nên đã ghi nhận kết quả ước lượng để không gián đoạn bài đánh giá của bạn.",
+        gradingConfidence: 0.65,
+        graderModel: "heuristic-fallback",
+        rubricVersion: "fallback-v1",
+      };
+    }
 
     const prevState =
       skillStates[item.skill] ??
@@ -903,9 +926,40 @@ export class CoachService {
     );
 
     const learningLevel = resolveLearningLevel(summary.verifiedLevel);
-    const pendingVoiceCompetencyCodes = exam.hasMicrophone
-      ? []
-      : ["cefr:a1-sp-greet-introduce", "cefr:a1-sp-order-food-cafe"];
+    const nextTargetLevel: CefrLevel =
+      (CEFR_RANK[learningLevel as AssessedCefrLevel] ?? 1) >
+      (CEFR_RANK[exam.targetLevel as AssessedCefrLevel] ?? 1)
+        ? learningLevel
+        : exam.targetLevel;
+    const nextGoalStatus = resolveGoalStatus({
+      verifiedLevel: summary.verifiedLevel as AssessedCefrLevel,
+      targetLevel: nextTargetLevel,
+      currentStatus: "ACTIVE",
+    }).goalStatus;
+
+    let pendingVoiceCompetencyCodes: string[] = [];
+    if (!exam.hasMicrophone) {
+      const speakingAtLevel = await this.prisma.coachCurriculum
+        .findFirst({
+          where: { code: "cefr-core", isActive: true },
+          include: {
+            competencies: {
+              where: {
+                reviewStatus: "ACTIVE",
+                cefrLevel: learningLevel,
+                skill: "speaking",
+              },
+              orderBy: { orderIndex: "asc" },
+              take: 2,
+            },
+          },
+        })
+        .catch(() => null);
+      pendingVoiceCompetencyCodes =
+        speakingAtLevel && speakingAtLevel.competencies.length > 0
+          ? speakingAtLevel.competencies.map((c) => c.code)
+          : [`cefr:${learningLevel.toLowerCase()}-sp-core`];
+    }
     const avgTheta =
       skillStateList.reduce((s, st) => s + st.theta, 0) /
       Math.max(1, skillStateList.length);
@@ -930,6 +984,8 @@ export class CoachService {
           assessedLevel: summary.assessedLevel,
           verifiedLevel: summary.verifiedLevel,
           learningLevel,
+          targetLevel: nextTargetLevel,
+          goalStatus: nextGoalStatus,
           verificationStatus: summary.verificationStatus,
           skillProfilesJson: {
             placementCompleted: true,

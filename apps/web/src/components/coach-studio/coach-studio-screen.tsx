@@ -182,11 +182,24 @@ export function CoachStudioScreen({
   });
 
   const startSessionMutation = useMutation({
-    mutationFn: (focusCompetencyCode?: string) =>
-      apiClient.createNextCoachSession({
-        idempotencyKey: `sess-${focusCompetencyCode ?? "auto"}-${Date.now()}`,
-        focusCompetencyCode,
-      }),
+    mutationFn: (
+      arg?:
+        | string
+        | {
+            focusCompetencyCode?: string;
+            preferredLessonType?: "BALANCED" | "REVIEW" | "CHALLENGE" | "REMEDIAL";
+          },
+    ) => {
+      const opts =
+        typeof arg === "string"
+          ? { focusCompetencyCode: arg }
+          : arg ?? {};
+      return apiClient.createNextCoachSession({
+        idempotencyKey: `sess-${opts.focusCompetencyCode ?? opts.preferredLessonType ?? "auto"}-${Date.now()}`,
+        focusCompetencyCode: opts.focusCompetencyCode,
+        preferredLessonType: opts.preferredLessonType,
+      });
+    },
     onSuccess: (sess) => {
       setActionError(null);
       setActiveSession(sess);
@@ -1450,7 +1463,9 @@ export function CoachStudioScreen({
                       <button
                         type="button"
                         disabled={startSessionMutation.isPending}
-                        onClick={() => startSessionMutation.mutate(undefined)}
+                        onClick={() =>
+                          startSessionMutation.mutate({ preferredLessonType: "REVIEW" })
+                        }
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#3F6A58] disabled:opacity-50"
                       >
                         <Play className="h-3 w-3 fill-current" />
