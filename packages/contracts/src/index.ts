@@ -1563,6 +1563,7 @@ export const updateCoachProfileSchema = z.object({
   goalStatus: coachGoalStatusSchema.optional(),
   hasMicrophone: z.boolean().optional(),
   targetLevel: cefrLevelSchema.optional(),
+  curriculumCode: z.string().trim().min(2).max(60).optional(),
   expectedVersion: z.number().int().min(1).optional(),
 });
 export type UpdateCoachProfileDto = z.infer<typeof updateCoachProfileSchema>;
@@ -1884,6 +1885,37 @@ export const coachReviewItemSchema = z.object({
 });
 export type CoachReviewItemDto = z.infer<typeof coachReviewItemSchema>;
 export const coachReviewListSchema = z.array(coachReviewItemSchema);
+
+export const coachGraduationReportSchema = z.object({
+  userId: z.string(),
+  curriculumCode: z.string(),
+  curriculumVersion: z.string(),
+  verifiedLevel: coachAssessedLevelSchema,
+  learningLevel: cefrLevelSchema,
+  targetLevel: cefrLevelSchema,
+  verificationStatus: coachVerificationStatusSchema,
+  goalStatus: coachGoalStatusSchema,
+  totalCompetencies: z.number().int().min(0),
+  masteredCompetencies: z.number().int().min(0),
+  provisionalCompetencies: z.number().int().min(0),
+  completionPct: z.number().min(0).max(100),
+  skillAverages: z.record(z.string(), z.number()),
+  strongestSkill: coachSkillSchema.nullable(),
+  weakestSkill: coachSkillSchema.nullable(),
+  recentExamsPassed: z.number().int().min(0),
+  recommendedNextTracks: z.array(
+    z.object({
+      code: z.string(),
+      titleVi: z.string(),
+      titleEn: z.string(),
+    }),
+  ),
+  summaryVi: z.string(),
+  generatedAt: z.string(),
+});
+export type CoachGraduationReportDto = z.infer<
+  typeof coachGraduationReportSchema
+>;
 
 
 

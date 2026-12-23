@@ -29,6 +29,7 @@ import {
   coachAttemptReportResponseSchema,
   coachExamResultSchema,
   coachExamSchema,
+  coachGraduationReportSchema,
   coachHintResponseSchema,
   coachMistakeListSchema,
   coachPlacementAnswerResponseSchema,
@@ -42,6 +43,7 @@ import {
   type CoachAttemptReportResponseDto,
   type CoachExamDto,
   type CoachExamResultDto,
+  type CoachGraduationReportDto,
   type CoachHintResponseDto,
   type CoachMistakeItemDto,
   type CoachPlacementAnswerResponseDto,
@@ -1374,6 +1376,13 @@ export class ApiClient {
     return this.request("/coach/reviews/due", {
       method: "GET",
       schema: coachReviewListSchema,
+    });
+  }
+
+  getCoachGraduationReport(): Promise<CoachGraduationReportDto> {
+    return this.request("/coach/reports/graduation", {
+      method: "GET",
+      schema: coachGraduationReportSchema,
     });
   }
 }

@@ -11,6 +11,7 @@ import type {
   CoachAttemptReportResponseDto,
   CoachExamDto,
   CoachExamResultDto,
+  CoachGraduationReportDto,
   CoachHintResponseDto,
   CoachMistakeItemDto,
   CoachPlacementAnswerResponseDto,
@@ -61,6 +62,7 @@ import {
   selectNextAdaptiveLesson,
   type SelectorCompetencySnapshot,
 } from "./engine/adaptive-selector";
+import { SPECIALIZED_TRACKS } from "./curriculum";
 import {
   COACH_POLICY_V1,
   resolveGoalStatus,
@@ -303,6 +305,7 @@ export class CoachService {
         goalStatus: nextGoalStatus,
         hasMicrophone: dto.hasMicrophone ?? existing.hasMicrophone,
         targetLevel: nextTarget,
+        curriculumCode: dto.curriculumCode ?? existing.curriculumCode,
         version: { increment: 1 },
       },
     });
@@ -421,11 +424,15 @@ export class CoachService {
       };
     });
 
+    const supportedLevels = Array.from(
+      new Set(curriculum.competencies.map((c) => c.cefrLevel)),
+    );
+
     return {
       profile: toProfileDto(profile),
       curriculumCode: curriculum.code,
       curriculumVersion: curriculum.version,
-      supportedLevels: ["A1", "A2"],
+      supportedLevels: supportedLevels.length > 0 ? supportedLevels : ["A1", "A2"],
       masteryGate: {
         level: profile.learningLevel,
         readyForLevelUpExam: gateDecision.unlocked,
@@ -2082,5 +2089,88 @@ export class CoachService {
       lapses: r.lapses,
       nextDueAt: r.nextDueAt.toISOString(),
     }));
+  }
+
+  // ==========================================================================
+  // 8. STAGE GRADUATION REPORT (Phase 4 — B1-C2 & Specialized Tracks)
+  // ==========================================================================
+
+  async getGraduationReport(userId: string): Promise<CoachGraduationReportDto> {
+    const roadmap = await this.getRoadmap(userId);
+    const { profile, competencies } = roadmap;
+
+    const totalCompetencies = competencies.length;
+    const masteredCompetencies = competencies.filter(
+      (c) => c.status === "MASTERED",
+    ).length;
+    const provisionalCompetencies = competencies.filter(
+      (c) => c.status === "PROVISIONAL_MASTERED",
+    ).length;
+    const completionPct = totalCompetencies
+      ? Math.round(
+          ((masteredCompetencies + provisionalCompetencies * 0.5) /
+            totalCompetencies) *
+            100,
+        )
+      : 0;
+
+    const buckets = new Map<CoachSkill, { sum: number; count: number }>();
+    for (const c of competencies) {
+      const cur = buckets.get(c.skill) ?? { sum: 0, count: 0 };
+      cur.sum += c.masteryScore;
+      cur.count += 1;
+      buckets.set(c.skill, cur);
+    }
+
+    const skillAverages: Record<string, number> = {};
+    let strongestSkill: CoachSkill | null = null;
+    let weakestSkill: CoachSkill | null = null;
+    let high = -1;
+    let low = 101;
+    for (const [skill, st] of buckets.entries()) {
+      const avg = st.count ? Math.round(st.sum / st.count) : 0;
+      skillAverages[skill] = avg;
+      if (avg > high) {
+        high = avg;
+        strongestSkill = skill;
+      }
+      if (avg < low) {
+        low = avg;
+        weakestSkill = skill;
+      }
+    }
+
+    const passedExams = await this.prisma.coachExam.findMany({
+      where: { userId, passed: true },
+      take: 50,
+    });
+
+    const recommendedNextTracks = SPECIALIZED_TRACKS.map((tr) => ({
+      code: tr.code,
+      titleVi: tr.titleVi,
+      titleEn: tr.titleEn,
+    }));
+
+    return {
+      userId,
+      curriculumCode: roadmap.curriculumCode,
+      curriculumVersion: roadmap.curriculumVersion,
+      verifiedLevel: profile.verifiedLevel,
+      learningLevel: profile.learningLevel,
+      targetLevel: profile.targetLevel,
+      verificationStatus: profile.verificationStatus,
+      goalStatus: profile.goalStatus,
+      totalCompetencies,
+      masteredCompetencies,
+      provisionalCompetencies,
+      completionPct,
+      skillAverages,
+      strongestSkill,
+      weakestSkill,
+      recentExamsPassed: passedExams.length,
+      recommendedNextTracks,
+      summaryVi: `Báo cáo chặng ${roadmap.curriculumCode} (${roadmap.curriculumVersion}): Hoàn thành ${completionPct}% (${masteredCompetencies}/${totalCompetencies} năng lực MASTERED). Trình độ đã xác thực: ${profile.verifiedLevel} (${profile.verificationStatus}).`,
+      generatedAt: new Date().toISOString(),
+    };
   }
 }

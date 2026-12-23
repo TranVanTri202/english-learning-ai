@@ -59,9 +59,10 @@
 - [x] Roadmap & Mastery Hub + Reusable Learning Block Player (`coach-session-player.tsx`): lọc theo A1/A2 & 5 kỹ năng, 3 nấc hint Server-Trust, Teaching Loop giảng lại tiếng Việt, báo lỗi câu hỏi 4 trạng thái, `idempotencyKey` an toàn khi mất mạng, và banner khôi phục `COMPLETED_PENDING_GRADE`.
 - [x] Phòng thi Level-Up A1/A2, Supplemental Speaking & Remedial (`coach-exam-room.tsx`) + Sổ lỗi Error Bank & Lịch ôn FSRS đến hạn + học tiếp không giới hạn (hỗ trợ Light/Dark, VI/EN, Desktop/Mobile).
 
-### 📋 Phase 4 — Mở rộng Giáo trình B1–C2 & Specialized Tracks *(Chưa bắt đầu)*
-- [ ] Mở rộng Concepts, Competencies, Practice/Assessment Banks cho B1, B2, C1, C2 (`cefr-core-v1.1`).
-- [ ] Tách track `SPECIALIZED` (TOEIC, Công việc, Giao tiếp thực chiến, Học thuật) + Weekly Assessment + Báo cáo tốt nghiệp chặng.
+### ✅ Phase 4 — Mở rộng Giáo trình B1–C2 & Specialized Tracks (`PASS`)
+- [x] Mở rộng giáo trình `cefr-core v1.1.0` (`apps/api/src/coach/curriculum/b1-c2-curriculum.data.ts`): bổ sung **16 Atomic Concepts** & **20 Can-Do Competencies** (đủ 5 kỹ năng cho B1, B2, C1, C2; tổng **40 Concepts / 46 Competencies** A1–C2), **40 Practice items** + **20 Assessment items** tách biệt, DAG acyclic hợp lệ 100%, kế thừa 100% Mastery từ A1–A2 (`v1.0.0`).
+- [x] Tách 4 track **`SPECIALIZED`** (`apps/api/src/coach/curriculum/specialized-tracks.data.ts`): `spec-toeic`, `spec-workplace`, `spec-communication`, `spec-academic` (8 Concepts, 12 Competencies, 12 Practice + 12 Assessment items tách biệt) + `apps/api/prisma/seed-coach-full.ts`.
+- [x] Bổ sung **Stage Graduation Report** (`GET /coach/reports/graduation`), chuyển đổi Track qua `PUT /coach/profile` (`curriculumCode`), nút Weekly Check & Báo cáo tốt nghiệp chặng ngay trong Coach Studio UI + bộ test `phase4-b1-c2-and-specialized.spec.ts`.
 
 ### 📋 Phase 5 — Production Hardening, Cost Dashboard & Docs *(Chưa bắt đầu)*
 - [ ] Cost Dashboard từ `AIRequestLog.estimatedCostUsd`, tinh chỉnh ngưỡng `COACH_POLICY` từ dữ liệu học viên thật, cập nhật `docs/API.md` & `docs/DATABASE.md`, chạy staging migration + backup `pg_dump` trước khi lên production.

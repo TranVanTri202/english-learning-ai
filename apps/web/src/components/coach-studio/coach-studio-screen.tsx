@@ -33,7 +33,15 @@ interface CoachStudioScreenProps {
   onSwitchToFreeStudy?: () => void;
 }
 
-type StudioView = "roadmap" | "placement" | "session" | "exam" | "mistakes";
+type StudioView = "roadmap" | "placement" | "session" | "exam" | "mistakes" | "graduation";
+
+const TRACK_OPTIONS = [
+  { code: "cefr-core", vi: "CEFR Lõi (A1–C2)", en: "CEFR Core (A1–C2)" },
+  { code: "spec-toeic", vi: "TOEIC (Part 1–7)", en: "TOEIC Mastery" },
+  { code: "spec-workplace", vi: "Công sở & Đàm phán", en: "Workplace" },
+  { code: "spec-communication", vi: "Giao tiếp thực chiến", en: "Communication" },
+  { code: "spec-academic", vi: "Học thuật / IELTS", en: "Academic" },
+];
 
 const STATUS_BADGE: Record<string, string> = {
   MASTERED: "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]",
@@ -77,6 +85,22 @@ export function CoachStudioScreen({
     queryKey: ["coach-v3-due-reviews"],
     queryFn: () => apiClient.listCoachDueReviews(),
     enabled: view === "mistakes",
+  });
+
+  const graduationQuery = useQuery({
+    queryKey: ["coach-v3-graduation"],
+    queryFn: () => apiClient.getCoachGraduationReport(),
+    enabled: view === "graduation",
+  });
+
+  const trackMutation = useMutation({
+    mutationFn: (curriculumCode: string) =>
+      apiClient.updateCoachProfile({ curriculumCode }),
+    onSuccess: () => {
+      setLevelFilter("ALL");
+      void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
+      void queryClient.invalidateQueries({ queryKey: ["coach-v3-graduation"] });
+    },
   });
 
   const modeMutation = useMutation({
@@ -213,6 +237,11 @@ export function CoachStudioScreen({
               en: `Mistakes (${roadmap.activeMistakeCount}) & Reviews (${roadmap.dueReviewCount})`,
               vi: `Sổ lỗi (${roadmap.activeMistakeCount}) & Ôn FSRS (${roadmap.dueReviewCount})`,
             },
+            {
+              id: "graduation",
+              en: "Graduation Report",
+              vi: "Báo cáo tốt nghiệp chặng",
+            },
           ] as Array<{ id: StudioView; en: string; vi: string }>
         ).map((tab) => (
           <button
@@ -229,6 +258,86 @@ export function CoachStudioScreen({
           </button>
         ))}
       </div>
+
+      {/* Track Switcher (CEFR Core A1-C2 + 4 Specialized Tracks) */}
+      <div className="flex flex-wrap items-center gap-2">
+        {TRACK_OPTIONS.map((tr) => (
+          <button
+            key={tr.code}
+            type="button"
+            disabled={trackMutation.isPending}
+            onClick={() => trackMutation.mutate(tr.code)}
+            className={`rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              roadmap.curriculumCode === tr.code
+                ? "bg-[#5E5696] text-white shadow-sm"
+                : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {lang === "vi" ? tr.vi : tr.en}
+          </button>
+        ))}
+      </div>
+
+      {/* VIEW: STAGE GRADUATION REPORT */}
+      {view === "graduation" && (
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
+          {graduationQuery.isLoading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-[#4E7E6A]" />
+          ) : graduationQuery.data ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                  {t("Stage Graduation Report", "Báo cáo Tốt nghiệp Chặng")} ·{" "}
+                  {graduationQuery.data.curriculumCode} ({graduationQuery.data.curriculumVersion})
+                </h2>
+                <span className="rounded-full bg-[#6B9D89]/20 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+                  {graduationQuery.data.completionPct}% {t("Complete", "Hoàn thành")}
+                </span>
+              </div>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {graduationQuery.data.summaryVi}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {Object.entries(graduationQuery.data.skillAverages).map(
+                  ([sk, avg]) => (
+                    <div
+                      key={sk}
+                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
+                    >
+                      <div className="text-[11px] uppercase text-[var(--text-secondary)]">
+                        {sk}
+                      </div>
+                      <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+                        {avg}%
+                      </div>
+                    </div>
+                  ),
+                )}
+              </div>
+              <div className="pt-2">
+                <div className="text-xs font-semibold text-[var(--text-secondary)]">
+                  {t("Recommended Specialized Tracks:", "Gợi ý Lộ trình Chuyên sâu tiếp theo:")}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {graduationQuery.data.recommendedNextTracks.map((nt) => (
+                    <button
+                      key={nt.code}
+                      type="button"
+                      onClick={() => {
+                        trackMutation.mutate(nt.code);
+                        setView("roadmap");
+                      }}
+                      className="rounded-xl border border-[#4E7E6A]/40 bg-[#6B9D89]/10 px-3 py-1.5 text-xs font-semibold text-[#3E6A58] hover:bg-[#6B9D89]/20 dark:text-[#8EC5AE]"
+                    >
+                      {lang === "vi" ? nt.titleVi : nt.titleEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* VIEW: PLACEMENT */}
       {view === "placement" && (
@@ -505,6 +614,21 @@ export function CoachStudioScreen({
                   type="button"
                   onClick={() => {
                     setExamConfig({
+                      examType: "WEEKLY_CHECK",
+                      targetLevel: masteryGate.level,
+                    });
+                    setView("exam");
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
+                >
+                  <Clock className="h-3.5 w-3.5 text-[#5E5696]" />
+                  {t("Weekly Progress Check", "Kiểm tra tiến độ hàng tuần")}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExamConfig({
                       examType: "LEVEL_UP",
                       targetLevel: masteryGate.level,
                     });
@@ -521,7 +645,7 @@ export function CoachStudioScreen({
 
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-2">
-            {(["ALL", "A1", "A2"] as const).map((lvl) => (
+            {(["ALL", ...roadmap.supportedLevels] as const).map((lvl) => (
               <button
                 key={lvl}
                 type="button"
@@ -532,7 +656,7 @@ export function CoachStudioScreen({
                     : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
                 }`}
               >
-                {lvl === "ALL" ? t("All Levels", "Tất cả A1–A2") : `CEFR ${lvl}`}
+                {lvl === "ALL" ? t("All Levels", "Tất cả cấp độ") : `CEFR ${lvl}`}
               </button>
             ))}
 

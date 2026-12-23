@@ -37,3 +37,4 @@
   - `POST /coach/exams/start`, `POST /coach/exams/:examId/submit` — Strictly isolated `ASSESSMENT_EXAM` bank, enforces Mastery Gate `403` on `LEVEL_UP`, level promotion & remedial plan
   - `POST /coach/attempts/:attemptId/report`, `PATCH /coach/admin/reports/:attemptId` — 4-state question report workflow (`REPORTED → UNDER_REVIEW → CONFIRMED_INVALID | DISMISSED`) with automatic mastery recomputation
   - `GET /coach/mistakes`, `GET /coach/reviews/due` — Concept mistake bank & FSRS due review queue
+  - `GET /coach/reports/graduation` — Stage Graduation Report (completion %, per-skill averages, verification status, recommended Specialized Tracks)

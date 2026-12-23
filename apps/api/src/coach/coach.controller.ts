@@ -23,6 +23,7 @@ import {
   type CoachAttemptReportResponseDto,
   type CoachExamDto,
   type CoachExamResultDto,
+  type CoachGraduationReportDto,
   type CoachHintResponseDto,
   type CoachMistakeItemDto,
   type CoachPlacementAnswerResponseDto,
@@ -213,5 +214,13 @@ export class CoachController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<CoachReviewItemDto[]> {
     return this.coachService.listDueReviews(user.id);
+  }
+
+  @Get("reports/graduation")
+  @ApiOperation({ summary: "Get Stage Graduation Report for current CEFR or Specialized Track" })
+  getGraduationReport(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CoachGraduationReportDto> {
+    return this.coachService.getGraduationReport(user.id);
   }
 }
