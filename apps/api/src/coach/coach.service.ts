@@ -2319,11 +2319,40 @@ export class CoachService {
     if (!exam) {
       throw new NotFoundException("Coach exam not found");
     }
-    if (exam.status === "COMPLETED") {
-      throw new BadRequestException("Coach exam has already been submitted");
-    }
+    const examLabelViMap: Record<string, string> = {
+      LEVEL_UP: "Thi lên cấp",
+      WEEKLY_CHECK: "Kiểm tra hàng tuần",
+      CHALLENGE: "Thử thách vượt nhanh",
+      SUPPLEMENTAL_SPEAKING: "Kiểm tra kỹ năng Nói",
+    };
+    const examLabelVi = examLabelViMap[exam.examType] ?? exam.examType;
 
     const profile = await this.ensureProfile(userId);
+    // Idempotent return if exam was already submitted (prevents red error on flaky network retry)
+    if (exam.status === "COMPLETED") {
+      const savedSkillResults = asRecord(exam.skillResultsJson) as Record<
+        string,
+        number
+      >;
+      return {
+        examId: exam.id,
+        examType: exam.examType,
+        targetLevel: exam.targetLevel,
+        status: "COMPLETED",
+        overallScore: exam.overallScore ?? 0,
+        passed: Boolean(exam.passed),
+        verificationStatus: exam.verificationStatus,
+        promotedVerifiedLevel: profile.verifiedLevel as AssessedCefrLevel,
+        newLearningLevel: profile.learningLevel,
+        remedialRequired: exam.remedialRequired,
+        remedialCompetencyCodes: exam.remedialCompetencyCodes,
+        skillResults: savedSkillResults,
+        summaryVi: exam.passed
+          ? `Chúc mừng! Bạn đã vượt qua bài ${examLabelVi} (${exam.targetLevel}) với ${exam.overallScore ?? 0}/100 điểm.`
+          : `Bạn đạt ${exam.overallScore ?? 0}/100 điểm (chưa đạt ngưỡng đậu). Hệ thống đã tạo lộ trình ôn tập củng cố cho các kỹ năng yếu.`,
+      };
+    }
+
     const items = (Array.isArray(exam.itemsJson)
       ? exam.itemsJson
       : []) as unknown as CoachPlacementQuestionDto[];
@@ -2337,25 +2366,44 @@ export class CoachService {
       speaking: [],
     };
 
-    for (const item of items) {
-      const ans = answerByKey.get(item.itemKey);
-      let score = 0;
-      if (ans) {
-        const grade = await this.aiGrader.gradeAttempt({
-          userId,
-          cefrLevel: item.cefrLevel,
-          skill: item.skill,
-          inputMode: ans.inputMode,
-          blockType: item.blockType,
-          payload: item.payload,
-          answerText: ans.answerText,
-          selectedIndex: ans.selectedIndex,
-          sttWordCount: ans.sttWordCount,
-          audioDurationSec: ans.audioDurationSec,
-        });
-        score = grade.rawScore;
+    // Grade in controlled parallel batches (concurrency = 3) with graceful fallback on AI 429
+    const BATCH_SIZE = 3;
+    for (let i = 0; i < items.length; i += BATCH_SIZE) {
+      const slice = items.slice(i, i + BATCH_SIZE);
+      const batchScores = await Promise.all(
+        slice.map(async (item) => {
+          const ans = answerByKey.get(item.itemKey);
+          if (!ans) return { skill: item.skill, score: 0 };
+          try {
+            const grade = await this.aiGrader.gradeAttempt({
+              userId,
+              cefrLevel: item.cefrLevel,
+              skill: item.skill,
+              inputMode: ans.inputMode,
+              blockType: item.blockType,
+              payload: item.payload,
+              answerText: ans.answerText,
+              selectedIndex: ans.selectedIndex,
+              sttWordCount: ans.sttWordCount,
+              audioDurationSec: ans.audioDurationSec,
+            });
+            return { skill: item.skill, score: grade.rawScore };
+          } catch (err) {
+            this.logger.warn(
+              `Exam item grading fallback for exam=${exam.id} item=${item.itemKey}: ${err instanceof Error ? err.message : String(err)}`,
+            );
+            const words = (ans.answerText ?? "")
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean).length;
+            const fallbackScore = words >= 12 ? 72 : words >= 5 ? 58 : 0;
+            return { skill: item.skill, score: fallbackScore };
+          }
+        }),
+      );
+      for (const r of batchScores) {
+        skillBuckets[r.skill].push(r.score);
       }
-      skillBuckets[item.skill].push(score);
     }
 
     const skillScores: Partial<Record<CoachSkill, number>> = {};
@@ -2388,7 +2436,10 @@ export class CoachService {
       passed && exam.examType === "LEVEL_UP"
         ? exam.targetLevel
         : (profile.verifiedLevel as AssessedCefrLevel);
-    const newLearningLevel = resolveLearningLevel(promotedVerifiedLevel);
+    const newLearningLevel =
+      passed && exam.examType === "LEVEL_UP"
+        ? resolveLearningLevel(promotedVerifiedLevel)
+        : profile.learningLevel;
     const nextGoalStatus = resolveGoalStatus({
       verifiedLevel: promotedVerifiedLevel,
       targetLevel: profile.targetLevel,
@@ -2483,8 +2534,8 @@ export class CoachService {
       remedialCompetencyCodes,
       skillResults: skillScores as Record<string, number>,
       summaryVi: passed
-        ? `Chúc mừng! Bạn đã vượt qua bài thi ${exam.examType} ${exam.targetLevel} với ${overallScore} điểm.`
-        : `Bạn đạt ${overallScore} điểm (chưa đạt ngưỡng đậu). Hệ thống đã tạo lộ trình Remedial cho các kỹ năng yếu.`,
+        ? `Chúc mừng! Bạn đã vượt qua bài ${examLabelVi} (${exam.targetLevel}) với ${overallScore}/100 điểm.`
+        : `Bạn đạt ${overallScore}/100 điểm (chưa đạt ngưỡng đậu). Hệ thống đã tạo lộ trình ôn tập củng cố cho các kỹ năng yếu.`,
     };
   }
 
