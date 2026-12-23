@@ -1416,6 +1416,475 @@ export const liveCallSttResponseSchema = z.object({
 });
 export type LiveCallSttResponseDto = z.infer<typeof liveCallSttResponseSchema>;
 
+// ============================================================================
+// LUMA COACH v3.1 — PHASE 2 CONTRACTS (/api/v1/coach/*)
+// ============================================================================
+
+export const coachAssessedLevelSchema = z.enum([
+  "PRE_A1",
+  "A1",
+  "A2",
+  "B1",
+  "B2",
+  "C1",
+  "C2",
+]);
+export type CoachAssessedLevelDto = z.infer<typeof coachAssessedLevelSchema>;
+
+export const coachModeSchema = z.enum(["GUIDED", "FREE"]);
+export type CoachModeDto = z.infer<typeof coachModeSchema>;
+
+export const coachGoalStatusSchema = z.enum([
+  "ACTIVE",
+  "ACHIEVED",
+  "MAINTENANCE",
+  "PAUSED",
+]);
+export type CoachGoalStatusDto = z.infer<typeof coachGoalStatusSchema>;
+
+export const coachVerificationStatusSchema = z.enum([
+  "UNVERIFIED",
+  "PARTIALLY_VERIFIED",
+  "FULLY_VERIFIED",
+]);
+export type CoachVerificationStatusDto = z.infer<typeof coachVerificationStatusSchema>;
+
+export const coachSkillSchema = z.enum([
+  "listening",
+  "reading",
+  "grammarVocab",
+  "writing",
+  "speaking",
+]);
+export type CoachSkillDto = z.infer<typeof coachSkillSchema>;
+
+export const coachMasteryStatusSchema = z.enum([
+  "NOT_STARTED",
+  "LEARNING",
+  "PROVISIONAL_MASTERED",
+  "REVIEWING",
+  "MASTERED",
+  "RELAPSED",
+  "NEEDS_REVIEW",
+]);
+export type CoachMasteryStatusDto = z.infer<typeof coachMasteryStatusSchema>;
+
+export const coachLessonTypeSchema = z.enum([
+  "BALANCED",
+  "SPEAKING_FOCUS",
+  "LISTENING_FOCUS",
+  "READING_FOCUS",
+  "VOCABULARY_FOCUS",
+  "GRAMMAR_REPAIR",
+  "WRITING_WORKSHOP",
+  "REVIEW",
+  "CHALLENGE",
+  "REMEDIAL",
+]);
+export type CoachLessonTypeDto = z.infer<typeof coachLessonTypeSchema>;
+
+export const coachSessionStatusSchema = z.enum([
+  "GENERATING",
+  "VALIDATING",
+  "READY",
+  "IN_PROGRESS",
+  "GRADING",
+  "COMPLETED_PENDING_GRADE",
+  "COMPLETED",
+  "FAILED",
+]);
+export type CoachSessionStatusDto = z.infer<typeof coachSessionStatusSchema>;
+
+export const coachExamTypeSchema = z.enum([
+  "PLACEMENT",
+  "CHALLENGE",
+  "WEEKLY_CHECK",
+  "LEVEL_UP",
+  "SUPPLEMENTAL_SPEAKING",
+]);
+export type CoachExamTypeDto = z.infer<typeof coachExamTypeSchema>;
+
+export const coachExamStatusSchema = z.enum([
+  "GENERATING",
+  "IN_PROGRESS",
+  "GRADING",
+  "COMPLETED_PENDING_GRADE",
+  "COMPLETED",
+  "FAILED",
+  "EXPIRED",
+]);
+export type CoachExamStatusDto = z.infer<typeof coachExamStatusSchema>;
+
+export const coachInputModeSchema = z.enum(["CHOICE", "TEXT", "VOICE_STT"]);
+export type CoachInputModeDto = z.infer<typeof coachInputModeSchema>;
+
+export const coachGradingStatusSchema = z.enum([
+  "PENDING_GRADE",
+  "GRADED",
+  "FAILED",
+  "DISPUTED",
+]);
+export type CoachGradingStatusDto = z.infer<typeof coachGradingStatusSchema>;
+
+export const coachQuestionReportStatusSchema = z.enum([
+  "REPORTED",
+  "UNDER_REVIEW",
+  "CONFIRMED_INVALID",
+  "DISMISSED",
+]);
+export type CoachQuestionReportStatusDto = z.infer<
+  typeof coachQuestionReportStatusSchema
+>;
+
+export const coachProfileSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  mode: coachModeSchema,
+  goal: z.string(),
+  goalStatus: coachGoalStatusSchema,
+  hasMicrophone: z.boolean(),
+  assessedLevel: coachAssessedLevelSchema,
+  verifiedLevel: coachAssessedLevelSchema,
+  learningLevel: cefrLevelSchema,
+  targetLevel: cefrLevelSchema,
+  verificationStatus: coachVerificationStatusSchema,
+  curriculumCode: z.string(),
+  curriculumVersion: z.string(),
+  policyVersion: z.string(),
+  skillProfiles: z.record(z.string(), z.unknown()),
+  version: z.number().int(),
+  updatedAt: z.string(),
+});
+export type CoachProfileDto = z.infer<typeof coachProfileSchema>;
+
+export const updateCoachProfileSchema = z.object({
+  mode: coachModeSchema.optional(),
+  goal: z.string().trim().min(1).max(80).optional(),
+  goalStatus: coachGoalStatusSchema.optional(),
+  hasMicrophone: z.boolean().optional(),
+  targetLevel: cefrLevelSchema.optional(),
+  expectedVersion: z.number().int().min(1).optional(),
+});
+export type UpdateCoachProfileDto = z.infer<typeof updateCoachProfileSchema>;
+
+export const coachRoadmapCompetencySchema = z.object({
+  code: z.string(),
+  cefrLevel: cefrLevelSchema,
+  skill: coachSkillSchema,
+  tier: z.string(),
+  canDoEn: z.string(),
+  canDoVi: z.string(),
+  orderIndex: z.number().int(),
+  prerequisiteCodes: z.array(z.string()),
+  conceptCodes: z.array(z.string()),
+  status: coachMasteryStatusSchema,
+  masteryScore: z.number().int().min(0).max(100),
+  assessmentConfidence: z.number().min(0).max(1),
+  remainingContextsForMastered: z.number().int().min(0),
+  unlocked: z.boolean(),
+});
+export type CoachRoadmapCompetencyDto = z.infer<typeof coachRoadmapCompetencySchema>;
+
+export const coachRoadmapResponseSchema = z.object({
+  profile: coachProfileSchema,
+  curriculumCode: z.string(),
+  curriculumVersion: z.string(),
+  supportedLevels: z.array(cefrLevelSchema),
+  masteryGate: z.object({
+    level: cefrLevelSchema,
+    readyForLevelUpExam: z.boolean(),
+    weightedCoveragePct: z.number(),
+    criticalMasteredCount: z.number().int(),
+    criticalTotalCount: z.number().int(),
+    weakestSkill: coachSkillSchema.nullable(),
+    blockingReasonsVi: z.array(z.string()),
+  }),
+  dueReviewCount: z.number().int().min(0),
+  activeMistakeCount: z.number().int().min(0),
+  pendingVoiceCompetencyCodes: z.array(z.string()),
+  competencies: z.array(coachRoadmapCompetencySchema),
+});
+export type CoachRoadmapResponseDto = z.infer<typeof coachRoadmapResponseSchema>;
+
+export const startCoachPlacementSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120).optional(),
+  hasMicrophone: z.boolean().default(true),
+  targetLevel: cefrLevelSchema.default("A2"),
+  goal: z.string().trim().min(1).max(80).default("general"),
+});
+export type StartCoachPlacementDto = z.infer<typeof startCoachPlacementSchema>;
+
+export const coachPlacementQuestionSchema = z.object({
+  itemKey: z.string(),
+  itemCode: z.string(),
+  skill: coachSkillSchema,
+  cefrLevel: cefrLevelSchema,
+  difficultyScore: z.number(),
+  blockType: z.string(),
+  inputMode: coachInputModeSchema,
+  payload: z.record(z.string(), z.unknown()),
+});
+export type CoachPlacementQuestionDto = z.infer<typeof coachPlacementQuestionSchema>;
+
+export const coachPlacementSessionSchema = z.object({
+  examId: z.string(),
+  status: coachExamStatusSchema,
+  hasMicrophone: z.boolean(),
+  answeredCount: z.number().int().min(0),
+  minimumRequiredItems: z.number().int().min(1),
+  nextQuestion: coachPlacementQuestionSchema.nullable(),
+  canComplete: z.boolean(),
+});
+export type CoachPlacementSessionDto = z.infer<typeof coachPlacementSessionSchema>;
+
+export const submitCoachPlacementAnswerSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120),
+  itemKey: z.string().trim().min(1).max(120),
+  inputMode: coachInputModeSchema,
+  answerText: z.string().max(4000).optional(),
+  selectedIndex: z.number().int().min(0).max(10).optional(),
+  sttWordCount: z.number().int().min(0).max(2000).optional(),
+  audioDurationSec: z.number().min(0).max(600).optional(),
+});
+export type SubmitCoachPlacementAnswerDto = z.infer<
+  typeof submitCoachPlacementAnswerSchema
+>;
+
+export const coachPlacementAnswerResponseSchema = z.object({
+  examId: z.string(),
+  itemKey: z.string(),
+  score: z.number().int().min(0).max(100),
+  passed: z.boolean(),
+  estimatedTheta: z.number(),
+  answeredCount: z.number().int().min(0),
+  canComplete: z.boolean(),
+  nextQuestion: coachPlacementQuestionSchema.nullable(),
+});
+export type CoachPlacementAnswerResponseDto = z.infer<
+  typeof coachPlacementAnswerResponseSchema
+>;
+
+export const completeCoachPlacementResponseSchema = z.object({
+  examId: z.string(),
+  assessedLevel: coachAssessedLevelSchema,
+  verifiedLevel: coachAssessedLevelSchema,
+  learningLevel: cefrLevelSchema,
+  verificationStatus: coachVerificationStatusSchema,
+  pendingVoiceCompetencyCodes: z.array(z.string()),
+  skillProfiles: z.record(z.string(), z.unknown()),
+  summaryVi: z.string(),
+});
+export type CompleteCoachPlacementResponseDto = z.infer<
+  typeof completeCoachPlacementResponseSchema
+>;
+
+export const createCoachSessionSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120).optional(),
+  preferredLessonType: coachLessonTypeSchema.optional(),
+  preferredSkill: coachSkillSchema.optional(),
+  focusCompetencyCode: z.string().trim().min(1).max(120).optional(),
+});
+export type CreateCoachSessionDto = z.infer<typeof createCoachSessionSchema>;
+
+export const coachSessionBlockSchema = z.object({
+  itemKey: z.string(),
+  itemId: z.string(),
+  itemCode: z.string(),
+  competencyCode: z.string(),
+  conceptCodes: z.array(z.string()),
+  cefrLevel: cefrLevelSchema,
+  skill: coachSkillSchema,
+  blockType: z.string(),
+  itemFamily: z.string(),
+  contextCategory: z.string(),
+  inputMode: coachInputModeSchema,
+  payload: z.record(z.string(), z.unknown()),
+  serverHintsUsed: z.number().int().min(0),
+  completed: z.boolean(),
+  lastScore: z.number().int().min(0).max(100).nullable(),
+  gradingStatus: coachGradingStatusSchema.nullable(),
+});
+export type CoachSessionBlockDto = z.infer<typeof coachSessionBlockSchema>;
+
+export const coachSessionSchema = z.object({
+  id: z.string(),
+  idempotencyKey: z.string(),
+  lessonType: coachLessonTypeSchema,
+  status: coachSessionStatusSchema,
+  primarySkill: coachSkillSchema,
+  targetCompetencyCodes: z.array(z.string()),
+  pendingGradeCount: z.number().int().min(0),
+  blocks: z.array(coachSessionBlockSchema),
+  version: z.number().int(),
+  completedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type CoachSessionDto = z.infer<typeof coachSessionSchema>;
+
+export const requestCoachHintSchema = z.object({
+  itemKey: z.string().trim().min(1).max(120),
+});
+export type RequestCoachHintDto = z.infer<typeof requestCoachHintSchema>;
+
+export const coachHintResponseSchema = z.object({
+  sessionId: z.string(),
+  itemKey: z.string(),
+  hintTier: z.number().int().min(1).max(3),
+  serverHintsUsed: z.number().int().min(1),
+  hintTextVi: z.string(),
+  guidedCapApplied: z.boolean(),
+  solutionViewed: z.boolean(),
+});
+export type CoachHintResponseDto = z.infer<typeof coachHintResponseSchema>;
+
+export const submitCoachAttemptSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120),
+  itemKey: z.string().trim().min(1).max(120),
+  inputMode: coachInputModeSchema,
+  answerText: z.string().max(4000).optional(),
+  selectedIndex: z.number().int().min(0).max(10).optional(),
+  sttWordCount: z.number().int().min(0).max(2000).optional(),
+  audioDurationSec: z.number().min(0).max(600).optional(),
+  hasWordTimestamps: z.boolean().optional(),
+});
+export type SubmitCoachAttemptDto = z.infer<typeof submitCoachAttemptSchema>;
+
+export const coachSubmitAttemptResponseSchema = z.object({
+  attemptId: z.string(),
+  sessionId: z.string(),
+  sessionStatus: coachSessionStatusSchema,
+  itemKey: z.string(),
+  gradingStatus: coachGradingStatusSchema,
+  serverHintsUsed: z.number().int().min(0),
+  serverAttemptNo: z.number().int().min(1),
+  rawScore: z.number().int().min(0).max(100).nullable(),
+  effectiveScore: z.number().int().min(0).max(100).nullable(),
+  passed: z.boolean().nullable(),
+  explanationVi: z.string(),
+  conceptIds: z.array(z.string()),
+  teachingLoopAction: z.enum(["NONE", "REEXPLAIN_RETRY", "NEEDS_REVIEW"]),
+  masteryStatus: coachMasteryStatusSchema,
+  masteryScore: z.number().int().min(0).max(100),
+  deduplicated: z.boolean(),
+});
+export type CoachSubmitAttemptResponseDto = z.infer<
+  typeof coachSubmitAttemptResponseSchema
+>;
+
+export const startCoachExamSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120).optional(),
+  examType: z.enum(["CHALLENGE", "WEEKLY_CHECK", "LEVEL_UP", "SUPPLEMENTAL_SPEAKING"]),
+  targetLevel: cefrLevelSchema.default("A1"),
+  hasMicrophone: z.boolean().optional(),
+});
+export type StartCoachExamDto = z.infer<typeof startCoachExamSchema>;
+
+export const coachExamSchema = z.object({
+  id: z.string(),
+  examType: coachExamTypeSchema,
+  targetLevel: cefrLevelSchema,
+  status: coachExamStatusSchema,
+  blueprintVersion: z.string(),
+  rubricVersion: z.string(),
+  hasMicrophone: z.boolean(),
+  items: z.array(coachPlacementQuestionSchema),
+  overallScore: z.number().int().min(0).max(100).nullable(),
+  passed: z.boolean().nullable(),
+  verificationStatus: coachVerificationStatusSchema,
+  remedialRequired: z.boolean(),
+  remedialCompetencyCodes: z.array(z.string()),
+  cooldownUntil: z.string().nullable(),
+  version: z.number().int(),
+  createdAt: z.string(),
+});
+export type CoachExamDto = z.infer<typeof coachExamSchema>;
+
+export const submitCoachExamSchema = z.object({
+  idempotencyKey: z.string().trim().min(4).max(120),
+  answers: z
+    .array(
+      z.object({
+        itemKey: z.string().trim().min(1).max(120),
+        inputMode: coachInputModeSchema,
+        answerText: z.string().max(4000).optional(),
+        selectedIndex: z.number().int().min(0).max(10).optional(),
+        sttWordCount: z.number().int().min(0).max(2000).optional(),
+        audioDurationSec: z.number().min(0).max(600).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export type SubmitCoachExamDto = z.infer<typeof submitCoachExamSchema>;
+
+export const coachExamResultSchema = z.object({
+  examId: z.string(),
+  examType: coachExamTypeSchema,
+  targetLevel: cefrLevelSchema,
+  status: coachExamStatusSchema,
+  overallScore: z.number().int().min(0).max(100),
+  passed: z.boolean(),
+  verificationStatus: coachVerificationStatusSchema,
+  promotedVerifiedLevel: coachAssessedLevelSchema,
+  newLearningLevel: cefrLevelSchema,
+  remedialRequired: z.boolean(),
+  remedialCompetencyCodes: z.array(z.string()),
+  skillResults: z.record(z.string(), z.number()),
+  summaryVi: z.string(),
+});
+export type CoachExamResultDto = z.infer<typeof coachExamResultSchema>;
+
+export const reportCoachAttemptSchema = z.object({
+  reason: z.string().trim().min(5).max(500),
+});
+export type ReportCoachAttemptDto = z.infer<typeof reportCoachAttemptSchema>;
+
+export const reviewCoachReportSchema = z.object({
+  nextStatus: z.enum(["UNDER_REVIEW", "CONFIRMED_INVALID", "DISMISSED"]),
+  adminNote: z.string().trim().max(500).optional(),
+  revokeItem: z.boolean().optional().default(false),
+});
+export type ReviewCoachReportDto = z.infer<typeof reviewCoachReportSchema>;
+
+export const coachAttemptReportResponseSchema = z.object({
+  attemptId: z.string(),
+  assessmentItemId: z.string().nullable(),
+  reportStatus: coachQuestionReportStatusSchema,
+  masteryRecomputed: z.boolean(),
+  recomputedMasteryStatus: coachMasteryStatusSchema.nullable(),
+  recomputedMasteryScore: z.number().int().min(0).max(100).nullable(),
+});
+export type CoachAttemptReportResponseDto = z.infer<
+  typeof coachAttemptReportResponseSchema
+>;
+
+export const coachMistakeItemSchema = z.object({
+  id: z.string(),
+  conceptCode: z.string(),
+  status: z.string(),
+  occurrences: z.number().int(),
+  lastWrongSample: z.string().nullable(),
+  explanationVi: z.string().nullable(),
+  lastSeenAt: z.string(),
+});
+export type CoachMistakeItemDto = z.infer<typeof coachMistakeItemSchema>;
+
+export const coachMistakeListSchema = z.array(coachMistakeItemSchema);
+
+export const coachReviewItemSchema = z.object({
+  id: z.string(),
+  targetType: z.enum(["COMPETENCY", "CONCEPT_MISTAKE"]),
+  targetKey: z.string(),
+  state: z.string(),
+  stability: z.number(),
+  difficulty: z.number(),
+  reps: z.number().int(),
+  lapses: z.number().int(),
+  nextDueAt: z.string(),
+});
+export type CoachReviewItemDto = z.infer<typeof coachReviewItemSchema>;
+export const coachReviewListSchema = z.array(coachReviewItemSchema);
+
 
 
 

@@ -26,6 +26,42 @@ import {
   type LiveCallSaveSessionDto,
   type LiveCallSttResponseDto,
   type LiveCallTurnRequestDto,
+  coachAttemptReportResponseSchema,
+  coachExamResultSchema,
+  coachExamSchema,
+  coachHintResponseSchema,
+  coachMistakeListSchema,
+  coachPlacementAnswerResponseSchema,
+  coachPlacementSessionSchema,
+  coachProfileSchema,
+  coachReviewListSchema,
+  coachRoadmapResponseSchema,
+  coachSessionSchema,
+  coachSubmitAttemptResponseSchema,
+  completeCoachPlacementResponseSchema,
+  type CoachAttemptReportResponseDto,
+  type CoachExamDto,
+  type CoachExamResultDto,
+  type CoachHintResponseDto,
+  type CoachMistakeItemDto,
+  type CoachPlacementAnswerResponseDto,
+  type CoachPlacementSessionDto,
+  type CoachProfileDto,
+  type CoachReviewItemDto,
+  type CoachRoadmapResponseDto,
+  type CoachSessionDto,
+  type CoachSubmitAttemptResponseDto,
+  type CompleteCoachPlacementResponseDto,
+  type CreateCoachSessionDto,
+  type ReportCoachAttemptDto,
+  type RequestCoachHintDto,
+  type ReviewCoachReportDto,
+  type StartCoachExamDto,
+  type StartCoachPlacementDto,
+  type SubmitCoachAttemptDto,
+  type SubmitCoachExamDto,
+  type SubmitCoachPlacementAnswerDto,
+  type UpdateCoachProfileDto,
   speakingSessionSchema,
   toeicBankResponseSchema,
   revealListeningWordResultSchema,
@@ -1197,6 +1233,148 @@ export class ApiClient {
 
   getLessonThumbnailUrl(lessonId: string): string {
     return `${this.baseUrl}/media/${encodeURIComponent(lessonId)}/thumbnail`;
+  }
+
+  // ---- Luma Coach v3.1 ----
+
+  getCoachProfile(): Promise<CoachProfileDto> {
+    return this.request("/coach/profile", {
+      method: "GET",
+      schema: coachProfileSchema,
+    });
+  }
+
+  updateCoachProfile(dto: UpdateCoachProfileDto): Promise<CoachProfileDto> {
+    return this.request("/coach/profile", {
+      method: "PUT",
+      body: JSON.stringify(dto),
+      schema: coachProfileSchema,
+    });
+  }
+
+  getCoachRoadmap(): Promise<CoachRoadmapResponseDto> {
+    return this.request("/coach/roadmap", {
+      method: "GET",
+      schema: coachRoadmapResponseSchema,
+    });
+  }
+
+  startCoachPlacement(dto: StartCoachPlacementDto): Promise<CoachPlacementSessionDto> {
+    return this.request("/coach/placement/start", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachPlacementSessionSchema,
+    });
+  }
+
+  submitCoachPlacementAnswer(
+    examId: string,
+    dto: SubmitCoachPlacementAnswerDto,
+  ): Promise<CoachPlacementAnswerResponseDto> {
+    return this.request(`/coach/placement/${encodeURIComponent(examId)}/answer`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachPlacementAnswerResponseSchema,
+    });
+  }
+
+  completeCoachPlacement(examId: string): Promise<CompleteCoachPlacementResponseDto> {
+    return this.request(`/coach/placement/${encodeURIComponent(examId)}/complete`, {
+      method: "POST",
+      schema: completeCoachPlacementResponseSchema,
+    });
+  }
+
+  createNextCoachSession(dto: CreateCoachSessionDto = {}): Promise<CoachSessionDto> {
+    return this.request("/coach/sessions/next", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachSessionSchema,
+    });
+  }
+
+  getCoachSession(sessionId: string): Promise<CoachSessionDto> {
+    return this.request(`/coach/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "GET",
+      schema: coachSessionSchema,
+    });
+  }
+
+  requestCoachHint(
+    sessionId: string,
+    dto: RequestCoachHintDto,
+  ): Promise<CoachHintResponseDto> {
+    return this.request(`/coach/sessions/${encodeURIComponent(sessionId)}/hint`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachHintResponseSchema,
+    });
+  }
+
+  submitCoachAttempt(
+    sessionId: string,
+    dto: SubmitCoachAttemptDto,
+  ): Promise<CoachSubmitAttemptResponseDto> {
+    return this.request(`/coach/sessions/${encodeURIComponent(sessionId)}/submit`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachSubmitAttemptResponseSchema,
+    });
+  }
+
+  startCoachExam(dto: StartCoachExamDto): Promise<CoachExamDto> {
+    return this.request("/coach/exams/start", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachExamSchema,
+    });
+  }
+
+  submitCoachExam(
+    examId: string,
+    dto: SubmitCoachExamDto,
+  ): Promise<CoachExamResultDto> {
+    return this.request(`/coach/exams/${encodeURIComponent(examId)}/submit`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachExamResultSchema,
+    });
+  }
+
+  reportCoachAttempt(
+    attemptId: string,
+    dto: ReportCoachAttemptDto,
+  ): Promise<CoachAttemptReportResponseDto> {
+    return this.request(`/coach/attempts/${encodeURIComponent(attemptId)}/report`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachAttemptReportResponseSchema,
+    });
+  }
+
+  reviewCoachReport(
+    attemptId: string,
+    dto: ReviewCoachReportDto,
+  ): Promise<CoachAttemptReportResponseDto> {
+    return this.request(`/coach/admin/reports/${encodeURIComponent(attemptId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+      schema: coachAttemptReportResponseSchema,
+    });
+  }
+
+  listCoachMistakes(): Promise<CoachMistakeItemDto[]> {
+    return this.request("/coach/mistakes", {
+      method: "GET",
+      schema: coachMistakeListSchema,
+    });
+  }
+
+  listCoachDueReviews(): Promise<CoachReviewItemDto[]> {
+    return this.request("/coach/reviews/due", {
+      method: "GET",
+      schema: coachReviewListSchema,
+    });
   }
 }
 

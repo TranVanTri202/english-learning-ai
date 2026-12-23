@@ -47,11 +47,11 @@
 - Đã hoàn tất Staging DB (`english_learning_ai_staging`) + Migration + 2x Idempotent Seed + Live Benchmark `v1.1` kèm 3-pass Consistency SD (`\$0.000000`). Sẵn sàng triển khai **Phase 2**.
 - *(Tùy chọn bổ sung song song)* Phản biện chuyên gia ngôn ngữ độc lập trên tập mẫu A1–A2 trước khi mở rộng lên B1–C2.
 
-### 📋 Phase 2 — Backend Coach Module (Vertical Slice A1–A2) *(Chưa bắt đầu)*
-- [ ] Tạo `CoachModule` với toàn bộ REST API `/api/v1/coach/*` + Zod contracts trong `packages/contracts`.
-- [ ] Thực thi Server-Trust (`POST /coach/sessions/:id/hint`, server tự tính `hintsUsed`/`attemptNo`), `idempotencyKey`, optimistic locking `version`, transaction đa bảng.
-- [ ] Kết nối Curated Bank + Validated Cache + Qualified Free AI (theo kết quả benchmark), hàng đợi `pg-boss` retry cho `COMPLETED_PENDING_GRADE`, workflow báo lỗi 4 trạng thái + tái tính Mastery khi `CONFIRMED_INVALID`.
-- [ ] Integration tests (idempotency, ownership isolation, Mastery Gate `403`/unlock, quota failure → `COMPLETED_PENDING_GRADE`).
+### ✅ Phase 2 — Backend Coach Module (Vertical Slice A1–A2) (`PASS 100%`)
+- [x] Tạo `CoachModule` (`apps/api/src/coach/coach.module.ts`, `coach.controller.ts`, `coach.service.ts`, `coach-ai-grader.service.ts`, `coach-mastery-persistence.service.ts`) với toàn bộ REST API `/api/v1/coach/*` + Zod contracts trong `packages/contracts` & typed client trong `packages/api-client`.
+- [x] Thực thi **Server-Trust** (`POST /coach/sessions/:id/hint` tự tăng `serverHintCountsJson`, server tự tính `serverHintsUsed`/`serverAttemptNo`), **Idempotency** (`idempotencyKey`), **Optimistic Locking** (`version`), **Mastery Gate `403 Forbidden`** cho `LEVEL_UP`, và multi-table Prisma `$transaction` (`CoachUserMastery`, `CoachMasteryEvent`, `CoachConceptMistake`, `CoachReviewSchedule`).
+- [x] Kết nối Curated Bank (tách cứng `PRACTICE` vs `ASSESSMENT_EXAM`), Qualified Free AI (`coach_open_grade` & `coach_teaching_reexplain`, `$0` guard), hàng đợi `pg-boss` (`coach.grade.retry` trong `jobs.service.ts` + `worker.ts`) cho `COMPLETED_PENDING_GRADE`, và workflow báo lỗi 4 trạng thái + tái tính Mastery khi `CONFIRMED_INVALID`.
+- [x] Integration tests (`apps/api/test/coach/phase2-coach-module.spec.ts`): idempotency, ownership isolation, server-trust hints, Mastery Gate `403`/unlock, AI quota 429 → `COMPLETED_PENDING_GRADE` + worker retry recovery, 4-state report recomputation, Option A No-Mic Placement — **16/16 suites, 80/80 tests PASS**, `tsc` & build **PASS**.
 
 ### 📋 Phase 3 — Coach Studio UI (Vertical Slice A1–A2 End-to-End) *(Chưa bắt đầu)*
 - [ ] UI Coach Studio tách biệt + công tắc chuyển Free Study (`COACH_V3_ENABLED`).

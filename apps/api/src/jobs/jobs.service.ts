@@ -13,10 +13,17 @@ import { PgBoss } from "pg-boss";
 import { PrismaService } from "../prisma/prisma.service";
 
 export const LESSON_PROCESS_QUEUE = "lesson.process";
+export const COACH_GRADE_RETRY_QUEUE = "coach.grade.retry";
 
 export interface LessonProcessPayload {
   jobId: string;
   lessonId: string;
+  userId: string;
+}
+
+export interface CoachGradeRetryPayload {
+  attemptLogId: string;
+  sessionId: string;
   userId: string;
 }
 
@@ -59,7 +66,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
 
     await this.boss.start();
     await this.boss.createQueue(LESSON_PROCESS_QUEUE);
-    this.logger.log("pg-boss started and queue ready");
+    await this.boss.createQueue(COACH_GRADE_RETRY_QUEUE);
+    this.logger.log("pg-boss started and queues ready");
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -102,6 +110,24 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     }
 
     return toProcessingJobDto(job);
+  }
+
+  async enqueueCoachGradeRetry(
+    payload: CoachGradeRetryPayload,
+  ): Promise<string | null> {
+    if (!this.boss) {
+      this.logger.warn(
+        `pg-boss unavailable; skipped enqueuing coach grade retry for attempt ${payload.attemptLogId}`,
+      );
+      return null;
+    }
+
+    const pgBossJobId = await this.boss.send(COACH_GRADE_RETRY_QUEUE, payload, {
+      retryLimit: 5,
+      retryBackoff: true,
+      retryDelay: 15,
+    });
+    return pgBossJobId ?? null;
   }
 
   async getJobForUser(userId: string, jobId: string): Promise<ProcessingJobDto> {

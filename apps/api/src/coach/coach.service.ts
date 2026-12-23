@@ -1,0 +1,2086 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import { randomUUID } from "crypto";
+import type {
+  CoachAttemptReportResponseDto,
+  CoachExamDto,
+  CoachExamResultDto,
+  CoachHintResponseDto,
+  CoachMistakeItemDto,
+  CoachPlacementAnswerResponseDto,
+  CoachPlacementQuestionDto,
+  CoachPlacementSessionDto,
+  CoachProfileDto,
+  CoachReviewItemDto,
+  CoachRoadmapResponseDto,
+  CoachSessionBlockDto,
+  CoachSessionDto,
+  CoachSubmitAttemptResponseDto,
+  CompleteCoachPlacementResponseDto,
+  CreateCoachSessionDto,
+  ReportCoachAttemptDto,
+  RequestCoachHintDto,
+  ReviewCoachReportDto,
+  StartCoachExamDto,
+  StartCoachPlacementDto,
+  SubmitCoachAttemptDto,
+  SubmitCoachExamDto,
+  SubmitCoachPlacementAnswerDto,
+  UpdateCoachProfileDto,
+} from "@english-learning/contracts";
+import type {
+  CefrLevel,
+  CoachAssessmentItem,
+  CoachExam,
+  CoachProfile,
+  CoachSession,
+  Prisma,
+} from "@prisma/client";
+import { JobsService } from "../jobs/jobs.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { CoachAiGraderService } from "./coach-ai-grader.service";
+import {
+  CoachMasteryPersistenceService,
+  dbRowToMasteryState,
+} from "./coach-mastery-persistence.service";
+import {
+  createInitialPlacementSkillState,
+  finalizePlacementSummary,
+  recordPlacementAnswer,
+  selectNextPlacementItem,
+  type PlacementItemCandidate,
+  type PlacementSkillState,
+} from "./engine/adaptive-placement";
+import {
+  selectNextAdaptiveLesson,
+  type SelectorCompetencySnapshot,
+} from "./engine/adaptive-selector";
+import {
+  COACH_POLICY_V1,
+  resolveGoalStatus,
+  resolveLearningLevel,
+  type AssessedCefrLevel,
+  type CoachSkill,
+  type CompetencyTier,
+  type EvidenceType,
+  type InputMode,
+  type LessonType,
+  type QuestionReportStatus,
+  type SkillLevelValue,
+} from "./engine/coach-policy.config";
+import {
+  computeEffectiveScore,
+  createInitialMasteryState,
+  evaluateMasteryGate,
+  extractContentLexemes,
+  transitionQuestionReport,
+} from "./engine/mastery-engine";
+import {
+  evaluateLevelUpExamResult,
+  evaluateTeachingLoop,
+  resolveSessionCompletionStatus,
+  type TeachingLoopStage,
+} from "./engine/teaching-loop-and-validator";
+
+const ALL_SKILLS: CoachSkill[] = [
+  "listening",
+  "reading",
+  "grammarVocab",
+  "writing",
+  "speaking",
+];
+
+interface StoredSessionBlock {
+  itemKey: string;
+  itemId: string;
+  itemCode: string;
+  competencyCode: string;
+  conceptCodes: string[];
+  cefrLevel: CefrLevel;
+  skill: CoachSkill;
+  blockType: string;
+  itemFamily: string;
+  contextCategory: string;
+  contextHash: string;
+  inputMode: InputMode;
+  payload: Record<string, unknown>;
+}
+
+interface StoredBlockProgress {
+  completed?: boolean;
+  lastScore?: number | null;
+  gradingStatus?: "PENDING_GRADE" | "GRADED" | "FAILED" | "DISPUTED" | null;
+  teachingStage?: TeachingLoopStage;
+  wrongCountInSession?: number;
+  reexplainRoundsUsed?: number;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function inferInputMode(item: {
+  skill: string;
+  blockType: string;
+  payloadJson: unknown;
+}): InputMode {
+  const payload = asRecord(item.payloadJson);
+  if (typeof payload.correctIndex === "number" || Array.isArray(payload.options)) {
+    return "CHOICE";
+  }
+  if (item.skill === "speaking" || item.blockType.includes("SPEAKING")) {
+    return "VOICE_STT";
+  }
+  return "TEXT";
+}
+
+function toProfileDto(profile: CoachProfile): CoachProfileDto {
+  return {
+    id: profile.id,
+    userId: profile.userId,
+    mode: profile.mode,
+    goal: profile.goal,
+    goalStatus: profile.goalStatus,
+    hasMicrophone: profile.hasMicrophone,
+    assessedLevel: profile.assessedLevel,
+    verifiedLevel: profile.verifiedLevel,
+    learningLevel: profile.learningLevel,
+    targetLevel: profile.targetLevel,
+    verificationStatus: profile.verificationStatus,
+    curriculumCode: profile.curriculumCode,
+    curriculumVersion: profile.curriculumVersion,
+    policyVersion: profile.policyVersion,
+    skillProfiles: asRecord(profile.skillProfilesJson),
+    version: profile.version,
+    updatedAt: profile.updatedAt.toISOString(),
+  };
+}
+
+function toQuestionDto(
+  item: CoachAssessmentItem,
+  itemKey: string,
+): CoachPlacementQuestionDto {
+  return {
+    itemKey,
+    itemCode: item.code,
+    skill: item.skill as CoachSkill,
+    cefrLevel: item.cefrLevel,
+    difficultyScore: item.difficultyScore,
+    blockType: item.blockType,
+    inputMode: inferInputMode(item),
+    payload: asRecord(item.payloadJson),
+  };
+}
+
+function toSessionDto(session: CoachSession): CoachSessionDto {
+  const rawBlocks = Array.isArray(session.blocksJson)
+    ? (session.blocksJson as unknown as StoredSessionBlock[])
+    : [];
+  const progressMap = asRecord(session.progressJson) as Record<
+    string,
+    StoredBlockProgress
+  >;
+  const hintMap = asRecord(session.serverHintCountsJson) as Record<string, number>;
+
+  const blocks: CoachSessionBlockDto[] = rawBlocks.map((b) => {
+    const p = progressMap[b.itemKey] ?? {};
+    return {
+      itemKey: b.itemKey,
+      itemId: b.itemId,
+      itemCode: b.itemCode,
+      competencyCode: b.competencyCode,
+      conceptCodes: b.conceptCodes,
+      cefrLevel: b.cefrLevel,
+      skill: b.skill,
+      blockType: b.blockType,
+      itemFamily: b.itemFamily,
+      contextCategory: b.contextCategory,
+      inputMode: b.inputMode,
+      payload: b.payload,
+      serverHintsUsed: Number(hintMap[b.itemKey] ?? 0),
+      completed: Boolean(p.completed),
+      lastScore: typeof p.lastScore === "number" ? p.lastScore : null,
+      gradingStatus: p.gradingStatus ?? null,
+    };
+  });
+
+  return {
+    id: session.id,
+    idempotencyKey: session.idempotencyKey,
+    lessonType: session.lessonType,
+    status: session.status,
+    primarySkill: session.primarySkill as CoachSkill,
+    targetCompetencyCodes: session.targetCompetencyCodes,
+    pendingGradeCount: session.pendingGradeCount,
+    blocks,
+    version: session.version,
+    completedAt: session.completedAt ? session.completedAt.toISOString() : null,
+    createdAt: session.createdAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class CoachService {
+  private readonly logger = new Logger(CoachService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly aiGrader: CoachAiGraderService,
+    private readonly masteryPersistence: CoachMasteryPersistenceService,
+    private readonly jobsService: JobsService,
+  ) {}
+
+  // ==========================================================================
+  // 1. PROFILE
+  // ==========================================================================
+
+  private async ensureProfile(userId: string): Promise<CoachProfile> {
+    const existing = await this.prisma.coachProfile.findUnique({
+      where: { userId },
+    });
+    if (existing) return existing;
+
+    return this.prisma.coachProfile.create({
+      data: {
+        userId,
+        mode: "GUIDED",
+        goal: "general",
+        goalStatus: "ACTIVE",
+        hasMicrophone: true,
+        assessedLevel: "PRE_A1",
+        verifiedLevel: "PRE_A1",
+        learningLevel: "A1",
+        targetLevel: "A2",
+        verificationStatus: "UNVERIFIED",
+        curriculumCode: "cefr-core",
+        curriculumVersion: "v1.0.0",
+        policyVersion: COACH_POLICY_V1.policyVersion,
+      },
+    });
+  }
+
+  async getProfile(userId: string): Promise<CoachProfileDto> {
+    const profile = await this.ensureProfile(userId);
+    return toProfileDto(profile);
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: UpdateCoachProfileDto,
+  ): Promise<CoachProfileDto> {
+    const existing = await this.ensureProfile(userId);
+    if (
+      dto.expectedVersion !== undefined &&
+      dto.expectedVersion !== existing.version
+    ) {
+      throw new ConflictException(
+        `CoachProfile version mismatch (expected ${dto.expectedVersion}, actual ${existing.version})`,
+      );
+    }
+
+    const nextTarget = dto.targetLevel ?? existing.targetLevel;
+    const nextGoalStatus =
+      dto.goalStatus ??
+      resolveGoalStatus({
+        verifiedLevel: existing.verifiedLevel as AssessedCefrLevel,
+        targetLevel: nextTarget,
+        currentStatus: existing.goalStatus,
+      }).goalStatus;
+
+    const updated = await this.prisma.coachProfile.update({
+      where: { userId },
+      data: {
+        mode: dto.mode ?? existing.mode,
+        goal: dto.goal ?? existing.goal,
+        goalStatus: nextGoalStatus,
+        hasMicrophone: dto.hasMicrophone ?? existing.hasMicrophone,
+        targetLevel: nextTarget,
+        version: { increment: 1 },
+      },
+    });
+    return toProfileDto(updated);
+  }
+
+  // ==========================================================================
+  // 2. ROADMAP & MASTERY GATE
+  // ==========================================================================
+
+  async getRoadmap(userId: string): Promise<CoachRoadmapResponseDto> {
+    const profile = await this.ensureProfile(userId);
+    const curriculum = await this.prisma.coachCurriculum.findFirst({
+      where: { code: profile.curriculumCode, isActive: true },
+      orderBy: { createdAt: "desc" },
+      include: {
+        competencies: {
+          where: { reviewStatus: "ACTIVE" },
+          orderBy: [{ cefrLevel: "asc" }, { orderIndex: "asc" }],
+          include: {
+            concepts: { include: { concept: { select: { code: true } } } },
+            prerequisites: {
+              include: { prerequisite: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+
+    if (!curriculum) {
+      throw new NotFoundException("Active Coach curriculum not found. Run Coach seed first.");
+    }
+
+    const [masteries, dueReviewCount, activeMistakeCount, criticalRelapsedMistakeCount] =
+      await Promise.all([
+        this.prisma.coachUserMastery.findMany({ where: { userId } }),
+        this.prisma.coachReviewSchedule.count({
+          where: { userId, nextDueAt: { lte: new Date() } },
+        }),
+        this.prisma.coachConceptMistake.count({
+          where: { userId, status: { in: ["NEW", "LEARNING", "REVIEWING", "RELAPSED"] } },
+        }),
+        this.prisma.coachConceptMistake.count({
+          where: { userId, status: "RELAPSED" },
+        }),
+      ]);
+
+    const masteryByCode = new Map(masteries.map((m) => [m.competencyCode, m]));
+
+    const levelCompetencies = curriculum.competencies.filter(
+      (c) => c.cefrLevel === profile.learningLevel,
+    );
+
+    const gateDecision = evaluateMasteryGate(
+      {
+        competencies: levelCompetencies.map((c) => ({
+          competencyId: c.code,
+          skill: c.skill as CoachSkill,
+          tier: c.tier as CompetencyTier,
+          mastery: dbRowToMasteryState(masteryByCode.get(c.code) ?? null, c.code),
+        })),
+        criticalRelapsedMistakeCount,
+        hasMicrophone: profile.hasMicrophone,
+      },
+      COACH_POLICY_V1,
+    );
+
+    const criticalComps = levelCompetencies.filter((c) => c.tier === "CRITICAL");
+    const criticalMasteredCount = criticalComps.filter(
+      (c) => masteryByCode.get(c.code)?.status === "MASTERED",
+    ).length;
+
+    const skillScoreTotals = new Map<CoachSkill, { sum: number; count: number }>();
+    for (const c of levelCompetencies) {
+      const m = masteryByCode.get(c.code);
+      const cur = skillScoreTotals.get(c.skill as CoachSkill) ?? { sum: 0, count: 0 };
+      cur.sum += m?.masteryScore ?? 0;
+      cur.count += 1;
+      skillScoreTotals.set(c.skill as CoachSkill, cur);
+    }
+
+    let weakestSkill: CoachSkill | null = null;
+    let lowestAvg = 101;
+    for (const [skill, stats] of skillScoreTotals.entries()) {
+      const avg = stats.count ? stats.sum / stats.count : 0;
+      if (avg < lowestAvg) {
+        lowestAvg = avg;
+        weakestSkill = skill;
+      }
+    }
+
+    const competenciesDto = curriculum.competencies.map((c) => {
+      const m = masteryByCode.get(c.code);
+      const prereqCodes = c.prerequisites.map((p) => p.prerequisite.code);
+      const unlocked = prereqCodes.every((code) => {
+        const pm = masteryByCode.get(code);
+        return (
+          pm?.status === "MASTERED" || pm?.status === "PROVISIONAL_MASTERED"
+        );
+      });
+      return {
+        code: c.code,
+        cefrLevel: c.cefrLevel,
+        skill: c.skill as CoachSkill,
+        tier: c.tier,
+        canDoEn: c.canDoEn,
+        canDoVi: c.canDoVi,
+        orderIndex: c.orderIndex,
+        prerequisiteCodes: prereqCodes,
+        conceptCodes: c.concepts.map((cc) => cc.concept.code),
+        status: m?.status ?? "NOT_STARTED",
+        masteryScore: m?.masteryScore ?? 0,
+        assessmentConfidence: m?.assessmentConfidence ?? 0,
+        remainingContextsForMastered: m?.remainingContextsForMastered ?? 3,
+        unlocked,
+      };
+    });
+
+    return {
+      profile: toProfileDto(profile),
+      curriculumCode: curriculum.code,
+      curriculumVersion: curriculum.version,
+      supportedLevels: ["A1", "A2"],
+      masteryGate: {
+        level: profile.learningLevel,
+        readyForLevelUpExam: gateDecision.unlocked,
+        weightedCoveragePct: Math.round(gateDecision.coreWeightedRatio * 100),
+        criticalMasteredCount,
+        criticalTotalCount: criticalComps.length,
+        weakestSkill,
+        blockingReasonsVi: gateDecision.blockingReasons,
+      },
+      dueReviewCount,
+      activeMistakeCount,
+      pendingVoiceCompetencyCodes: gateDecision.pendingVoiceCompetencyIds,
+      competencies: competenciesDto,
+    };
+  }
+
+  // ==========================================================================
+  // 3. ADAPTIVE PLACEMENT (Option A No-Mic Supported)
+  // ==========================================================================
+
+  async startPlacement(
+    userId: string,
+    dto: StartCoachPlacementDto,
+  ): Promise<CoachPlacementSessionDto> {
+    const profile = await this.ensureProfile(userId);
+    const idempotencyKey =
+      dto.idempotencyKey ?? `placement:${userId}:${randomUUID()}`;
+
+    const existing = await this.prisma.coachExam.findUnique({
+      where: { idempotencyKey },
+    });
+    if (existing) {
+      if (existing.userId !== userId) {
+        throw new ForbiddenException("Exam does not belong to current user");
+      }
+      return this.buildPlacementSessionDto(existing);
+    }
+
+    await this.prisma.coachProfile.update({
+      where: { userId },
+      data: {
+        hasMicrophone: dto.hasMicrophone,
+        targetLevel: dto.targetLevel,
+        goal: dto.goal,
+        version: { increment: 1 },
+      },
+    });
+
+    const probes = await this.prisma.coachAssessmentItem.findMany({
+      where: {
+        bankPool: "ASSESSMENT_EXAM",
+        reviewStatus: "ACTIVE",
+        isActive: true,
+        ...(dto.hasMicrophone ? {} : { skill: { not: "speaking" } }),
+      },
+      orderBy: [{ difficultyScore: "asc" }, { code: "asc" }],
+      take: 40,
+    });
+
+    if (probes.length === 0) {
+      throw new NotFoundException("Placement assessment bank is empty");
+    }
+
+    const candidates = probes.map((p, idx) => toQuestionDto(p, `pl-${idx + 1}`));
+    const initialSkillStates: Record<CoachSkill, PlacementSkillState> = {
+      listening: createInitialPlacementSkillState("listening", dto.hasMicrophone),
+      reading: createInitialPlacementSkillState("reading", dto.hasMicrophone),
+      grammarVocab: createInitialPlacementSkillState("grammarVocab", dto.hasMicrophone),
+      writing: createInitialPlacementSkillState("writing", dto.hasMicrophone),
+      speaking: createInitialPlacementSkillState("speaking", dto.hasMicrophone),
+    };
+
+    const exam = await this.prisma.coachExam.create({
+      data: {
+        userId,
+        idempotencyKey,
+        examType: "PLACEMENT",
+        targetLevel: dto.targetLevel,
+        status: "IN_PROGRESS",
+        blueprintVersion: "placement-adaptive-v1.0",
+        rubricVersion: "cefr-rubric-v1.0",
+        policyVersion: COACH_POLICY_V1.policyVersion,
+        curriculumVersion: profile.curriculumVersion,
+        hasMicrophone: dto.hasMicrophone,
+        itemsJson: candidates as unknown as Prisma.InputJsonValue,
+        answersJson: {
+          answered: {},
+          skillStates: initialSkillStates,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    return this.buildPlacementSessionDto(exam);
+  }
+
+  async submitPlacementAnswer(
+    userId: string,
+    examId: string,
+    dto: SubmitCoachPlacementAnswerDto,
+  ): Promise<CoachPlacementAnswerResponseDto> {
+    const exam = await this.prisma.coachExam.findFirst({
+      where: { id: examId, userId, examType: "PLACEMENT" },
+    });
+    if (!exam) {
+      throw new NotFoundException("Placement exam not found");
+    }
+    if (exam.status === "COMPLETED") {
+      throw new BadRequestException("Placement exam is already completed");
+    }
+
+    const items = (Array.isArray(exam.itemsJson)
+      ? exam.itemsJson
+      : []) as unknown as CoachPlacementQuestionDto[];
+    const item = items.find((i) => i.itemKey === dto.itemKey);
+    if (!item) {
+      throw new NotFoundException(`Placement item ${dto.itemKey} not found`);
+    }
+
+    const stateBlob = asRecord(exam.answersJson);
+    const answeredMap = asRecord(stateBlob.answered);
+    const skillStates = asRecord(stateBlob.skillStates) as Record<
+      string,
+      PlacementSkillState
+    >;
+
+    // Idempotent check
+    const existingAttempt = await this.prisma.coachAttemptLog.findUnique({
+      where: { idempotencyKey: dto.idempotencyKey },
+    });
+    if (existingAttempt) {
+      if (existingAttempt.userId !== userId) {
+        throw new ForbiddenException("Attempt does not belong to current user");
+      }
+      const sessionView = this.buildPlacementSessionDto(exam);
+      const st = skillStates[item.skill];
+      return {
+        examId: exam.id,
+        itemKey: item.itemKey,
+        score: existingAttempt.rawScore ?? 0,
+        passed: (existingAttempt.rawScore ?? 0) >= 65,
+        estimatedTheta: st?.theta ?? 1.5,
+        answeredCount: sessionView.answeredCount,
+        canComplete: sessionView.canComplete,
+        nextQuestion: sessionView.nextQuestion,
+      };
+    }
+
+    const grade = await this.aiGrader.gradeAttempt({
+      userId,
+      cefrLevel: item.cefrLevel,
+      skill: item.skill,
+      inputMode: dto.inputMode,
+      blockType: item.blockType,
+      payload: item.payload,
+      answerText: dto.answerText,
+      selectedIndex: dto.selectedIndex,
+      sttWordCount: dto.sttWordCount,
+      audioDurationSec: dto.audioDurationSec,
+    });
+
+    const prevState =
+      skillStates[item.skill] ??
+      createInitialPlacementSkillState(item.skill, exam.hasMicrophone);
+    const nextSkillState = recordPlacementAnswer(
+      prevState,
+      {
+        item: {
+          id: item.itemKey,
+          skill: item.skill,
+          difficultyScore: item.difficultyScore,
+          isCurated: true,
+          isOpenEnded: item.inputMode !== "CHOICE",
+        },
+        rawScore: grade.rawScore,
+      },
+      COACH_POLICY_V1,
+    );
+
+    skillStates[item.skill] = nextSkillState;
+    answeredMap[item.itemKey] = {
+      score: grade.rawScore,
+      passed: grade.passed,
+      skill: item.skill,
+    };
+
+    const updatedExam = await this.prisma.$transaction(async (tx) => {
+      await tx.coachAttemptLog.create({
+        data: {
+          userId,
+          examId: exam.id,
+          idempotencyKey: dto.idempotencyKey,
+          itemKey: item.itemKey,
+          competencyCode: `placement:${item.skill}`,
+          skill: item.skill,
+          evidenceType: "PLACEMENT",
+          inputMode: dto.inputMode,
+          gradingStatus: "GRADED",
+          gradingConfidence: grade.gradingConfidence,
+          rawScore: grade.rawScore,
+          effectiveScore: grade.rawScore,
+          serverHintsUsed: 0,
+          serverAttemptNo: 1,
+          itemDifficultyLevel: item.cefrLevel,
+          competencyLevel: item.cefrLevel,
+          contextSignatureJson: {
+            itemFamily: item.blockType,
+            contextCategory: "placement",
+            lexemes: extractContentLexemes(dto.answerText ?? item.itemCode),
+            contextHash: item.itemCode,
+            seenAt: new Date().toISOString(),
+          } as unknown as Prisma.InputJsonValue,
+          answerPayloadJson: {
+            answerText: dto.answerText ?? null,
+            selectedIndex: dto.selectedIndex ?? null,
+          } as unknown as Prisma.InputJsonValue,
+          rubricVersion: grade.rubricVersion,
+          graderModel: grade.graderModel,
+          feedbackJson: {
+            explanationVi: grade.explanationVi,
+            conceptIds: grade.conceptIds,
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      return tx.coachExam.update({
+        where: { id: exam.id },
+        data: {
+          answersJson: {
+            answered: answeredMap,
+            skillStates,
+          } as unknown as Prisma.InputJsonValue,
+          version: { increment: 1 },
+        },
+      });
+    });
+
+    const sessionView = this.buildPlacementSessionDto(updatedExam);
+    return {
+      examId: updatedExam.id,
+      itemKey: item.itemKey,
+      score: grade.rawScore,
+      passed: grade.passed,
+      estimatedTheta: nextSkillState.theta,
+      answeredCount: sessionView.answeredCount,
+      canComplete: sessionView.canComplete,
+      nextQuestion: sessionView.nextQuestion,
+    };
+  }
+
+  async completePlacement(
+    userId: string,
+    examId: string,
+  ): Promise<CompleteCoachPlacementResponseDto> {
+    const exam = await this.prisma.coachExam.findFirst({
+      where: { id: examId, userId, examType: "PLACEMENT" },
+    });
+    if (!exam) {
+      throw new NotFoundException("Placement exam not found");
+    }
+
+    const stateBlob = asRecord(exam.answersJson);
+    const skillStates = asRecord(stateBlob.skillStates) as Record<
+      string,
+      PlacementSkillState
+    >;
+
+    const fullStates: Record<CoachSkill, PlacementSkillState> = {
+      listening:
+        skillStates.listening ??
+        createInitialPlacementSkillState("listening", exam.hasMicrophone),
+      reading:
+        skillStates.reading ??
+        createInitialPlacementSkillState("reading", exam.hasMicrophone),
+      grammarVocab:
+        skillStates.grammarVocab ??
+        createInitialPlacementSkillState("grammarVocab", exam.hasMicrophone),
+      writing:
+        skillStates.writing ??
+        createInitialPlacementSkillState("writing", exam.hasMicrophone),
+      speaking:
+        skillStates.speaking ??
+        createInitialPlacementSkillState("speaking", exam.hasMicrophone),
+    };
+    const skillStateList = Object.values(fullStates);
+    const summary = finalizePlacementSummary(
+      fullStates,
+      ["A1", "A2"],
+      COACH_POLICY_V1,
+    );
+
+    const learningLevel = resolveLearningLevel(summary.verifiedLevel);
+    const pendingVoiceCompetencyCodes = exam.hasMicrophone
+      ? []
+      : ["cefr:a1-sp-greet-introduce", "cefr:a1-sp-order-food-cafe"];
+    const avgTheta =
+      skillStateList.reduce((s, st) => s + st.theta, 0) /
+      Math.max(1, skillStateList.length);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.coachExam.update({
+        where: { id: exam.id },
+        data: {
+          status: "COMPLETED",
+          verificationStatus: summary.verificationStatus,
+          overallScore: Math.min(100, Math.round(avgTheta * 20)),
+          passed: true,
+          skillResultsJson: summary.skillLevels as unknown as Prisma.InputJsonValue,
+          submittedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+
+      await tx.coachProfile.update({
+        where: { userId },
+        data: {
+          assessedLevel: summary.assessedLevel,
+          verifiedLevel: summary.verifiedLevel,
+          learningLevel,
+          verificationStatus: summary.verificationStatus,
+          skillProfilesJson: {
+            skillLevels: summary.skillLevels,
+            skillScores: Object.fromEntries(
+              skillStateList.map((s) => [
+                s.skill,
+                Math.min(100, Math.round(s.theta * 20)),
+              ]),
+            ),
+            pendingVoiceCompetencyCodes,
+          } as unknown as Prisma.InputJsonValue,
+          version: { increment: 1 },
+        },
+      });
+    });
+
+    return {
+      examId: exam.id,
+      assessedLevel: summary.assessedLevel,
+      verifiedLevel: summary.verifiedLevel,
+      learningLevel,
+      verificationStatus: summary.verificationStatus,
+      pendingVoiceCompetencyCodes,
+      skillProfiles: summary.skillLevels as unknown as Record<string, unknown>,
+      summaryVi: exam.hasMicrophone
+        ? `Đánh giá đầu vào hoàn tất! Trình độ ước lượng: ${summary.assessedLevel}, lộ trình bắt đầu tại ${learningLevel}.`
+        : `Đánh giá đầu vào hoàn tất (chế độ không micro — PARTIALLY_VERIFIED). Lộ trình bắt đầu tại ${learningLevel}; bạn có thể bổ sung phần Nói bất cứ lúc nào.`,
+    };
+  }
+
+  private buildPlacementSessionDto(exam: CoachExam): CoachPlacementSessionDto {
+    const items = (Array.isArray(exam.itemsJson)
+      ? exam.itemsJson
+      : []) as unknown as CoachPlacementQuestionDto[];
+    const stateBlob = asRecord(exam.answersJson);
+    const answeredMap = asRecord(stateBlob.answered);
+    const skillStates = asRecord(stateBlob.skillStates) as Record<
+      string,
+      PlacementSkillState
+    >;
+
+    const answeredKeys = new Set(Object.keys(answeredMap));
+    const answeredCount = answeredKeys.size;
+    const minItems = exam.hasMicrophone ? 5 : 4;
+
+    let nextQuestion: CoachPlacementQuestionDto | null = null;
+    for (const skill of ALL_SKILLS) {
+      if (!exam.hasMicrophone && skill === "speaking") continue;
+      const st =
+        skillStates[skill] ??
+        createInitialPlacementSkillState(skill, exam.hasMicrophone);
+      const skillCandidates: PlacementItemCandidate[] = items
+        .filter((i) => i.skill === skill && !answeredKeys.has(i.itemKey))
+        .map((i) => ({
+          id: i.itemKey,
+          skill: i.skill,
+          difficultyScore: i.difficultyScore,
+          isCurated: true,
+          isOpenEnded: i.inputMode !== "CHOICE",
+        }));
+
+      if (st.responses.length < 2 && skillCandidates.length > 0) {
+        const picked = selectNextPlacementItem(st, skillCandidates);
+        if (picked) {
+          nextQuestion = items.find((i) => i.itemKey === picked.id) ?? null;
+          if (nextQuestion) break;
+        }
+      }
+    }
+
+    return {
+      examId: exam.id,
+      status: exam.status,
+      hasMicrophone: exam.hasMicrophone,
+      answeredCount,
+      minimumRequiredItems: minItems,
+      nextQuestion,
+      canComplete: answeredCount >= minItems || nextQuestion === null,
+    };
+  }
+
+  // ==========================================================================
+  // 4. ADAPTIVE SESSIONS (Server-Trust Hint + Submit + COMPLETED_PENDING_GRADE)
+  // ==========================================================================
+
+  async createNextSession(
+    userId: string,
+    dto: CreateCoachSessionDto = {},
+  ): Promise<CoachSessionDto> {
+    const profile = await this.ensureProfile(userId);
+    const idempotencyKey =
+      dto.idempotencyKey ?? `session:${userId}:${randomUUID()}`;
+
+    const existing = await this.prisma.coachSession.findUnique({
+      where: { idempotencyKey },
+    });
+    if (existing) {
+      if (existing.userId !== userId) {
+        throw new ForbiddenException("Session does not belong to current user");
+      }
+      return toSessionDto(existing);
+    }
+
+    const curriculum = await this.prisma.coachCurriculum.findFirst({
+      where: { code: profile.curriculumCode, isActive: true },
+      include: {
+        competencies: {
+          where: {
+            reviewStatus: "ACTIVE",
+            cefrLevel: profile.learningLevel,
+          },
+          orderBy: { orderIndex: "asc" },
+          include: {
+            prerequisites: {
+              include: { prerequisite: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+
+    if (!curriculum || curriculum.competencies.length === 0) {
+      throw new NotFoundException(
+        `No active competencies found for level ${profile.learningLevel}`,
+      );
+    }
+
+    const [masteries, recentSessions, dueReviewCount, relapsedConceptCount, latestFailedExam] =
+      await Promise.all([
+        this.prisma.coachUserMastery.findMany({ where: { userId } }),
+        this.prisma.coachSession.findMany({
+          where: { userId },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        }),
+        this.prisma.coachReviewSchedule.count({
+          where: { userId, nextDueAt: { lte: new Date() } },
+        }),
+        this.prisma.coachConceptMistake.count({
+          where: { userId, status: "RELAPSED" },
+        }),
+        this.prisma.coachExam.findFirst({
+          where: { userId, examType: "LEVEL_UP", remedialRequired: true },
+          orderBy: { createdAt: "desc" },
+        }),
+      ]);
+
+    const masteryByCode = new Map(masteries.map((m) => [m.competencyCode, m]));
+    const nowMs = Date.now();
+    const snapshots: SelectorCompetencySnapshot[] = curriculum.competencies.map(
+      (c) => {
+        const m = masteryByCode.get(c.code);
+        const prereqs = c.prerequisites.map((p) => p.prerequisite.code);
+        const unmetPrerequisiteCount = prereqs.filter((code) => {
+          const pm = masteryByCode.get(code);
+          return (
+            pm?.status !== "MASTERED" && pm?.status !== "PROVISIONAL_MASTERED"
+          );
+        }).length;
+        const daysSinceLastPracticed = m?.lastAssessedAt
+          ? Math.max(
+              0,
+              Math.floor(
+                (nowMs - m.lastAssessedAt.getTime()) / (24 * 60 * 60 * 1000),
+              ),
+            )
+          : 999;
+        return {
+          code: c.code,
+          skill: c.skill as CoachSkill,
+          tier: c.tier as CompetencyTier,
+          status: (m?.status ?? "NOT_STARTED") as SelectorCompetencySnapshot["status"],
+          masteryScore: m?.masteryScore ?? 0,
+          retentionScore: m ? Math.min(1, m.assessmentConfidence) : 0,
+          orderIndex: c.orderIndex,
+          daysSinceLastPracticed,
+          unmetPrerequisiteCount,
+          remainingContextsForMastered: m?.remainingContextsForMastered ?? 3,
+        };
+      },
+    );
+
+    const skillProfiles = asRecord(profile.skillProfilesJson);
+    const rawSkillLevels = asRecord(skillProfiles.skillLevels);
+    const rawSkillScores = asRecord(skillProfiles.skillScores);
+
+    const skillLevels = Object.fromEntries(
+      ALL_SKILLS.map((s) => [
+        s,
+        (rawSkillLevels[s] as SkillLevelValue | undefined) ?? "UNASSESSED",
+      ]),
+    ) as Record<CoachSkill, SkillLevelValue>;
+
+    const skillScores = Object.fromEntries(
+      ALL_SKILLS.map((s) => [s, Number(rawSkillScores[s] ?? 50)]),
+    ) as Record<CoachSkill, number>;
+
+    const rec = selectNextAdaptiveLesson(
+      {
+        remedialRequired: Boolean(latestFailedExam?.remedialRequired),
+        remedialCompetencyCodes: latestFailedExam?.remedialCompetencyCodes ?? [],
+        relapsedConceptCount,
+        dueReviewCount,
+        dueVocabCount: 0,
+        competencies: snapshots,
+        skillLevels,
+        skillScores,
+        recentLessonTypes: recentSessions.map((s) => s.lessonType as LessonType),
+        recentSkillsPracticed: recentSessions.map(
+          (s) => s.primarySkill as CoachSkill,
+        ),
+        consecutiveHighScoreSessions: 0,
+        hasMicrophone: profile.hasMicrophone,
+        userRequestedType: dto.preferredLessonType,
+      },
+      COACH_POLICY_V1,
+    );
+
+    const targetCodes = dto.focusCompetencyCode
+      ? [dto.focusCompetencyCode]
+      : rec.targetCompetencyCodes.length > 0
+        ? rec.targetCompetencyCodes
+        : [curriculum.competencies[0]!.code];
+
+    // Pull strictly from PRACTICE pool (NEVER ASSESSMENT_EXAM!)
+    const practiceItems = await this.prisma.coachAssessmentItem.findMany({
+      where: {
+        bankPool: "PRACTICE",
+        reviewStatus: "ACTIVE",
+        isActive: true,
+        competencyCode: { in: targetCodes },
+      },
+      orderBy: [{ isCurated: "desc" }, { difficultyScore: "asc" }],
+      take: 24,
+    });
+
+    if (practiceItems.length === 0) {
+      throw new NotFoundException(
+        `No active PRACTICE items found for competencies: ${targetCodes.join(", ")}`,
+      );
+    }
+
+    // Prioritize unseen contextHash to guarantee anti-exhaustion novelty
+    const seenHashes = new Set<string>();
+    for (const code of targetCodes) {
+      const m = masteryByCode.get(code);
+      if (m && Array.isArray(m.seenContextsJson)) {
+        for (const ctx of m.seenContextsJson as Array<{ contextHash?: string }>) {
+          if (ctx?.contextHash) seenHashes.add(ctx.contextHash);
+        }
+      }
+    }
+
+    const sortedItems = [...practiceItems].sort((a, b) => {
+      const aSeen = seenHashes.has(a.contextHash) ? 1 : 0;
+      const bSeen = seenHashes.has(b.contextHash) ? 1 : 0;
+      return aSeen - bSeen;
+    });
+
+    const selectedBlocks: StoredSessionBlock[] = sortedItems
+      .slice(0, 4)
+      .map((item, idx) => ({
+        itemKey: `blk-${idx + 1}`,
+        itemId: item.id,
+        itemCode: item.code,
+        competencyCode: item.competencyCode,
+        conceptCodes: item.conceptCodes,
+        cefrLevel: item.cefrLevel,
+        skill: item.skill as CoachSkill,
+        blockType: item.blockType,
+        itemFamily: item.itemFamily,
+        contextCategory: item.contextCategory,
+        contextHash: item.contextHash,
+        inputMode: inferInputMode(item),
+        payload: asRecord(item.payloadJson),
+      }));
+
+    const session = await this.prisma.coachSession.create({
+      data: {
+        userId,
+        idempotencyKey,
+        lessonType: rec.lessonType,
+        status: "IN_PROGRESS",
+        primarySkill: dto.preferredSkill ?? rec.primarySkill,
+        targetCompetencyCodes: targetCodes,
+        blocksJson: selectedBlocks as unknown as Prisma.InputJsonValue,
+        progressJson: {} as Prisma.InputJsonValue,
+        serverHintCountsJson: {} as Prisma.InputJsonValue,
+        pendingGradeCount: 0,
+        contentVersion: "v1.0.0",
+        curriculumVersion: profile.curriculumVersion,
+        policyVersion: COACH_POLICY_V1.policyVersion,
+      },
+    });
+
+    return toSessionDto(session);
+  }
+
+  async getSession(userId: string, sessionId: string): Promise<CoachSessionDto> {
+    const session = await this.prisma.coachSession.findFirst({
+      where: { id: sessionId, userId },
+    });
+    if (!session) {
+      throw new NotFoundException("Coach session not found");
+    }
+    return toSessionDto(session);
+  }
+
+  /**
+   * SERVER-TRUST HINT ENDPOINT:
+   * Atomically increments serverHintCountsJson[itemKey] on the server with optimistic lock
+   * so client can never spoof hintsUsed=0 to bypass Guided Cap (70) or SOLUTION_VIEWED skip.
+   */
+  async requestHint(
+    userId: string,
+    sessionId: string,
+    dto: RequestCoachHintDto,
+  ): Promise<CoachHintResponseDto> {
+    const session = await this.prisma.coachSession.findFirst({
+      where: { id: sessionId, userId },
+    });
+    if (!session) {
+      throw new NotFoundException("Coach session not found");
+    }
+
+    const blocks = (Array.isArray(session.blocksJson)
+      ? session.blocksJson
+      : []) as unknown as StoredSessionBlock[];
+    const block = blocks.find((b) => b.itemKey === dto.itemKey);
+    if (!block) {
+      throw new NotFoundException(`Block ${dto.itemKey} not found in session`);
+    }
+
+    const hintCounts = {
+      ...(asRecord(session.serverHintCountsJson) as Record<string, number>),
+    };
+    const nextHints = Number(hintCounts[dto.itemKey] ?? 0) + 1;
+    hintCounts[dto.itemKey] = nextHints;
+
+    const updated = await this.prisma.coachSession.updateMany({
+      where: { id: session.id, version: session.version },
+      data: {
+        serverHintCountsJson: hintCounts as unknown as Prisma.InputJsonValue,
+        version: { increment: 1 },
+      },
+    });
+    if (updated.count === 0) {
+      throw new ConflictException("Concurrent session update; please retry hint.");
+    }
+
+    const hintTier = Math.min(3, nextHints);
+    const payloadHints = Array.isArray(block.payload.hintsVi)
+      ? block.payload.hintsVi.filter((x): x is string => typeof x === "string")
+      : [];
+    const sampleAnswer =
+      typeof block.payload.sampleAnswerEn === "string"
+        ? block.payload.sampleAnswerEn
+        : typeof block.payload.expectedAnswer === "string"
+          ? block.payload.expectedAnswer
+          : null;
+
+    let hintTextVi = payloadHints[hintTier - 1];
+    if (!hintTextVi) {
+      if (hintTier === 1) {
+        hintTextVi =
+          "Gợi ý 1: Chú ý thì động từ, chủ ngữ số ít/số nhiều và từ khóa thời gian trong câu.";
+      } else if (hintTier === 2) {
+        hintTextVi =
+          typeof block.payload.explanationVi === "string"
+            ? `Gợi ý 2: ${block.payload.explanationVi}`
+            : "Gợi ý 2: Giữ cấu trúc câu ngắn gọn theo trật tự Chủ ngữ + Động từ + Tân ngữ.";
+      } else {
+        hintTextVi = sampleAnswer
+          ? `Đáp án mẫu (Gợi ý 3): ${sampleAnswer}`
+          : "Gợi ý 3: Bạn đã mở toàn bộ gợi ý — hãy tự viết lại câu hoàn chỉnh để luyện tập.";
+      }
+    }
+
+    return {
+      sessionId: session.id,
+      itemKey: dto.itemKey,
+      hintTier,
+      serverHintsUsed: nextHints,
+      hintTextVi,
+      guidedCapApplied: nextHints >= 1 && nextHints < 3,
+      solutionViewed: nextHints >= 3,
+    };
+  }
+
+  /**
+   * SERVER-TRUST ATTEMPT SUBMISSION:
+   * - Deduplicates by idempotencyKey
+   * - Computes serverHintsUsed & serverAttemptNo strictly on server
+   * - Grades deterministically or via Qualified Free AI ($0)
+   * - On AI failure/quota 429: saves PENDING_GRADE + transitions session to COMPLETED_PENDING_GRADE + enqueues pg-boss retry
+   */
+  async submitAttempt(
+    userId: string,
+    sessionId: string,
+    dto: SubmitCoachAttemptDto,
+  ): Promise<CoachSubmitAttemptResponseDto> {
+    const session = await this.prisma.coachSession.findFirst({
+      where: { id: sessionId, userId },
+    });
+    if (!session) {
+      throw new NotFoundException("Coach session not found");
+    }
+
+    // 1. Idempotency check
+    const existingAttempt = await this.prisma.coachAttemptLog.findUnique({
+      where: { idempotencyKey: dto.idempotencyKey },
+    });
+    if (existingAttempt) {
+      if (existingAttempt.userId !== userId) {
+        throw new ForbiddenException("Attempt does not belong to current user");
+      }
+      const masteryRow = await this.prisma.coachUserMastery.findUnique({
+        where: {
+          userId_competencyCode: {
+            userId,
+            competencyCode: existingAttempt.competencyCode,
+          },
+        },
+      });
+      const fb = asRecord(existingAttempt.feedbackJson);
+      return {
+        attemptId: existingAttempt.id,
+        sessionId: session.id,
+        sessionStatus: session.status,
+        itemKey: existingAttempt.itemKey,
+        gradingStatus: existingAttempt.gradingStatus,
+        serverHintsUsed: existingAttempt.serverHintsUsed,
+        serverAttemptNo: existingAttempt.serverAttemptNo,
+        rawScore: existingAttempt.rawScore,
+        effectiveScore: existingAttempt.effectiveScore,
+        passed:
+          existingAttempt.effectiveScore !== null
+            ? existingAttempt.effectiveScore >= 65
+            : null,
+        explanationVi:
+          typeof fb.explanationVi === "string"
+            ? fb.explanationVi
+            : "Đã ghi nhận lần nộp trước đó.",
+        conceptIds: Array.isArray(fb.conceptIds)
+          ? (fb.conceptIds as string[])
+          : [],
+        teachingLoopAction: "NONE",
+        masteryStatus: masteryRow?.status ?? "NOT_STARTED",
+        masteryScore: masteryRow?.masteryScore ?? 0,
+        deduplicated: true,
+      };
+    }
+
+    const blocks = (Array.isArray(session.blocksJson)
+      ? session.blocksJson
+      : []) as unknown as StoredSessionBlock[];
+    const block = blocks.find((b) => b.itemKey === dto.itemKey);
+    if (!block) {
+      throw new NotFoundException(`Block ${dto.itemKey} not found in session`);
+    }
+
+    const hintCounts = asRecord(session.serverHintCountsJson) as Record<
+      string,
+      number
+    >;
+    const serverHintsUsed = Number(hintCounts[dto.itemKey] ?? 0);
+    const prevAttemptCount = await this.prisma.coachAttemptLog.count({
+      where: { sessionId: session.id, itemKey: dto.itemKey },
+    });
+    const serverAttemptNo = prevAttemptCount + 1;
+
+    const evidenceType: EvidenceType =
+      session.lessonType === "REVIEW"
+        ? "REVIEW_CHECK"
+        : session.lessonType === "CHALLENGE"
+          ? "CHALLENGE"
+          : serverHintsUsed > 0
+            ? "GUIDED_PRACTICE"
+            : "INDEPENDENT_CHECK";
+
+    const contextSignature = {
+      itemFamily: block.itemFamily,
+      contextCategory: block.contextCategory,
+      lexemes: extractContentLexemes(`${block.itemCode} ${dto.answerText ?? ""}`),
+      contextHash: block.contextHash,
+      seenAt: new Date().toISOString(),
+    };
+
+    // 2. Attempt grading (gracefully degrade to PENDING_GRADE + pg-boss retry on AI outage)
+    let gradeResult: Awaited<ReturnType<CoachAiGraderService["gradeAttempt"]>> | null =
+      null;
+    let gradingError: string | null = null;
+
+    try {
+      gradeResult = await this.aiGrader.gradeAttempt({
+        userId,
+        cefrLevel: block.cefrLevel,
+        skill: block.skill,
+        inputMode: dto.inputMode,
+        blockType: block.blockType,
+        payload: block.payload,
+        answerText: dto.answerText,
+        selectedIndex: dto.selectedIndex,
+        sttWordCount: dto.sttWordCount,
+        audioDurationSec: dto.audioDurationSec,
+        hasWordTimestamps: dto.hasWordTimestamps,
+      });
+    } catch (err) {
+      gradingError = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Coach AI grading failed for session=${session.id} item=${dto.itemKey}; queuing PENDING_GRADE retry: ${gradingError}`,
+      );
+    }
+
+    const progressMap: Record<string, StoredBlockProgress> = {
+      ...(asRecord(session.progressJson) as Record<string, StoredBlockProgress>),
+    };
+
+    // 3A. AI Quota / Provider Failure path -> COMPLETED_PENDING_GRADE + pg-boss retry
+    if (!gradeResult) {
+      const pendingAttempt = await this.prisma.coachAttemptLog.create({
+        data: {
+          userId,
+          sessionId: session.id,
+          assessmentItemId: block.itemId,
+          idempotencyKey: dto.idempotencyKey,
+          itemKey: dto.itemKey,
+          competencyCode: block.competencyCode,
+          skill: block.skill,
+          evidenceType,
+          inputMode: dto.inputMode,
+          gradingStatus: "PENDING_GRADE",
+          serverHintsUsed,
+          serverAttemptNo,
+          itemDifficultyLevel: block.cefrLevel,
+          competencyLevel: block.cefrLevel,
+          contextSignatureJson: contextSignature as unknown as Prisma.InputJsonValue,
+          answerPayloadJson: {
+            answerText: dto.answerText ?? null,
+            selectedIndex: dto.selectedIndex ?? null,
+            sttWordCount: dto.sttWordCount ?? null,
+            audioDurationSec: dto.audioDurationSec ?? null,
+            hasWordTimestamps: dto.hasWordTimestamps ?? false,
+          } as unknown as Prisma.InputJsonValue,
+          feedbackJson: {
+            pendingReason: gradingError ?? "AI provider temporarily unavailable",
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      progressMap[dto.itemKey] = {
+        ...(progressMap[dto.itemKey] ?? {}),
+        completed: true,
+        lastScore: null,
+        gradingStatus: "PENDING_GRADE",
+      };
+
+      const allAnswered = blocks.every((b) => Boolean(progressMap[b.itemKey]?.completed));
+      const nextPendingCount = session.pendingGradeCount + 1;
+      const statusList = blocks
+        .filter((b) => progressMap[b.itemKey]?.gradingStatus)
+        .map((b) => progressMap[b.itemKey]!.gradingStatus!);
+      const nextSessionStatus = allAnswered
+        ? resolveSessionCompletionStatus(statusList).sessionStatus
+        : "COMPLETED_PENDING_GRADE";
+
+      await this.prisma.coachSession.update({
+        where: { id: session.id },
+        data: {
+          status: nextSessionStatus,
+          pendingGradeCount: nextPendingCount,
+          progressJson: progressMap as unknown as Prisma.InputJsonValue,
+          version: { increment: 1 },
+        },
+      });
+
+      await this.jobsService.enqueueCoachGradeRetry({
+        attemptLogId: pendingAttempt.id,
+        sessionId: session.id,
+        userId,
+      });
+
+      const masteryRow = await this.prisma.coachUserMastery.findUnique({
+        where: {
+          userId_competencyCode: {
+            userId,
+            competencyCode: block.competencyCode,
+          },
+        },
+      });
+
+      return {
+        attemptId: pendingAttempt.id,
+        sessionId: session.id,
+        sessionStatus: nextSessionStatus,
+        itemKey: dto.itemKey,
+        gradingStatus: "PENDING_GRADE",
+        serverHintsUsed,
+        serverAttemptNo,
+        rawScore: null,
+        effectiveScore: null,
+        passed: null,
+        explanationVi:
+          "Bài làm của bạn đã được lưu an toàn. Hệ thống AI đang quá tải tạm thời và sẽ tự động chấm lại ngay trong nền.",
+        conceptIds: [],
+        teachingLoopAction: "NONE",
+        masteryStatus: masteryRow?.status ?? "NOT_STARTED",
+        masteryScore: masteryRow?.masteryScore ?? 0,
+        deduplicated: false,
+      };
+    }
+
+    // 3B. Graded path -> compute effective score, Teaching Loop, persist mastery atomically
+    const effectiveScore = computeEffectiveScore(
+      {
+        rawScore: gradeResult.rawScore,
+        hintsUsed: serverHintsUsed,
+        attemptNo: serverAttemptNo,
+        itemDifficultyLevel: block.cefrLevel,
+        competencyLevel: block.cefrLevel,
+      },
+      COACH_POLICY_V1,
+    );
+
+    const attemptLog = await this.prisma.coachAttemptLog.create({
+      data: {
+        userId,
+        sessionId: session.id,
+        assessmentItemId: block.itemId,
+        idempotencyKey: dto.idempotencyKey,
+        itemKey: dto.itemKey,
+        competencyCode: block.competencyCode,
+        skill: block.skill,
+        evidenceType,
+        inputMode: dto.inputMode,
+        gradingStatus: "GRADED",
+        gradingConfidence: gradeResult.gradingConfidence,
+        rawScore: gradeResult.rawScore,
+        effectiveScore,
+        serverHintsUsed,
+        serverAttemptNo,
+        itemDifficultyLevel: block.cefrLevel,
+        competencyLevel: block.cefrLevel,
+        contextSignatureJson: contextSignature as unknown as Prisma.InputJsonValue,
+        answerPayloadJson: {
+          answerText: dto.answerText ?? null,
+          selectedIndex: dto.selectedIndex ?? null,
+        } as unknown as Prisma.InputJsonValue,
+        rubricVersion: gradeResult.rubricVersion,
+        graderModel: gradeResult.graderModel,
+        feedbackJson: {
+          explanationVi: gradeResult.explanationVi,
+          conceptIds: gradeResult.conceptIds,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    const masteryEffect =
+      await this.masteryPersistence.persistGradedAttemptEffects({
+        userId,
+        attemptLog,
+        conceptIds: gradeResult.conceptIds,
+        explanationVi: gradeResult.explanationVi,
+        learnerAnswerText: dto.answerText ?? String(dto.selectedIndex ?? ""),
+        curriculumVersion: session.curriculumVersion,
+      });
+
+    // Teaching Loop evaluation (max 2 re-explain rounds -> NEEDS_REVIEW)
+    const prevProg = progressMap[dto.itemKey] ?? {};
+    const loopResult = evaluateTeachingLoop(
+      {
+        conceptCode: block.conceptCodes[0] ?? block.competencyCode,
+        wrongCountInSession: prevProg.wrongCountInSession ?? 0,
+        reexplainRoundsUsed: prevProg.reexplainRoundsUsed ?? 0,
+        stage: prevProg.teachingStage ?? "NONE",
+      },
+      effectiveScore >= 65,
+      false,
+      COACH_POLICY_V1,
+    );
+
+    let explanationVi = gradeResult.explanationVi;
+    let teachingLoopAction: "NONE" | "REEXPLAIN_RETRY" | "NEEDS_REVIEW" = "NONE";
+    if (
+      loopResult.action === "TRIGGER_REEXPLAIN_EASIER" ||
+      loopResult.action === "TRIGGER_PREREQUISITE_REEXPLAIN"
+    ) {
+      teachingLoopAction = "REEXPLAIN_RETRY";
+      explanationVi = await this.aiGrader.generateTeachingLoopReexplanation({
+        userId,
+        competencyCode: block.competencyCode,
+        learnerAnswer: dto.answerText ?? String(dto.selectedIndex ?? ""),
+        fallbackExplanationVi: gradeResult.explanationVi,
+      });
+    } else if (loopResult.markCompetencyNeedsReview) {
+      teachingLoopAction = "NEEDS_REVIEW";
+    }
+
+    const blockDone =
+      effectiveScore >= 65 || loopResult.markCompetencyNeedsReview;
+    progressMap[dto.itemKey] = {
+      completed: blockDone,
+      lastScore: effectiveScore,
+      gradingStatus: "GRADED",
+      teachingStage: loopResult.nextState.stage,
+      wrongCountInSession: loopResult.nextState.wrongCountInSession,
+      reexplainRoundsUsed: loopResult.nextState.reexplainRoundsUsed,
+    };
+
+    const allCompleted = blocks.every((b) =>
+      Boolean(progressMap[b.itemKey]?.completed),
+    );
+    const statusList = blocks
+      .filter((b) => progressMap[b.itemKey]?.gradingStatus)
+      .map((b) => progressMap[b.itemKey]!.gradingStatus!);
+    const nextSessionStatus = allCompleted
+      ? resolveSessionCompletionStatus(statusList).sessionStatus
+      : "IN_PROGRESS";
+
+    await this.prisma.coachSession.update({
+      where: { id: session.id },
+      data: {
+        status: nextSessionStatus,
+        completedAt:
+          nextSessionStatus === "COMPLETED" ? new Date() : session.completedAt,
+        progressJson: progressMap as unknown as Prisma.InputJsonValue,
+        version: { increment: 1 },
+      },
+    });
+
+    return {
+      attemptId: attemptLog.id,
+      sessionId: session.id,
+      sessionStatus: nextSessionStatus,
+      itemKey: dto.itemKey,
+      gradingStatus: "GRADED",
+      serverHintsUsed,
+      serverAttemptNo,
+      rawScore: gradeResult.rawScore,
+      effectiveScore,
+      passed: effectiveScore >= 65,
+      explanationVi,
+      conceptIds: gradeResult.conceptIds,
+      teachingLoopAction,
+      masteryStatus: masteryEffect.masteryStatus,
+      masteryScore: masteryEffect.masteryScore,
+      deduplicated: false,
+    };
+  }
+
+  /**
+   * Background worker entry point (subscribed to `coach.grade.retry` pg-boss queue).
+   * Retries a PENDING_GRADE attempt, updates mastery transactionally, and resolves
+   * session from COMPLETED_PENDING_GRADE -> COMPLETED once pendingGradeCount hits 0.
+   */
+  async processPendingGradeAttempt(attemptLogId: string): Promise<{
+    resolved: boolean;
+    sessionStatus: string | null;
+  }> {
+    const attempt = await this.prisma.coachAttemptLog.findUnique({
+      where: { id: attemptLogId },
+    });
+    if (!attempt || attempt.gradingStatus !== "PENDING_GRADE" || !attempt.sessionId) {
+      return { resolved: false, sessionStatus: null };
+    }
+
+    const session = await this.prisma.coachSession.findUnique({
+      where: { id: attempt.sessionId },
+    });
+    if (!session) {
+      return { resolved: false, sessionStatus: null };
+    }
+
+    const blocks = (Array.isArray(session.blocksJson)
+      ? session.blocksJson
+      : []) as unknown as StoredSessionBlock[];
+    const block = blocks.find((b) => b.itemKey === attempt.itemKey);
+    if (!block) {
+      return { resolved: false, sessionStatus: session.status };
+    }
+
+    const ans = asRecord(attempt.answerPayloadJson);
+    const grade = await this.aiGrader.gradeAttempt({
+      userId: attempt.userId,
+      cefrLevel: block.cefrLevel,
+      skill: block.skill,
+      inputMode: attempt.inputMode as InputMode,
+      blockType: block.blockType,
+      payload: block.payload,
+      answerText:
+        typeof ans.answerText === "string" ? ans.answerText : undefined,
+      selectedIndex:
+        typeof ans.selectedIndex === "number" ? ans.selectedIndex : undefined,
+      sttWordCount:
+        typeof ans.sttWordCount === "number" ? ans.sttWordCount : undefined,
+      audioDurationSec:
+        typeof ans.audioDurationSec === "number"
+          ? ans.audioDurationSec
+          : undefined,
+      hasWordTimestamps: Boolean(ans.hasWordTimestamps),
+    });
+
+    const effectiveScore = computeEffectiveScore(
+      {
+        rawScore: grade.rawScore,
+        hintsUsed: attempt.serverHintsUsed,
+        attemptNo: attempt.serverAttemptNo,
+        itemDifficultyLevel: block.cefrLevel,
+        competencyLevel: block.cefrLevel,
+      },
+      COACH_POLICY_V1,
+    );
+
+    const updatedAttempt = await this.prisma.coachAttemptLog.update({
+      where: { id: attempt.id },
+      data: {
+        gradingStatus: "GRADED",
+        gradingConfidence: grade.gradingConfidence,
+        rawScore: grade.rawScore,
+        effectiveScore,
+        rubricVersion: grade.rubricVersion,
+        graderModel: grade.graderModel,
+        feedbackJson: {
+          explanationVi: grade.explanationVi,
+          conceptIds: grade.conceptIds,
+        } as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    await this.masteryPersistence.persistGradedAttemptEffects({
+      userId: attempt.userId,
+      attemptLog: updatedAttempt,
+      conceptIds: grade.conceptIds,
+      explanationVi: grade.explanationVi,
+      learnerAnswerText:
+        typeof ans.answerText === "string" ? ans.answerText : "",
+      curriculumVersion: session.curriculumVersion,
+    });
+
+    const progressMap: Record<string, StoredBlockProgress> = {
+      ...(asRecord(session.progressJson) as Record<string, StoredBlockProgress>),
+    };
+    progressMap[attempt.itemKey] = {
+      ...(progressMap[attempt.itemKey] ?? {}),
+      completed: true,
+      lastScore: effectiveScore,
+      gradingStatus: "GRADED",
+    };
+
+    const nextPendingCount = Math.max(0, session.pendingGradeCount - 1);
+    const allCompleted = blocks.every((b) =>
+      Boolean(progressMap[b.itemKey]?.completed),
+    );
+    const statusList = blocks
+      .filter((b) => progressMap[b.itemKey]?.gradingStatus)
+      .map((b) => progressMap[b.itemKey]!.gradingStatus!);
+    const nextSessionStatus =
+      nextPendingCount > 0
+        ? "COMPLETED_PENDING_GRADE"
+        : allCompleted
+          ? resolveSessionCompletionStatus(statusList).sessionStatus
+          : "IN_PROGRESS";
+
+    await this.prisma.coachSession.update({
+      where: { id: session.id },
+      data: {
+        status: nextSessionStatus,
+        pendingGradeCount: nextPendingCount,
+        completedAt:
+          nextSessionStatus === "COMPLETED" ? new Date() : session.completedAt,
+        progressJson: progressMap as unknown as Prisma.InputJsonValue,
+        version: { increment: 1 },
+      },
+    });
+
+    return { resolved: true, sessionStatus: nextSessionStatus };
+  }
+
+  // ==========================================================================
+  // 5. EXAMS (Mastery Gate 403 + Strictly Isolated ASSESSMENT_EXAM Bank)
+  // ==========================================================================
+
+  async startExam(
+    userId: string,
+    dto: StartCoachExamDto,
+  ): Promise<CoachExamDto> {
+    const profile = await this.ensureProfile(userId);
+    const hasMic = dto.hasMicrophone ?? profile.hasMicrophone;
+    const idempotencyKey =
+      dto.idempotencyKey ?? `exam:${dto.examType}:${userId}:${randomUUID()}`;
+
+    const existing = await this.prisma.coachExam.findUnique({
+      where: { idempotencyKey },
+    });
+    if (existing) {
+      if (existing.userId !== userId) {
+        throw new ForbiddenException("Exam does not belong to current user");
+      }
+      return this.toExamDto(existing);
+    }
+
+    // Enforce Mastery Gate (403 Forbidden) before LEVEL_UP exam!
+    if (dto.examType === "LEVEL_UP") {
+      const roadmap = await this.getRoadmap(userId);
+      if (!roadmap.masteryGate.readyForLevelUpExam) {
+        throw new ForbiddenException(
+          `Mastery Gate chưa mở cho kỳ thi lên cấp ${dto.targetLevel}: ${roadmap.masteryGate.blockingReasonsVi.join("; ") || "Cần hoàn thành đủ năng lực CRITICAL và CORE."}`,
+        );
+      }
+
+      // Check cooldown from previous failed attempt
+      const lastExam = await this.prisma.coachExam.findFirst({
+        where: { userId, examType: "LEVEL_UP", targetLevel: dto.targetLevel },
+        orderBy: { createdAt: "desc" },
+      });
+      if (
+        lastExam?.cooldownUntil &&
+        lastExam.cooldownUntil.getTime() > Date.now()
+      ) {
+        throw new ForbiddenException(
+          `Bạn đang trong thời gian chờ thi lại đến ${lastExam.cooldownUntil.toISOString()}. Hãy hoàn thành bài Remedial trước.`,
+        );
+      }
+    }
+
+    // Avoid repeating Form A item codes on retake
+    const previousExams = await this.prisma.coachExam.findMany({
+      where: { userId, examType: dto.examType, targetLevel: dto.targetLevel },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    });
+    const usedCodes = new Set<string>();
+    for (const prev of previousExams) {
+      if (Array.isArray(prev.itemsJson)) {
+        for (const it of prev.itemsJson as Array<{ itemCode?: string }>) {
+          if (it?.itemCode) usedCodes.add(it.itemCode);
+        }
+      }
+    }
+
+    // STRICTLY pull ONLY from ASSESSMENT_EXAM bankPool (0 PRACTICE items!)
+    const examPool = await this.prisma.coachAssessmentItem.findMany({
+      where: {
+        bankPool: "ASSESSMENT_EXAM",
+        reviewStatus: "ACTIVE",
+        isActive: true,
+        cefrLevel: dto.targetLevel,
+        ...(dto.examType === "SUPPLEMENTAL_SPEAKING"
+          ? { skill: "speaking" }
+          : hasMic
+            ? {}
+            : { skill: { not: "speaking" } }),
+      },
+      orderBy: [{ skill: "asc" }, { code: "asc" }],
+      take: 40,
+    });
+
+    if (examPool.length === 0) {
+      throw new NotFoundException(
+        `No isolated ASSESSMENT_EXAM items found for ${dto.targetLevel} (${dto.examType})`,
+      );
+    }
+
+    const freshFirst = [...examPool].sort((a, b) => {
+      const aUsed = usedCodes.has(a.code) ? 1 : 0;
+      const bUsed = usedCodes.has(b.code) ? 1 : 0;
+      return aUsed - bUsed;
+    });
+
+    const targetCount =
+      dto.examType === "SUPPLEMENTAL_SPEAKING"
+        ? 3
+        : dto.examType === "LEVEL_UP"
+          ? 10
+          : 5;
+    const selectedItems = freshFirst
+      .slice(0, targetCount)
+      .map((item, idx) => toQuestionDto(item, `ex-${idx + 1}`));
+
+    const exam = await this.prisma.coachExam.create({
+      data: {
+        userId,
+        idempotencyKey,
+        examType: dto.examType,
+        targetLevel: dto.targetLevel,
+        status: "IN_PROGRESS",
+        blueprintVersion: `${dto.examType.toLowerCase()}-${dto.targetLevel.toLowerCase()}-v1.0`,
+        rubricVersion: "cefr-rubric-v1.0",
+        policyVersion: COACH_POLICY_V1.policyVersion,
+        curriculumVersion: profile.curriculumVersion,
+        hasMicrophone: hasMic,
+        itemsJson: selectedItems as unknown as Prisma.InputJsonValue,
+        answersJson: {} as Prisma.InputJsonValue,
+      },
+    });
+
+    return this.toExamDto(exam);
+  }
+
+  async submitExam(
+    userId: string,
+    examId: string,
+    dto: SubmitCoachExamDto,
+  ): Promise<CoachExamResultDto> {
+    const exam = await this.prisma.coachExam.findFirst({
+      where: { id: examId, userId },
+    });
+    if (!exam) {
+      throw new NotFoundException("Coach exam not found");
+    }
+    if (exam.status === "COMPLETED") {
+      throw new BadRequestException("Coach exam has already been submitted");
+    }
+
+    const profile = await this.ensureProfile(userId);
+    const items = (Array.isArray(exam.itemsJson)
+      ? exam.itemsJson
+      : []) as unknown as CoachPlacementQuestionDto[];
+    const answerByKey = new Map(dto.answers.map((a) => [a.itemKey, a]));
+
+    const skillBuckets: Record<CoachSkill, number[]> = {
+      listening: [],
+      reading: [],
+      grammarVocab: [],
+      writing: [],
+      speaking: [],
+    };
+
+    for (const item of items) {
+      const ans = answerByKey.get(item.itemKey);
+      let score = 0;
+      if (ans) {
+        const grade = await this.aiGrader.gradeAttempt({
+          userId,
+          cefrLevel: item.cefrLevel,
+          skill: item.skill,
+          inputMode: ans.inputMode,
+          blockType: item.blockType,
+          payload: item.payload,
+          answerText: ans.answerText,
+          selectedIndex: ans.selectedIndex,
+          sttWordCount: ans.sttWordCount,
+          audioDurationSec: ans.audioDurationSec,
+        });
+        score = grade.rawScore;
+      }
+      skillBuckets[item.skill].push(score);
+    }
+
+    const skillScores: Partial<Record<CoachSkill, number>> = {};
+    for (const skill of ALL_SKILLS) {
+      const arr = skillBuckets[skill];
+      if (arr.length > 0) {
+        skillScores[skill] = Math.round(
+          arr.reduce((s, x) => s + x, 0) / arr.length,
+        );
+      }
+    }
+
+    const scoredValues = Object.values(skillScores);
+    const overallScore = scoredValues.length
+      ? Math.round(
+          scoredValues.reduce((s, x) => s + x, 0) / scoredValues.length,
+        )
+      : 0;
+
+    const evalResult = evaluateLevelUpExamResult({
+      skillScores,
+      speakingSkippedNoMic: !exam.hasMicrophone,
+      isSupplementalSpeakingOnly: exam.examType === "SUPPLEMENTAL_SPEAKING",
+      policy: COACH_POLICY_V1,
+    });
+
+    const passed =
+      exam.examType === "LEVEL_UP" ? evalResult.passed : overallScore >= 70;
+    const promotedVerifiedLevel: AssessedCefrLevel =
+      passed && exam.examType === "LEVEL_UP"
+        ? exam.targetLevel
+        : (profile.verifiedLevel as AssessedCefrLevel);
+    const newLearningLevel = resolveLearningLevel(promotedVerifiedLevel);
+    const nextGoalStatus = resolveGoalStatus({
+      verifiedLevel: promotedVerifiedLevel,
+      targetLevel: profile.targetLevel,
+      currentStatus: profile.goalStatus,
+    }).goalStatus;
+
+    const remedialRequired = !passed && exam.examType === "LEVEL_UP";
+    const cooldownUntil = remedialRequired
+      ? new Date(Date.now() + 24 * 60 * 60 * 1000)
+      : null;
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.coachExam.update({
+        where: { id: exam.id },
+        data: {
+          status: "COMPLETED",
+          overallScore,
+          passed,
+          verificationStatus: evalResult.verificationStatus,
+          remedialRequired,
+          remedialCompetencyCodes: evalResult.failedSkills.map(
+            (s) => `remedial:${exam.targetLevel.toLowerCase()}:${s}`,
+          ),
+          cooldownUntil,
+          skillResultsJson: skillScores as unknown as Prisma.InputJsonValue,
+          answersJson: dto.answers as unknown as Prisma.InputJsonValue,
+          submittedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+
+      if (passed && exam.examType === "LEVEL_UP") {
+        await tx.coachProfile.update({
+          where: { userId },
+          data: {
+            verifiedLevel: promotedVerifiedLevel,
+            learningLevel: newLearningLevel,
+            verificationStatus: evalResult.verificationStatus,
+            goalStatus: nextGoalStatus,
+            version: { increment: 1 },
+          },
+        });
+      }
+    });
+
+    return {
+      examId: exam.id,
+      examType: exam.examType,
+      targetLevel: exam.targetLevel,
+      status: "COMPLETED",
+      overallScore,
+      passed,
+      verificationStatus: evalResult.verificationStatus,
+      promotedVerifiedLevel,
+      newLearningLevel,
+      remedialRequired,
+      remedialCompetencyCodes: evalResult.failedSkills.map(
+        (s) => `remedial:${exam.targetLevel.toLowerCase()}:${s}`,
+      ),
+      skillResults: skillScores as Record<string, number>,
+      summaryVi: passed
+        ? `Chúc mừng! Bạn đã vượt qua bài thi ${exam.examType} ${exam.targetLevel} với ${overallScore} điểm.`
+        : `Bạn đạt ${overallScore} điểm (chưa đạt ngưỡng đậu). Hệ thống đã tạo lộ trình Remedial cho các kỹ năng yếu.`,
+    };
+  }
+
+  private toExamDto(exam: CoachExam): CoachExamDto {
+    const items = (Array.isArray(exam.itemsJson)
+      ? exam.itemsJson
+      : []) as unknown as CoachPlacementQuestionDto[];
+    return {
+      id: exam.id,
+      examType: exam.examType,
+      targetLevel: exam.targetLevel,
+      status: exam.status,
+      blueprintVersion: exam.blueprintVersion,
+      rubricVersion: exam.rubricVersion,
+      hasMicrophone: exam.hasMicrophone,
+      items,
+      overallScore: exam.overallScore,
+      passed: exam.passed,
+      verificationStatus: exam.verificationStatus,
+      remedialRequired: exam.remedialRequired,
+      remedialCompetencyCodes: exam.remedialCompetencyCodes,
+      cooldownUntil: exam.cooldownUntil ? exam.cooldownUntil.toISOString() : null,
+      version: exam.version,
+      createdAt: exam.createdAt.toISOString(),
+    };
+  }
+
+  // ==========================================================================
+  // 6. 4-STATE QUESTION REPORT WORKFLOW + MASTERY RECOMPUTATION
+  // ==========================================================================
+
+  async reportAttempt(
+    userId: string,
+    attemptId: string,
+    dto: ReportCoachAttemptDto,
+  ): Promise<CoachAttemptReportResponseDto> {
+    const attempt = await this.prisma.coachAttemptLog.findFirst({
+      where: { id: attemptId, userId },
+    });
+    if (!attempt) {
+      throw new NotFoundException("Attempt not found");
+    }
+
+    const transition = transitionQuestionReport(
+      (attempt.reportStatus as QuestionReportStatus | null) ?? null,
+      "USER_REPORT",
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.coachAttemptLog.update({
+        where: { id: attempt.id },
+        data: {
+          reportStatus: transition.nextStatus,
+          reportReason: dto.reason,
+          reportedAt: new Date(),
+        },
+      });
+      if (attempt.assessmentItemId) {
+        await tx.coachAssessmentItem.update({
+          where: { id: attempt.assessmentItemId },
+          data: {
+            reportCount: { increment: 1 },
+            lastReportStatus: transition.nextStatus,
+          },
+        });
+      }
+    });
+
+    return {
+      attemptId: attempt.id,
+      assessmentItemId: attempt.assessmentItemId,
+      reportStatus: transition.nextStatus,
+      masteryRecomputed: false,
+      recomputedMasteryStatus: null,
+      recomputedMasteryScore: null,
+    };
+  }
+
+  async reviewAttemptReport(
+    adminUserId: string,
+    attemptId: string,
+    dto: ReviewCoachReportDto,
+  ): Promise<CoachAttemptReportResponseDto> {
+    const attempt = await this.prisma.coachAttemptLog.findUnique({
+      where: { id: attemptId },
+    });
+    if (!attempt) {
+      throw new NotFoundException("Attempt not found");
+    }
+
+    const action =
+      dto.nextStatus === "UNDER_REVIEW"
+        ? "START_REVIEW"
+        : dto.nextStatus === "CONFIRMED_INVALID"
+          ? "ADMIN_CONFIRM_INVALID"
+          : "ADMIN_DISMISS";
+
+    const transition = transitionQuestionReport(
+      (attempt.reportStatus as QuestionReportStatus | null) ?? null,
+      action,
+    );
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.coachAttemptLog.update({
+        where: { id: attempt.id },
+        data: {
+          reportStatus: transition.nextStatus,
+          reviewedByUserId: adminUserId,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (attempt.assessmentItemId) {
+        await tx.coachAssessmentItem.update({
+          where: { id: attempt.assessmentItemId },
+          data: {
+            lastReportStatus: transition.nextStatus,
+            ...(transition.nextStatus === "CONFIRMED_INVALID"
+              ? {
+                  reviewStatus: dto.revokeItem ? "REVOKED" : "FLAGGED",
+                  isActive: dto.revokeItem ? false : undefined,
+                }
+              : {}),
+          },
+        });
+      }
+    });
+
+    let recomputedMasteryStatus: CoachAttemptReportResponseDto["recomputedMasteryStatus"] =
+      null;
+    let recomputedMasteryScore: number | null = null;
+
+    if (transition.mustRecomputeAffectedLearners) {
+      const recomputed =
+        await this.masteryPersistence.recomputeCompetencyFromHistory({
+          userId: attempt.userId,
+          competencyCode: attempt.competencyCode,
+          triggerAttemptLogId: attempt.id,
+          reason:
+            dto.adminNote ??
+            `Admin confirmed report invalid for attempt ${attempt.id}`,
+          curriculumVersion: "v1.0.0",
+        });
+      recomputedMasteryStatus = recomputed.status;
+      recomputedMasteryScore = recomputed.masteryScore;
+    }
+
+    return {
+      attemptId: attempt.id,
+      assessmentItemId: attempt.assessmentItemId,
+      reportStatus: transition.nextStatus,
+      masteryRecomputed: transition.mustRecomputeAffectedLearners,
+      recomputedMasteryStatus,
+      recomputedMasteryScore,
+    };
+  }
+
+  // ==========================================================================
+  // 7. MISTAKES & DUE REVIEWS
+  // ==========================================================================
+
+  async listMistakes(userId: string): Promise<CoachMistakeItemDto[]> {
+    const rows = await this.prisma.coachConceptMistake.findMany({
+      where: { userId },
+      orderBy: [{ status: "asc" }, { lastSeenAt: "desc" }],
+      take: 100,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      conceptCode: r.conceptCode,
+      status: r.status,
+      occurrences: r.occurrences,
+      lastWrongSample: r.lastWrongSample,
+      explanationVi: r.explanationVi,
+      lastSeenAt: r.lastSeenAt.toISOString(),
+    }));
+  }
+
+  async listDueReviews(userId: string): Promise<CoachReviewItemDto[]> {
+    const rows = await this.prisma.coachReviewSchedule.findMany({
+      where: { userId, nextDueAt: { lte: new Date() } },
+      orderBy: { nextDueAt: "asc" },
+      take: 50,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      targetType: r.targetType,
+      targetKey: r.targetKey,
+      state: r.state,
+      stability: r.stability,
+      difficulty: r.difficulty,
+      reps: r.reps,
+      lapses: r.lapses,
+      nextDueAt: r.nextDueAt.toISOString(),
+    }));
+  }
+}
