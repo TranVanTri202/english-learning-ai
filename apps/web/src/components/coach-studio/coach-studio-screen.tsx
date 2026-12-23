@@ -861,98 +861,224 @@ export function CoachStudioScreen({
       );
     }
 
+    const NEXT_CEFR: Record<string, string> = {
+      PRE_A1: "A1",
+      A1: "A2",
+      A2: "B1",
+      B1: "B2",
+      B2: "C1",
+      C1: "C2",
+      C2: "C2+",
+    };
+    const currentVerifiedLabel =
+      profile.verifiedLevel === "PRE_A1"
+        ? t("Pre-A1 (Foundation)", "Chưa xác thực (Khởi đầu)")
+        : levelName(profile.verifiedLevel);
+    const examTargetLevel = masteryGate.level;
+    const nextAfterPass = NEXT_CEFR[examTargetLevel] ?? "C2";
+
     return (
-      <div className="mx-auto max-w-4xl space-y-5 pb-12">
+      <div className="mx-auto max-w-4xl space-y-6 pb-12">
         {errorBanner}
 
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
+        {/* ================================================================ */}
+        {/* HERO SECTION: KỲ THI LÊN TRÌNH CHÍNH THỨC (Tách biệt hoàn toàn!) */}
+        {/* ================================================================ */}
+        <div className="relative overflow-hidden rounded-3xl border-2 border-[#4E7E6A]/45 bg-gradient-to-br from-[#4E7E6A]/15 via-[var(--bg-card)] to-[#5E5696]/15 p-6 shadow-md sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-base font-extrabold text-[var(--text-primary)]">
-              <Award className="h-5 w-5 text-[#4E7E6A]" />
-              {t(`Exam Room · Level ${masteryGate.level}`, `Phòng thi Lên trình · Cấp ${masteryGate.level}`)}
-            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4E7E6A] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
+              <Award className="h-3.5 w-3.5" />
+              {t("Official Promotion Exam", "Kỳ thi Lên trình Chính thức")}
+            </span>
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${
                 masteryGate.readyForLevelUpExam
-                  ? "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]"
-                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                  ? "bg-[#6B9D89]/25 text-[#3E6A58] dark:text-[#8EC5AE]"
+                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
               }`}
             >
               {masteryGate.readyForLevelUpExam
-                ? t("Ready for Level-Up Exam", "Đã đủ điều kiện thi lên cấp")
-                : t(`Completed ${masteryGate.weightedCoveragePct}%`, `Đã hoàn thành ${masteryGate.weightedCoveragePct}%`)}
+                ? t("Unlocked · Ready!", "Đã mở khóa · Sẵn sàng thi!")
+                : t(`Locked · ${masteryGate.weightedCoveragePct}% / 80%`, `Chưa mở khóa · ${masteryGate.weightedCoveragePct}% / 80%`)}
             </span>
           </div>
 
-          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
-            <div
-              className="h-full rounded-full bg-[#4E7E6A] transition-all"
-              style={{ width: `${Math.min(100, masteryGate.weightedCoveragePct)}%` }}
-            />
+          {/* Current Level -> Promotion Target Journey Strip */}
+          <div className="mt-5 grid grid-cols-1 items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 p-4 sm:grid-cols-11">
+            <div className="sm:col-span-5">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+                {t("Your Current Level", "Trình độ hiện tại của bạn")}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-lg font-extrabold text-[var(--text-primary)]">
+                  {levelName(profile.learningLevel)}
+                </span>
+                <span className="rounded-lg bg-[var(--bg-surface)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--text-secondary)]">
+                  {t("Verified:", "Đã xác thực:")} {currentVerifiedLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden items-center justify-center sm:col-span-1 sm:flex">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4E7E6A]/15 text-[#4E7E6A]">
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </div>
+
+            <div className="sm:col-span-5">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#4E7E6A] dark:text-[#8EC5AE]">
+                {t("Target Promotion Exam", "Bài thi Nâng trình hướng tới")}
+              </div>
+              <div className="mt-1 text-lg font-extrabold text-[#3E6A58] dark:text-[#8EC5AE]">
+                {t(
+                  `Verify ${examTargetLevel} → Unlock ${nextAfterPass}`,
+                  `Chứng nhận ${examTargetLevel} → Mở chặng ${nextAfterPass}`,
+                )}
+              </div>
+            </div>
           </div>
 
-          {!masteryGate.readyForLevelUpExam && (
-            <p className="mt-3 text-xs text-[var(--text-secondary)]">
-              {t(
-                "Finish the core topics in your current level to unlock the official Level-Up Exam. Meanwhile, you can take a Weekly Check or Fast-Track Challenge anytime.",
-                "Hãy hoàn thành các chủ điểm chính ở mục Học hôm nay để mở khóa bài Thi lên cấp. Trong lúc đó, bạn có thể làm Kiểm tra tuần hoặc Thử thách nhanh bất cứ lúc nào.",
-              )}
-            </p>
+          {/* Unlock Progress Bar */}
+          <div className="mt-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-[var(--text-primary)]">
+                {t("Stage Mastery Progress", "Tiến độ mở khóa Kỳ thi Lên trình")}
+              </span>
+              <span className="font-extrabold text-[#4E7E6A] dark:text-[#8EC5AE]">
+                {masteryGate.weightedCoveragePct}% / 80%
+              </span>
+            </div>
+            <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#4E7E6A] to-[#6B9D89] transition-all"
+                style={{ width: `${Math.min(100, Math.round((masteryGate.weightedCoveragePct / 80) * 100))}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 3 Concrete Exam Specs / Requirements */}
+          <div className="mt-4 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 px-3.5 py-2.5">
+              <div className="font-bold text-[var(--text-primary)]">
+                {t("15 Questions · 5 Skills", "15 câu · Đủ 5 kỹ năng")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                {t("Listening, Reading, Grammar, Writing, Speaking", "Nghe, Đọc, Ngữ pháp, Viết & Nói")}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 px-3.5 py-2.5">
+              <div className="font-bold text-[var(--text-primary)]">
+                {t("100% Isolated Exam Bank", "Đề thi độc lập 100%")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                {t("Zero overlap with daily practice questions", "Không trùng câu đã làm khi luyện tập")}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 px-3.5 py-2.5">
+              <div className="font-bold text-[var(--text-primary)]">
+                {t("Official CEFR Upgrade", "Thăng hạng CEFR chính thức")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                {t(`Pass to unlock CEFR ${nextAfterPass} roadmap`, `Đạt ≥70% sẽ mở khóa lộ trình ${nextAfterPass}`)}
+              </div>
+            </div>
+          </div>
+
+          {/* Blocking Reasons (if locked) + Primary CTA */}
+          {!masteryGate.readyForLevelUpExam && masteryGate.blockingReasonsVi.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-amber-300/50 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
+              <div className="font-bold">
+                {t("What you need to unlock this exam:", "Điều kiện cần hoàn thành để mở khóa:")}
+              </div>
+              <ul className="mt-1 space-y-0.5 list-disc pl-4">
+                {masteryGate.blockingReasonsVi.map((reason, idx) => (
+                  <li key={idx}>{reason}</li>
+                ))}
+              </ul>
+            </div>
           )}
 
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={!masteryGate.readyForLevelUpExam}
-              onClick={() =>
-                setExamConfig({ examType: "LEVEL_UP", targetLevel: masteryGate.level })
-              }
-              className={`flex items-center justify-between rounded-2xl px-5 py-4 text-left transition ${
-                masteryGate.readyForLevelUpExam
-                  ? "bg-[#4E7E6A] text-white hover:bg-[#3F6A58]"
-                  : "cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] opacity-75"
-              }`}
-            >
-              <div>
-                <div className="flex items-center gap-1.5 text-sm font-bold">
-                  {!masteryGate.readyForLevelUpExam && <Lock className="h-3.5 w-3.5" />}
-                  {t(`Level ${masteryGate.level} Promotion Exam (15 Qs)`, `Thi lên cấp ${masteryGate.level} (15 câu · 5 kỹ năng)`)}
-                </div>
-                <div
-                  className={`mt-0.5 text-xs ${
-                    masteryGate.readyForLevelUpExam
-                      ? "text-white/80"
-                      : "text-[var(--text-secondary)]"
-                  }`}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {masteryGate.readyForLevelUpExam ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setExamConfig({ examType: "LEVEL_UP", targetLevel: masteryGate.level })
+                }
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-4 text-sm font-extrabold text-white shadow-md transition hover:bg-[#3F6A58]"
+              >
+                <Award className="h-5 w-5" />
+                {t(
+                  `Start Official Level ${examTargetLevel} Promotion Exam (15 Qs)`,
+                  `Vào Phòng thi Lên trình ${examTargetLevel} → ${nextAfterPass} (15 câu)`,
+                )}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigateSection("today")}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6A58]"
                 >
-                  {masteryGate.readyForLevelUpExam
-                    ? t("3 items per skill · Official level promotion", "Đủ 3 câu/kỹ năng (Nghe, Đọc, Ngữ pháp, Viết, Nói)")
-                    : t(`Locked — reach 80%+ topic mastery first (${masteryGate.weightedCoveragePct}%)`, `Chưa mở khóa — cần đạt tiến độ chặng trước (${masteryGate.weightedCoveragePct}%)`)}
-                </div>
-              </div>
-              {masteryGate.readyForLevelUpExam ? (
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              ) : (
-                <Lock className="h-4 w-4 shrink-0" />
-              )}
-            </button>
+                  <Play className="h-4 w-4 fill-current" />
+                  {t("Continue Learning to Unlock", "Học tiếp để mở khóa Kỳ thi Lên trình")}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 text-xs font-semibold text-[var(--text-secondary)] opacity-70"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  {t("Exam Locked", "Chưa mở khóa")}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
 
+        {/* ================================================================ */}
+        {/* SECONDARY SECTION: BÀI KIỂM TRA BỔ TRỢ (Tách rõ khỏi Thi lên trình) */}
+        {/* ================================================================ */}
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
+          <div>
+            <h2 className="text-sm font-extrabold text-[var(--text-primary)]">
+              {t("Practice Checks & Quick Assessments", "Bài kiểm tra bổ trợ & Luyện nhanh")}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {t(
+                "Always unlocked — take these anytime to test retention, skip familiar topics, or verify Speaking.",
+                "Luôn mở tự do — làm bất cứ lúc nào để kiểm tra độ nhớ, vượt nhanh chủ điểm hoặc bổ sung kỹ năng Nói.",
+              )}
+            </p>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             <button
               type="button"
               onClick={() =>
                 setExamConfig({ examType: "WEEKLY_CHECK", targetLevel: masteryGate.level })
               }
-              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left transition hover:border-[#6B9D89]"
             >
               <div>
-                <div className="text-sm font-bold text-[var(--text-primary)]">
-                  {t("Weekly Checkup (10 Qs)", "Kiểm tra hàng tuần (10 câu)")}
+                <div className="flex items-center justify-between gap-2">
+                  <Clock className="h-4 w-4 text-[#5E5696]" />
+                  <span className="rounded-full bg-[#5E5696]/15 px-2 py-0.5 text-[10px] font-bold text-[#5E5696] dark:text-[#C5C1F0]">
+                    10 {t("Qs", "câu")}
+                  </span>
                 </div>
-                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  {t("2 items per skill to verify retention", "2 câu mỗi kỹ năng để kiểm tra độ nhớ dài hạn")}
+                <div className="mt-2.5 text-sm font-bold text-[var(--text-primary)]">
+                  {t("Weekly Checkup", "Kiểm tra hàng tuần")}
+                </div>
+                <div className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {t("2 items per skill to verify long-term memory", "2 câu mỗi kỹ năng để kiểm tra độ nhớ dài hạn")}
                 </div>
               </div>
-              <Clock className="h-4 w-4 shrink-0 text-[#5E5696]" />
+              <div className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
+                {t("Start", "Làm ngay")} <ArrowRight className="h-3.5 w-3.5" />
+              </div>
             </button>
 
             <button
@@ -960,17 +1086,25 @@ export function CoachStudioScreen({
               onClick={() =>
                 setExamConfig({ examType: "CHALLENGE", targetLevel: masteryGate.level })
               }
-              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left transition hover:border-[#6B9D89]"
             >
               <div>
-                <div className="text-sm font-bold text-[var(--text-primary)]">
+                <div className="flex items-center justify-between gap-2">
+                  <Sparkles className="h-4 w-4 text-amber-500" />
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                    {t("Fast-Track", "Vượt nhanh")}
+                  </span>
+                </div>
+                <div className="mt-2.5 text-sm font-bold text-[var(--text-primary)]">
                   {t("Fast-Track Challenge", "Thử thách vượt nhanh")}
                 </div>
-                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                <div className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {t("Skip topics you already know well", "Vượt nhanh chủ điểm nếu bạn đã nắm chắc")}
                 </div>
               </div>
-              <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
+              <div className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
+                {t("Start", "Thử sức")} <ArrowRight className="h-3.5 w-3.5" />
+              </div>
             </button>
 
             <button
@@ -981,17 +1115,25 @@ export function CoachStudioScreen({
                   targetLevel: masteryGate.level,
                 })
               }
-              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-left transition hover:border-[#6B9D89]"
             >
               <div>
-                <div className="text-sm font-bold text-[var(--text-primary)]">
-                  {t("Speaking Check", "Kiểm tra kỹ năng Nói")}
+                <div className="flex items-center justify-between gap-2">
+                  <Mic className="h-4 w-4 text-[#4E7E6A]" />
+                  <span className="rounded-full bg-[#6B9D89]/20 px-2 py-0.5 text-[10px] font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+                    Voice
+                  </span>
                 </div>
-                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                <div className="mt-2.5 text-sm font-bold text-[var(--text-primary)]">
+                  {t("Speaking Verification", "Kiểm tra kỹ năng Nói")}
+                </div>
+                <div className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {t("Complete Speaking verification with mic", "Bổ sung phần Nói khi bạn có micro")}
                 </div>
               </div>
-              <Mic className="h-4 w-4 shrink-0 text-[#4E7E6A]" />
+              <div className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
+                {t("Start", "Kiểm tra Nói")} <ArrowRight className="h-3.5 w-3.5" />
+              </div>
             </button>
           </div>
         </div>
