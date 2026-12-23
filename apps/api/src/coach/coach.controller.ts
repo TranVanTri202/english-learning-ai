@@ -129,6 +129,14 @@ export class CoachController {
     return this.coachService.createNextSession(user.id, dto);
   }
 
+  @Get("sessions/active")
+  @ApiOperation({ summary: "Get learner's latest IN_PROGRESS Coach session (for seamless F5 reload recovery)" })
+  getActiveSession(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<CoachSessionDto | null> {
+    return this.coachService.getActiveSession(user.id);
+  }
+
   @Get("sessions/:sessionId")
   @ApiOperation({ summary: "Get Coach session by ID (owner only)" })
   getSession(

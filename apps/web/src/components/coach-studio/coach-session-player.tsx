@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
+  BookOpen,
   CheckCircle2,
   Clock,
   Flag,
   HelpCircle,
   Loader2,
-  Mic,
-  MicOff,
+  MessageCircle,
   RefreshCw,
-  RotateCcw,
   Send,
   Sparkles,
   Volume2,
+  X,
 } from "lucide-react";
 import type {
   CoachSessionDto,
@@ -23,13 +24,16 @@ import type {
 } from "@english-learning/contracts";
 import { LumaRobotAvatar } from "@/components/luma-mascot";
 import { apiClient } from "@/lib/api";
-import { speakText } from "@/lib/speech";
+import { speakText, stopSpeech } from "@/lib/speech";
+import { CoachMarkdown } from "./coach-markdown";
+import { CoachVoiceInput } from "./coach-voice-input";
 
 interface CoachSessionPlayerProps {
   lang: "en" | "vi";
   session: CoachSessionDto;
   onSessionUpdated: (next: CoachSessionDto) => void;
   onSessionFinished: () => void;
+  onStartNextLesson?: () => void;
 }
 
 interface TutorMessage {
@@ -50,12 +54,29 @@ export function CoachSessionPlayer({
   session,
   onSessionUpdated,
   onSessionFinished,
+  onStartNextLesson,
 }: CoachSessionPlayerProps) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
 
-  const [activeIdx, setActiveIdx] = useState(0);
+  // Start on CONCEPT_BRIEF mini-lesson if provided & no blocks completed yet
+  const anyCompleted = session.blocks.some((b) => b.completed);
+  const [showConceptBrief, setShowConceptBrief] = useState(
+    Boolean(session.conceptBrief) && !anyCompleted,
+  );
+  const [showSummary, setShowSummary] = useState(false);
+
+  const firstUnfinishedIdx = Math.max(
+    0,
+    session.blocks.findIndex((b) => !b.completed),
+  );
+  const [activeIdx, setActiveIdx] = useState(firstUnfinishedIdx);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [answerText, setAnswerText] = useState("");
+  const [voiceMeta, setVoiceMeta] = useState({
+    usedVoice: false,
+    durationSec: 0,
+    wordCount: 0,
+  });
   const [serverHintsMap, setServerHintsMap] = useState<Record<string, number>>({});
   const [lastResult, setLastResult] =
     useState<CoachSubmitAttemptResponseDto | null>(null);
@@ -67,51 +88,243 @@ export function CoachSessionPlayer({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportSent, setReportSent] = useState<string | null>(null);
-  const [usedVoiceMic, setUsedVoiceMic] = useState(false);
-  const [listeningMic, setListeningMic] = useState(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
+  const [mobileTutorOpen, setMobileTutorOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Persistent Live AI Tutor Luma chat stream
-  const [tutorMessages, setTutorMessages] = useState<TutorMessage[]>([]);
+  // Persistent Live AI Tutor Luma chat history per itemKey (so switching back never wipes chat)
+  const [chatByBlock, setChatByBlock] = useState<Record<string, TutorMessage[]>>({});
   const [askInput, setAskInput] = useState("");
   const [askingTutor, setAskingTutor] = useState(false);
   const [correctStreak, setCorrectStreak] = useState(0);
+  const [lastMasteryScore, setLastMasteryScore] = useState<number | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const block = session.blocks[activeIdx];
+  const currentMessages = block ? (chatByBlock[block.itemKey] ?? []) : [];
 
-  // Auto-greet & coach learner whenever moving to a new block
+  // Stop TTS audio on unmount or block change
   useEffect(() => {
-    if (!block) return;
-    const introText =
-      block.inputMode === "CHOICE"
-        ? t(
-            `Question ${activeIdx + 1}/${session.blocks.length} (${block.cefrLevel}): Read carefully and pick the most natural option. Ask me anytime if a word looks unfamiliar!`,
-            `Câu ${activeIdx + 1}/${session.blocks.length} (Cấp ${block.cefrLevel}): Bạn đọc kỹ câu rồi chọn đáp án tự nhiên nhất nhé. Có từ nào chưa rõ cứ nhắn hỏi Luma ngay bên dưới!`,
-          )
-        : block.inputMode === "VOICE_STT"
-          ? t(
-              `Question ${activeIdx + 1}/${session.blocks.length}: Tap "Record Voice" to speak your answer (or type it). I'll listen and give you gentle feedback right away!`,
-              `Câu ${activeIdx + 1}/${session.blocks.length}: Bấm "Nói bằng Micro" để nói câu trả lời (hoặc gõ nếu đang ở chỗ yên tĩnh). Luma sẽ nghe và góp ý ngay cho bạn!`,
-            )
-          : t(
-              `Question ${activeIdx + 1}/${session.blocks.length}: Write your English response in your own natural words — don't worry about being perfect, I'll guide you step by step!`,
-              `Câu ${activeIdx + 1}/${session.blocks.length}: Hãy viết câu trả lời tiếng Anh theo cách tự nhiên nhất của bạn — đừng ngại sai, Luma sẽ sửa và giải thích chi tiết từng chỗ!`,
-            );
+    stopSpeech();
+    return () => stopSpeech();
+  }, [activeIdx, showConceptBrief, showSummary]);
 
-    setTutorMessages([
-      {
-        id: `intro-${block.itemKey}-${Date.now()}`,
-        role: "tutor",
-        tone: "intro",
-        text: introText,
-      },
-    ]);
-  }, [activeIdx, block?.itemKey]);
+  // Seed friendly intro message once per block
+  useEffect(() => {
+    if (!block || showConceptBrief || showSummary) return;
+    setChatByBlock((prev) => {
+      if (prev[block.itemKey] && prev[block.itemKey]!.length > 0) return prev;
+      const introText =
+        block.inputMode === "CHOICE"
+          ? t(
+              `Question ${activeIdx + 1}/${session.blocks.length} (${block.cefrLevel}): Read carefully and choose the best answer. Ask Luma anytime if a word looks unfamiliar!`,
+              `Câu ${activeIdx + 1}/${session.blocks.length} (Cấp ${block.cefrLevel}): Bạn đọc kỹ câu rồi chọn đáp án tự nhiên nhất nhé. Có từ nào chưa rõ cứ hỏi Luma ngay bên dưới!`,
+            )
+          : block.inputMode === "VOICE_STT"
+            ? t(
+                `Question ${activeIdx + 1}/${session.blocks.length}: Tap **Record Voice** to speak your answer (or type it). Luma will listen and guide you!`,
+                `Câu ${activeIdx + 1}/${session.blocks.length}: Bấm **Nói bằng Micro** để nói câu trả lời (hoặc gõ nếu đang ở chỗ yên tĩnh). Luma sẽ nghe và góp ý ngay cho bạn!`,
+              )
+            : t(
+                `Question ${activeIdx + 1}/${session.blocks.length}: Write your answer in your own natural English — don't worry about mistakes, Luma will correct and explain clearly!`,
+                `Câu ${activeIdx + 1}/${session.blocks.length}: Hãy viết câu trả lời tiếng Anh theo cách tự nhiên nhất của bạn — đừng ngại sai, Luma sẽ sửa và giải thích chi tiết từng chỗ!`,
+              );
+      return {
+        ...prev,
+        [block.itemKey]: [
+          {
+            id: `intro-${block.itemKey}`,
+            role: "tutor",
+            tone: "intro",
+            text: introText,
+          },
+        ],
+      };
+    });
+  }, [activeIdx, block?.itemKey, showConceptBrief, showSummary]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [tutorMessages, askingTutor]);
+  }, [currentMessages.length, askingTutor]);
+
+  // --------------------------------------------------------------------------
+  // 1. OPENING MINI-LESSON: CONCEPT_BRIEF
+  // --------------------------------------------------------------------------
+  if (showConceptBrief && session.conceptBrief) {
+    const brief = session.conceptBrief;
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <div className="rounded-3xl border-2 border-[#6B9D89]/40 bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+              <BookOpen className="h-3.5 w-3.5" />
+              {t("Step 1 · Quick Concept Brief (30s)", "Bước 1 · Giảng nhanh trước khi làm bài (30 giây)")}
+            </span>
+            <button
+              type="button"
+              onClick={onSessionFinished}
+              className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              {t("Exit", "Thoát")}
+            </button>
+          </div>
+
+          <h2 className="mt-4 text-xl font-extrabold text-[var(--text-primary)]">
+            {lang === "vi" ? brief.titleVi : brief.titleEn}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
+            {brief.explanationVi}
+          </p>
+
+          {brief.teachingNotesVi && (
+            <div className="mt-3 rounded-2xl bg-[#A6A1D9]/12 px-4 py-3 text-xs text-[var(--text-primary)]">
+              <strong>{t("Luma's Tip:", "Mẹo từ Gia sư Luma:")}</strong>{" "}
+              {brief.teachingNotesVi}
+            </div>
+          )}
+
+          {brief.examples.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
+                {t("Examples (Tap to listen)", "Ví dụ mẫu (Bấm loa để nghe phát âm)")}
+              </div>
+              {brief.examples.map((ex, i) => (
+                <div
+                  key={i}
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
+                >
+                  <div className="text-xs">
+                    <div className="font-bold text-[var(--text-primary)]">{ex.en}</div>
+                    <div className="mt-0.5 text-[var(--text-secondary)]">{ex.vi}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => speakText(ex.en, 0.95)}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#6B9D89]/15 text-[#4E7E6A] hover:bg-[#6B9D89]/25"
+                    title={t("Listen", "Nghe phát âm")}
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {brief.commonMistakes.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                {t("Common Mistakes to Avoid", "Lỗi người Việt hay mắc")}
+              </div>
+              {brief.commonMistakes.map((m, i) => (
+                <div
+                  key={i}
+                  className="rounded-2xl border border-rose-200/70 bg-rose-50/50 p-3.5 text-xs dark:border-rose-900/40 dark:bg-rose-950/20"
+                >
+                  <div className="line-through text-rose-600 dark:text-rose-400">
+                    ✗ {m.wrongEn}
+                  </div>
+                  <div className="mt-0.5 font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+                    ✓ {m.rightEn}
+                  </div>
+                  <div className="mt-1 text-[var(--text-secondary)]">{m.whyVi}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              setShowConceptBrief(false);
+            }}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6A58]"
+          >
+            {t("Got it! Start Practice", "Đã hiểu! Bắt đầu luyện tập")}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. END-OF-LESSON SUMMARY SCREEN
+  // --------------------------------------------------------------------------
+  if (showSummary) {
+    const scoredBlocks = session.blocks.filter((b) => typeof b.lastScore === "number");
+    const avgScore = scoredBlocks.length
+      ? Math.round(
+          scoredBlocks.reduce((s, b) => s + (b.lastScore ?? 0), 0) /
+            scoredBlocks.length,
+        )
+      : 0;
+    const passedCount = scoredBlocks.filter((b) => (b.lastScore ?? 0) >= 65).length;
+
+    return (
+      <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-7 text-center shadow-sm">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6B9D89]/20 text-[#4E7E6A]">
+          <Award className="h-8 w-8" />
+        </div>
+        <h2 className="mt-4 text-2xl font-extrabold text-[var(--text-primary)]">
+          {t("Lesson Complete!", "Hoàn thành bài học!")}
+        </h2>
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {t(
+            "Luma has updated your mastery progress, spaced repetition schedule, and mistake bank.",
+            "Luma đã cập nhật độ thành thạo, lịch ôn tập nhắc lại và sổ lỗi cho bạn.",
+          )}
+        </p>
+
+        <div className="mt-6 grid grid-cols-3 gap-3">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+            <div className="text-[11px] text-[var(--text-secondary)]">
+              {t("Average Score", "Điểm trung bình")}
+            </div>
+            <div className="mt-1 text-xl font-extrabold text-[#4E7E6A] dark:text-[#8EC5AE]">
+              {avgScore}/100
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+            <div className="text-[11px] text-[var(--text-secondary)]">
+              {t("Passed", "Câu đạt")}
+            </div>
+            <div className="mt-1 text-xl font-extrabold text-[var(--text-primary)]">
+              {passedCount}/{session.blocks.length}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+            <div className="text-[11px] text-[var(--text-secondary)]">
+              {t("Topic Mastery", "Độ thành thạo")}
+            </div>
+            <div className="mt-1 text-xl font-extrabold text-[#5E5696] dark:text-[#C5C1F0]">
+              {lastMasteryScore !== null ? `${lastMasteryScore}%` : "✓"}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+          {onStartNextLesson && (
+            <button
+              type="button"
+              onClick={onStartNextLesson}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3 text-sm font-bold text-white hover:bg-[#3F6A58]"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t("Start Next Lesson", "Học bài tiếp theo")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onSessionFinished}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
+          >
+            {t("Back to Today", "Về trang Học hôm nay")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!block) {
     return (
@@ -151,10 +364,13 @@ export function CoachSessionPlayer({
     : [];
 
   const appendTutorMsg = (msg: Omit<TutorMessage, "id">) => {
-    setTutorMessages((prev) => [
+    setChatByBlock((prev) => ({
       ...prev,
-      { ...msg, id: `msg-${Date.now()}-${Math.random()}` },
-    ]);
+      [block.itemKey]: [
+        ...(prev[block.itemKey] ?? []),
+        { ...msg, id: `msg-${Date.now()}-${Math.random()}` },
+      ],
+    }));
   };
 
   const handleRequestHint = async () => {
@@ -168,10 +384,12 @@ export function CoachSessionPlayer({
         ...prev,
         [block.itemKey]: res.serverHintsUsed,
       }));
+      // Strip duplicate leading "Gợi ý 1:" if already present in curated hint
+      const cleanedHint = res.hintTextVi.replace(/^Gợi ý\s*\d+\s*:\s*/i, "");
       appendTutorMsg({
         role: "tutor",
         tone: "hint",
-        text: `💡 ${t(`Hint ${res.hintTier}:`, `Gợi ý ${res.hintTier}:`)} ${res.hintTextVi}`,
+        text: `💡 **${t(`Hint ${res.hintTier}`, `Gợi ý ${res.hintTier}`)}:** ${cleanedHint}`,
       });
     } catch (err) {
       setError(
@@ -189,11 +407,23 @@ export function CoachSessionPlayer({
     if (q.length < 2 || askingTutor) return;
     setAskingTutor(true);
     setAskInput("");
+
+    const historyForApi = currentMessages.slice(-6).map((m) => ({
+      role: (m.role === "user" ? "user" : "assistant") as "user" | "assistant",
+      text: m.text,
+    }));
+
     appendTutorMsg({ role: "user", text: q });
     try {
+      const currentAnswerSample =
+        block.inputMode === "CHOICE" && selectedIndex !== null
+          ? options[selectedIndex]
+          : answerText.trim() || undefined;
       const res = await apiClient.askCoachTutor(session.id, {
         itemKey: block.itemKey,
         question: q,
+        lastAnswerText: currentAnswerSample,
+        history: historyForApi,
       });
       appendTutorMsg({ role: "tutor", tone: "qa", text: res.replyVi });
     } catch {
@@ -201,8 +431,8 @@ export function CoachSessionPlayer({
         role: "tutor",
         tone: "qa",
         text: t(
-          "I'm having a brief connection hiccup. Try tapping Hint or asking again in a second!",
-          "Luma đang hơi lag mạng một chút — bạn thử bấm Gợi ý hoặc hỏi lại sau vài giây nhé!",
+          "Luma had a brief connection hiccup. Try tapping Hint or asking again!",
+          "Luma đang hơi lag mạng một chút — bạn thử bấm Xin gợi ý hoặc hỏi lại sau vài giây nhé!",
         ),
       });
     } finally {
@@ -226,7 +456,7 @@ export function CoachSessionPlayer({
     try {
       const effectiveInputMode =
         block.inputMode === "VOICE_STT"
-          ? usedVoiceMic
+          ? voiceMeta.usedVoice
             ? "VOICE_STT"
             : "TEXT"
           : block.inputMode;
@@ -237,9 +467,12 @@ export function CoachSessionPlayer({
         selectedIndex:
           block.inputMode === "CHOICE" ? (selectedIndex ?? undefined) : undefined,
         answerText: block.inputMode !== "CHOICE" ? answerText.trim() : undefined,
+        sttWordCount: voiceMeta.usedVoice ? voiceMeta.wordCount : undefined,
+        audioDurationSec: voiceMeta.usedVoice ? voiceMeta.durationSec : undefined,
       });
 
       setLastResult(res);
+      setLastMasteryScore(res.masteryScore);
       setPendingKey(null);
       setAttemptCounters((prev) => ({
         ...prev,
@@ -258,22 +491,18 @@ export function CoachSessionPlayer({
         appendTutorMsg({
           role: "tutor",
           tone: "success",
-          text: `🎉 ${
+          text: `🎉 **${
             nextStreak >= 2
               ? t(`Awesome (${nextStreak} in a row)!`, `Xuất sắc (${nextStreak} câu đúng liên tiếp)!`)
               : t("Spot on!", "Chính xác rồi!")
-          } (${res.effectiveScore}/100)\n${res.explanationVi}`,
+          }** (${res.rawScore ?? res.effectiveScore}/100)\n${res.explanationVi}`,
         });
       } else {
         setCorrectStreak(0);
         appendTutorMsg({
           role: "tutor",
           tone: "retry",
-          text: `💡 ${t("Not quite yet — let's look closely together:", "Chưa chính xác lắm — Luma giải thích lại dễ hiểu hơn nhé:")}\n${res.explanationVi}${
-            res.teachingLoopAction === "REEXPLAIN_RETRY"
-              ? `\n👉 ${t("Try answering once more!", "Bạn thử chọn/viết lại lần nữa nhé!")}`
-              : ""
-          }`,
+          text: `💡 **${t("Not quite yet — let's try once more:", "Chưa chính xác lắm — Luma gợi ý thêm nhé:")}**\n${res.explanationVi}`,
         });
       }
 
@@ -306,12 +535,12 @@ export function CoachSessionPlayer({
   const handleSendReport = async () => {
     if (!lastResult || reportReason.trim().length < 5) return;
     try {
-      const res = await apiClient.reportCoachAttempt(lastResult.attemptId, {
+      await apiClient.reportCoachAttempt(lastResult.attemptId, {
         reason: reportReason.trim(),
       });
       setReportSent(
         t(
-          `Report sent (${res.reportStatus}). Thank you!`,
+          "Report submitted. Thank you for helping improve Luma!",
           "Đã gửi báo lỗi câu hỏi. Cảm ơn bạn đã góp ý!",
         ),
       );
@@ -324,54 +553,134 @@ export function CoachSessionPlayer({
     }
   };
 
-  const handleVoiceDictate = () => {
-    if (typeof window === "undefined") return;
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => any }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => any })
-        .webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setError(
-        t(
-          "Your browser does not support Speech Recognition. You can type your response instead.",
-          "Trình duyệt chưa hỗ trợ thu âm giọng nói. Bạn có thể gõ câu trả lời thay thế nhé.",
-        ),
-      );
-      return;
-    }
-    const recognition = new SpeechRec();
-    recognition.lang = "en-US";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    setListeningMic(true);
-    setError(null);
-    recognition.onresult = (event: any) => {
-      const transcript = event?.results?.[0]?.[0]?.transcript;
-      if (typeof transcript === "string" && transcript.trim()) {
-        setAnswerText((prev) => (prev ? `${prev} ${transcript.trim()}` : transcript.trim()));
-        setUsedVoiceMic(true);
-      }
-      setListeningMic(false);
-    };
-    recognition.onerror = () => setListeningMic(false);
-    recognition.onend = () => setListeningMic(false);
-    recognition.start();
-  };
-
   const moveToBlock = (nextIdx: number) => {
+    stopSpeech();
     setActiveIdx(nextIdx);
     setSelectedIndex(null);
     setAnswerText("");
+    setVoiceMeta({ usedVoice: false, durationSec: 0, wordCount: 0 });
     setLastResult(null);
     setPendingKey(null);
-    setUsedVoiceMic(false);
-    setListeningMic(false);
     setReportOpen(false);
     setReportSent(null);
     setError(null);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const isLastBlock = activeIdx >= session.blocks.length - 1;
+  const alreadyPassedThisBlock = Boolean(lastResult?.passed);
+  const canSpeakPrompt = Boolean(promptText) && block.inputMode !== "VOICE_STT";
+
+  const tutorPanel = (
+    <div className="flex flex-col rounded-3xl border border-[#6B9D89]/40 bg-[var(--bg-card)] shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <LumaRobotAvatar className="h-9 w-9 shrink-0" />
+          <div>
+            <div className="text-sm font-extrabold text-[var(--text-primary)]">
+              {t("Luma · AI 1-on-1 Tutor", "Gia sư Luma (Kèm 1-1)")}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4E7E6A] dark:text-[#8EC5AE]">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              {t("Always here to help you", "Đang đồng hành cùng bạn")}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {correctStreak >= 2 && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              🔥 {correctStreak}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobileTutorOpen(false)}
+            className="lg:hidden rounded-lg p-1 text-[var(--text-secondary)]"
+            aria-label="Close Tutor"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-[340px] space-y-2.5 overflow-y-auto px-4 py-3.5 text-xs">
+        {currentMessages.map((m) => (
+          <div
+            key={m.id}
+            className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+          >
+            <div
+              className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 ${
+                m.role === "user"
+                  ? "bg-[#4E7E6A] text-white"
+                  : m.tone === "success"
+                    ? "border border-[#6B9D89]/50 bg-[#6B9D89]/12 text-[var(--text-primary)]"
+                    : m.tone === "retry"
+                      ? "border border-amber-300/70 bg-amber-50/80 text-[var(--text-primary)] dark:border-amber-600/40 dark:bg-amber-950/30"
+                      : m.tone === "hint"
+                        ? "border border-[#A6A1D9]/50 bg-[#A6A1D9]/12 text-[var(--text-primary)]"
+                        : "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+              }`}
+            >
+              <CoachMarkdown text={m.text} />
+            </div>
+          </div>
+        ))}
+        {askingTutor && (
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4E7E6A]" />
+            {t("Luma is thinking...", "Luma đang trả lời bạn...")}
+          </div>
+        )}
+        <div ref={chatEndRef} />
+      </div>
+
+      <div className="space-y-2.5 border-t border-[var(--border-subtle)] p-3.5">
+        <div className="flex flex-wrap gap-1.5">
+          {QUICK_ASK_PROMPTS.map((qp, idx) => (
+            <button
+              key={idx}
+              type="button"
+              disabled={askingTutor}
+              onClick={() => void handleAskTutor(lang === "vi" ? qp.vi : qp.en)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[#6B9D89] hover:text-[var(--text-primary)] disabled:opacity-50"
+            >
+              {lang === "vi" ? qp.vi : qp.en}
+            </button>
+          ))}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAskTutor();
+          }}
+          className="flex items-center gap-2"
+        >
+          <input
+            type="text"
+            value={askInput}
+            onChange={(e) => setAskInput(e.target.value)}
+            placeholder={t(
+              "Ask Luma anything about this question...",
+              "Hỏi Luma bất kỳ điều gì về câu này...",
+            )}
+            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+          />
+          <button
+            type="submit"
+            disabled={askingTutor || askInput.trim().length < 2}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#4E7E6A] text-white transition hover:bg-[#3F6A58] disabled:opacity-40"
+            aria-label="Send question to Luma Tutor"
+          >
+            <Send className="h-3.5 w-3.5" />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -380,7 +689,7 @@ export function CoachSessionPlayer({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onSessionFinished}
+            onClick={() => setConfirmExitOpen(true)}
             className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             ← {t("Exit", "Thoát")}
@@ -388,6 +697,16 @@ export function CoachSessionPlayer({
           <span className="text-sm font-extrabold text-[var(--text-primary)]">
             {t("Question", "Câu")} {activeIdx + 1} / {session.blocks.length}
           </span>
+          {session.conceptBrief && (
+            <button
+              type="button"
+              onClick={() => setShowConceptBrief(true)}
+              className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-[#6B9D89]/12 px-2.5 py-1 text-[11px] font-semibold text-[#3E6A58] hover:bg-[#6B9D89]/20 dark:text-[#8EC5AE]"
+            >
+              <BookOpen className="h-3 w-3" />
+              {t("Review Brief", "Xem lại bài giảng")}
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -410,6 +729,43 @@ export function CoachSessionPlayer({
           ))}
         </div>
       </div>
+
+      {/* Exit Confirmation Modal */}
+      {confirmExitOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl">
+            <h3 className="text-base font-extrabold text-[var(--text-primary)]">
+              {t("Pause this lesson?", "Tạm dừng bài học này?")}
+            </h3>
+            <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+              {t(
+                "Your progress is saved automatically — you can resume right where you left off.",
+                "Tiến độ các câu bạn đã làm được lưu tự động — bạn có thể quay lại học tiếp bất cứ lúc nào.",
+              )}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmExitOpen(false)}
+                className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                {t("Keep Studying", "Học tiếp")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  setConfirmExitOpen(false);
+                  onSessionFinished();
+                }}
+                className="rounded-xl bg-[#4E7E6A] px-4 py-2 text-xs font-bold text-white"
+              >
+                {t("Save & Exit", "Lưu & Thoát")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pending background AI grade banner */}
       {session.pendingGradeCount > 0 && (
@@ -435,8 +791,8 @@ export function CoachSessionPlayer({
         </div>
       )}
 
-      {/* 2-Column 1-on-1 Tutor Studio: Exercise (Left) + Persistent Luma AI Tutor (Right) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+      {/* 2-Column 1-on-1 Tutor Studio */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* LEFT COLUMN (7 cols): Focused Exercise Card */}
         <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -448,10 +804,27 @@ export function CoachSessionPlayer({
                   ? t("Speak or type your answer", "Nói hoặc gõ câu trả lời")
                   : t("Write your English answer", "Viết câu trả lời tiếng Anh")}
             </span>
-            {serverHintsUsed > 0 && (
-              <span className="text-[var(--text-secondary)]">
-                {t("Hints used:", "Đã dùng gợi ý:")} <strong>{serverHintsUsed}/3</strong>
-              </span>
+
+            {/* TTS Pronunciation buttons (1.0x & 0.75x slow) */}
+            {canSpeakPrompt && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => speakText(audioScript ?? promptText, 1.0)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[#4E7E6A]" />
+                  {t("Listen", "Nghe")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakText(audioScript ?? promptText, 0.75)}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  title={t("Listen slowly (0.75x)", "Nghe chậm 0.75x")}
+                >
+                  0.75×
+                </button>
+              </div>
             )}
           </div>
 
@@ -467,16 +840,25 @@ export function CoachSessionPlayer({
           {audioScript && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-3.5">
               <span className="text-xs text-[var(--text-secondary)]">
-                {t("Tap Play to listen before answering.", "Bấm Nghe để nghe đoạn hội thoại trước khi trả lời.")}
+                {t("Tap Play to listen to the recording.", "Bấm Nghe để nghe đoạn hội thoại trước khi trả lời.")}
               </span>
-              <button
-                type="button"
-                onClick={() => speakText(audioScript)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                {t("Play Audio", "Nghe")}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => speakText(audioScript, 1.0)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  {t("Play Audio", "Nghe")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakText(audioScript, 0.75)}
+                  className="rounded-xl border border-[#4E7E6A]/40 bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-[#3E6A58] dark:bg-black/20 dark:text-[#8EC5AE]"
+                >
+                  0.75×
+                </button>
+              </div>
             </div>
           )}
 
@@ -492,60 +874,71 @@ export function CoachSessionPlayer({
 
           {block.inputMode === "CHOICE" && options.length > 0 ? (
             <div className="mt-4 space-y-2.5">
-              {options.map((opt, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedIndex(idx)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${
-                    selectedIndex === idx
-                      ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#6B9D89]/60"
-                  }`}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
-                    {String.fromCharCode(65 + idx)}
-                  </span>
-                  <span>{opt}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 space-y-2.5">
-              {block.inputMode === "VOICE_STT" && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
-                  <span className="text-[var(--text-secondary)]">
-                    {usedVoiceMic
-                      ? t("Voice captured!", "Đã thu âm giọng nói!")
-                      : t("Tap Mic to speak, or type below.", "Bấm Micro để nói, hoặc gõ bên dưới.")}
-                  </span>
+              {options.map((opt, idx) => {
+                const isSelected = selectedIndex === idx;
+                const isRevealedCorrect =
+                  lastResult?.correctIndex !== undefined &&
+                  lastResult?.correctIndex !== null &&
+                  lastResult.correctIndex === idx;
+                const isSelectedWrong =
+                  isSelected && lastResult && !lastResult.passed;
+
+                let stateClass =
+                  "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#6B9D89]/60";
+                if (isRevealedCorrect) {
+                  stateClass =
+                    "border-emerald-500 bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200";
+                } else if (isSelectedWrong) {
+                  stateClass =
+                    "border-rose-500 bg-rose-50 font-semibold text-rose-900 dark:bg-rose-950/40 dark:text-rose-200";
+                } else if (isSelected) {
+                  stateClass =
+                    "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]";
+                }
+
+                return (
                   <button
+                    key={idx}
                     type="button"
-                    disabled={listeningMic}
-                    onClick={handleVoiceDictate}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold text-white ${
-                      listeningMic ? "bg-rose-500 animate-pulse" : "bg-[#4E7E6A] hover:bg-[#3F6A58]"
-                    }`}
+                    disabled={alreadyPassedThisBlock}
+                    onClick={() => setSelectedIndex(idx)}
+                    className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition disabled:cursor-default ${stateClass}`}
                   >
-                    {listeningMic ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                    {listeningMic ? t("Listening...", "Đang nghe...") : t("Record Voice", "Nói bằng Micro")}
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span className="flex-1">{opt}</span>
+                    {isRevealedCorrect && (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    )}
                   </button>
-                </div>
-              )}
-              <textarea
-                rows={4}
+                );
+              })}
+            </div>
+          ) : block.inputMode === "VOICE_STT" ? (
+            <div className="mt-4">
+              <CoachVoiceInput
+                lang={lang}
+                itemKey={block.itemKey}
                 value={answerText}
-                onChange={(e) => {
-                  setAnswerText(e.target.value);
-                  if (!e.target.value.trim()) setUsedVoiceMic(false);
+                onChange={(txt, meta) => {
+                  setAnswerText(txt);
+                  setVoiceMeta(meta);
                 }}
-                placeholder={t(
-                  "Write your English answer here...",
-                  "Viết câu trả lời tiếng Anh của bạn tại đây...",
-                )}
-                className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
               />
             </div>
+          ) : (
+            <textarea
+              rows={4}
+              value={answerText}
+              disabled={alreadyPassedThisBlock}
+              onChange={(e) => setAnswerText(e.target.value)}
+              placeholder={t(
+                "Write your English answer here...",
+                "Viết câu trả lời tiếng Anh của bạn tại đây...",
+              )}
+              className="mt-4 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+            />
           )}
 
           {error && (
@@ -557,7 +950,7 @@ export function CoachSessionPlayer({
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled={loadingHint || serverHintsUsed >= 3}
+              disabled={loadingHint || serverHintsUsed >= 3 || alreadyPassedThisBlock}
               onClick={() => void handleRequestHint()}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#A6A1D9] disabled:opacity-50"
             >
@@ -573,23 +966,25 @@ export function CoachSessionPlayer({
               type="button"
               disabled={
                 submitting ||
+                alreadyPassedThisBlock ||
                 (block.inputMode === "CHOICE"
                   ? selectedIndex === null
                   : !answerText.trim())
               }
               onClick={() => void handleSubmit()}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#3F6A58] disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#3F6A58] disabled:opacity-45"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}
-              {t("Check Answer", "Kiểm tra đáp án")}
+              {alreadyPassedThisBlock
+                ? t("Answered ✓", "Đã hoàn thành ✓")
+                : t("Check Answer", "Kiểm tra đáp án")}
             </button>
           </div>
 
-          {/* Next / Retry / Report Footer after submitting */}
           {lastResult && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <div className="flex items-center gap-3">
@@ -604,8 +999,8 @@ export function CoachSessionPlayer({
                     <AlertTriangle className="h-4 w-4" />
                   )}
                   {lastResult.passed
-                    ? t(`Passed · ${lastResult.effectiveScore}/100`, `Đạt · ${lastResult.effectiveScore}/100`)
-                    : t(`Try again · ${lastResult.effectiveScore}/100`, `Thử lại nhé · ${lastResult.effectiveScore}/100`)}
+                    ? t(`Passed · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`, `Đạt · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`)
+                    : t("Try again", "Thử chọn lại nhé")}
                 </span>
                 <button
                   type="button"
@@ -629,10 +1024,13 @@ export function CoachSessionPlayer({
               ) : (
                 <button
                   type="button"
-                  onClick={onSessionFinished}
+                  onClick={() => {
+                    stopSpeech();
+                    setShowSummary(true);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-4 py-2 text-xs font-bold text-white hover:bg-[#3F6A58]"
                 >
-                  {t("Finish Lesson", "Hoàn thành bài học")}
+                  {t("See Lesson Summary", "Xem tổng kết bài học")}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -663,106 +1061,28 @@ export function CoachSessionPlayer({
           )}
         </div>
 
-        {/* RIGHT COLUMN (5 cols): Persistent Live Luma AI 1-on-1 Tutor Companion */}
-        <aside className="flex flex-col rounded-3xl border border-[#6B9D89]/40 bg-[var(--bg-card)] shadow-sm lg:sticky lg:top-20 lg:col-span-5">
-          {/* Tutor Header */}
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
-            <div className="flex items-center gap-2.5">
-              <LumaRobotAvatar className="h-9 w-9 shrink-0" />
-              <div>
-                <div className="text-sm font-extrabold text-[var(--text-primary)]">
-                  {t("Luma · AI 1-on-1 Tutor", "Gia sư Luma (Kèm 1-1)")}
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4E7E6A] dark:text-[#8EC5AE]">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  {t("Always here to help you", "Đang đồng hành cùng bạn")}
-                </div>
-              </div>
-            </div>
-            {correctStreak >= 2 && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                🔥 {correctStreak}
-              </span>
-            )}
-          </div>
-
-          {/* Live Chat Feed */}
-          <div className="max-h-[340px] space-y-2.5 overflow-y-auto px-4 py-3.5 text-xs">
-            {tutorMessages.map((m) => (
-              <div
-                key={m.id}
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[90%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed ${
-                    m.role === "user"
-                      ? "bg-[#4E7E6A] text-white"
-                      : m.tone === "success"
-                        ? "border border-[#6B9D89]/50 bg-[#6B9D89]/12 text-[var(--text-primary)]"
-                        : m.tone === "retry"
-                          ? "border border-amber-300/70 bg-amber-50/80 text-[var(--text-primary)] dark:border-amber-600/40 dark:bg-amber-950/30"
-                          : m.tone === "hint"
-                            ? "border border-[#A6A1D9]/50 bg-[#A6A1D9]/12 text-[var(--text-primary)]"
-                            : "bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  }`}
-                >
-                  {m.text}
-                </div>
-              </div>
-            ))}
-            {askingTutor && (
-              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4E7E6A]" />
-                {t("Luma is thinking...", "Luma đang trả lời bạn...")}
-              </div>
-            )}
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Quick-Ask Chips + Free Chat Input */}
-          <div className="border-t border-[var(--border-subtle)] p-3.5 space-y-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_ASK_PROMPTS.map((qp, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={askingTutor}
-                  onClick={() => void handleAskTutor(lang === "vi" ? qp.vi : qp.en)}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[#6B9D89] hover:text-[var(--text-primary)] disabled:opacity-50"
-                >
-                  {lang === "vi" ? qp.vi : qp.en}
-                </button>
-              ))}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleAskTutor();
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={askInput}
-                onChange={(e) => setAskInput(e.target.value)}
-                placeholder={t(
-                  "Ask Luma anything about this question...",
-                  "Hỏi Luma bất kỳ điều gì về câu này...",
-                )}
-                className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
-              />
-              <button
-                type="submit"
-                disabled={askingTutor || askInput.trim().length < 2}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#4E7E6A] text-white transition hover:bg-[#3F6A58] disabled:opacity-40"
-                aria-label="Send question to Luma Tutor"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </form>
-          </div>
+        {/* RIGHT COLUMN (5 cols, Desktop sticky): Persistent Luma AI 1-on-1 Tutor */}
+        <aside className="hidden lg:block lg:sticky lg:top-20 lg:col-span-5">
+          {tutorPanel}
         </aside>
+      </div>
+
+      {/* Mobile Floating Luma Tutor Pill + Slide-up Sheet */}
+      <div className="lg:hidden">
+        {!mobileTutorOpen ? (
+          <button
+            type="button"
+            onClick={() => setMobileTutorOpen(true)}
+            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#4E7E6A] px-4 py-3 text-xs font-bold text-white shadow-lg"
+          >
+            <MessageCircle className="h-4 w-4" />
+            {t("Ask Luma Tutor", "Hỏi Gia sư Luma")}
+          </button>
+        ) : (
+          <div className="fixed inset-0 z-50 flex items-end bg-black/40 p-3 backdrop-blur-xs">
+            <div className="w-full">{tutorPanel}</div>
+          </div>
+        )}
       </div>
     </div>
   );

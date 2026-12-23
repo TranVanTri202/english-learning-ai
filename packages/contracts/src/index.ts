@@ -1707,6 +1707,26 @@ export const coachSessionBlockSchema = z.object({
 });
 export type CoachSessionBlockDto = z.infer<typeof coachSessionBlockSchema>;
 
+export const coachConceptBriefSchema = z.object({
+  titleVi: z.string(),
+  titleEn: z.string(),
+  explanationVi: z.string(),
+  teachingNotesVi: z.string().nullable().optional(),
+  examples: z
+    .array(z.object({ en: z.string(), vi: z.string() }))
+    .default([]),
+  commonMistakes: z
+    .array(
+      z.object({
+        wrongEn: z.string(),
+        rightEn: z.string(),
+        whyVi: z.string(),
+      }),
+    )
+    .default([]),
+});
+export type CoachConceptBriefDto = z.infer<typeof coachConceptBriefSchema>;
+
 export const coachSessionSchema = z.object({
   id: z.string(),
   idempotencyKey: z.string(),
@@ -1715,6 +1735,7 @@ export const coachSessionSchema = z.object({
   primarySkill: coachSkillSchema,
   targetCompetencyCodes: z.array(z.string()),
   pendingGradeCount: z.number().int().min(0),
+  conceptBrief: coachConceptBriefSchema.nullable().optional(),
   blocks: z.array(coachSessionBlockSchema),
   version: z.number().int(),
   completedAt: z.string().nullable(),
@@ -1730,6 +1751,16 @@ export type RequestCoachHintDto = z.infer<typeof requestCoachHintSchema>;
 export const askCoachTutorSchema = z.object({
   itemKey: z.string().trim().min(1).max(120),
   question: z.string().trim().min(2).max(500),
+  lastAnswerText: z.string().max(1000).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().max(1200),
+      }),
+    )
+    .max(10)
+    .optional(),
 });
 export type AskCoachTutorDto = z.infer<typeof askCoachTutorSchema>;
 
@@ -1778,6 +1809,7 @@ export const coachSubmitAttemptResponseSchema = z.object({
   teachingLoopAction: z.enum(["NONE", "REEXPLAIN_RETRY", "NEEDS_REVIEW"]),
   masteryStatus: coachMasteryStatusSchema,
   masteryScore: z.number().int().min(0).max(100),
+  correctIndex: z.number().int().nullable().optional(),
   deduplicated: z.boolean(),
 });
 export type CoachSubmitAttemptResponseDto = z.infer<

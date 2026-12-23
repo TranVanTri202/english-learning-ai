@@ -18,7 +18,8 @@ import type {
   CompleteCoachPlacementResponseDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
-import { speakText } from "@/lib/speech";
+import { speakText, stopSpeech } from "@/lib/speech";
+import { CoachVoiceInput } from "./coach-voice-input";
 
 interface CoachPlacementViewProps {
   lang: "en" | "vi";
@@ -49,6 +50,7 @@ export function CoachPlacementView({
     useState<CompleteCoachPlacementResponseDto | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [answerText, setAnswerText] = useState("");
+  const [voiceMeta, setVoiceMeta] = useState({ usedVoice: false, durationSec: 0, wordCount: 0 });
   const [lastFeedback, setLastFeedback] = useState<{
     score: number;
     passed: boolean;
@@ -84,13 +86,22 @@ export function CoachPlacementView({
 
     setLoading(true);
     setError(null);
+    stopSpeech();
     try {
+      const effectiveMode =
+        q.inputMode === "VOICE_STT"
+          ? voiceMeta.usedVoice
+            ? "VOICE_STT"
+            : "TEXT"
+          : q.inputMode;
       const res = await apiClient.submitCoachPlacementAnswer(session.examId, {
         idempotencyKey: `pl-ans-${session.examId}-${q.itemKey}`,
         itemKey: q.itemKey,
-        inputMode: q.inputMode,
+        inputMode: effectiveMode,
         selectedIndex: q.inputMode === "CHOICE" ? (selectedIndex ?? undefined) : undefined,
         answerText: q.inputMode !== "CHOICE" ? answerText.trim() : undefined,
+        sttWordCount: voiceMeta.usedVoice ? voiceMeta.wordCount : undefined,
+        audioDurationSec: voiceMeta.usedVoice ? voiceMeta.durationSec : undefined,
       });
 
       setLastFeedback({
@@ -100,6 +111,7 @@ export function CoachPlacementView({
       });
       setSelectedIndex(null);
       setAnswerText("");
+      setVoiceMeta({ usedVoice: false, durationSec: 0, wordCount: 0 });
       setSession({
         ...session,
         answeredCount: res.answeredCount,
@@ -429,6 +441,18 @@ export function CoachPlacementView({
                   <span>{opt}</span>
                 </button>
               ))}
+            </div>
+          ) : q.inputMode === "VOICE_STT" ? (
+            <div className="mt-4">
+              <CoachVoiceInput
+                lang={lang}
+                itemKey={q.itemKey}
+                value={answerText}
+                onChange={(txt, meta) => {
+                  setAnswerText(txt);
+                  setVoiceMeta(meta);
+                }}
+              />
             </div>
           ) : (
             <textarea

@@ -5,7 +5,7 @@ import type {
   Prisma,
 } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { CURATED_CONCEPTS_A1_A2 } from "./curriculum";
+import { ALL_COACH_CONCEPTS } from "./curriculum";
 import {
   COACH_POLICY_V1,
   type AssessedCefrLevel,
@@ -29,7 +29,7 @@ import {
 } from "./engine/mastery-engine";
 import { scheduleCoachReview } from "./engine/teaching-loop-and-validator";
 
-const KNOWN_CONCEPT_CODES = new Set(CURATED_CONCEPTS_A1_A2.map((c) => c.code));
+const KNOWN_CONCEPT_CODES = new Set(ALL_COACH_CONCEPTS.map((c) => c.code));
 
 function parseContextSignatures(raw: unknown): ContextSignature[] {
   if (!Array.isArray(raw)) return [];
@@ -291,7 +291,9 @@ export class CoachMasteryPersistenceService {
         },
       });
 
-      // Update CoachConceptMistake for any detected error concepts
+      // Update CoachConceptMistake for detected concepts:
+      // - On WRONG attempt: create or increment mistake record (even for MCQ!)
+      // - On RIGHT attempt: ONLY update EXISTING mistakes so they transition -> MASTERED (breaks RELAPSED deadlock!)
       const passedAttempt = update.effectiveScore >= 65;
       for (const rawCode of params.conceptIds) {
         const conceptCode = normalizeConceptCode(rawCode, KNOWN_CONCEPT_CODES);
@@ -303,6 +305,10 @@ export class CoachMasteryPersistenceService {
             },
           },
         });
+
+        if (passedAttempt && !existingMistake) {
+          continue;
+        }
 
         const curMistake: ConceptMistakeState | null = existingMistake
           ? {

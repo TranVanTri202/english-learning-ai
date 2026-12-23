@@ -231,7 +231,97 @@ export class OpenRouterLlmService {
     const maxRetries = Math.max(1, params.maxRetries ?? taskConfig?.retryCount ?? 1);
     let lastError: Error | null = null;
 
-    if (apiKey && openRouterModels.length > 0) {
+    const runGroq = async (): Promise<T | null> => {
+      if (!groqApiKey || groqModels.length === 0) return null;
+      for (const candidate of groqModels) {
+        const started = Date.now();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), Math.max(timeoutMs, 20_000));
+        try {
+          const isOss = candidate.model.includes("gpt-oss");
+          const body: Record<string, unknown> = {
+            model: candidate.model,
+            temperature,
+            max_tokens: isOss ? Math.max(maxTokens, 1600) : maxTokens,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: params.systemPrompt },
+              { role: "user", content: params.userPrompt },
+            ],
+          };
+          if (isOss) body.reasoning_effort = "low";
+
+          const response = await fetch(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {
+              method: "POST",
+              signal: controller.signal,
+              headers: {
+                Authorization: `Bearer ${groqApiKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(body),
+            },
+          );
+          const latencyMs = Date.now() - started;
+          if (!response.ok) {
+            const errText = await response.text();
+            throw new Error(`Groq HTTP ${response.status}: ${errText.slice(0, 250)}`);
+          }
+          const payload = (await response.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number };
+          };
+          const rawContent = payload.choices?.[0]?.message?.content ?? "";
+          const cleanedJson = rawContent
+            .replace(/<think>[\s\S]*?<\/think>/gi, "")
+            .replace(/^```json\s*/i, "")
+            .replace(/^```\s*/i, "")
+            .replace(/```$/i, "")
+            .trim();
+          let rawObj: unknown = JSON.parse(cleanedJson);
+          if (Array.isArray(rawObj) && params.task === "lesson_translation_analysis") {
+            rawObj = { cefrLevel: "B1", sentences: rawObj };
+          }
+          const parsed = params.schema.parse(rawObj);
+          await this.logAiRequest({
+            userId: params.context.userId,
+            lessonId: params.context.lessonId,
+            task: params.task,
+            provider: "groq",
+            model: candidate.model,
+            status: "success",
+            latencyMs,
+            promptTokens: payload.usage?.prompt_tokens ?? null,
+            completionTokens: payload.usage?.completion_tokens ?? null,
+          });
+          return parsed;
+        } catch (groqErr) {
+          const groqError =
+            groqErr instanceof Error ? groqErr : new Error(String(groqErr));
+          this.logger.warn(
+            `Groq (${candidate.model}) failed for ${params.task}: ${groqError.message}`,
+          );
+          await this.logAiRequest({
+            userId: params.context.userId,
+            lessonId: params.context.lessonId,
+            task: params.task,
+            provider: "groq",
+            model: candidate.model,
+            status: "failed",
+            latencyMs: Date.now() - started,
+            errorMessage: groqError.message.slice(0, 300),
+          });
+          lastError = groqError;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      return null;
+    };
+
+    const runOpenRouter = async (): Promise<T | null> => {
+      if (!apiKey || openRouterModels.length === 0) return null;
       for (let idx = 0; idx < openRouterModels.length; idx++) {
         const candidate = openRouterModels[idx]!;
         const attemptsForCandidate = idx === 0 ? maxRetries : 1;
@@ -281,7 +371,9 @@ export class OpenRouterLlmService {
 
             const rawContent = payload.choices?.[0]?.message?.content ?? "";
             const cleanedJson = rawContent
+              .replace(/<think>[\s\S]*?<\/think>/gi, "")
               .replace(/^```json\s*/i, "")
+              .replace(/^```\s*/i, "")
               .replace(/```$/i, "")
               .trim();
 
@@ -324,94 +416,18 @@ export class OpenRouterLlmService {
           }
         }
       }
-    }
+      return null;
+    };
 
-    if (groqApiKey && groqModels.length > 0) {
-      for (const candidate of groqModels) {
-        const started = Date.now();
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), Math.max(timeoutMs, 20_000));
-        try {
-          this.logger.warn(
-            `OpenRouter exhausted for ${params.task}; falling back to verified free Groq (${candidate.model})`,
-          );
-          const response = await fetch(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-              method: "POST",
-              signal: controller.signal,
-              headers: {
-                Authorization: `Bearer ${groqApiKey}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                model: candidate.model,
-                temperature,
-                max_tokens: maxTokens,
-                response_format: { type: "json_object" },
-                messages: [
-                  { role: "system", content: params.systemPrompt },
-                  { role: "user", content: params.userPrompt },
-                ],
-              }),
-            },
-          );
-          const latencyMs = Date.now() - started;
-          if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`Groq HTTP ${response.status}: ${errText.slice(0, 250)}`);
-          }
-          const payload = (await response.json()) as {
-            choices?: Array<{ message?: { content?: string } }>;
-            usage?: { prompt_tokens?: number; completion_tokens?: number };
-          };
-          const rawContent = payload.choices?.[0]?.message?.content ?? "";
-          const cleanedJson = rawContent
-            .replace(/^```json\s*/i, "")
-            .replace(/```$/i, "")
-            .trim();
-          let rawObj: unknown = JSON.parse(cleanedJson);
-          if (Array.isArray(rawObj) && params.task === "lesson_translation_analysis") {
-            rawObj = { cefrLevel: "B1", sentences: rawObj };
-          }
-          const parsed = params.schema.parse(rawObj);
-          await this.logAiRequest({
-            userId: params.context.userId,
-            lessonId: params.context.lessonId,
-            task: params.task,
-            provider: "groq",
-            model: candidate.model,
-            status: "success",
-            latencyMs,
-            promptTokens: payload.usage?.prompt_tokens ?? null,
-            completionTokens: payload.usage?.completion_tokens ?? null,
-          });
-          return parsed;
-        } catch (groqErr) {
-          const groqError =
-            groqErr instanceof Error ? groqErr : new Error(String(groqErr));
-          this.logger.warn(
-            `Groq fallback (${candidate.model}) failed for ${params.task}: ${groqError.message}`,
-          );
-          await this.logAiRequest({
-            userId: params.context.userId,
-            lessonId: params.context.lessonId,
-            task: params.task,
-            provider: "groq",
-            model: candidate.model,
-            status: "failed",
-            latencyMs: Date.now() - started,
-            errorMessage: groqError.message.slice(0, 300),
-          });
-          lastError = groqError;
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-    }
+    const preferGroq = taskConfig?.provider === "groq";
+    const firstResult = preferGroq ? await runGroq() : await runOpenRouter();
+    if (firstResult !== null) return firstResult;
+    const secondResult = preferGroq ? await runOpenRouter() : await runGroq();
+    if (secondResult !== null) return secondResult;
 
+    const finalErr = lastError as Error | null;
     this.logger.error(
-      `All permitted LLM providers failed for ${params.task}: ${lastError?.message ?? "unknown error"}`,
+      `All permitted LLM providers failed for ${params.task}: ${finalErr?.message ?? "unknown error"}`,
     );
     throw new ServiceUnavailableException(
       "AI service is temporarily unavailable. Please try again shortly.",

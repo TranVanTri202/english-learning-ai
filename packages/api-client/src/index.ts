@@ -1307,6 +1307,13 @@ export class ApiClient {
     });
   }
 
+  getActiveCoachSession(): Promise<CoachSessionDto | null> {
+    return this.request("/coach/sessions/active", {
+      method: "GET",
+      schema: coachSessionSchema.nullable(),
+    });
+  }
+
   requestCoachHint(
     sessionId: string,
     dto: RequestCoachHintDto,

@@ -10,6 +10,7 @@ import { randomUUID } from "crypto";
 import type {
   AskCoachTutorDto,
   CoachAttemptReportResponseDto,
+  CoachConceptBriefDto,
   CoachExamDto,
   CoachExamResultDto,
   CoachGraduationReportDto,
@@ -66,6 +67,7 @@ import {
 } from "./engine/adaptive-selector";
 import { SPECIALIZED_TRACKS } from "./curriculum";
 import {
+  CEFR_RANK,
   COACH_POLICY_V1,
   resolveGoalStatus,
   resolveLearningLevel,
@@ -168,6 +170,47 @@ function toProfileDto(profile: CoachProfile): CoachProfileDto {
   };
 }
 
+const SECRET_PAYLOAD_KEYS = new Set([
+  "correctIndex",
+  "clozeAnswer",
+  "acceptableAlternatives",
+  "acceptableAnswers",
+  "expectedAnswer",
+  "sampleAnswerEn",
+  "explanationVi",
+  "hints",
+  "hintsVi",
+  "evidenceSentenceEn",
+]);
+
+function stripDebugPrefix(text: string): string {
+  return text
+    .replace(
+      /^\[(?:A1|A2|B1|B2|C1|C2|SPEC-[A-Z-]+)[^\]]*(?:Practice|Exam)[^\]]*\]\s*/i,
+      "",
+    )
+    .trim();
+}
+
+function sanitizeClientPayload(raw: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (SECRET_PAYLOAD_KEYS.has(k)) continue;
+    if (
+      typeof v === "string" &&
+      (k === "promptEn" ||
+        k === "questionEn" ||
+        k === "question" ||
+        k === "aiOpeningEn")
+    ) {
+      out[k] = stripDebugPrefix(v);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 function toQuestionDto(
   item: CoachAssessmentItem,
   itemKey: string,
@@ -180,7 +223,7 @@ function toQuestionDto(
     difficultyScore: item.difficultyScore,
     blockType: item.blockType,
     inputMode: inferInputMode(item),
-    payload: asRecord(item.payloadJson),
+    payload: sanitizeClientPayload(asRecord(item.payloadJson)),
   };
 }
 
@@ -188,10 +231,12 @@ function toSessionDto(session: CoachSession): CoachSessionDto {
   const rawBlocks = Array.isArray(session.blocksJson)
     ? (session.blocksJson as unknown as StoredSessionBlock[])
     : [];
-  const progressMap = asRecord(session.progressJson) as Record<
-    string,
-    StoredBlockProgress
-  >;
+  const progressObj = asRecord(session.progressJson);
+  const conceptBrief =
+    progressObj._conceptBrief && typeof progressObj._conceptBrief === "object"
+      ? (progressObj._conceptBrief as CoachConceptBriefDto)
+      : null;
+  const progressMap = progressObj as Record<string, StoredBlockProgress>;
   const hintMap = asRecord(session.serverHintCountsJson) as Record<string, number>;
 
   const blocks: CoachSessionBlockDto[] = rawBlocks.map((b) => {
@@ -208,7 +253,7 @@ function toSessionDto(session: CoachSession): CoachSessionDto {
       itemFamily: b.itemFamily,
       contextCategory: b.contextCategory,
       inputMode: b.inputMode,
-      payload: b.payload,
+      payload: sanitizeClientPayload(b.payload),
       serverHintsUsed: Number(hintMap[b.itemKey] ?? 0),
       completed: Boolean(p.completed),
       lastScore: typeof p.lastScore === "number" ? p.lastScore : null,
@@ -224,6 +269,7 @@ function toSessionDto(session: CoachSession): CoachSessionDto {
     primarySkill: session.primarySkill as CoachSkill,
     targetCompetencyCodes: session.targetCompetencyCodes,
     pendingGradeCount: session.pendingGradeCount,
+    conceptBrief,
     blocks,
     version: session.version,
     completedAt: session.completedAt ? session.completedAt.toISOString() : null,
@@ -425,15 +471,29 @@ export class CoachService {
       }
     }
 
+    const learnerRank = CEFR_RANK[profile.learningLevel as AssessedCefrLevel] ?? 1;
+    const compLevelByCode = new Map(
+      curriculum.competencies.map((c) => [c.code, c.cefrLevel]),
+    );
+
     const competenciesDto = curriculum.competencies.map((c) => {
       const m = masteryByCode.get(c.code);
       const prereqCodes = c.prerequisites.map((p) => p.prerequisite.code);
-      const unlocked = prereqCodes.every((code) => {
-        const pm = masteryByCode.get(code);
-        return (
-          pm?.status === "MASTERED" || pm?.status === "PROVISIONAL_MASTERED"
-        );
-      });
+      const unlocked =
+        Boolean(m && m.status !== "NOT_STARTED") ||
+        prereqCodes.every((code) => {
+          const prereqLvl = compLevelByCode.get(code);
+          if (
+            prereqLvl &&
+            (CEFR_RANK[prereqLvl as AssessedCefrLevel] ?? 1) < learnerRank
+          ) {
+            return true;
+          }
+          const pm = masteryByCode.get(code);
+          return (
+            pm?.status === "MASTERED" || pm?.status === "PROVISIONAL_MASTERED"
+          );
+        });
       return {
         code: c.code,
         cefrLevel: c.cefrLevel,
@@ -554,9 +614,16 @@ export class CoachService {
       }
     }
 
-    const candidates = stratified.map((p, idx) =>
-      toQuestionDto(p, `pl-${idx + 1}`),
-    );
+    const candidates = stratified.map((p, idx) => ({
+      itemKey: `pl-${idx + 1}`,
+      itemCode: p.code,
+      skill: p.skill as CoachSkill,
+      cefrLevel: p.cefrLevel,
+      difficultyScore: p.difficultyScore,
+      blockType: p.blockType,
+      inputMode: inferInputMode(p),
+      payload: asRecord(p.payloadJson),
+    }));
     const initialSkillStates: Record<CoachSkill, PlacementSkillState> = {
       listening: createInitialPlacementSkillState("listening", dto.hasMicrophone),
       reading: createInitialPlacementSkillState("reading", dto.hasMicrophone),
@@ -892,7 +959,10 @@ export class CoachService {
       if (st.responses.length < requiredForSkill && skillCandidates.length > 0) {
         const picked = selectNextPlacementItem(st, skillCandidates);
         if (picked) {
-          nextQuestion = items.find((i) => i.itemKey === picked.id) ?? null;
+          const rawNext = items.find((i) => i.itemKey === picked.id) ?? null;
+          nextQuestion = rawNext
+            ? { ...rawNext, payload: sanitizeClientPayload(rawNext.payload) }
+            : null;
           if (nextQuestion) break;
         }
       }
@@ -966,33 +1036,61 @@ export class CoachService {
         ? activeCompetencies
         : curriculum.competencies;
 
-    const [masteries, recentSessions, dueReviewCount, relapsedConceptCount, latestFailedExam] =
-      await Promise.all([
-        this.prisma.coachUserMastery.findMany({ where: { userId } }),
-        this.prisma.coachSession.findMany({
-          where: { userId },
-          orderBy: { createdAt: "desc" },
-          take: 5,
-        }),
-        this.prisma.coachReviewSchedule.count({
-          where: { userId, nextDueAt: { lte: new Date() } },
-        }),
-        this.prisma.coachConceptMistake.count({
-          where: { userId, status: "RELAPSED" },
-        }),
-        this.prisma.coachExam.findFirst({
-          where: { userId, examType: "LEVEL_UP", remedialRequired: true },
-          orderBy: { createdAt: "desc" },
-        }),
-      ]);
+    const vocabDelegate = (
+      this.prisma as unknown as {
+        userVocabulary?: { count?: (args: unknown) => Promise<number> };
+      }
+    ).userVocabulary;
+
+    const [
+      masteries,
+      recentSessions,
+      dueReviewCount,
+      dueVocabCount,
+      relapsedConceptCount,
+      latestFailedExam,
+    ] = await Promise.all([
+      this.prisma.coachUserMastery.findMany({ where: { userId } }),
+      this.prisma.coachSession.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      }),
+      this.prisma.coachReviewSchedule.count({
+        where: { userId, nextDueAt: { lte: new Date() } },
+      }),
+      vocabDelegate?.count
+        ? vocabDelegate
+            .count({ where: { userId, nextReviewAt: { lte: new Date() } } })
+            .catch(() => 0)
+        : Promise.resolve(0),
+      this.prisma.coachConceptMistake.count({
+        where: { userId, status: "RELAPSED" },
+      }),
+      this.prisma.coachExam.findFirst({
+        where: { userId, examType: "LEVEL_UP", remedialRequired: true },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
 
     const masteryByCode = new Map(masteries.map((m) => [m.competencyCode, m]));
+    const learnerRank = CEFR_RANK[profile.learningLevel as AssessedCefrLevel] ?? 1;
+    const compLevelByCode = new Map(
+      curriculum.competencies.map((c) => [c.code, c.cefrLevel]),
+    );
     const nowMs = Date.now();
     const snapshots: SelectorCompetencySnapshot[] = scopedCompetencies.map(
       (c) => {
         const m = masteryByCode.get(c.code);
         const prereqs = c.prerequisites.map((p) => p.prerequisite.code);
         const unmetPrerequisiteCount = prereqs.filter((code) => {
+          const prereqLvl = compLevelByCode.get(code);
+          if (
+            prereqLvl &&
+            (CEFR_RANK[prereqLvl as AssessedCefrLevel] ?? 1) < learnerRank
+          ) {
+            return false;
+          }
           const pm = masteryByCode.get(code);
           return (
             pm?.status !== "MASTERED" && pm?.status !== "PROVISIONAL_MASTERED"
@@ -1012,7 +1110,8 @@ export class CoachService {
           tier: c.tier as CompetencyTier,
           status: (m?.status ?? "NOT_STARTED") as SelectorCompetencySnapshot["status"],
           masteryScore: m?.masteryScore ?? 0,
-          retentionScore: m ? Math.min(1, m.assessmentConfidence) : 0,
+          // Properly scaled 0..100 (matches adaptive-selector.ts threshold < 55)
+          retentionScore: m ? Math.round(Math.min(1, m.assessmentConfidence) * 100) : 0,
           orderIndex: c.orderIndex,
           daysSinceLastPracticed,
           unmetPrerequisiteCount,
@@ -1055,7 +1154,7 @@ export class CoachService {
         remedialCompetencyCodes: latestFailedExam?.remedialCompetencyCodes ?? [],
         relapsedConceptCount,
         dueReviewCount,
-        dueVocabCount: 0,
+        dueVocabCount,
         competencies: snapshots,
         skillLevels,
         skillScores,
@@ -1129,6 +1228,52 @@ export class CoachService {
         payload: asRecord(item.payloadJson),
       }));
 
+    // Build CONCEPT_BRIEF teaching card from CoachConcept + CoachCompetency.teachingNotesVi
+    let conceptBrief: CoachConceptBriefDto | null = null;
+    const primaryComp = curriculum.competencies.find(
+      (c) => c.code === targetCodes[0],
+    );
+    const primaryConceptCode = selectedBlocks[0]?.conceptCodes[0];
+    const conceptDelegate = (
+      this.prisma as unknown as {
+        coachConcept?: {
+          findUnique?: (args: { where: { code: string } }) => Promise<{
+            titleVi: string;
+            titleEn: string;
+            explanationVi: string;
+            examplesJson: unknown;
+            commonMistakesJson: unknown;
+          } | null>;
+        };
+      }
+    ).coachConcept;
+
+    if (primaryConceptCode && conceptDelegate?.findUnique) {
+      const conceptRow = await conceptDelegate
+        .findUnique({ where: { code: primaryConceptCode } })
+        .catch(() => null);
+      if (conceptRow) {
+        conceptBrief = {
+          titleVi: conceptRow.titleVi,
+          titleEn: conceptRow.titleEn,
+          explanationVi: conceptRow.explanationVi,
+          teachingNotesVi: primaryComp?.teachingNotesVi ?? null,
+          examples: Array.isArray(conceptRow.examplesJson)
+            ? (conceptRow.examplesJson as Array<{ en: string; vi: string }>).slice(0, 3)
+            : [],
+          commonMistakes: Array.isArray(conceptRow.commonMistakesJson)
+            ? (
+                conceptRow.commonMistakesJson as Array<{
+                  wrongEn: string;
+                  rightEn: string;
+                  whyVi: string;
+                }>
+              ).slice(0, 2)
+            : [],
+        };
+      }
+    }
+
     const session = await this.prisma.coachSession.create({
       data: {
         userId,
@@ -1138,16 +1283,26 @@ export class CoachService {
         primarySkill: dto.preferredSkill ?? rec.primarySkill,
         targetCompetencyCodes: targetCodes,
         blocksJson: selectedBlocks as unknown as Prisma.InputJsonValue,
-        progressJson: {} as Prisma.InputJsonValue,
+        progressJson: (conceptBrief
+          ? { _conceptBrief: conceptBrief }
+          : {}) as unknown as Prisma.InputJsonValue,
         serverHintCountsJson: {} as Prisma.InputJsonValue,
         pendingGradeCount: 0,
-        contentVersion: "v1.0.0",
+        contentVersion: "v1.1.0",
         curriculumVersion: profile.curriculumVersion,
         policyVersion: COACH_POLICY_V1.policyVersion,
       },
     });
 
     return toSessionDto(session);
+  }
+
+  async getActiveSession(userId: string): Promise<CoachSessionDto | null> {
+    const active = await this.prisma.coachSession.findFirst({
+      where: { userId, status: "IN_PROGRESS" },
+      orderBy: { createdAt: "desc" },
+    });
+    return active ? toSessionDto(active) : null;
   }
 
   async getSession(userId: string, sessionId: string): Promise<CoachSessionDto> {
@@ -1283,17 +1438,27 @@ export class CoachService {
       (typeof block.payload.aiOpeningEn === "string" && block.payload.aiOpeningEn) ||
       block.itemCode;
 
+    const activeMistakes = await this.prisma.coachConceptMistake.findMany({
+      where: { userId },
+      take: 5,
+    });
+
     const replyVi = await this.aiGrader.answerTutorQuestion({
       userId,
       cefrLevel: block.cefrLevel,
       skill: block.skill,
       question: dto.question,
-      itemPrompt,
+      itemPrompt: stripDebugPrefix(itemPrompt),
       explanationVi:
-        typeof block.payload.explanationVi === "string"
+        alreadyAnswered && typeof block.payload.explanationVi === "string"
           ? block.payload.explanationVi
           : undefined,
       alreadyAnswered,
+      lastLearnerAnswer: dto.lastAnswerText,
+      history: dto.history,
+      activeMistakeCodes: activeMistakes
+        .filter((m) => m.status !== "MASTERED")
+        .map((m) => m.conceptCode),
     });
 
     return {
@@ -1414,6 +1579,7 @@ export class CoachService {
         inputMode: dto.inputMode,
         blockType: block.blockType,
         payload: block.payload,
+        conceptCodes: block.conceptCodes,
         answerText: dto.answerText,
         selectedIndex: dto.selectedIndex,
         sttWordCount: dto.sttWordCount,
@@ -1581,6 +1747,8 @@ export class CoachService {
       });
 
     // Teaching Loop evaluation (max 2 re-explain rounds -> NEEDS_REVIEW)
+    // IMPORTANT: `isAnswerCorrect` uses gradeResult.passed (rawScore >= 65) so a correct retry isn't falsely rejected when hint/attempt weights lower effectiveScore!
+    const isAnswerCorrect = gradeResult.passed;
     const prevProg = progressMap[dto.itemKey] ?? {};
     const loopResult = evaluateTeachingLoop(
       {
@@ -1589,33 +1757,51 @@ export class CoachService {
         reexplainRoundsUsed: prevProg.reexplainRoundsUsed ?? 0,
         stage: prevProg.teachingStage ?? "NONE",
       },
-      effectiveScore >= 65,
+      isAnswerCorrect,
       false,
       COACH_POLICY_V1,
+    );
+
+    const itemPromptClean = stripDebugPrefix(
+      (typeof block.payload.questionEn === "string" && block.payload.questionEn) ||
+        (typeof block.payload.question === "string" && block.payload.question) ||
+        (typeof block.payload.viPrompt === "string" && block.payload.viPrompt) ||
+        (typeof block.payload.promptEn === "string" && block.payload.promptEn) ||
+        block.itemCode,
     );
 
     let explanationVi = gradeResult.explanationVi;
     let teachingLoopAction: "NONE" | "REEXPLAIN_RETRY" | "NEEDS_REVIEW" = "NONE";
     if (
-      loopResult.action === "TRIGGER_REEXPLAIN_EASIER" ||
-      loopResult.action === "TRIGGER_PREREQUISITE_REEXPLAIN"
+      !isAnswerCorrect &&
+      (loopResult.action === "TRIGGER_REEXPLAIN_EASIER" ||
+        loopResult.action === "TRIGGER_PREREQUISITE_REEXPLAIN")
     ) {
       teachingLoopAction = "REEXPLAIN_RETRY";
+      const selectedOptionText =
+        typeof dto.selectedIndex === "number" &&
+        Array.isArray(block.payload.options) &&
+        typeof block.payload.options[dto.selectedIndex] === "string"
+          ? String(block.payload.options[dto.selectedIndex])
+          : dto.answerText ?? String(dto.selectedIndex ?? "");
       explanationVi = await this.aiGrader.generateTeachingLoopReexplanation({
         userId,
+        cefrLevel: block.cefrLevel,
         competencyCode: block.competencyCode,
-        learnerAnswer: dto.answerText ?? String(dto.selectedIndex ?? ""),
+        itemPrompt: itemPromptClean,
+        learnerAnswer: selectedOptionText,
         fallbackExplanationVi: gradeResult.explanationVi,
+        // Don't spoil the exact answer on the very first miss; reveal on round 2+
+        revealAnswer: serverAttemptNo >= 2,
       });
     } else if (loopResult.markCompetencyNeedsReview) {
       teachingLoopAction = "NEEDS_REVIEW";
     }
 
-    const blockDone =
-      effectiveScore >= 65 || loopResult.markCompetencyNeedsReview;
+    const blockDone = isAnswerCorrect || loopResult.markCompetencyNeedsReview;
     progressMap[dto.itemKey] = {
       completed: blockDone,
-      lastScore: effectiveScore,
+      lastScore: isAnswerCorrect ? gradeResult.rawScore : effectiveScore,
       gradingStatus: "GRADED",
       teachingStage: loopResult.nextState.stage,
       wrongCountInSession: loopResult.nextState.wrongCountInSession,
@@ -1643,6 +1829,29 @@ export class CoachService {
       },
     });
 
+    // Incrementally refresh EMA skill score on CoachProfile so skillScores never freeze
+    const profileNow = await this.prisma.coachProfile.findUnique({
+      where: { userId },
+    });
+    if (profileNow) {
+      const sp = asRecord(profileNow.skillProfilesJson);
+      const curScores = asRecord(sp.skillScores);
+      const prevSkillScore = Number(curScores[block.skill] ?? 50);
+      const nextSkillScore = Math.round(prevSkillScore * 0.75 + effectiveScore * 0.25);
+      await this.prisma.coachProfile.update({
+        where: { userId },
+        data: {
+          skillProfilesJson: {
+            ...sp,
+            skillScores: {
+              ...curScores,
+              [block.skill]: Math.min(100, Math.max(0, nextSkillScore)),
+            },
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+    }
+
     // Clear remedialRequired once learner finishes a REMEDIAL session
     if (session.lessonType === "REMEDIAL" && nextSessionStatus === "COMPLETED") {
       await this.prisma.coachExam.updateMany({
@@ -1650,6 +1859,12 @@ export class CoachService {
         data: { remedialRequired: false },
       });
     }
+
+    const revealedCorrectIndex =
+      (isAnswerCorrect || serverAttemptNo >= 2) &&
+      typeof block.payload.correctIndex === "number"
+        ? block.payload.correctIndex
+        : null;
 
     return {
       attemptId: attemptLog.id,
@@ -1661,12 +1876,13 @@ export class CoachService {
       serverAttemptNo,
       rawScore: gradeResult.rawScore,
       effectiveScore,
-      passed: effectiveScore >= 65,
+      passed: isAnswerCorrect,
       explanationVi,
       conceptIds: gradeResult.conceptIds,
       teachingLoopAction,
       masteryStatus: masteryEffect.masteryStatus,
       masteryScore: masteryEffect.masteryScore,
+      correctIndex: revealedCorrectIndex,
       deduplicated: false,
     };
   }
@@ -1953,9 +2169,16 @@ export class CoachService {
       }
     }
 
-    const selectedItems = pickedPool.map((item, idx) =>
-      toQuestionDto(item, `ex-${idx + 1}`),
-    );
+    const selectedItems = pickedPool.map((item, idx) => ({
+      itemKey: `ex-${idx + 1}`,
+      itemCode: item.code,
+      skill: item.skill as CoachSkill,
+      cefrLevel: item.cefrLevel,
+      difficultyScore: item.difficultyScore,
+      blockType: item.blockType,
+      inputMode: inferInputMode(item),
+      payload: asRecord(item.payloadJson),
+    }));
 
     const exam = await this.prisma.coachExam.create({
       data: {
@@ -2158,9 +2381,13 @@ export class CoachService {
   }
 
   private toExamDto(exam: CoachExam): CoachExamDto {
-    const items = (Array.isArray(exam.itemsJson)
+    const rawItems = (Array.isArray(exam.itemsJson)
       ? exam.itemsJson
       : []) as unknown as CoachPlacementQuestionDto[];
+    const items = rawItems.map((it) => ({
+      ...it,
+      payload: sanitizeClientPayload(asRecord(it.payload)),
+    }));
     return {
       id: exam.id,
       examType: exam.examType,

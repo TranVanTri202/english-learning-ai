@@ -16,7 +16,8 @@ import type {
   CoachExamResultDto,
 } from "@english-learning/contracts";
 import { apiClient } from "@/lib/api";
-import { speakText } from "@/lib/speech";
+import { speakText, stopSpeech } from "@/lib/speech";
+import { CoachVoiceInput } from "./coach-voice-input";
 
 interface CoachExamRoomProps {
   lang: "en" | "vi";
@@ -41,8 +42,18 @@ export function CoachExamRoom({
   const [exam, setExam] = useState<CoachExamDto | null>(null);
   const [result, setResult] = useState<CoachExamResultDto | null>(null);
   const [answers, setAnswers] = useState<
-    Record<string, { selectedIndex?: number; answerText?: string }>
+    Record<
+      string,
+      {
+        selectedIndex?: number;
+        answerText?: string;
+        usedVoice?: boolean;
+        durationSec?: number;
+        wordCount?: number;
+      }
+    >
   >({});
+  const [confirmExit, setConfirmExit] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,12 +86,20 @@ export function CoachExamRoom({
     try {
       const payloadAnswers = exam.items.map((it) => {
         const a = answers[it.itemKey] ?? {};
+        const effectiveMode: "CHOICE" | "TEXT" | "VOICE_STT" =
+          it.inputMode === "VOICE_STT"
+            ? a.usedVoice
+              ? "VOICE_STT"
+              : "TEXT"
+            : it.inputMode;
         return {
           itemKey: it.itemKey,
-          inputMode: it.inputMode,
+          inputMode: effectiveMode,
           selectedIndex:
             it.inputMode === "CHOICE" ? a.selectedIndex : undefined,
           answerText: it.inputMode !== "CHOICE" ? a.answerText : undefined,
+          sttWordCount: a.usedVoice ? a.wordCount : undefined,
+          audioDurationSec: a.usedVoice ? a.durationSec : undefined,
         };
       });
 
@@ -346,6 +365,25 @@ export function CoachExamRoom({
                   </button>
                 ))}
               </div>
+            ) : it.inputMode === "VOICE_STT" ? (
+              <div className="mt-3">
+                <CoachVoiceInput
+                  lang={lang}
+                  itemKey={it.itemKey}
+                  value={cur.answerText ?? ""}
+                  onChange={(txt, meta) =>
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [it.itemKey]: {
+                        answerText: txt,
+                        usedVoice: meta.usedVoice,
+                        durationSec: meta.durationSec,
+                        wordCount: meta.wordCount,
+                      },
+                    }))
+                  }
+                />
+              </div>
             ) : (
               <textarea
                 rows={3}
@@ -373,7 +411,7 @@ export function CoachExamRoom({
       <div className="flex items-center justify-end gap-3">
         <button
           type="button"
-          onClick={onCancel}
+          onClick={() => setConfirmExit(true)}
           className="rounded-2xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)]"
         >
           {t("Exit", "Thoát")}
@@ -381,13 +419,52 @@ export function CoachExamRoom({
         <button
           type="button"
           disabled={loading || answeredCount === 0}
-          onClick={() => void handleSubmitExam()}
+          onClick={() => {
+            stopSpeech();
+            void handleSubmitExam();
+          }}
           className="inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#3F6A58] disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {t("Submit Exam", "Nộp bài thi")}
         </button>
       </div>
+
+      {confirmExit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl">
+            <h3 className="text-base font-extrabold text-[var(--text-primary)]">
+              {t("Leave the exam?", "Thoát khỏi phòng thi?")}
+            </h3>
+            <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+              {t(
+                "Your unsubmitted answers in this exam will be discarded.",
+                "Các câu bạn chưa nộp trong phòng thi này sẽ không được lưu.",
+              )}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmExit(false)}
+                className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                {t("Continue Exam", "Làm tiếp")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  setConfirmExit(false);
+                  onCancel();
+                }}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white"
+              >
+                {t("Leave", "Thoát phòng thi")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

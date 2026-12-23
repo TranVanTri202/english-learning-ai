@@ -1648,6 +1648,11 @@ export function DashboardShell() {
                   setToeicResumeExam(true);
                   selectTab("toeic");
                 }}
+                onEnableCoachV3={
+                  COACH_V3_ENABLED
+                    ? () => coachModeMutation.mutate("GUIDED")
+                    : undefined
+                }
                 onTranslateLesson={(lesson) => {
                   setTranslationLessonTopic(lesson.title);
                   setTranslationLessonLevel((lesson.cefrLevel as CefrLevel) ?? null);

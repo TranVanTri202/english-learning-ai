@@ -43,6 +43,7 @@ interface TodayHomeProps {
   onOpenLesson: (lessonId: string, mode?: "LISTEN_AND_READ" | "DICTATION") => void;
   onResumeToeicTest?: () => void;
   onTranslateLesson?: (lesson: LessonDto) => void;
+  onEnableCoachV3?: () => void;
   onNavigate: (
     tab:
       | "create"
@@ -122,6 +123,7 @@ export function TodayHome({
   onOpenLesson,
   onResumeToeicTest,
   onTranslateLesson,
+  onEnableCoachV3,
   onNavigate,
 }: TodayHomeProps) {
   const darkMode = useUiStore((s) => s.darkMode);
@@ -381,11 +383,17 @@ export function TodayHome({
           >
             <button
               type="button"
-              onClick={() => coach.setMode("guided")}
+              onClick={() => {
+                if (onEnableCoachV3) {
+                  onEnableCoachV3();
+                  return;
+                }
+                coach.setMode("guided");
+              }}
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] sm:text-[13px] font-extrabold transition ${
-                coach.mode === "guided" ? "btn-primary shadow-xs" : ""
+                !onEnableCoachV3 && coach.mode === "guided" ? "btn-primary shadow-xs" : ""
               }`}
-              style={coach.mode === "guided" ? undefined : { color: "var(--text-secondary)" }}
+              style={!onEnableCoachV3 && coach.mode === "guided" ? undefined : { color: "var(--text-secondary)" }}
             >
               <GraduationCap className="h-4 w-4" />
               <span>{t("AI 1-on-1 Coach", "AI Kèm 1-1")}</span>
@@ -394,16 +402,16 @@ export function TodayHome({
               type="button"
               onClick={() => coach.setMode("free")}
               className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] sm:text-[13px] font-extrabold transition ${
-                coach.mode === "free" ? "btn-primary shadow-xs" : ""
+                onEnableCoachV3 || coach.mode === "free" ? "btn-primary shadow-xs" : ""
               }`}
-              style={coach.mode === "free" ? undefined : { color: "var(--text-secondary)" }}
+              style={onEnableCoachV3 || coach.mode === "free" ? undefined : { color: "var(--text-secondary)" }}
             >
               <Compass className="h-4 w-4" />
               <span>{t("Free Study", "Học tự do")}</span>
             </button>
           </div>
 
-          {coach.mode === "guided" && coach.placementDone && (
+          {!onEnableCoachV3 && coach.mode === "guided" && coach.placementDone && (
             <button
               type="button"
               onClick={() => setPlacementOpen(true)}
@@ -416,7 +424,7 @@ export function TodayHome({
           )}
         </div>
 
-        {coach.mode === "guided" && (
+        {!onEnableCoachV3 && coach.mode === "guided" && (
           !coach.placementDone ? (
             /* AI COACH ONBOARDING BANNER */
             <div

@@ -124,6 +124,12 @@ export function CoachStudioScreen({
     queryFn: () => apiClient.getCoachRoadmap(),
   });
 
+  const activeSessionQuery = useQuery({
+    queryKey: ["coach-v3-active-session"],
+    queryFn: () => apiClient.getActiveCoachSession(),
+    enabled: !activeSession && section === "today",
+  });
+
   const mistakesQuery = useQuery({
     queryKey: ["coach-v3-mistakes"],
     queryFn: () => apiClient.listCoachMistakes(),
@@ -174,6 +180,7 @@ export function CoachStudioScreen({
   const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-profile"] });
+    void queryClient.invalidateQueries({ queryKey: ["coach-v3-active-session"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-mistakes"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-due-reviews"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-graduation"] });
@@ -233,6 +240,11 @@ export function CoachStudioScreen({
           onSessionFinished={() => {
             refreshAll();
             setActiveSession(null);
+          }}
+          onStartNextLesson={() => {
+            refreshAll();
+            setActiveSession(null);
+            startSessionMutation.mutate(undefined);
           }}
         />
       </div>
@@ -322,6 +334,31 @@ export function CoachStudioScreen({
           </div>
         ) : (
           <>
+            {/* Khôi phục phiên đang học dở khi F5 / quay lại */}
+            {activeSessionQuery.data && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4E7E6A]/40 bg-[#6B9D89]/12 px-4 py-3 text-xs">
+                <div>
+                  <div className="font-bold text-[var(--text-primary)]">
+                    {t("You have an unfinished lesson!", "Bạn có 1 bài học đang làm dở!")}
+                  </div>
+                  <div className="text-[var(--text-secondary)]">
+                    {t(
+                      `${activeSessionQuery.data.blocks.filter((b) => b.completed).length}/${activeSessionQuery.data.blocks.length} questions completed`,
+                      `Đã hoàn thành ${activeSessionQuery.data.blocks.filter((b) => b.completed).length}/${activeSessionQuery.data.blocks.length} câu`,
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSession(activeSessionQuery.data!)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-2 font-bold text-white hover:bg-[#3F6A58]"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {t("Resume Lesson", "Học tiếp bài dở")}
+                </button>
+              </div>
+            )}
+
             {/* ĐÃ LÀM TEST ĐẦU VÀO: Hiện rõ trình độ hiện tại + 1 bài học hôm nay siêu rõ */}
             <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -691,20 +728,38 @@ export function CoachStudioScreen({
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
+              disabled={!masteryGate.readyForLevelUpExam}
               onClick={() =>
                 setExamConfig({ examType: "LEVEL_UP", targetLevel: masteryGate.level })
               }
-              className="flex items-center justify-between rounded-2xl bg-[#4E7E6A] px-5 py-4 text-left text-white transition hover:bg-[#3F6A58]"
+              className={`flex items-center justify-between rounded-2xl px-5 py-4 text-left transition ${
+                masteryGate.readyForLevelUpExam
+                  ? "bg-[#4E7E6A] text-white hover:bg-[#3F6A58]"
+                  : "cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] opacity-75"
+              }`}
             >
               <div>
-                <div className="text-sm font-bold">
+                <div className="flex items-center gap-1.5 text-sm font-bold">
+                  {!masteryGate.readyForLevelUpExam && <Lock className="h-3.5 w-3.5" />}
                   {t(`Level ${masteryGate.level} Promotion Exam (15 Qs)`, `Thi lên cấp ${masteryGate.level} (15 câu · 5 kỹ năng)`)}
                 </div>
-                <div className="mt-0.5 text-xs text-white/80">
-                  {t("3 items per skill · Official level promotion", "Đủ 3 câu/kỹ năng (Nghe, Đọc, Ngữ pháp, Viết, Nói)")}
+                <div
+                  className={`mt-0.5 text-xs ${
+                    masteryGate.readyForLevelUpExam
+                      ? "text-white/80"
+                      : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {masteryGate.readyForLevelUpExam
+                    ? t("3 items per skill · Official level promotion", "Đủ 3 câu/kỹ năng (Nghe, Đọc, Ngữ pháp, Viết, Nói)")
+                    : t(`Locked — reach 80%+ topic mastery first (${masteryGate.weightedCoveragePct}%)`, `Chưa mở khóa — cần đạt tiến độ chặng trước (${masteryGate.weightedCoveragePct}%)`)}
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 shrink-0" />
+              {masteryGate.readyForLevelUpExam ? (
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              ) : (
+                <Lock className="h-4 w-4 shrink-0" />
+              )}
             </button>
 
             <button
