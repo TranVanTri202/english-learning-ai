@@ -90,6 +90,7 @@ export function CoachSessionPlayer({
   const [reportSent, setReportSent] = useState<string | null>(null);
   const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const [mobileTutorOpen, setMobileTutorOpen] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Persistent Live AI Tutor Luma chat history per itemKey (so switching back never wipes chat)
@@ -106,17 +107,24 @@ export function CoachSessionPlayer({
   const block = session.blocks[activeIdx];
   const currentMessages = block ? (chatByBlock[block.itemKey] ?? []) : [];
 
-  // Stop TTS audio on unmount or block change
+  // Stop TTS audio & reset transcript toggle on unmount or block change
   useEffect(() => {
     stopSpeech();
+    setShowTranscript(false);
     return () => stopSpeech();
   }, [activeIdx, showConceptBrief, showSummary]);
 
-  // Seed friendly intro message once per block
+  // Seed friendly intro message once per block (and keep intro synced with lang if user hasn't chatted yet)
   useEffect(() => {
     if (!block || showConceptBrief || showSummary) return;
     setChatByBlock((prev) => {
-      if (prev[block.itemKey] && prev[block.itemKey]!.length > 0) return prev;
+      const existing = prev[block.itemKey] ?? [];
+      if (
+        existing.length > 1 ||
+        (existing.length === 1 && existing[0]?.id !== `intro-${block.itemKey}`)
+      ) {
+        return prev;
+      }
       const introText =
         block.inputMode === "CHOICE"
           ? t(
@@ -144,7 +152,7 @@ export function CoachSessionPlayer({
         ],
       };
     });
-  }, [activeIdx, block?.itemKey, showConceptBrief, showSummary]);
+  }, [activeIdx, block?.itemKey, showConceptBrief, showSummary, lang]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -882,33 +890,67 @@ export function CoachSessionPlayer({
           )}
 
           {audioScript && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-3.5">
-              <span className="text-xs text-[var(--text-secondary)]">
-                {t("Tap Play to listen to the recording.", "Bấm Nghe để nghe đoạn hội thoại trước khi trả lời.")}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => speakText(audioScript, 1.0)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
-                >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  {t("Play Audio", "Nghe")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakText(audioScript, 0.75)}
-                  className="rounded-xl border border-[#4E7E6A]/40 bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-[#3E6A58] dark:bg-black/20 dark:text-[#8EC5AE]"
-                >
-                  0.75×
-                </button>
+            <div className="mt-4 space-y-2.5 rounded-2xl border border-[#6B9D89]/40 bg-[#6B9D89]/10 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs">
+                  <div className="font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+                    {t("Listening Audio", "Đoạn nghe hiểu")}
+                  </div>
+                  <div className="mt-0.5 text-[var(--text-secondary)]">
+                    {t(
+                      "Listen carefully first — transcript unlocks after you check your answer.",
+                      "Nghe kỹ đoạn hội thoại trước — bản chép lời (transcript) sẽ mở sau khi bạn kiểm tra đáp án.",
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => speakText(audioScript, 1.0)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#3F6A58]"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    {t("Play Audio", "Nghe")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakText(audioScript, 0.75)}
+                    className="rounded-xl border border-[#4E7E6A]/40 bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-[#3E6A58] dark:bg-black/20 dark:text-[#8EC5AE]"
+                  >
+                    0.75×
+                  </button>
+                </div>
               </div>
+
+              {(lastResult || block.completed) && (
+                <div className="border-t border-[#6B9D89]/25 pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowTranscript((v) => !v)}
+                    className="text-xs font-semibold text-[#3E6A58] underline-offset-2 hover:underline dark:text-[#8EC5AE]"
+                  >
+                    {showTranscript
+                      ? t("Hide transcript", "Ẩn bản chép lời (transcript)")
+                      : t("Show transcript", "Xem bản chép lời (transcript)")}
+                  </button>
+                  {showTranscript && (
+                    <p className="mt-2 rounded-xl bg-[var(--bg-card)] p-3 text-xs leading-relaxed text-[var(--text-primary)]">
+                      {audioScript}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
-          {passageText && (
-            <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm leading-relaxed text-[var(--text-primary)]">
-              {passageText}
+          {passageText && !audioScript && (
+            <div className="mt-4 rounded-2xl border border-[#A6A1D9]/35 bg-[var(--bg-surface)] p-4">
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
+                {t("Reading Passage", "Đoạn văn đọc hiểu")}
+              </div>
+              <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                {passageText}
+              </p>
             </div>
           )}
 

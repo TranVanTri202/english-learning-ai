@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Compass,
@@ -23,6 +24,7 @@ import { CoachVoiceInput } from "./coach-voice-input";
 
 interface CoachPlacementViewProps {
   lang: "en" | "vi";
+  defaultTargetLevel?: CefrLevel;
   onCompleted: () => void;
   onCancel?: () => void;
 }
@@ -36,14 +38,27 @@ const GOALS = [
 
 export function CoachPlacementView({
   lang,
+  defaultTargetLevel = "A2",
   onCompleted,
   onCancel,
 }: CoachPlacementViewProps) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
+  const skillLabel = (skill: string) => {
+    const map: Record<string, { en: string; vi: string }> = {
+      listening: { en: "Listening", vi: "Nghe hiểu" },
+      reading: { en: "Reading", vi: "Đọc hiểu" },
+      grammarVocab: { en: "Grammar & Vocab", vi: "Ngữ pháp & Từ vựng" },
+      writing: { en: "Writing", vi: "Luyện viết" },
+      speaking: { en: "Speaking", vi: "Kỹ năng Nói" },
+    };
+    const m = map[skill];
+    return m ? (lang === "vi" ? m.vi : m.en) : skill;
+  };
 
   const [goal, setGoal] = useState("general");
-  const [targetLevel, setTargetLevel] = useState<CefrLevel>("A2");
+  const [targetLevel, setTargetLevel] = useState<CefrLevel>(defaultTargetLevel);
   const [hasMicrophone, setHasMicrophone] = useState(true);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
 
   const [session, setSession] = useState<CoachPlacementSessionDto | null>(null);
   const [summary, setSummary] =
@@ -307,8 +322,8 @@ export function CoachPlacementView({
                   {hasMicrophone
                     ? t("Includes Voice Speaking check.", "Bao gồm kiểm tra kỹ năng Nói bằng giọng nói.")
                     : t(
-                        "Skips Voice Speaking cleanly (PARTIALLY_VERIFIED) — never penalizes your score.",
-                        "Bỏ qua phần Nói giọng nói an toàn (PARTIALLY_VERIFIED) — không làm giảm điểm.",
+                        "Skips Voice Speaking cleanly — never penalizes your score.",
+                        "Bỏ qua phần Nói giọng nói an toàn — không làm giảm điểm đánh giá của bạn.",
                       )}
                 </div>
               </div>
@@ -371,15 +386,63 @@ export function CoachPlacementView({
   return (
     <div className="mx-auto max-w-2xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
-          {t("Answered", "Đã trả lời")}: {session.answeredCount} / {session.minimumRequiredItems}
-        </span>
+        <div className="flex items-center gap-2">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={() => setConfirmExitOpen(true)}
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {t("Exit", "Thoát")}
+            </button>
+          )}
+          <span className="rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
+            {t("Answered", "Đã trả lời")}: {session.answeredCount} / {session.minimumRequiredItems}
+          </span>
+        </div>
         {q && (
           <span className="rounded-full bg-[#A6A1D9]/20 px-3 py-1 text-xs font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-            {q.skill} · CEFR {q.cefrLevel}
+            {skillLabel(q.skill)} · CEFR {q.cefrLevel}
           </span>
         )}
       </div>
+
+      {confirmExitOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-xl">
+            <h3 className="text-base font-bold text-[var(--text-primary)]">
+              {t("Cancel Placement Test?", "Hủy bài đánh giá đầu vào?")}
+            </h3>
+            <p className="mt-2 text-xs text-[var(--text-secondary)]">
+              {t(
+                "Your previous verified level and learning progress will remain completely unchanged.",
+                "Kết quả trình độ hiện tại và tiến độ học trước đó của bạn sẽ được giữ nguyên hoàn toàn.",
+              )}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmExitOpen(false)}
+                className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                {t("Continue Test", "Làm tiếp")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopSpeech();
+                  setConfirmExitOpen(false);
+                  onCancel?.();
+                }}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                {t("Exit", "Thoát")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {lastFeedback && (
         <div className="mt-3 flex items-center justify-between rounded-2xl bg-[var(--bg-surface)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">

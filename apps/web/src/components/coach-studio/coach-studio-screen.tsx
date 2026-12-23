@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -111,6 +111,7 @@ export function CoachStudioScreen({
 
   const [levelFilter, setLevelFilter] = useState<CefrLevel | "ALL">("ALL");
   const [skillFilter, setSkillFilter] = useState<CoachSkillDto | "ALL">("ALL");
+  const [previewTrackCode, setPreviewTrackCode] = useState<string | null>(null);
   const [activeSession, setActiveSession] = useState<CoachSessionDto | null>(null);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [showGraduation, setShowGraduation] = useState(false);
@@ -120,9 +121,26 @@ export function CoachStudioScreen({
   } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Close overlays when user navigates between top-level sidebar sections
+  useEffect(() => {
+    setActiveSession(null);
+    setPlacementOpen(false);
+    setExamConfig(null);
+  }, [section]);
+
   const roadmapQuery = useQuery({
     queryKey: ["coach-v3-roadmap"],
     queryFn: () => apiClient.getCoachRoadmap(),
+  });
+
+  const previewRoadmapQuery = useQuery({
+    queryKey: ["coach-v3-roadmap-preview", previewTrackCode],
+    queryFn: () => apiClient.getCoachRoadmap(previewTrackCode ?? undefined),
+    enabled: Boolean(
+      section === "roadmap" &&
+        previewTrackCode &&
+        previewTrackCode !== roadmapQuery.data?.curriculumCode,
+    ),
   });
 
   const activeSessionQuery = useQuery({
@@ -154,6 +172,8 @@ export function CoachStudioScreen({
       apiClient.updateCoachProfile({ curriculumCode }),
     onSuccess: () => {
       setLevelFilter("ALL");
+      setSkillFilter("ALL");
+      setPreviewTrackCode(null);
       void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
       void queryClient.invalidateQueries({ queryKey: ["coach-v3-graduation"] });
     },
@@ -257,6 +277,7 @@ export function CoachStudioScreen({
       <div className="pb-12">
         <CoachPlacementView
           lang={lang}
+          defaultTargetLevel={profile.targetLevel}
           onCompleted={() => {
             refreshAll();
             setPlacementOpen(false);
@@ -395,7 +416,7 @@ export function CoachStudioScreen({
                     </strong>{" "}
                     ·{" "}
                     {t(
-                      "4 short interactive exercises with instant Vietnamese explanations.",
+                      "4 short interactive exercises with instant AI feedback.",
                       "Gồm 4 câu ngắn • AI chấm điểm và giải thích tiếng Việt ngay.",
                     )}
                   </p>
@@ -511,7 +532,21 @@ export function CoachStudioScreen({
   // SECTION 2: LỘ TRÌNH CỦA TÔI
   // ============================================================================
   if (section === "roadmap") {
-    const filteredCompetencies = roadmap.competencies.filter((c) => {
+    const displayedTrackCode = previewTrackCode ?? roadmap.curriculumCode;
+    const isPreviewingOtherTrack =
+      Boolean(previewTrackCode) && previewTrackCode !== roadmap.curriculumCode;
+    const displayedRoadmap =
+      isPreviewingOtherTrack && previewRoadmapQuery.data
+        ? previewRoadmapQuery.data
+        : roadmap;
+    const displayedTrackMeta = TRACK_OPTIONS.find(
+      (tr) => tr.code === displayedTrackCode,
+    );
+    const activeTrackMeta = TRACK_OPTIONS.find(
+      (tr) => tr.code === roadmap.curriculumCode,
+    );
+
+    const filteredCompetencies = displayedRoadmap.competencies.filter((c) => {
       if (levelFilter !== "ALL" && c.cefrLevel !== levelFilter) return false;
       if (skillFilter !== "ALL" && c.skill !== skillFilter) return false;
       return true;
@@ -529,33 +564,84 @@ export function CoachStudioScreen({
               </h1>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 {t(
-                  "Learn step by step from A1 to C2, or switch to a specialized goal anytime.",
-                  "Học tuần tự từng chủ điểm từ cơ bản đến nâng cao, hoặc chọn chuyên đề bạn cần.",
+                  "Preview any track freely — your active learning plan only changes when you confirm.",
+                  "Bạn có thể bấm xem trước các lộ trình thoải mái — lộ trình đang học chỉ đổi khi bạn bấm xác nhận.",
                 )}
               </p>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            {TRACK_OPTIONS.map((tr) => (
-              <button
-                key={tr.code}
-                type="button"
-                disabled={trackMutation.isPending}
-                onClick={() => trackMutation.mutate(tr.code)}
-                className={`rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  roadmap.curriculumCode === tr.code
-                    ? "bg-[#5E5696] text-white shadow-sm"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {lang === "vi" ? tr.vi : tr.en}
-              </button>
-            ))}
+            {TRACK_OPTIONS.map((tr) => {
+              const isSelected = displayedTrackCode === tr.code;
+              const isActiveTrack = roadmap.curriculumCode === tr.code;
+              return (
+                <button
+                  key={tr.code}
+                  type="button"
+                  onClick={() => {
+                    setPreviewTrackCode(
+                      tr.code === roadmap.curriculumCode ? null : tr.code,
+                    );
+                    setLevelFilter("ALL");
+                    setSkillFilter("ALL");
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                    isSelected
+                      ? "bg-[#5E5696] text-white shadow-sm"
+                      : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span>{lang === "vi" ? tr.vi : tr.en}</span>
+                  {isActiveTrack && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                        isSelected
+                          ? "bg-white/20 text-white"
+                          : "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]"
+                      }`}
+                    >
+                      {t("Active", "Đang học")}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
+          {isPreviewingOtherTrack && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#A6A1D9]/50 bg-[#A6A1D9]/12 px-4 py-3 text-xs">
+              <div className="text-[var(--text-primary)]">
+                <strong>{t("Previewing:", "Đang xem trước:")}</strong>{" "}
+                {displayedTrackMeta
+                  ? lang === "vi"
+                    ? displayedTrackMeta.vi
+                    : displayedTrackMeta.en
+                  : displayedTrackCode}
+                {" · "}
+                <span className="text-[var(--text-secondary)]">
+                  {t("Current active plan:", "Lộ trình đang học:")}{" "}
+                  {activeTrackMeta
+                    ? lang === "vi"
+                      ? activeTrackMeta.vi
+                      : activeTrackMeta.en
+                    : roadmap.curriculumCode}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={trackMutation.isPending}
+                onClick={() => trackMutation.mutate(displayedTrackCode)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-2 font-bold text-white hover:bg-[#3F6A58] disabled:opacity-50"
+              >
+                {trackMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {t("Switch to This Track", "Chuyển sang lộ trình này")}
+              </button>
+            </div>
+          )}
+
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
-            {(["ALL", ...roadmap.supportedLevels] as const).map((lvl) => (
+            {(["ALL", ...displayedRoadmap.supportedLevels] as const).map((lvl) => (
               <button
                 key={lvl}
                 type="button"
@@ -598,6 +684,36 @@ export function CoachStudioScreen({
           </div>
         </div>
 
+        {isPreviewingOtherTrack && previewRoadmapQuery.isLoading ? (
+          <div className="flex min-h-[180px] items-center justify-center rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
+            <Loader2 className="h-6 w-6 animate-spin text-[#4E7E6A]" />
+          </div>
+        ) : filteredCompetencies.length === 0 ? (
+          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {t(
+                "No topics match your current filter.",
+                "Không có chủ điểm nào phù hợp với bộ lọc hiện tại.",
+              )}
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {t(
+                "Try resetting the level or skill filters to see all available topics in this track.",
+                "Bạn hãy xóa bộ lọc cấp độ hoặc kỹ năng để xem toàn bộ chủ điểm trong lộ trình này.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLevelFilter("ALL");
+                setSkillFilter("ALL");
+              }}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-4 py-2 text-xs font-bold text-white hover:bg-[#3F6A58]"
+            >
+              {t("Clear Filters", "Xóa bộ lọc")}
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {filteredCompetencies.map((comp) => {
             const stInfo = STATUS_LABELS[comp.status] ?? STATUS_LABELS.NOT_STARTED!;
@@ -660,6 +776,7 @@ export function CoachStudioScreen({
             );
           })}
         </div>
+        )}
       </div>
     );
   }

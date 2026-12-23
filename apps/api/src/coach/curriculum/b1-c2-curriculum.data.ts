@@ -787,8 +787,8 @@ function buildB1C2Items(
             scenarioTitleVi: `${comp.cefrLevel} · ${comp.realWorldScenariosVi[0] ?? "Hội thoại thực tế"}`,
             aiOpeningEn:
               v === 1
-                ? `In this ${comp.cefrLevel} scenario, how would you respond clearly and persuasively while maintaining the right tone?`
-                : `Follow-up perspective (${comp.cefrLevel}): What trade-offs would you highlight if a colleague disagreed?`,
+                ? `You are discussing "${comp.canDoEn.replace(/\.$/, "")}". Share your main opinion in 2–4 clear sentences and give one real-life example to support it.`
+                : `Imagine a friend or colleague disagrees with your point on "${comp.canDoEn.replace(/\.$/, "")}". Respond politely, acknowledge their view, and explain why your recommendation still works best.`,
             promptVi: comp.canDoVi,
             goalsVi: [
               `Trình bày rõ ràng đạt chuẩn ${comp.cefrLevel}`,
@@ -827,11 +827,13 @@ function buildB1C2Items(
           contextCategory: `${slug}-${pool.toLowerCase()}-ctx-${v}`,
           contextHash: `hash:${code}`,
           isCurated: true,
-          contentVersion: "v1.1.0",
+          contentVersion: "v1.2.0",
           reviewStatus: "ACTIVE",
           payload: {
             kind: "MCQ",
             promptEn: mcqData.promptEn,
+            ...(mcqData.audioScriptEn ? { audioScriptEn: mcqData.audioScriptEn } : {}),
+            ...(mcqData.passageEn ? { passageEn: mcqData.passageEn } : {}),
             promptVi: comp.canDoVi,
             options: mcqData.options,
             correctIndex: mcqData.correctIndex,
@@ -852,143 +854,380 @@ function getB1C2DeterministicQuestion(
   variant: number,
 ): {
   promptEn: string;
+  audioScriptEn?: string;
+  passageEn?: string;
   options: string[];
   correctIndex: number;
   explanationVi: string;
   hints: [string, string, string];
 } {
-  const tag = pool === "ASSESSMENT_EXAM" ? "Exam" : `Practice #${variant}`;
+  // Select slot 0 (Practice #1), 1 (Practice #2), 2 (Exam #1), 3 (Exam #2)
+  const slot = pool === "ASSESSMENT_EXAM" ? (variant === 1 ? 2 : 3) : variant === 1 ? 0 : 1;
+
   if (level === "B1") {
     if (skill === "grammarVocab") {
-      return variant === 1 && pool === "PRACTICE"
-        ? {
-            promptEn: `[B1 ${tag}] The annual budget report ___ by the finance team last Friday.`,
-            options: ["prepared", "was prepared", "has prepare", "is preparing"],
-            correctIndex: 1,
-            explanationVi: "Chủ ngữ 'report' chịu tác động + 'last Friday' -> bị động quá khứ đơn 'was prepared'.",
-            hints: ["Gợi ý 1: Xác định câu chủ động hay bị động.", "Gợi ý 2: Dấu hiệu 'last Friday' là quá khứ đơn.", "Đáp án: was prepared."],
-          }
-        : {
-            promptEn: `[B1 ${tag}] If I ___ closer to the office, I wouldn't spend two hours commuting daily.`,
-            options: ["live", "lived", "would live", "am living"],
-            correctIndex: 1,
-            explanationVi: "Điều kiện loại 2 (giả định hiện tại): If + Quá khứ đơn ('lived'), would + V.",
-            hints: ["Gợi ý 1: Xem vế chính có 'wouldn't spend'.", "Gợi ý 2: Vế If của điều kiện loại 2 chia quá khứ đơn.", "Đáp án: lived."],
-          };
+      const bank = [
+        {
+          promptEn: "The annual budget report ___ by the finance team last Friday.",
+          options: ["prepared", "was prepared", "has prepare", "is preparing"],
+          correctIndex: 1,
+          explanationVi: "Chủ ngữ 'report' chịu tác động + 'last Friday' → bị động quá khứ đơn 'was prepared'.",
+          hints: ["Gợi ý 1: Xác định câu chủ động hay bị động.", "Gợi ý 2: Dấu hiệu 'last Friday' là quá khứ đơn.", "Đáp án: was prepared."] as [string, string, string],
+        },
+        {
+          promptEn: "If I ___ closer to the office, I wouldn't spend two hours commuting daily.",
+          options: ["live", "lived", "would live", "am living"],
+          correctIndex: 1,
+          explanationVi: "Điều kiện loại 2 (giả định hiện tại): If + Quá khứ đơn ('lived'), would + V.",
+          hints: ["Gợi ý 1: Xem vế chính có 'wouldn't spend'.", "Gợi ý 2: Vế If của điều kiện loại 2 chia quá khứ đơn.", "Đáp án: lived."] as [string, string, string],
+        },
+        {
+          promptEn: "She told me that she ___ her presentation before the meeting started.",
+          options: ["finishes", "had finished", "will finish", "is finishing"],
+          correctIndex: 1,
+          explanationVi: "Câu tường thuật ở quá khứ + hành động xảy ra trước 'started' → dùng quá khứ hoàn thành 'had finished'.",
+          hints: ["Gợi ý 1: Chú ý động từ tường thuật 'told' ở quá khứ.", "Gợi ý 2: Hành động xảy ra trước một mốc quá khứ dùng had + V3.", "Đáp án: had finished."] as [string, string, string],
+        },
+        {
+          promptEn: "We've been waiting for the delivery ___ over forty minutes.",
+          options: ["since", "for", "during", "from"],
+          correctIndex: 1,
+          explanationVi: "Đi với khoảng thời gian ('over forty minutes') trong thì hiện tại hoàn thành tiếp diễn dùng 'for'.",
+          hints: ["Gợi ý 1: 'over forty minutes' là khoảng thời gian hay mốc thời gian?", "Gợi ý 2: Khoảng thời gian đi với 'for', mốc thời gian đi với 'since'.", "Đáp án: for."] as [string, string, string],
+        },
+      ];
+      return bank[slot % bank.length]!;
     }
-    return {
-      promptEn: `[B1 ${skill} · ${tag}] Speaker/Text: "Although the new subway line cost more than expected, daily traffic congestion dropped by 30%." What is the main takeaway?`,
-      options: [
-        "The subway was cancelled due to cost.",
-        "Despite high costs, the subway significantly reduced traffic.",
-        "Traffic increased by 30%.",
-        "No one uses the new subway.",
-      ],
-      correctIndex: 1,
-      explanationVi: "'Although' nêu tương phản: dù chi phí cao nhưng tắc nghẽn giao thông giảm mạnh 30%.",
-      hints: ["Gợi ý 1: Chú ý liên từ 'Although'.", "Gợi ý 2: 'dropped by 30%' nghĩa là giảm 30%.", "Đáp án: B."],
-    };
+    if (skill === "listening") {
+      const bank = [
+        {
+          audioScriptEn:
+            "Hi everyone, quick update about Friday's team lunch. Because the Italian restaurant downtown is closed for renovations, we've booked a table at the Vietnamese bistro next to Central Park at 12:30 instead. Please let me know if you have any dietary requests.",
+          promptEn: "Why did the speaker change the restaurant for Friday's team lunch?",
+          options: [
+            "The original restaurant was too expensive.",
+            "The Italian restaurant is closed for renovations.",
+            "Everyone preferred Central Park.",
+            "The lunch was moved to Saturday.",
+          ],
+          correctIndex: 1,
+          explanationVi: "Người nói giải thích nhà hàng Ý đang đóng cửa sửa chữa ('closed for renovations') nên đổi sang quán Việt.",
+          hints: ["Gợi ý 1: Nghe kỹ lý do sau từ 'Because'.", "Gợi ý 2: Chú ý cụm 'closed for renovations'.", "Đáp án: B."] as [string, string, string],
+        },
+        {
+          audioScriptEn:
+            "Attention passengers on Train 402 to Brighton. Due to signal maintenance near Gatwick, this service will depart from Platform 7 instead of Platform 3, and there will be a ten-minute delay. We apologize for the inconvenience.",
+          promptEn: "What should passengers on Train 402 do?",
+          options: [
+            "Wait at Platform 3 as originally planned.",
+            "Take a bus to Gatwick Airport.",
+            "Go to Platform 7 and expect a 10-minute delay.",
+            "Cancel their tickets immediately.",
+          ],
+          correctIndex: 2,
+          explanationVi: "Thông báo cho biết tàu khởi hành ở Sân ga 7 ('Platform 7') và trễ 10 phút ('ten-minute delay').",
+          hints: ["Gợi ý 1: Nghe số sân ga mới sau cụm 'depart from'.", "Gợi ý 2: Chú ý thời gian trễ được nhắc ở cuối câu.", "Đáp án: C."] as [string, string, string],
+        },
+        {
+          audioScriptEn:
+            "Hey Minh, I just checked the conference schedule. The UX design workshop we wanted to attend is already full, so I registered both of us for the mobile accessibility talk in Room 204 at 2 PM. Hope that works for you!",
+          promptEn: "What did the speaker register them for?",
+          options: [
+            "The UX design workshop at 10 AM.",
+            "A mobile accessibility talk in Room 204 at 2 PM.",
+            "A keynote speech in the main hall.",
+            "An online webinar tomorrow morning.",
+          ],
+          correctIndex: 1,
+          explanationVi: "Vì workshop UX đã kín chỗ, người nói đăng ký buổi nói chuyện về 'mobile accessibility' tại Phòng 204 lúc 2 giờ chiều.",
+          hints: ["Gợi ý 1: Workshop đầu tiên bị sao?", "Gợi ý 2: Nghe tên buổi nói chuyện sau cụm 'registered both of us for'.", "Đáp án: B."] as [string, string, string],
+        },
+        {
+          audioScriptEn:
+            "Welcome to City Fitness! Just a reminder that our swimming pool closes at 8 PM on weekdays for cleaning, although the weight room and cardio zone stay open until 10 PM. Locker keys are available at the front desk.",
+          promptEn: "When does the swimming pool close on weekdays?",
+          options: [
+            "At 10 PM.",
+            "At 8 PM.",
+            "At 6 PM.",
+            "It is closed all weekday.",
+          ],
+          correctIndex: 1,
+          explanationVi: "Thông báo nêu rõ hồ bơi đóng cửa lúc 8 giờ tối các ngày trong tuần để vệ sinh ('closes at 8 PM on weekdays').",
+          hints: ["Gợi ý 1: Phân biệt giờ đóng cửa của hồ bơi và phòng gym.", "Gợi ý 2: Hồ bơi đóng cửa sớm hơn để dọn vệ sinh.", "Đáp án: B."] as [string, string, string],
+        },
+      ];
+      return bank[slot % bank.length]!;
+    }
+    // B1 Reading
+    const bank = [
+      {
+        passageEn:
+          "Although the new subway line cost 20% more than city planners originally estimated, daily traffic congestion along the eastern corridor dropped by nearly 30% within six months. Local shop owners also reported a steady rise in foot traffic near the new stations, suggesting that the long-term economic benefits may outweigh the initial construction expense.",
+        promptEn: "What is the main takeaway of this passage?",
+        options: [
+          "The subway project was cancelled due to high costs.",
+          "Despite exceeding its budget, the subway significantly reduced traffic and boosted local shops.",
+          "Traffic congestion increased by 30% after the opening.",
+          "Local businesses lost customers near the new stations.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Đoạn văn nêu rõ dù chi phí vượt dự toán 20%, tuyến tàu điện đã giảm 30% tắc đường và giúp các cửa hàng địa phương đông khách hơn.",
+        hints: ["Gợi ý 1: Chú ý mệnh đề tương phản bắt đầu bằng 'Although'.", "Gợi ý 2: Đọc thêm câu cuối về tác động đến các cửa hàng địa phương.", "Đáp án: B."] as [string, string, string],
+      },
+      {
+        passageEn:
+          "Many companies that switched to a four-day workweek during a recent six-month trial noticed surprising results. Employee stress levels fell sharply, and sick days dropped by almost half. Rather than losing productivity, most teams maintained or even improved their output by cutting unnecessary status meetings and using shared documents for routine updates.",
+        promptEn: "How did most teams keep their productivity high during the four-day workweek trial?",
+        options: [
+          "By working longer hours on weekends.",
+          "By hiring twice as many employees.",
+          "By reducing unnecessary meetings and using shared documents for updates.",
+          "By eliminating all team collaboration.",
+        ],
+        correctIndex: 2,
+        explanationVi: "Câu cuối cho biết các nhóm giữ vững hiệu suất bằng cách cắt bỏ cuộc họp không cần thiết và dùng tài liệu dùng chung.",
+        hints: ["Gợi ý 1: Tìm cụm 'maintained or even improved their output by...'.", "Gợi ý 2: Xem hai hành động cụ thể sau chữ 'by'.", "Đáp án: C."] as [string, string, string],
+      },
+      {
+        passageEn:
+          "Urban rooftop gardens are becoming a popular way to cool down dense apartment buildings during hot summers. Beyond lowering indoor temperatures by up to three degrees, these green spaces absorb heavy rainwater that would otherwise flood city streets, while giving residents a quiet place to grow herbs and vegetables.",
+        promptEn: "Which benefit of rooftop gardens is NOT mentioned in the passage?",
+        options: [
+          "Lowering indoor temperatures in summer.",
+          "Absorbing heavy rainwater to reduce street flooding.",
+          "Providing space for residents to grow herbs and vegetables.",
+          "Generating solar electricity for the apartment building.",
+        ],
+        correctIndex: 3,
+        explanationVi: "Đoạn văn nhắc đến làm mát, thấm nước mưa và trồng rau thơm/rau củ, hoàn toàn không nhắc đến phát điện mặt trời.",
+        hints: ["Gợi ý 1: Câu hỏi hỏi lợi ích nào KHÔNG được nhắc tới ('NOT mentioned').", "Gợi ý 2: Đối chiếu từng đáp án với 2 câu trong đoạn văn.", "Đáp án: D."] as [string, string, string],
+      },
+      {
+        passageEn:
+          "When booking flights online, travelers often assume that buying tickets on a Tuesday midnight guarantees the lowest fare. However, recent aviation pricing studies show that fare changes depend far more on seat availability and how far in advance you book—typically one to three months ahead for international trips—than on the specific day of the week.",
+        promptEn: "According to the passage, what matters most for getting a good flight price?",
+        options: [
+          "Booking strictly at midnight on Tuesday.",
+          "Seat availability and booking far enough in advance.",
+          "Waiting until the day before departure.",
+          "Using only mobile apps instead of websites.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Nghiên cứu cho thấy giá vé phụ thuộc nhiều hơn vào lượng ghế trống ('seat availability') và thời điểm đặt trước ('how far in advance').",
+        hints: ["Gợi ý 1: Đọc kỹ câu bắt đầu bằng 'However'.", "Gợi ý 2: Tìm hai yếu tố đứng sau 'depend far more on'.", "Đáp án: B."] as [string, string, string],
+      },
+    ];
+    return bank[slot % bank.length]!;
   }
 
   if (level === "B2") {
     if (skill === "grammarVocab") {
-      return variant === 1 && pool === "PRACTICE"
-        ? {
-            promptEn: `[B2 ${tag}] ___ the tight deadline, the engineering team delivered the release with zero critical bugs.`,
-            options: ["Although", "Despite", "Even though", "Whereas"],
-            correctIndex: 1,
-            explanationVi: "'the tight deadline' là cụm danh từ nên bắt buộc dùng 'Despite', không dùng 'Although/Even though'.",
-            hints: ["Gợi ý 1: Xác định sau chỗ trống là mệnh đề hay cụm danh từ.", "Gợi ý 2: Sau cụm danh từ dùng Despite / In spite of.", "Đáp án: Despite."],
-          }
-        : {
-            promptEn: `[B2 ${tag}] If we ___ the server logs earlier, we would have prevented the outage.`,
-            options: ["checked", "had checked", "would check", "have checked"],
-            correctIndex: 1,
-            explanationVi: "Điều kiện loại 3 (giả định trái quá khứ): If + had + V3, would have + V3.",
-            hints: ["Gợi ý 1: Vế chính là 'would have prevented'.", "Gợi ý 2: Vế If điều kiện loại 3 dùng Quá khứ hoàn thành.", "Đáp án: had checked."],
-          };
+      const bank = [
+        {
+          promptEn: "___ the tight deadline, the engineering team delivered the release with zero critical bugs.",
+          options: ["Although", "Despite", "Even though", "Whereas"],
+          correctIndex: 1,
+          explanationVi: "'the tight deadline' là cụm danh từ nên bắt buộc dùng 'Despite', không dùng 'Although/Even though'.",
+          hints: ["Gợi ý 1: Xác định sau chỗ trống là mệnh đề hay cụm danh từ.", "Gợi ý 2: Sau cụm danh từ dùng Despite / In spite of.", "Đáp án: Despite."] as [string, string, string],
+        },
+        {
+          promptEn: "If we ___ the server logs earlier, we would have prevented the outage.",
+          options: ["checked", "had checked", "would check", "have checked"],
+          correctIndex: 1,
+          explanationVi: "Điều kiện loại 3 (giả định trái quá khứ): If + had + V3, would have + V3.",
+          hints: ["Gợi ý 1: Vế chính là 'would have prevented'.", "Gợi ý 2: Vế If điều kiện loại 3 dùng Quá khứ hoàn thành.", "Đáp án: had checked."] as [string, string, string],
+        },
+        {
+          promptEn: "Not only ___ the presentation early, but she also prepared backup charts for every question.",
+          options: ["she finished", "did she finish", "she had finished", "was she finishing"],
+          correctIndex: 1,
+          explanationVi: "'Not only' đứng đầu câu kích hoạt đảo ngữ: Not only + trợ động từ + S + V ('did she finish').",
+          hints: ["Gợi ý 1: Chú ý cụm 'Not only' đứng ở đầu câu.", "Gợi ý 2: Khi đảo ngữ ở quá khứ đơn, đưa 'did' lên trước chủ ngữ.", "Đáp án: did she finish."] as [string, string, string],
+        },
+      ];
+      return bank[slot % bank.length]!;
     }
-    return {
-      promptEn: `[B2 ${skill} · ${tag}] Report excerpt: "While automation displaced routine clerical roles, it simultaneously created demand for data oversight." Which statement best reflects the author's balanced view?`,
-      options: [
-        "Automation only destroys jobs.",
-        "Automation had both disruptive and job-creating effects.",
-        "Data oversight is no longer needed.",
-        "Clerical roles doubled after automation.",
-      ],
-      correctIndex: 1,
-      explanationVi: "Cấu trúc 'While..., it simultaneously...' thể hiện đánh giá cân bằng hai mặt của tự động hóa.",
-      hints: ["Gợi ý 1: Chú ý cặp từ 'While' và 'simultaneously'.", "Gợi ý 2: Tác giả nêu cả tác động thay thế lẫn tạo nhu cầu mới.", "Đáp án: B."],
-    };
+    if (skill === "listening") {
+      const bank = [
+        {
+          audioScriptEn:
+            "Good morning, team. Before we finalize the Q4 marketing budget, I want to flag one risk: our paid social acquisition costs rose 18% last quarter. Instead of pouring more money into the same channels, I suggest reallocating 25% toward customer referrals and partner webinars.",
+          promptEn: "What does the speaker recommend for the Q4 marketing budget?",
+          options: [
+            "Increasing spending on paid social ads by 18%.",
+            "Shifting 25% of the budget toward referrals and partner webinars.",
+            "Freezing all marketing campaigns until next year.",
+            "Cancelling partner webinars to save money.",
+          ],
+          correctIndex: 1,
+          explanationVi: "Người nói đề xuất chuyển 25% ngân sách sang giới thiệu khách hàng ('customer referrals') và hội thảo đối tác ('partner webinars').",
+          hints: ["Gợi ý 1: Nghe kỹ đề xuất sau cụm 'I suggest'.", "Gợi ý 2: Chú ý con số 25% và hai kênh mới.", "Đáp án: B."] as [string, string, string],
+        },
+        {
+          audioScriptEn:
+            "On today's tech podcast, we're examining why so many smart-home gadgets struggle after their first year. While customers love the initial convenience, frustration quickly builds when manufacturers stop pushing security updates or lock basic features behind unexpected monthly subscriptions.",
+          promptEn: "According to the podcast host, what frustrates smart-home users most?",
+          options: [
+            "Devices are too difficult to plug into wall outlets.",
+            "Stopped security updates and unexpected subscription fees for basic features.",
+            "Smart-home devices use too much paint.",
+            "There are not enough colors available.",
+          ],
+          correctIndex: 1,
+          explanationVi: "Người dẫn chương trình chỉ ra 2 nguyên nhân gây khó chịu: ngừng cập nhật bảo mật và khóa tính năng cơ bản sau gói thuê bao hàng tháng.",
+          hints: ["Gợi ý 1: Nghe kỹ vế sau cụm 'frustration quickly builds when...'.", "Gợi ý 2: Chú ý hai vấn đề về cập nhật và phí hàng tháng.", "Đáp án: B."] as [string, string, string],
+        },
+      ];
+      return bank[slot % bank.length]!;
+    }
+    // B2 Reading
+    const bank = [
+      {
+        passageEn:
+          "While workplace automation displaced a noticeable share of routine clerical roles over the past decade, it simultaneously generated sustained demand for analysts who can audit automated decisions and handle edge cases. Economists therefore argue that reskilling programs should emphasize judgment, cross-functional communication, and data literacy rather than narrow tool training.",
+        promptEn: "Which statement best reflects the author's balanced view?",
+        options: [
+          "Automation only destroys jobs without creating new ones.",
+          "Automation had both disruptive and job-creating effects, requiring broader reskilling.",
+          "Data oversight is no longer needed in modern offices.",
+          "Clerical roles doubled after automation was introduced.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Cấu trúc 'While..., it simultaneously...' thể hiện đánh giá cân bằng hai mặt của tự động hóa và nhấn mạnh đào tạo lại kỹ năng rộng hơn.",
+        hints: ["Gợi ý 1: Chú ý cặp từ 'While' và 'simultaneously'.", "Gợi ý 2: Tác giả nêu cả tác động thay thế lẫn tạo nhu cầu mới.", "Đáp án: B."] as [string, string, string],
+      },
+      {
+        passageEn:
+          "Several European cities have begun replacing asphalt schoolyards with shaded gardens, wooden climbing structures, and permeable stone paths. Early evaluations indicate not only cooler microclimates during summer heatwaves, but also calmer play dynamics and fewer minor injuries compared with traditional concrete playgrounds.",
+        promptEn: "What unexpected social outcome was observed in the redesigned schoolyards?",
+        options: [
+          "Students stopped going outside during breaks.",
+          "Calmer play dynamics and fewer minor injuries.",
+          "Higher maintenance bills for asphalt repair.",
+          "Longer school hours in summer.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Đoạn văn cho biết sân trường xanh giúp không khí mát hơn, đồng thời học sinh chơi hòa nhã hơn và ít chấn thương nhẹ hơn.",
+        hints: ["Gợi ý 1: Đọc câu thứ hai sau cụm 'not only... but also'.", "Gợi ý 2: Chú ý cụm 'calmer play dynamics'.", "Đáp án: B."] as [string, string, string],
+      },
+    ];
+    return bank[slot % bank.length]!;
   }
 
   if (level === "C1") {
     if (skill === "grammarVocab") {
-      return variant === 1 && pool === "PRACTICE"
-        ? {
-            promptEn: `[C1 ${tag}] Seldom ___ such a transparent post-mortem report from a large enterprise.`,
-            options: ["we have seen", "have we seen", "did we saw", "we saw"],
-            correctIndex: 1,
-            explanationVi: "Trạng từ phủ định 'Seldom' đứng đầu câu bắt buộc đảo ngữ: Seldom + trợ động từ + S + V ('have we seen').",
-            hints: ["Gợi ý 1: 'Seldom' đầu câu kích hoạt đảo ngữ.", "Gợi ý 2: Đưa trợ động từ 'have' lên trước chủ ngữ 'we'.", "Đáp án: have we seen."],
-          }
-        : {
-            promptEn: `[C1 ${tag}] Policymakers must ___ a delicate balance between rapid innovation and consumer privacy.`,
-            options: ["do", "make", "strike", "put"],
-            correctIndex: 2,
-            explanationVi: "Collocation chuẩn C1 là 'strike a balance' (tìm được sự cân bằng).",
-            hints: ["Gợi ý 1: Đây là câu hỏi collocation chuẩn bản ngữ.", "Gợi ý 2: Động từ đi với 'a delicate balance' là 'strike'.", "Đáp án: strike."],
-          };
+      const bank = [
+        {
+          promptEn: "Seldom ___ such a transparent post-mortem report from a large enterprise.",
+          options: ["we have seen", "have we seen", "did we saw", "we saw"],
+          correctIndex: 1,
+          explanationVi: "Trạng từ phủ định 'Seldom' đứng đầu câu bắt buộc đảo ngữ: Seldom + trợ động từ + S + V ('have we seen').",
+          hints: ["Gợi ý 1: 'Seldom' đầu câu kích hoạt đảo ngữ.", "Gợi ý 2: Đưa trợ động từ 'have' lên trước chủ ngữ 'we'.", "Đáp án: have we seen."] as [string, string, string],
+        },
+        {
+          promptEn: "Policymakers must ___ a delicate balance between rapid innovation and consumer privacy.",
+          options: ["do", "make", "strike", "put"],
+          correctIndex: 2,
+          explanationVi: "Collocation chuẩn C1 là 'strike a balance' (tìm được sự cân bằng).",
+          hints: ["Gợi ý 1: Đây là câu hỏi collocation chuẩn bản ngữ.", "Gợi ý 2: Động từ đi với 'a delicate balance' là 'strike'.", "Đáp án: strike."] as [string, string, string],
+        },
+        {
+          promptEn: "Had the board intervened earlier, the subsidiary ___ forced to restructure its debt.",
+          options: ["will not be", "would not have been", "had not been", "was not"],
+          correctIndex: 1,
+          explanationVi: "Đảo ngữ điều kiện loại 3 ('Had + S + V3') đi với mệnh đề chính 'would not have been'.",
+          hints: ["Gợi ý 1: 'Had the board intervened' là dạng đảo ngữ của 'If the board had intervened'.", "Gợi ý 2: Vế chính điều kiện loại 3 dùng would have + V3.", "Đáp án: would not have been."] as [string, string, string],
+        },
+      ];
+      return bank[slot % bank.length]!;
+    }
+    if (skill === "listening") {
+      return {
+        audioScriptEn:
+          "While the preliminary trial data appears to point toward a meaningful correlation between sleep regularity and cognitive resilience, we should refrain from drawing definitive causal conclusions until the multi-year follow-up cohort is peer-reviewed.",
+        promptEn: "Why does the speaker use cautious phrasing like 'appears to point toward' and 'refrain from drawing definitive conclusions'?",
+        options: [
+          "To express absolute certainty about the findings.",
+          "To apply academic hedging and avoid overclaiming before peer review.",
+          "To dismiss the trial data as completely invalid.",
+          "To argue that sleep has no impact on cognition.",
+        ],
+        correctIndex: 1,
+        explanationVi: "Ngôn ngữ rào đón học thuật (hedging) giúp trình bày kết quả sơ bộ một cách thận trọng trước khi có phản biện khoa học.",
+        hints: ["Gợi ý 1: Chú ý sắc thái thận trọng của 'appears to' và 'refrain from'.", "Gợi ý 2: Đây là kỹ thuật hedging trong văn phong C1.", "Đáp án: B."] as [string, string, string],
+      };
     }
     return {
-      promptEn: `[C1 ${skill} · ${tag}] Excerpt: "The findings appear to suggest a correlation, though causal claims remain premature." Why does the speaker use 'appear to suggest' and 'premature'?`,
+      passageEn:
+        "Although the longitudinal findings appear to suggest a correlation between flexible zoning and housing affordability, causal claims remain premature. Local tax incentives, transit investments, and demographic shifts occurred concurrently, making it difficult to isolate the effect of any single policy lever.",
+      promptEn: "Why does the author consider causal claims premature?",
       options: [
-        "To express absolute certainty",
-        "To apply academic hedging and avoid overclaiming",
-        "To reject the entire study as fraudulent",
-        "To change the subject abruptly",
+        "Because no data was collected on housing affordability.",
+        "Because multiple overlapping factors occurred at the same time, making it hard to isolate one cause.",
+        "Because flexible zoning was never implemented.",
+        "Because demographic shifts stopped completely.",
       ],
       correctIndex: 1,
-      explanationVi: "Cụm 'appear to suggest' và 'remain premature' là ngôn ngữ rào đón học thuật (hedging) giúp tránh kết luận quá đà.",
-      hints: ["Gợi ý 1: Chú ý sắc thái thận trọng của 'appear to' và 'premature'.", "Gợi ý 2: Đây là kỹ thuật hedging trong văn phong C1.", "Đáp án: B."],
+      explanationVi: "Tác giả nêu rõ nhiều yếu tố xảy ra song song ('occurred concurrently') nên khó tách riêng tác động nhân quả của một chính sách đơn lẻ.",
+      hints: ["Gợi ý 1: Đọc câu thứ hai để xem điều gì xảy ra song song.", "Gợi ý 2: Chú ý cụm 'occurred concurrently' và 'isolate the effect'.", "Đáp án: B."] as [string, string, string],
     };
   }
 
   // C2
   if (skill === "grammarVocab") {
-    return variant === 1 && pool === "PRACTICE"
-      ? {
-          promptEn: `[C2 ${tag}] Compelling ___ the proposal may appear, it rests on untested macroeconomic assumptions.`,
-          options: ["although", "though", "despite", "however"],
-          correctIndex: 1,
-          explanationVi: "Cấu trúc nhượng bộ đảo tính từ C2: Adjective + though/as + S + may + V.",
-          hints: ["Gợi ý 1: Tính từ 'Compelling' được đảo lên đầu câu.", "Gợi ý 2: Dùng 'though' hoặc 'as' ngay sau tính từ đảo.", "Đáp án: though."],
-        }
-      : {
-          promptEn: `[C2 ${tag}] Having scrutinized the longitudinal dataset, ___ an unambiguous divergence in outcomes.`,
-          options: [
-            "the conclusion revealed",
-            "it was discovered",
-            "the researchers identified",
-            "there appeared",
-          ],
-          correctIndex: 2,
-          explanationVi: "Chủ ngữ của mệnh đề chính phải trùng với chủ thể thực hiện 'Having scrutinized' ('the researchers') để tránh dangling participle.",
-          hints: ["Gợi ý 1: Ai là người thực hiện hành động 'Having scrutinized'?", "Gợi ý 2: Chủ ngữ vế sau phải là người ('the researchers').", "Đáp án: the researchers identified."],
-        };
+    const bank = [
+      {
+        promptEn: "Compelling ___ the proposal may appear, it rests on untested macroeconomic assumptions.",
+        options: ["although", "though", "despite", "however"],
+        correctIndex: 1,
+        explanationVi: "Cấu trúc nhượng bộ đảo tính từ C2: Adjective + though/as + S + may + V.",
+        hints: ["Gợi ý 1: Tính từ 'Compelling' được đảo lên đầu câu.", "Gợi ý 2: Dùng 'though' hoặc 'as' ngay sau tính từ đảo.", "Đáp án: though."] as [string, string, string],
+      },
+      {
+        promptEn: "Having scrutinized the longitudinal dataset, ___ an unambiguous divergence in outcomes.",
+        options: [
+          "the conclusion revealed",
+          "it was discovered",
+          "the researchers identified",
+          "there appeared",
+        ],
+        correctIndex: 2,
+        explanationVi: "Chủ ngữ của mệnh đề chính phải trùng với chủ thể thực hiện 'Having scrutinized' ('the researchers') để tránh dangling participle.",
+        hints: ["Gợi ý 1: Ai là người thực hiện hành động 'Having scrutinized'?", "Gợi ý 2: Chủ ngữ vế sau phải là người ('the researchers').", "Đáp án: the researchers identified."] as [string, string, string],
+      },
+    ];
+    return bank[slot % bank.length]!;
   }
-
+  if (skill === "listening") {
+    return {
+      audioScriptEn:
+        "If I were to put it diplomatically, one might describe last month's platform migration as somewhat less than seamless—particularly for enterprise accounts that woke up to missing permissions on a Monday morning.",
+      promptEn: "What is the pragmatic meaning of the speaker's understatement 'somewhat less than seamless'?",
+      options: [
+        "The migration went almost flawlessly.",
+        "The migration ran into serious problems, phrased diplomatically.",
+        "The speaker did not follow the migration.",
+        "The migration was delayed until next quarter.",
+      ],
+      correctIndex: 1,
+      explanationVi: "Lối nói giảm nói tránh (understatement) 'somewhat less than seamless' diễn đạt ngoại giao rằng quá trình chuyển đổi gặp sự cố lớn.",
+      hints: ["Gợi ý 1: Chú ý sắc thái mỉa mai nhẹ của 'put it diplomatically'.", "Gợi ý 2: Nghe ví dụ cụ thể về lỗi phân quyền sáng thứ Hai.", "Đáp án: B."] as [string, string, string],
+    };
+  }
   return {
-    promptEn: `[C2 ${skill} · ${tag}] Remark: "One might politely describe the rollout as somewhat less than seamless." What is the pragmatic meaning of this understatement?`,
+    passageEn:
+      "Critics of algorithmic curation seldom dispute its efficiency at surfacing familiar tastes; rather, their unease centers on the subtle narrowing of cultural serendipity. When every recommendation is optimized for immediate engagement, the friction required to encounter genuinely unfamiliar ideas quietly erodes.",
+    promptEn: "What is the core concern of critics mentioned in the passage?",
     options: [
-      "The rollout went flawlessly.",
-      "The rollout encountered significant problems, stated diplomatically.",
-      "The speaker did not observe the rollout.",
-      "The rollout was postponed indefinitely.",
+      "Algorithms are too slow at recommending familiar content.",
+      "Optimizing for immediate engagement gradually reduces exposure to unfamiliar ideas.",
+      "Users prefer more technical friction when loading pages.",
+      "Cultural diversity has doubled under algorithmic feeds.",
     ],
     correctIndex: 1,
-    explanationVi: "Cụm 'somewhat less than seamless' là lối nói giảm nói tránh (understatement) ngoại giao chỉ việc triển khai gặp nhiều trục trặc.",
-    hints: ["Gợi ý 1: Chú ý sắc thái ngoại giao 'politely describe' + 'less than seamless'.", "Gợi ý 2: Understatement trong tiếng Anh bản ngữ giảm nhẹ lời chê.", "Đáp án: B."],
+    explanationVi: "Các nhà phê bình lo ngại việc tối ưu cho tương tác tức thì làm thu hẹp cơ hội tình cờ tiếp xúc với các ý tưởng mới lạ.",
+    hints: ["Gợi ý 1: Chú ý cụm 'subtle narrowing of cultural serendipity'.", "Gợi ý 2: Đọc câu cuối về hệ quả của 'optimized for immediate engagement'.", "Đáp án: B."] as [string, string, string],
   };
 }
 

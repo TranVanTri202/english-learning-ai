@@ -6,6 +6,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
@@ -82,11 +83,12 @@ export class CoachController {
   }
 
   @Get("roadmap")
-  @ApiOperation({ summary: "Get CEFR A1-A2 mastery roadmap and Mastery Gate readiness" })
+  @ApiOperation({ summary: "Get CEFR A1-C2 / specialized mastery roadmap and Mastery Gate readiness" })
   getRoadmap(
     @CurrentUser() user: AuthenticatedUser,
+    @Query("curriculumCode") curriculumCode?: string,
   ): Promise<CoachRoadmapResponseDto> {
-    return this.coachService.getRoadmap(user.id);
+    return this.coachService.getRoadmap(user.id, curriculumCode?.trim() || undefined);
   }
 
   @Post("placement/start")

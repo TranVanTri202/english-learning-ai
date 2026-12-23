@@ -1259,8 +1259,11 @@ export class ApiClient {
     });
   }
 
-  getCoachRoadmap(): Promise<CoachRoadmapResponseDto> {
-    return this.request("/coach/roadmap", {
+  getCoachRoadmap(curriculumCode?: string): Promise<CoachRoadmapResponseDto> {
+    const qs = curriculumCode
+      ? `?curriculumCode=${encodeURIComponent(curriculumCode)}`
+      : "";
+    return this.request(`/coach/roadmap${qs}`, {
       method: "GET",
       schema: coachRoadmapResponseSchema,
     });

@@ -166,7 +166,7 @@ export function CoachExamRoom({
         </div>
 
         <h2 className="mt-4 text-2xl font-bold text-[var(--text-primary)]">
-          {result.overallScore}/100 · {result.examType} ({result.targetLevel})
+          {result.overallScore}/100 · {examTypeLabel(result.examType)} ({result.targetLevel})
         </h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           {result.summaryVi}
@@ -178,8 +178,8 @@ export function CoachExamRoom({
               key={skill}
               className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
             >
-              <div className="text-[11px] uppercase tracking-wide text-[var(--text-secondary)]">
-                {skill}
+              <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                {skillLabel(skill)}
               </div>
               <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
                 {score}%
@@ -209,8 +209,8 @@ export function CoachExamRoom({
         >
           <CheckCircle2 className="h-4 w-4" />
           {result.remedialRequired
-            ? t("Start Remedial Practice", "Bắt đầu học Remedial")
-            : t("Return to Roadmap Hub", "Quay lại Lộ trình Mastery")}
+            ? t("Start Remedial Practice", "Bắt đầu ôn tập củng cố")
+            : t("Return to Roadmap", "Quay lại Lộ trình học")}
         </button>
       </div>
     );
@@ -228,7 +228,7 @@ export function CoachExamRoom({
             ? t(`CEFR ${targetLevel} Level-Up Exam`, `Phòng thi Lên cấp CEFR ${targetLevel}`)
             : examType === "SUPPLEMENTAL_SPEAKING"
               ? t("Supplemental Voice Speaking Verification", "Thi bổ sung kỹ năng Nói (Voice)")
-              : t(`Coach ${examType} Assessment`, `Bài kiểm tra ${examType}`)}
+              : `${examTypeLabel(examType)} · CEFR ${targetLevel}`}
         </h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           {t(

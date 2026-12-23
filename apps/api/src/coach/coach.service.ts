@@ -215,6 +215,20 @@ function replaceConceptSlugs(text: string, lang: "en" | "vi"): string {
   return out.replace(/\s{2,}/g, " ").trim();
 }
 
+function getPromptFingerprint(payloadJson: unknown): string {
+  const p = asRecord(payloadJson);
+  const raw =
+    (typeof p.audioScriptEn === "string" && p.audioScriptEn) ||
+    (typeof p.passageEn === "string" && p.passageEn) ||
+    (typeof p.questionEn === "string" && p.questionEn) ||
+    (typeof p.question === "string" && p.question) ||
+    (typeof p.promptEn === "string" && p.promptEn) ||
+    (typeof p.aiOpeningEn === "string" && p.aiOpeningEn) ||
+    (typeof p.viPrompt === "string" && p.viPrompt) ||
+    "";
+  return stripDebugPrefix(raw).toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 function stripDebugPrefix(text: string): string {
   return text
     .replace(
@@ -398,10 +412,14 @@ export class CoachService {
   // 2. ROADMAP & MASTERY GATE
   // ==========================================================================
 
-  async getRoadmap(userId: string): Promise<CoachRoadmapResponseDto> {
+  async getRoadmap(
+    userId: string,
+    curriculumCodeOverride?: string,
+  ): Promise<CoachRoadmapResponseDto> {
     const profile = await this.ensureProfile(userId);
+    const targetCurriculumCode = curriculumCodeOverride || profile.curriculumCode;
     const curriculum = await this.prisma.coachCurriculum.findFirst({
-      where: { code: profile.curriculumCode, isActive: true },
+      where: { code: targetCurriculumCode, isActive: true },
       orderBy: { createdAt: "desc" },
       include: {
         competencies: {
@@ -940,7 +958,7 @@ export class CoachService {
       skillProfiles: summary.skillLevels as unknown as Record<string, unknown>,
       summaryVi: exam.hasMicrophone
         ? `Đánh giá đầu vào hoàn tất! Trình độ ước lượng: ${summary.assessedLevel}, lộ trình bắt đầu tại ${learningLevel}.`
-        : `Đánh giá đầu vào hoàn tất (chế độ không micro — PARTIALLY_VERIFIED). Lộ trình bắt đầu tại ${learningLevel}; bạn có thể bổ sung phần Nói bất cứ lúc nào.`,
+        : `Đánh giá đầu vào hoàn tất (chế độ không micro — xác thực một phần). Lộ trình bắt đầu tại ${learningLevel}; bạn có thể bổ sung phần Nói bất cứ lúc nào.`,
     };
   }
 
@@ -1244,9 +1262,17 @@ export class CoachService {
       return aSeen - bSeen;
     });
 
-    const selectedBlocks: StoredSessionBlock[] = sortedItems
-      .slice(0, 4)
-      .map((item, idx) => ({
+    const dedupedItems: typeof sortedItems = [];
+    const seenPromptPrints = new Set<string>();
+    for (const item of sortedItems) {
+      const fp = getPromptFingerprint(item.payloadJson);
+      if (fp && seenPromptPrints.has(fp)) continue;
+      if (fp) seenPromptPrints.add(fp);
+      dedupedItems.push(item);
+      if (dedupedItems.length >= 4) break;
+    }
+
+    const selectedBlocks: StoredSessionBlock[] = dedupedItems.map((item, idx) => ({
         itemKey: `blk-${idx + 1}`,
         itemId: item.id,
         itemCode: item.code,
@@ -2211,13 +2237,20 @@ export class CoachService {
 
     const pickedPool: CoachAssessmentItem[] = [];
     const pickedIds = new Set<string>();
+    const pickedFingerprints = new Set<string>();
     for (const sk of skillsToAllocate) {
       const candidatesForSkill = freshFirst.filter(
         (it) => it.skill === sk && !pickedIds.has(it.id),
       );
-      for (const it of candidatesForSkill.slice(0, perSkillQuota)) {
+      let takenForSkill = 0;
+      for (const it of candidatesForSkill) {
+        const fp = getPromptFingerprint(it.payloadJson);
+        if (fp && pickedFingerprints.has(fp)) continue;
         pickedPool.push(it);
         pickedIds.add(it.id);
+        if (fp) pickedFingerprints.add(fp);
+        takenForSkill += 1;
+        if (takenForSkill >= perSkillQuota) break;
       }
     }
 
@@ -2234,11 +2267,13 @@ export class CoachService {
             : 8;
     if (pickedPool.length < minTotal) {
       for (const it of freshFirst) {
-        if (!pickedIds.has(it.id)) {
-          pickedPool.push(it);
-          pickedIds.add(it.id);
-          if (pickedPool.length >= minTotal) break;
-        }
+        if (pickedIds.has(it.id)) continue;
+        const fp = getPromptFingerprint(it.payloadJson);
+        if (fp && pickedFingerprints.has(fp)) continue;
+        pickedPool.push(it);
+        pickedIds.add(it.id);
+        if (fp) pickedFingerprints.add(fp);
+        if (pickedPool.length >= minTotal) break;
       }
     }
 
@@ -2721,6 +2756,21 @@ export class CoachService {
       titleEn: tr.titleEn,
     }));
 
+    const trackTitleMap: Record<string, string> = {
+      "cefr-core": "Tiếng Anh nền tảng (A1–C2)",
+      "spec-toeic": "Luyện thi TOEIC",
+      "spec-workplace": "Tiếng Anh công sở",
+      "spec-communication": "Giao tiếp thực tế",
+      "spec-academic": "Học thuật & IELTS",
+    };
+    const trackLabelVi = trackTitleMap[roadmap.curriculumCode] ?? roadmap.curriculumCode;
+    const verificationVi =
+      profile.verificationStatus === "FULLY_VERIFIED"
+        ? "Đã xác thực đầy đủ"
+        : profile.verificationStatus === "PARTIALLY_VERIFIED"
+          ? "Xác thực một phần"
+          : "Chưa xác thực";
+
     return {
       userId,
       curriculumCode: roadmap.curriculumCode,
@@ -2739,7 +2789,7 @@ export class CoachService {
       weakestSkill,
       recentExamsPassed: passedExams.length,
       recommendedNextTracks,
-      summaryVi: `Báo cáo chặng ${roadmap.curriculumCode} (${roadmap.curriculumVersion}): Hoàn thành ${completionPct}% (${masteredCompetencies}/${totalCompetencies} năng lực MASTERED). Trình độ đã xác thực: ${profile.verifiedLevel} (${profile.verificationStatus}).`,
+      summaryVi: `Báo cáo chặng ${trackLabelVi}: Hoàn thành ${completionPct}% (${masteredCompetencies}/${totalCompetencies} chủ điểm đã thành thạo). Trình độ đã xác thực: ${profile.verifiedLevel} (${verificationVi}).`,
       generatedAt: new Date().toISOString(),
     };
   }
