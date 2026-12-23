@@ -482,7 +482,13 @@ export function CoachStudioScreen({
               <button
                 type="button"
                 disabled={startSessionMutation.isPending}
-                onClick={() => startSessionMutation.mutate(undefined)}
+                onClick={() => {
+                  if (activeSessionQuery.data) {
+                    setActiveSession(activeSessionQuery.data);
+                  } else {
+                    startSessionMutation.mutate(undefined);
+                  }
+                }}
                 className="btn-primary mt-7 inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-[15.5px] font-extrabold shadow-sm transition hover:brightness-105 disabled:opacity-50"
               >
                 {startSessionMutation.isPending ? (
@@ -490,7 +496,9 @@ export function CoachStudioScreen({
                 ) : (
                   <Play className="h-5 w-5 fill-current" />
                 )}
-                {t("Start This Lesson", "Bắt đầu học bài này")}
+                {activeSessionQuery.data
+                  ? t("Resume Current Lesson", "Học tiếp bài đang làm dở")
+                  : t("Start This Lesson", "Bắt đầu học bài này")}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>

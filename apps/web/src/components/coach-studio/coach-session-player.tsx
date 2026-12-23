@@ -622,7 +622,8 @@ export function CoachSessionPlayer({
   };
 
   const isLastBlock = activeIdx >= session.blocks.length - 1;
-  const alreadyPassedThisBlock = Boolean(lastResult?.passed);
+  const alreadyPassedThisBlock =
+    Boolean(lastResult?.passed) || Boolean(block.completed);
   const canSpeakPrompt = Boolean(promptText) && block.inputMode !== "VOICE_STT";
 
   const tutorPanel = (
@@ -1092,35 +1093,42 @@ export function CoachSessionPlayer({
             </button>
           </div>
 
-          {lastResult && (
+          {(lastResult || block.completed) && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <div className="flex items-center gap-3">
                 <span
                   className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-                    lastResult.passed ? "text-[#4E7E6A]" : "text-rose-600"
+                    (lastResult ? lastResult.passed : true) ? "text-[#4E7E6A]" : "text-rose-600"
                   }`}
                 >
-                  {lastResult.passed ? (
+                  {(lastResult ? lastResult.passed : true) ? (
                     <CheckCircle2 className="h-4 w-4" />
                   ) : (
                     <AlertTriangle className="h-4 w-4" />
                   )}
-                  {lastResult.passed
-                    ? t(`Passed · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`, `Đạt · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`)
-                    : block.inputMode === "CHOICE"
-                      ? t("Try another option", "Thử chọn lại nhé")
-                      : block.inputMode === "VOICE_STT"
-                        ? t("Try speaking again", "Thử nói lại nhé")
-                        : t("Try rewriting", "Thử viết lại nhé")}
+                  {lastResult
+                    ? lastResult.passed
+                      ? t(`Passed · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`, `Đạt · ${lastResult.rawScore ?? lastResult.effectiveScore}/100`)
+                      : block.inputMode === "CHOICE"
+                        ? t("Try another option", "Thử chọn lại nhé")
+                        : block.inputMode === "VOICE_STT"
+                          ? t("Try speaking again", "Thử nói lại nhé")
+                          : t("Try rewriting", "Thử viết lại nhé")
+                    : t(
+                        `Completed · ${block.lastScore ?? 100}/100`,
+                        `Đã hoàn thành · ${block.lastScore ?? 100}/100`,
+                      )}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setReportOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-rose-600"
-                >
-                  <Flag className="h-3 w-3" />
-                  {t("Report", "Báo lỗi")}
-                </button>
+                {lastResult && (
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-rose-600"
+                  >
+                    <Flag className="h-3 w-3" />
+                    {t("Report", "Báo lỗi")}
+                  </button>
+                )}
               </div>
 
               {!isLastBlock ? (
