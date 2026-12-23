@@ -40,8 +40,10 @@ import {
   coachRoadmapResponseSchema,
   coachSessionSchema,
   coachSubmitAttemptResponseSchema,
+  coachTutorReplySchema,
   completeCoachPlacementResponseSchema,
   type AiCostSummaryDto,
+  type AskCoachTutorDto,
   type CoachAttemptReportResponseDto,
   type CoachExamDto,
   type CoachExamResultDto,
@@ -55,6 +57,7 @@ import {
   type CoachRoadmapResponseDto,
   type CoachSessionDto,
   type CoachSubmitAttemptResponseDto,
+  type CoachTutorReplyDto,
   type CompleteCoachPlacementResponseDto,
   type CreateCoachSessionDto,
   type ReportCoachAttemptDto,
@@ -1312,6 +1315,17 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify(dto),
       schema: coachHintResponseSchema,
+    });
+  }
+
+  askCoachTutor(
+    sessionId: string,
+    dto: AskCoachTutorDto,
+  ): Promise<CoachTutorReplyDto> {
+    return this.request(`/coach/sessions/${encodeURIComponent(sessionId)}/ask`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      schema: coachTutorReplySchema,
     });
   }
 

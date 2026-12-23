@@ -1727,6 +1727,18 @@ export const requestCoachHintSchema = z.object({
 });
 export type RequestCoachHintDto = z.infer<typeof requestCoachHintSchema>;
 
+export const askCoachTutorSchema = z.object({
+  itemKey: z.string().trim().min(1).max(120),
+  question: z.string().trim().min(2).max(500),
+});
+export type AskCoachTutorDto = z.infer<typeof askCoachTutorSchema>;
+
+export const coachTutorReplySchema = z.object({
+  replyVi: z.string(),
+  itemKey: z.string(),
+});
+export type CoachTutorReplyDto = z.infer<typeof coachTutorReplySchema>;
+
 export const coachHintResponseSchema = z.object({
   sessionId: z.string(),
   itemKey: z.string(),

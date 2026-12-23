@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import type {
+  AskCoachTutorDto,
   CoachAttemptReportResponseDto,
   CoachExamDto,
   CoachExamResultDto,
@@ -23,6 +24,7 @@ import type {
   CoachSessionBlockDto,
   CoachSessionDto,
   CoachSubmitAttemptResponseDto,
+  CoachTutorReplyDto,
   CompleteCoachPlacementResponseDto,
   CreateCoachSessionDto,
   ReportCoachAttemptDto,
@@ -1194,6 +1196,62 @@ export class CoachService {
       hintTextVi,
       guidedCapApplied: nextHints >= 1 && nextHints < 3,
       solutionViewed: nextHints >= 3,
+    };
+  }
+
+  /**
+   * Real-time 1-on-1 Tutor Q&A during a session block.
+   */
+  async askTutor(
+    userId: string,
+    sessionId: string,
+    dto: AskCoachTutorDto,
+  ): Promise<CoachTutorReplyDto> {
+    const session = await this.prisma.coachSession.findFirst({
+      where: { id: sessionId, userId },
+    });
+    if (!session) {
+      throw new NotFoundException("Coach session not found");
+    }
+
+    const blocks = (Array.isArray(session.blocksJson)
+      ? session.blocksJson
+      : []) as unknown as StoredSessionBlock[];
+    const block = blocks.find((b) => b.itemKey === dto.itemKey);
+    if (!block) {
+      throw new NotFoundException(`Block ${dto.itemKey} not found in session`);
+    }
+
+    const progressMap = asRecord(session.progressJson) as Record<
+      string,
+      StoredBlockProgress
+    >;
+    const alreadyAnswered = Boolean(progressMap[dto.itemKey]?.completed);
+
+    const itemPrompt =
+      (typeof block.payload.questionEn === "string" && block.payload.questionEn) ||
+      (typeof block.payload.question === "string" && block.payload.question) ||
+      (typeof block.payload.viPrompt === "string" && block.payload.viPrompt) ||
+      (typeof block.payload.promptEn === "string" && block.payload.promptEn) ||
+      (typeof block.payload.aiOpeningEn === "string" && block.payload.aiOpeningEn) ||
+      block.itemCode;
+
+    const replyVi = await this.aiGrader.answerTutorQuestion({
+      userId,
+      cefrLevel: block.cefrLevel,
+      skill: block.skill,
+      question: dto.question,
+      itemPrompt,
+      explanationVi:
+        typeof block.payload.explanationVi === "string"
+          ? block.payload.explanationVi
+          : undefined,
+      alreadyAnswered,
+    });
+
+    return {
+      itemKey: dto.itemKey,
+      replyVi,
     };
   }
 

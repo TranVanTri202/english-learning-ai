@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import {
+  askCoachTutorSchema,
   createCoachSessionSchema,
   reportCoachAttemptSchema,
   requestCoachHintSchema,
@@ -20,6 +21,7 @@ import {
   submitCoachExamSchema,
   submitCoachPlacementAnswerSchema,
   updateCoachProfileSchema,
+  type AskCoachTutorDto,
   type CoachAttemptReportResponseDto,
   type CoachExamDto,
   type CoachExamResultDto,
@@ -33,6 +35,7 @@ import {
   type CoachRoadmapResponseDto,
   type CoachSessionDto,
   type CoachSubmitAttemptResponseDto,
+  type CoachTutorReplyDto,
   type CompleteCoachPlacementResponseDto,
   type CreateCoachSessionDto,
   type ReportCoachAttemptDto,
@@ -144,6 +147,17 @@ export class CoachController {
     dto: RequestCoachHintDto,
   ): Promise<CoachHintResponseDto> {
     return this.coachService.requestHint(user.id, sessionId, dto);
+  }
+
+  @Post("sessions/:sessionId/ask")
+  @ApiOperation({ summary: "Ask Luma 1-on-1 AI Tutor a live question about the current exercise" })
+  askTutor(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("sessionId") sessionId: string,
+    @Body(new ZodValidationPipe(askCoachTutorSchema))
+    dto: AskCoachTutorDto,
+  ): Promise<CoachTutorReplyDto> {
+    return this.coachService.askTutor(user.id, sessionId, dto);
   }
 
   @Post("sessions/:sessionId/submit")

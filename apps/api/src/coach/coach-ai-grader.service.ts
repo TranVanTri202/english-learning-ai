@@ -291,6 +291,50 @@ export class CoachAiGraderService {
     }
   }
 
+  /**
+   * Real-time 1-on-1 Tutor Q&A during an active lesson block ($0 free model via coach_teaching_reexplain).
+   */
+  async answerTutorQuestion(params: {
+    userId: string;
+    cefrLevel: CefrLevel;
+    skill: CoachSkill;
+    question: string;
+    itemPrompt: string;
+    explanationVi?: string;
+    alreadyAnswered: boolean;
+  }): Promise<string> {
+    try {
+      const reply = await this.llmService.generateChatText({
+        task: "coach_teaching_reexplain",
+        systemPrompt: [
+          "Bạn là Gia sư tiếng Anh 1-1 tên Luma, thân thiện, ngắn gọn, dễ hiểu dành cho người Việt.",
+          `Cấp độ hiện tại của học viên: ${params.cefrLevel} (kỹ năng: ${params.skill}).`,
+          params.alreadyAnswered
+            ? "Học viên đã nộp bài câu này rồi — hãy giải thích cặn kẽ, cho 1-2 ví dụ dễ nhớ."
+            : "Học viên CHƯA nộp bài câu này — hãy hướng dẫn cách suy nghĩ, giải thích từ vựng/ngữ pháp, KHÔNG tiết lộ thẳng đáp án cuối cùng.",
+          "Trả lời tối đa 3-5 câu tiếng Việt tự nhiên, gần gũi, dễ áp dụng ngay.",
+        ].join("\n"),
+        messages: [
+          {
+            role: "user",
+            content: `Bài đang làm: "${params.itemPrompt}"\n${params.explanationVi ? `Ghi chú ngữ pháp: ${params.explanationVi}\n` : ""}Câu hỏi của học viên: <learner_question>${params.question}</learner_question>`,
+          },
+        ],
+        context: { userId: params.userId },
+        temperature: 0.4,
+        maxTokens: 450,
+      });
+      return reply.trim() || "Luma đã nhận câu hỏi của bạn! Hãy chú ý từ khóa chính trong câu và thử chọn đáp án phù hợp nhất nhé.";
+    } catch (err) {
+      this.logger.warn(
+        `Coach live tutor Q&A fallback: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return params.explanationVi
+        ? `Gợi ý nhanh từ Luma: ${params.explanationVi}`
+        : "Luma đang hơi bận một chút — bạn thử bấm nút Gợi ý để xem hướng dẫn từng bước nhé!";
+    }
+  }
+
   private extractPayloadConcepts(payload: Record<string, unknown>): string[] {
     if (Array.isArray(payload.conceptCodes)) {
       return payload.conceptCodes.filter((x): x is string => typeof x === "string");
