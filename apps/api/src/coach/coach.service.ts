@@ -962,6 +962,19 @@ export class CoachService {
       ALL_SKILLS.map((s) => [s, Number(rawSkillScores[s] ?? 50)]),
     ) as Record<CoachSkill, number>;
 
+    let consecutiveHighScoreSessions = 0;
+    for (const s of recentSessions) {
+      if (s.status !== "COMPLETED") break;
+      const prog = asRecord(s.progressJson) as Record<string, StoredBlockProgress>;
+      const scores = Object.values(prog)
+        .map((p) => p?.lastScore)
+        .filter((v): v is number => typeof v === "number");
+      if (scores.length === 0) break;
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+      if (avg >= 90) consecutiveHighScoreSessions += 1;
+      else break;
+    }
+
     const rec = selectNextAdaptiveLesson(
       {
         remedialRequired: Boolean(latestFailedExam?.remedialRequired),
@@ -976,7 +989,7 @@ export class CoachService {
         recentSkillsPracticed: recentSessions.map(
           (s) => s.primarySkill as CoachSkill,
         ),
-        consecutiveHighScoreSessions: 0,
+        consecutiveHighScoreSessions,
         hasMicrophone: profile.hasMicrophone,
         userRequestedType: dto.preferredLessonType,
       },
@@ -1500,6 +1513,14 @@ export class CoachService {
       },
     });
 
+    // Clear remedialRequired once learner finishes a REMEDIAL session
+    if (session.lessonType === "REMEDIAL" && nextSessionStatus === "COMPLETED") {
+      await this.prisma.coachExam.updateMany({
+        where: { userId, examType: "LEVEL_UP", remedialRequired: true },
+        data: { remedialRequired: false },
+      });
+    }
+
     return {
       attemptId: attemptLog.id,
       sessionId: session.id,
@@ -1644,6 +1665,17 @@ export class CoachService {
         version: { increment: 1 },
       },
     });
+
+    if (session.lessonType === "REMEDIAL" && nextSessionStatus === "COMPLETED") {
+      await this.prisma.coachExam.updateMany({
+        where: {
+          userId: attempt.userId,
+          examType: "LEVEL_UP",
+          remedialRequired: true,
+        },
+        data: { remedialRequired: false },
+      });
+    }
 
     return { resolved: true, sessionStatus: nextSessionStatus };
   }
@@ -1861,6 +1893,26 @@ export class CoachService {
       ? new Date(Date.now() + 24 * 60 * 60 * 1000)
       : null;
 
+    // Resolve real competencyCodes for failed skills so REMEDIAL sessions pull real PRACTICE items
+    let remedialCompetencyCodes: string[] = [];
+    if (remedialRequired && evalResult.failedSkills.length > 0) {
+      const activeCur = await this.prisma.coachCurriculum.findFirst({
+        where: { code: profile.curriculumCode, isActive: true },
+        orderBy: { createdAt: "desc" },
+        include: {
+          competencies: {
+            where: { reviewStatus: "ACTIVE", cefrLevel: exam.targetLevel },
+            orderBy: { orderIndex: "asc" },
+          },
+        },
+      });
+      if (activeCur) {
+        remedialCompetencyCodes = activeCur.competencies
+          .filter((c) => evalResult.failedSkills.includes(c.skill as CoachSkill))
+          .map((c) => c.code);
+      }
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.coachExam.update({
         where: { id: exam.id },
@@ -1870,9 +1922,7 @@ export class CoachService {
           passed,
           verificationStatus: evalResult.verificationStatus,
           remedialRequired,
-          remedialCompetencyCodes: evalResult.failedSkills.map(
-            (s) => `remedial:${exam.targetLevel.toLowerCase()}:${s}`,
-          ),
+          remedialCompetencyCodes,
           cooldownUntil,
           skillResultsJson: skillScores as unknown as Prisma.InputJsonValue,
           answersJson: dto.answers as unknown as Prisma.InputJsonValue,
@@ -1892,6 +1942,20 @@ export class CoachService {
             version: { increment: 1 },
           },
         });
+      } else if (passed && exam.examType === "SUPPLEMENTAL_SPEAKING") {
+        const curSkillProfiles = asRecord(profile.skillProfilesJson);
+        await tx.coachProfile.update({
+          where: { userId },
+          data: {
+            hasMicrophone: true,
+            verificationStatus: "FULLY_VERIFIED",
+            skillProfilesJson: {
+              ...curSkillProfiles,
+              pendingVoiceCompetencyCodes: [],
+            } as unknown as Prisma.InputJsonValue,
+            version: { increment: 1 },
+          },
+        });
       }
     });
 
@@ -1902,13 +1966,14 @@ export class CoachService {
       status: "COMPLETED",
       overallScore,
       passed,
-      verificationStatus: evalResult.verificationStatus,
+      verificationStatus:
+        passed && exam.examType === "SUPPLEMENTAL_SPEAKING"
+          ? "FULLY_VERIFIED"
+          : evalResult.verificationStatus,
       promotedVerifiedLevel,
       newLearningLevel,
       remedialRequired,
-      remedialCompetencyCodes: evalResult.failedSkills.map(
-        (s) => `remedial:${exam.targetLevel.toLowerCase()}:${s}`,
-      ),
+      remedialCompetencyCodes,
       skillResults: skillScores as Record<string, number>,
       summaryVi: passed
         ? `Chúc mừng! Bạn đã vượt qua bài thi ${exam.examType} ${exam.targetLevel} với ${overallScore} điểm.`

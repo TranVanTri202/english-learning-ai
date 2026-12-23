@@ -470,6 +470,21 @@ function createInMemoryCoachPrisma() {
         exams.set(where.id, next);
         return next;
       },
+      updateMany: async ({ where, data }: any) => {
+        let count = 0;
+        for (const [k, e] of exams.entries()) {
+          if (
+            (!where.userId || e.userId === where.userId) &&
+            (!where.examType || e.examType === where.examType) &&
+            (where.remedialRequired === undefined ||
+              e.remedialRequired === where.remedialRequired)
+          ) {
+            exams.set(k, { ...e, ...data, updatedAt: new Date() });
+            count += 1;
+          }
+        }
+        return { count };
+      },
     },
 
     coachAttemptLog: {
@@ -907,5 +922,124 @@ describe("Phase 2 — CoachModule Backend Integration", () => {
     expect(report.completionPct).toBe(50);
     expect(report.strongestSkill).toBe("grammarVocab");
     expect(report.recommendedNextTracks.length).toBe(4);
+  });
+
+  it("handles full Fail LEVEL_UP -> Real REMEDIAL Session -> Clears remedialRequired lifecycle", async () => {
+    for (const code of ["cefr:a1-gv-be-intro", "cefr:a1-wr-self-intro-note"]) {
+      await db.coachUserMastery.create({
+        data: {
+          userId: "user_rem",
+          competencyCode: code,
+          status: "MASTERED",
+          masteryScore: 90,
+          assessmentConfidence: 0.9,
+          independentEvidenceWeightSum: 3.0,
+          passedContextsJson: [],
+          seenContextsJson: [],
+          remainingContextsForMastered: 0,
+        },
+      });
+    }
+
+    const exam = await coachService.startExam("user_rem", {
+      examType: "LEVEL_UP",
+      targetLevel: "A1",
+      hasMicrophone: true,
+    });
+
+    // Fail the LEVEL_UP exam intentionally (all wrong answers)
+    const failRes = await coachService.submitExam("user_rem", exam.id, {
+      idempotencyKey: "idem-rem-fail",
+      answers: exam.items.map((it) => ({
+        itemKey: it.itemKey,
+        inputMode: "CHOICE",
+        selectedIndex: 0, // wrong
+      })),
+    });
+
+    expect(failRes.passed).toBe(false);
+    expect(failRes.remedialRequired).toBe(true);
+    // Must resolve to REAL competencyCodes (not fake placeholder strings!)
+    expect(failRes.remedialCompetencyCodes).toContain("cefr:a1-gv-be-intro");
+
+    // Next session MUST be a REMEDIAL session with real PRACTICE blocks
+    const remSession = await coachService.createNextSession("user_rem", {
+      idempotencyKey: "idem-rem-sess",
+    });
+    expect(remSession.lessonType).toBe("REMEDIAL");
+    expect(remSession.blocks.length).toBeGreaterThan(0);
+
+    // Complete all blocks in the REMEDIAL session
+    for (let i = 0; i < remSession.blocks.length; i++) {
+      const blk = remSession.blocks[i]!;
+      if (blk.inputMode === "CHOICE") {
+        await coachService.submitAttempt("user_rem", remSession.id, {
+          idempotencyKey: `idem-rem-blk-${i}`,
+          itemKey: blk.itemKey,
+          inputMode: "CHOICE",
+          selectedIndex: 1,
+        });
+      } else {
+        mockLlm.generateStructuredJson.mockResolvedValueOnce({
+          overallScore: 85,
+          passed: true,
+          majorErrorCount: 0,
+          conceptIds: [],
+          explanationVi: "Tốt!",
+        });
+        await coachService.submitAttempt("user_rem", remSession.id, {
+          idempotencyKey: `idem-rem-blk-${i}`,
+          itemKey: blk.itemKey,
+          inputMode: "TEXT",
+          answerText: "I am Minh and I work in Hanoi every day.",
+        });
+      }
+    }
+
+    // Verify remedialRequired was automatically cleared after finishing REMEDIAL
+    expect(db._state.exams.get(exam.id).remedialRequired).toBe(false);
+  });
+
+  it("upgrades PARTIALLY_VERIFIED -> FULLY_VERIFIED when passing SUPPLEMENTAL_SPEAKING", async () => {
+    await db.coachProfile.create({
+      data: {
+        userId: "user_supp",
+        mode: "GUIDED",
+        goal: "general",
+        goalStatus: "ACTIVE",
+        hasMicrophone: false,
+        assessedLevel: "A1",
+        verifiedLevel: "A1",
+        learningLevel: "A2",
+        targetLevel: "A2",
+        verificationStatus: "PARTIALLY_VERIFIED",
+        curriculumCode: "cefr-core",
+        curriculumVersion: "v1.0.0",
+        policyVersion: "v1.1.1",
+      },
+    });
+
+    const exam = await coachService.startExam("user_supp", {
+      examType: "SUPPLEMENTAL_SPEAKING",
+      targetLevel: "A1",
+      hasMicrophone: true,
+    });
+    expect(exam.items.every((it) => it.skill === "speaking")).toBe(true);
+
+    const res = await coachService.submitExam("user_supp", exam.id, {
+      idempotencyKey: "idem-supp-sub",
+      answers: exam.items.map((it) => ({
+        itemKey: it.itemKey,
+        inputMode: "CHOICE",
+        selectedIndex: 1,
+      })),
+    });
+
+    expect(res.passed).toBe(true);
+    expect(res.verificationStatus).toBe("FULLY_VERIFIED");
+
+    const updatedProfile = await coachService.getProfile("user_supp");
+    expect(updatedProfile.verificationStatus).toBe("FULLY_VERIFIED");
+    expect(updatedProfile.hasMicrophone).toBe(true);
   });
 });
