@@ -362,19 +362,42 @@ export class CoachService {
             (c) => c.cefrLevel === profile.learningLevel,
           );
 
-    const gateDecision = evaluateMasteryGate(
-      {
-        competencies: levelCompetencies.map((c) => ({
-          competencyId: c.code,
-          skill: c.skill as CoachSkill,
-          tier: c.tier as CompetencyTier,
-          mastery: dbRowToMasteryState(masteryByCode.get(c.code) ?? null, c.code),
-        })),
-        criticalRelapsedMistakeCount,
-        hasMicrophone: profile.hasMicrophone,
-      },
-      COACH_POLICY_V1,
-    );
+    const isSpecializedTrack = curriculum.trackType === "SPECIALIZED";
+    const gateDecision = isSpecializedTrack
+      ? (() => {
+          const total = levelCompetencies.length;
+          const weightedSum = levelCompetencies.reduce((acc, c) => {
+            const st = masteryByCode.get(c.code)?.status;
+            if (st === "MASTERED") return acc + 1;
+            if (st === "PROVISIONAL_MASTERED") return acc + 0.5;
+            return acc;
+          }, 0);
+          const ratio = total > 0 ? weightedSum / total : 0;
+          const unlocked = total > 0 && ratio >= 0.8;
+          return {
+            unlocked,
+            coreWeightedRatio: ratio,
+            pendingVoiceCompetencyIds: [] as string[],
+            blockingReasons: unlocked
+              ? []
+              : [
+                  `Cần đạt tối thiểu 80% năng lực chuyên đề (hiện tại ${Math.round(ratio * 100)}%).`,
+                ],
+          };
+        })()
+      : evaluateMasteryGate(
+          {
+            competencies: levelCompetencies.map((c) => ({
+              competencyId: c.code,
+              skill: c.skill as CoachSkill,
+              tier: c.tier as CompetencyTier,
+              mastery: dbRowToMasteryState(masteryByCode.get(c.code) ?? null, c.code),
+            })),
+            criticalRelapsedMistakeCount,
+            hasMicrophone: profile.hasMicrophone,
+          },
+          COACH_POLICY_V1,
+        );
 
     const criticalComps = levelCompetencies.filter((c) => c.tier === "CRITICAL");
     const criticalMasteredCount = criticalComps.filter(

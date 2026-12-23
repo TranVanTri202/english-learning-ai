@@ -263,6 +263,13 @@ export function CoachSessionPlayer({
       {/* Top Progress Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onSessionFinished}
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            ← {t("Roadmap", "Lộ trình")}
+          </button>
           <span className="rounded-full bg-[#4E7E6A]/15 px-3 py-1 text-xs font-bold text-[#4E7E6A] dark:text-[#8EC5AE]">
             {session.lessonType}
           </span>

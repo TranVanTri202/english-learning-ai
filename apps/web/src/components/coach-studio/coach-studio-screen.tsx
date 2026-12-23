@@ -53,6 +53,30 @@ const STATUS_BADGE: Record<string, string> = {
   NOT_STARTED: "bg-[var(--bg-surface)] text-[var(--text-secondary)]",
 };
 
+const SKILL_LABELS: Record<string, { vi: string; en: string }> = {
+  grammarVocab: { vi: "Ngữ pháp & Từ vựng", en: "Grammar & Vocab" },
+  listening: { vi: "Nghe", en: "Listening" },
+  reading: { vi: "Đọc", en: "Reading" },
+  writing: { vi: "Viết", en: "Writing" },
+  speaking: { vi: "Nói", en: "Speaking" },
+};
+
+const STATUS_LABELS: Record<string, { vi: string; en: string }> = {
+  NOT_STARTED: { vi: "Chưa học", en: "Not started" },
+  LEARNING: { vi: "Đang học", en: "Learning" },
+  PROVISIONAL_MASTERED: { vi: "Tạm đạt", en: "Provisional" },
+  REVIEWING: { vi: "Đang ôn", en: "Reviewing" },
+  MASTERED: { vi: "Thành thạo", en: "Mastered" },
+  RELAPSED: { vi: "Cần ôn lại", en: "Relapsed" },
+  NEEDS_REVIEW: { vi: "Cần củng cố", en: "Needs review" },
+};
+
+const VERIFICATION_LABELS: Record<string, { vi: string; en: string }> = {
+  UNVERIFIED: { vi: "Chưa xác thực", en: "Unverified" },
+  PARTIALLY_VERIFIED: { vi: "Xác thực một phần (Không Micro)", en: "Partially Verified" },
+  FULLY_VERIFIED: { vi: "Đã xác thực đầy đủ", en: "Fully Verified" },
+};
+
 export function CoachStudioScreen({
   lang,
   onSwitchToFreeStudy,
@@ -197,7 +221,11 @@ export function CoachStudioScreen({
             {t("Verified:", "Đã xác thực:")} <strong>{profile.verifiedLevel}</strong> ·{" "}
             {t("Learning:", "Đang học:")} <strong>{profile.learningLevel}</strong> ·{" "}
             {t("Target:", "Mục tiêu:")} <strong>{profile.targetLevel}</strong> ·{" "}
-            <span>{profile.verificationStatus}</span>
+            <span>
+              {lang === "vi"
+                ? (VERIFICATION_LABELS[profile.verificationStatus]?.vi ?? profile.verificationStatus)
+                : (VERIFICATION_LABELS[profile.verificationStatus]?.en ?? profile.verificationStatus)}
+            </span>
           </p>
         </div>
 
@@ -326,8 +354,10 @@ export function CoachStudioScreen({
                       key={sk}
                       className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
                     >
-                      <div className="text-[11px] uppercase text-[var(--text-secondary)]">
-                        {sk}
+                      <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        {lang === "vi"
+                          ? (SKILL_LABELS[sk]?.vi ?? sk)
+                          : (SKILL_LABELS[sk]?.en ?? sk)}
                       </div>
                       <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
                         {avg}%
@@ -567,7 +597,9 @@ export function CoachStudioScreen({
                   <span>
                     {t("Weakest skill:", "Kỹ năng cần ưu tiên:")}{" "}
                     <strong className="text-[var(--text-primary)]">
-                      {masteryGate.weakestSkill}
+                      {lang === "vi"
+                        ? (SKILL_LABELS[masteryGate.weakestSkill]?.vi ?? masteryGate.weakestSkill)
+                        : (SKILL_LABELS[masteryGate.weakestSkill]?.en ?? masteryGate.weakestSkill)}
                     </strong>
                   </span>
                 )}
@@ -706,7 +738,11 @@ export function CoachStudioScreen({
                     : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
                 }`}
               >
-                {sk === "ALL" ? t("All 5 Skills", "Đủ 5 kỹ năng") : sk}
+                {sk === "ALL"
+                  ? t("All 5 Skills", "Đủ 5 kỹ năng")
+                  : lang === "vi"
+                    ? (SKILL_LABELS[sk]?.vi ?? sk)
+                    : (SKILL_LABELS[sk]?.en ?? sk)}
               </button>
             ))}
           </div>
@@ -721,14 +757,20 @@ export function CoachStudioScreen({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
-                      {comp.cefrLevel} · {comp.skill} · {comp.tier}
+                      {comp.cefrLevel} ·{" "}
+                      {lang === "vi"
+                        ? (SKILL_LABELS[comp.skill]?.vi ?? comp.skill)
+                        : (SKILL_LABELS[comp.skill]?.en ?? comp.skill)}{" "}
+                      · {comp.tier}
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         STATUS_BADGE[comp.status] ?? STATUS_BADGE.NOT_STARTED
                       }`}
                     >
-                      {comp.status}
+                      {lang === "vi"
+                        ? (STATUS_LABELS[comp.status]?.vi ?? comp.status)
+                        : (STATUS_LABELS[comp.status]?.en ?? comp.status)}
                     </span>
                   </div>
 
