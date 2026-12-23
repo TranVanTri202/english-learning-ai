@@ -722,7 +722,7 @@ export class CoachService {
     const skillStateList = Object.values(fullStates);
     const summary = finalizePlacementSummary(
       fullStates,
-      ["A1", "A2"],
+      ["A1", "A2", "B1", "B2", "C1", "C2"],
       COACH_POLICY_V1,
     );
 
