@@ -349,7 +349,7 @@ export class CoachService {
     return this.prisma.coachProfile.create({
       data: {
         userId,
-        mode: "GUIDED",
+        mode: "FREE",
         goal: "general",
         goalStatus: "ACTIVE",
         hasMicrophone: true,

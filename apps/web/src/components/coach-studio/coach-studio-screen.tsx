@@ -319,21 +319,76 @@ export function CoachStudioScreen({
       <div className="mx-auto max-w-2xl space-y-5 pb-12">
         {errorBanner}
 
-        {/* Nếu CHƯA từng làm test đầu vào: chỉ hiện đúng 1 thẻ dẫn dắt duy nhất */}
+        {/* Nếu CHƯA từng làm test đầu vào: thẻ chào mừng + hướng dẫn 3 bước siêu rõ cho người mới */}
         {!hasCompletedPlacement ? (
-          <div className="rounded-3xl border-2 border-[#4E7E6A]/40 bg-[var(--bg-card)] p-7 shadow-sm text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6B9D89]/15 text-[#4E7E6A]">
-              <Compass className="h-7 w-7" />
+          <div className="rounded-3xl border-2 border-[#4E7E6A]/40 bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
+            <div className="text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6B9D89]/15 text-[#4E7E6A]">
+                <Compass className="h-7 w-7" />
+              </div>
+              <h1 className="mt-4 text-2xl font-extrabold text-[var(--text-primary)]">
+                {t("Welcome to AI 1-on-1 Tutor!", "Chào mừng đến với Gia sư AI 1-1!")}
+              </h1>
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
+                {t(
+                  "Follow 3 simple steps so Luma can build your exact CEFR roadmap and coach you every day:",
+                  "Chỉ cần 3 bước đơn giản để Luma đo đúng trình độ và kèm bạn lên trình mỗi ngày:",
+                )}
+              </p>
             </div>
-            <h1 className="mt-4 text-2xl font-extrabold text-[var(--text-primary)]">
-              {t("Welcome to AI 1-on-1 Tutor!", "Chào mừng đến với Gia sư AI 1-1!")}
-            </h1>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4E7E6A] text-xs font-bold text-white">
+                  1
+                </div>
+                <div className="mt-2 text-xs font-bold text-[var(--text-primary)]">
+                  {t("Level Check (~4 min)", "Đo trình độ (~4 phút)")}
+                </div>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                  {t(
+                    "16 adaptive questions across 5 skills (14 without mic) to place you accurately from A1 to C2.",
+                    "16 câu thích ứng 5 kỹ năng (14 câu nếu không mic) để xếp đúng trình độ từ A1 đến C2.",
+                  )}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#5E5696] text-xs font-bold text-white">
+                  2
+                </div>
+                <div className="mt-2 text-xs font-bold text-[var(--text-primary)]">
+                  {t("1-on-1 Daily Lessons", "Học 1-1 mỗi ngày")}
+                </div>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                  {t(
+                    "Short concept lesson → interactive practice → live Luma Tutor explanations in Vietnamese.",
+                    "Giảng nhanh công thức → làm bài → Gia sư Luma sửa lỗi & giải thích trực tiếp từng câu.",
+                  )}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-xs font-bold text-white">
+                  3
+                </div>
+                <div className="mt-2 text-xs font-bold text-[var(--text-primary)]">
+                  {t("Mistake Bank & Level-Up", "Sổ lỗi & Thi lên cấp")}
+                </div>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                  {t(
+                    "Mistakes auto-save for spaced review. Reach topic mastery to unlock official Level-Up Exams.",
+                    "Lỗi sai tự lưu để ôn nhắc lại FSRS. Đạt đủ độ thành thạo sẽ mở Phòng thi lên cấp.",
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-[#6B9D89]/30 bg-[#6B9D89]/10 px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
               {t(
-                "Take a 16-question adaptive placement test across all 5 skills (14 without mic) so AI accurately measures your exact CEFR level (Pre-A1 to C2).",
-                "Làm bài đánh giá đầu vào thích ứng 16 câu phủ đủ 5 kỹ năng (14 câu nếu không dùng micro) để AI đo chính xác trình độ CEFR của bạn từ Pre-A1 đến C2.",
+                "💾 Your Free Study progress and FSRS vocabulary stay 100% intact and synced. You can switch back to Free Study anytime in Settings.",
+                "💾 Dữ liệu Học tự do & kho từ vựng cũ của bạn vẫn được giữ nguyên 100% và đồng bộ tự động. Bạn có thể chuyển lại Học tự do bất cứ lúc nào trong Cài đặt.",
               )}
-            </p>
+            </div>
+
             <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <button
                 type="button"

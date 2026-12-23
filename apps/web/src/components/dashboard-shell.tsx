@@ -1319,7 +1319,7 @@ export function DashboardShell() {
                   )}
                 </div>
               )}
-              {user && (
+              {user && !isGuidedCoachMode && (
                 <button
                   type="button"
                   onClick={() => setAiCoachOpenSignal((n) => n + 1)}
@@ -1442,14 +1442,16 @@ export function DashboardShell() {
                           <BarChart3 className="w-4 h-4" />
                           <span>{t("My Progress", "Tiến độ học tập")}</span>
                         </button>
-                        <button
-                          onClick={handleOpenAiCoachFromMenu}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left"
-                          style={{ color: "var(--text-primary)" }}
-                        >
-                          <Sparkles className="w-4 h-4" />
-                          <span>{t("Open Luma AI Coach", "Mở Trợ lý AI Luma")}</span>
-                        </button>
+                        {!isGuidedCoachMode && (
+                          <button
+                            onClick={handleOpenAiCoachFromMenu}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            <Sparkles className="w-4 h-4" />
+                            <span>{t("Open Luma AI Coach", "Mở Trợ lý AI Luma")}</span>
+                          </button>
+                        )}
                         <button
                           onClick={() => selectTab("settings")}
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium hover:opacity-80 text-left"
@@ -2728,6 +2730,35 @@ export function DashboardShell() {
                       <button
                         type="button"
                         disabled={coachModeMutation.isPending}
+                        onClick={() => coachModeMutation.mutate("FREE")}
+                        className={`rounded-2xl border-2 p-4 text-left transition ${
+                          !isGuidedCoachMode
+                            ? "border-[#4E7E6A] bg-[#6B9D89]/12 shadow-sm"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[#6B9D89]/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-sm font-extrabold">
+                            <Layers className="w-4 h-4 text-[#5E5696]" />
+                            {t("Free Study Studio (Default)", "Tự học tự do (Mặc định)")}
+                          </span>
+                          {!isGuidedCoachMode && (
+                            <span className="rounded-full bg-[#4E7E6A] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                              {t("Active", "Đang dùng")}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          {t(
+                            "Full workspace with direct access to Listening, Speaking, Reading, Writing, Translation, Grammar, Vocabulary, and TOEIC whenever you want.",
+                            "Giao diện đầy đủ: tự do mở ngay Luyện nghe, Giao tiếp, Đọc, Viết, Dịch, Ngữ pháp, Từ vựng và TOEIC bất cứ lúc nào.",
+                          )}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={coachModeMutation.isPending}
                         onClick={() => coachModeMutation.mutate("GUIDED")}
                         className={`rounded-2xl border-2 p-4 text-left transition ${
                           isGuidedCoachMode
@@ -2748,40 +2779,25 @@ export function DashboardShell() {
                         </div>
                         <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                           {t(
-                            "Clean 4-item sidebar (Today's Lesson, Roadmap, Exam Center, Mistakes). AI tests your level, picks each lesson, teaches when you miss, and unlocks Level-Up exams.",
-                            "Giao diện tối giản 4 mục (Học hôm nay, Lộ trình, Phòng thi, Sổ lỗi). AI test đầu vào, chọn sẵn bài học mỗi ngày, giảng lại khi sai và mở phòng thi lên trình.",
+                            "Focused 4-item sidebar (Today's Lesson, Roadmap, Exam Center, Mistakes). AI tests your level, picks each lesson, teaches when you miss, and unlocks Level-Up exams.",
+                            "Giao diện tối giản 4 mục (Học hôm nay, Lộ trình, Phòng thi, Sổ lỗi). AI test đầu vào, chọn sẵn bài mỗi ngày, giảng lại khi sai và mở phòng thi lên trình.",
                           )}
                         </p>
                       </button>
+                    </div>
 
-                      <button
-                        type="button"
-                        disabled={coachModeMutation.isPending}
-                        onClick={() => coachModeMutation.mutate("FREE")}
-                        className={`rounded-2xl border-2 p-4 text-left transition ${
-                          !isGuidedCoachMode
-                            ? "border-[#4E7E6A] bg-[#6B9D89]/12 shadow-sm"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[#6B9D89]/60"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-sm font-extrabold">
-                            <Layers className="w-4 h-4 text-[#5E5696]" />
-                            {t("Free Study Studio", "Tự học tự do (Toàn bộ công cụ)")}
-                          </span>
-                          {!isGuidedCoachMode && (
-                            <span className="rounded-full bg-[#4E7E6A] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                              {t("Active", "Đang dùng")}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                          {t(
-                            "Classic full sidebar with direct access to Listening, Speaking, Reading, Writing, Translation, Grammar, Vocabulary, and TOEIC whenever you want.",
-                            "Giữ nguyên giao diện đầy đủ cũ: tự do mở ngay Luyện nghe, Giao tiếp, Đọc, Viết, Dịch, Ngữ pháp, Từ vựng và TOEIC bất cứ lúc nào.",
-                          )}
-                        </p>
-                      </button>
+                    <div
+                      className="rounded-xl border px-3.5 py-2.5 text-[11.5px] leading-relaxed"
+                      style={{
+                        backgroundColor: "var(--bg-canvas)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {t(
+                        "💾 Switching modes never deletes your data — your FSRS vocabulary, past Free Study progress, and AI 1-on-1 roadmap are always preserved and synced.",
+                        "💾 Chuyển đổi qua lại giữa 2 chế độ hoàn toàn không làm mất dữ liệu cũ — kho từ vựng FSRS, lịch sử Học tự do và lộ trình AI Kèm 1-1 của bạn luôn được giữ nguyên và đồng bộ.",
+                      )}
                     </div>
                   </div>
                 )}
@@ -3178,7 +3194,7 @@ export function DashboardShell() {
         </div>
       </div>
 
-      {user && (
+      {user && !isGuidedCoachMode && (
         <AiCoachWidget
           t={t}
           uiLanguage={lang === UiLanguage.EN ? "en" : "vi"}
