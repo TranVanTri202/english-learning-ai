@@ -626,30 +626,30 @@ export function CoachSessionPlayer({
   const canSpeakPrompt = Boolean(promptText) && block.inputMode !== "VOICE_STT";
 
   const tutorPanel = (
-    <div className="flex flex-col rounded-3xl border border-[#6B9D89]/40 bg-[var(--bg-card)] shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <LumaRobotAvatar className="h-9 w-9 shrink-0" />
+    <div className="luma-card flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-4">
+        <div className="flex items-center gap-3">
+          <LumaRobotAvatar className="h-10 w-10 shrink-0" />
           <div>
-            <div className="text-sm font-extrabold text-[var(--text-primary)]">
-              {t("Luma · AI 1-on-1 Tutor", "Gia sư Luma (Kèm 1-1)")}
+            <div className="text-[14.5px] font-extrabold tracking-tight text-[var(--text-primary)]">
+              {t("Luma · AI 1-on-1 Tutor", "Gia sư Luma")}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4E7E6A] dark:text-[#8EC5AE]">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] font-medium text-[#4E7E6A] dark:text-[#8EC5AE]">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               {t("Always here to help you", "Đang đồng hành cùng bạn")}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {correctStreak >= 2 && (
-            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+            <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11.5px] font-extrabold text-amber-600 dark:text-amber-300">
               🔥 {correctStreak}
             </span>
           )}
           <button
             type="button"
             onClick={() => setMobileTutorOpen(false)}
-            className="lg:hidden rounded-lg p-1 text-[var(--text-secondary)]"
+            className="lg:hidden flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             aria-label="Close Tutor"
           >
             <X className="h-4 w-4" />
@@ -657,23 +657,23 @@ export function CoachSessionPlayer({
         </div>
       </div>
 
-      <div className="max-h-[340px] space-y-2.5 overflow-y-auto px-4 py-3.5 text-xs">
+      <div className="max-h-[380px] space-y-3 overflow-y-auto px-5 py-4 text-[13.5px] leading-relaxed">
         {currentMessages.map((m) => (
           <div
             key={m.id}
             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 ${
+              className={`max-w-[92%] rounded-2xl px-4 py-3 ${
                 m.role === "user"
-                  ? "bg-[#4E7E6A] text-white"
+                  ? "rounded-br-md bg-[#4E7E6A] text-white shadow-xs"
                   : m.tone === "success"
-                    ? "border border-[#6B9D89]/50 bg-[#6B9D89]/12 text-[var(--text-primary)]"
+                    ? "rounded-bl-md border border-[#6B9D89]/40 bg-[#6B9D89]/12 text-[var(--text-primary)]"
                     : m.tone === "retry"
-                      ? "border border-amber-300/70 bg-amber-50/80 text-[var(--text-primary)] dark:border-amber-600/40 dark:bg-amber-950/30"
+                      ? "rounded-bl-md border border-amber-400/40 bg-amber-500/10 text-[var(--text-primary)]"
                       : m.tone === "hint"
-                        ? "border border-[#A6A1D9]/50 bg-[#A6A1D9]/12 text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                        ? "rounded-bl-md border border-[#A6A1D9]/45 bg-[#A6A1D9]/12 text-[var(--text-primary)]"
+                        : "rounded-bl-md bg-[var(--bg-surface)] text-[var(--text-primary)]"
               }`}
             >
               <CoachMarkdown text={m.text} />
@@ -681,7 +681,7 @@ export function CoachSessionPlayer({
           </div>
         ))}
         {askingTutor && (
-          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2 px-1 text-xs font-medium text-[var(--text-secondary)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-[#4E7E6A]" />
             {t("Luma is thinking...", "Luma đang trả lời bạn...")}
           </div>
@@ -689,7 +689,7 @@ export function CoachSessionPlayer({
         <div ref={chatEndRef} />
       </div>
 
-      <div className="space-y-2.5 border-t border-[var(--border-subtle)] p-3.5">
+      <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/45 p-4">
         <div className="flex flex-wrap gap-1.5">
           {QUICK_ASK_PROMPTS.map((qp, idx) => (
             <button
@@ -697,7 +697,7 @@ export function CoachSessionPlayer({
               type="button"
               disabled={askingTutor}
               onClick={() => void handleAskTutor(lang === "vi" ? qp.vi : qp.en)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[#6B9D89] hover:text-[var(--text-primary)] disabled:opacity-50"
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--text-secondary)] transition hover:border-[#6B9D89] hover:text-[var(--text-primary)] disabled:opacity-50"
             >
               {lang === "vi" ? qp.vi : qp.en}
             </button>
@@ -709,7 +709,7 @@ export function CoachSessionPlayer({
             e.preventDefault();
             void handleAskTutor();
           }}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] py-1.5 pl-4 pr-1.5 transition focus-within:border-[#4E7E6A] focus-within:ring-2 focus-within:ring-[#6B9D89]/25"
         >
           <input
             type="text"
@@ -719,12 +719,12 @@ export function CoachSessionPlayer({
               "Ask Luma anything about this question...",
               "Hỏi Luma bất kỳ điều gì về câu này...",
             )}
-            className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+            className="flex-1 bg-transparent text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
           />
           <button
             type="submit"
             disabled={askingTutor || askInput.trim().length < 2}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#4E7E6A] text-white transition hover:bg-[#3F6A58] disabled:opacity-40"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4E7E6A] text-white transition hover:bg-[#3F6A58] disabled:opacity-35"
             aria-label="Send question to Luma Tutor"
           >
             <Send className="h-3.5 w-3.5" />
@@ -734,51 +734,55 @@ export function CoachSessionPlayer({
     </div>
   );
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      {/* Top Progress Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setConfirmExitOpen(true)}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            ← {t("Exit", "Thoát")}
-          </button>
-          <span className="text-sm font-extrabold text-[var(--text-primary)]">
-            {t("Question", "Câu")} {activeIdx + 1} / {session.blocks.length}
-          </span>
-          {session.conceptBrief && (
-            <button
-              type="button"
-              onClick={() => setShowConceptBrief(true)}
-              className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-[#6B9D89]/12 px-2.5 py-1 text-[11px] font-semibold text-[#3E6A58] hover:bg-[#6B9D89]/20 dark:text-[#8EC5AE]"
-            >
-              <BookOpen className="h-3 w-3" />
-              {t("Review Brief", "Xem lại bài giảng")}
-            </button>
-          )}
-        </div>
+  const wordCount = answerText.trim() ? answerText.trim().split(/\s+/).length : 0;
 
-        <div className="flex items-center gap-1.5">
+  return (
+    <div className="mx-auto max-w-6xl space-y-5">
+      {/* Sleek Top Studio Progress Bar */}
+      <div className="flex items-center gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setConfirmExitOpen(true)}
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--text-secondary)] shadow-xs transition hover:border-[#6B9D89] hover:text-[var(--text-primary)]"
+        >
+          ← <span className="hidden sm:inline">{t("Exit", "Thoát")}</span>
+        </button>
+
+        {/* Full-width Segmented Progress Track */}
+        <div className="flex flex-1 items-center gap-1.5">
           {session.blocks.map((b, i) => (
             <button
               key={b.itemKey}
               type="button"
               onClick={() => moveToBlock(i)}
-              className={`h-2.5 w-8 rounded-full transition ${
+              className={`h-2.5 flex-1 rounded-full transition-all duration-300 ${
                 i === activeIdx
-                  ? "bg-[#4E7E6A]"
+                  ? "bg-[#4E7E6A] shadow-[0_0_8px_rgba(78,126,106,0.45)]"
                   : b.gradingStatus === "PENDING_GRADE"
                     ? "bg-amber-400"
                     : b.completed
-                      ? "bg-[#6B9D89]/60"
-                      : "bg-[var(--border-subtle)]"
+                      ? "bg-[#6B9D89]/65 hover:bg-[#6B9D89]"
+                      : "bg-[var(--border-subtle)] hover:bg-[var(--text-muted)]/40"
               }`}
               title={`${t("Question", "Câu")} ${i + 1}`}
             />
           ))}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-extrabold text-[var(--text-primary)]">
+            {activeIdx + 1} / {session.blocks.length}
+          </span>
+          {session.conceptBrief && (
+            <button
+              type="button"
+              onClick={() => setShowConceptBrief(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#6B9D89]/15 px-3.5 py-1.5 text-xs font-bold text-[#3E6A58] transition hover:bg-[#6B9D89]/25 dark:text-[#8EC5AE]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              {t("Review Brief", "Xem bài giảng")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -844,17 +848,17 @@ export function CoachSessionPlayer({
       )}
 
       {/* 2-Column 1-on-1 Tutor Studio */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* LEFT COLUMN (7 cols): Focused Exercise Card */}
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="rounded-full bg-[#A6A1D9]/20 px-3 py-1 font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-              {t("Level", "Cấp độ")} {block.cefrLevel} ·{" "}
+        <div className="luma-card p-6 sm:p-8 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A6A1D9]/18 px-3.5 py-1 text-xs font-bold text-[#5E5696] dark:text-[#C5C1F0]">
+              {block.cefrLevel} ·{" "}
               {block.inputMode === "CHOICE"
-                ? t("Choose the best answer", "Chọn đáp án đúng")
+                ? t("Multiple Choice", "Chọn đáp án đúng")
                 : block.inputMode === "VOICE_STT"
-                  ? t("Speak or type your answer", "Nói hoặc gõ câu trả lời")
-                  : t("Write your English answer", "Viết câu trả lời tiếng Anh")}
+                  ? t("Speaking Practice", "Luyện nói")
+                  : t("Writing Practice", "Luyện viết")}
             </span>
 
             {/* TTS Pronunciation buttons (1.0x & 0.75x slow) */}
@@ -863,7 +867,7 @@ export function CoachSessionPlayer({
                 <button
                   type="button"
                   onClick={() => speakText(audioScript ?? promptText, 1.0)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#6B9D89]"
                 >
                   <Volume2 className="h-3.5 w-3.5 text-[#4E7E6A]" />
                   {t("Listen", "Nghe")}
@@ -871,7 +875,7 @@ export function CoachSessionPlayer({
                 <button
                   type="button"
                   onClick={() => speakText(audioScript ?? promptText, 0.75)}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[#6B9D89] hover:text-[var(--text-primary)]"
                   title={t("Listen slowly (0.75x)", "Nghe chậm 0.75x")}
                 >
                   0.75×
@@ -954,12 +958,12 @@ export function CoachSessionPlayer({
             </div>
           )}
 
-          <h3 className="mt-4 text-lg font-bold leading-snug text-[var(--text-primary)]">
+          <h3 className="mt-5 text-[18px] sm:text-[20px] font-extrabold leading-relaxed tracking-tight text-[var(--text-primary)]">
             {promptText}
           </h3>
 
           {block.inputMode === "CHOICE" && options.length > 0 ? (
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-5 space-y-3">
               {options.map((opt, idx) => {
                 const isSelected = selectedIndex === idx;
                 const isRevealedCorrect =
@@ -970,16 +974,21 @@ export function CoachSessionPlayer({
                   isSelected && lastResult && !lastResult.passed;
 
                 let stateClass =
-                  "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#6B9D89]/60";
+                  "border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-primary)] hover:-translate-y-0.5 hover:border-[#6B9D89] hover:shadow-xs";
+                let badgeClass =
+                  "bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-subtle)]";
                 if (isRevealedCorrect) {
                   stateClass =
-                    "border-emerald-500 bg-emerald-50 font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200";
+                    "border-emerald-500 bg-emerald-500/12 font-semibold text-[var(--text-primary)]";
+                  badgeClass = "bg-emerald-600 text-white border-emerald-600";
                 } else if (isSelectedWrong) {
                   stateClass =
-                    "border-rose-500 bg-rose-50 font-semibold text-rose-900 dark:bg-rose-950/40 dark:text-rose-200";
+                    "border-rose-500 bg-rose-500/12 font-semibold text-[var(--text-primary)]";
+                  badgeClass = "bg-rose-600 text-white border-rose-600";
                 } else if (isSelected) {
                   stateClass =
-                    "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]";
+                    "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)] shadow-xs";
+                  badgeClass = "bg-[#4E7E6A] text-white border-[#4E7E6A]";
                 }
 
                 return (
@@ -988,21 +997,23 @@ export function CoachSessionPlayer({
                     type="button"
                     disabled={alreadyPassedThisBlock}
                     onClick={() => setSelectedIndex(idx)}
-                    className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition disabled:cursor-default ${stateClass}`}
+                    className={`flex min-h-[56px] w-full items-center gap-3.5 rounded-2xl border-[1.5px] px-4 py-3.5 text-left text-[14.5px] leading-snug transition-all disabled:cursor-default disabled:hover:translate-y-0 ${stateClass}`}
                   >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold transition ${badgeClass}`}
+                    >
                       {String.fromCharCode(65 + idx)}
                     </span>
                     <span className="flex-1">{opt}</span>
                     {isRevealedCorrect && (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
                     )}
                   </button>
                 );
               })}
             </div>
           ) : block.inputMode === "VOICE_STT" ? (
-            <div className="mt-4">
+            <div className="mt-5">
               <CoachVoiceInput
                 lang={lang}
                 itemKey={block.itemKey}
@@ -1014,38 +1025,48 @@ export function CoachSessionPlayer({
               />
             </div>
           ) : (
-            <textarea
-              rows={4}
-              value={answerText}
-              disabled={alreadyPassedThisBlock}
-              onChange={(e) => setAnswerText(e.target.value)}
-              placeholder={t(
-                "Write your English answer here...",
-                "Viết câu trả lời tiếng Anh của bạn tại đây...",
-              )}
-              className="mt-4 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
-            />
+            <div className="mt-5 overflow-hidden rounded-2xl border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 transition focus-within:border-[#4E7E6A] focus-within:ring-2 focus-within:ring-[#6B9D89]/25">
+              <textarea
+                rows={4}
+                value={answerText}
+                disabled={alreadyPassedThisBlock}
+                onChange={(e) => setAnswerText(e.target.value)}
+                placeholder={t(
+                  "Write your English answer here...",
+                  "Viết câu trả lời tiếng Anh của bạn tại đây...",
+                )}
+                className="w-full resize-none bg-transparent p-4 text-[15px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
+              />
+              <div className="flex items-center justify-between border-t border-[var(--border-subtle)]/70 px-4 py-2 text-[11.5px] text-[var(--text-muted)]">
+                <span>
+                  {t("Write naturally — Luma checks grammar & native phrasing.", "Viết tự nhiên nhất có thể — Luma sẽ chấm và gợi ý cách nói bản xứ.")}
+                </span>
+                <span className="font-bold text-[var(--text-secondary)]">
+                  {wordCount} {t("words", "từ")}
+                </span>
+              </div>
+            </div>
           )}
 
           {error && (
-            <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+            <div className="mt-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-600 dark:text-rose-300">
               {error}
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               disabled={loadingHint || serverHintsUsed >= 3 || alreadyPassedThisBlock}
               onClick={() => void handleRequestHint()}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#A6A1D9] disabled:opacity-50"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-bold text-[var(--text-primary)] transition hover:border-[#A6A1D9] hover:bg-[#A6A1D9]/10 disabled:opacity-45"
             >
               {loadingHint ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <HelpCircle className="h-3.5 w-3.5 text-[#7A73B8]" />
+                <HelpCircle className="h-4 w-4 text-[#7A73B8]" />
               )}
-              {t("Ask Hint", "Xin gợi ý")} ({Math.min(3, serverHintsUsed + 1)}/3)
+              {t("Hint", "Xin gợi ý")} ({Math.min(3, serverHintsUsed + 1)}/3)
             </button>
 
             <button
@@ -1058,7 +1079,7 @@ export function CoachSessionPlayer({
                   : !answerText.trim())
               }
               onClick={() => void handleSubmit()}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#3F6A58] disabled:opacity-45"
+              className="btn-primary inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[14.5px] font-extrabold shadow-sm transition hover:brightness-105 disabled:opacity-45"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

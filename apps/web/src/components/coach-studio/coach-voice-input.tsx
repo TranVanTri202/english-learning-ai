@@ -178,17 +178,20 @@ export function CoachVoiceInput({
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs">
+    <div className="overflow-hidden rounded-2xl border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 transition focus-within:border-[#4E7E6A] focus-within:ring-2 focus-within:ring-[#6B9D89]/25">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-subtle)]/70 bg-[var(--bg-card)]/60 px-4 py-3 text-xs">
         <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
-          <span>
+          {recording && (
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse" />
+          )}
+          <span className="font-medium">
             {recording
               ? t(`Recording... (${elapsedSec}s) — Tap Stop when done`, `Đang ghi âm... (${elapsedSec}s) — Bấm Dừng khi nói xong`)
               : usedVoice
                 ? t("Voice captured.", "Đã thu âm giọng nói.")
-                : t("Tap Record to speak, or type your response below.", "Bấm Ghi âm để nói, hoặc gõ câu trả lời bên dưới.")}
+                : t("Tap Record to speak, or type below.", "Bấm Ghi âm để nói, hoặc gõ bên dưới.")}
           </span>
-          <span className="rounded-full bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
+          <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-primary)]">
             {countWords(value)} {t("words", "từ")}
             {elapsedSec > 0 ? ` · ${elapsedSec}s` : ""}
           </span>
@@ -197,7 +200,7 @@ export function CoachVoiceInput({
           <button
             type="button"
             onClick={stopRecording}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-1.5 font-semibold text-white transition hover:bg-rose-700"
+            className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700"
           >
             <Square className="h-3 w-3 fill-current" />
             {t("Stop", "Dừng ghi âm")}
@@ -206,7 +209,7 @@ export function CoachVoiceInput({
           <button
             type="button"
             onClick={startRecording}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-1.5 font-semibold text-white transition hover:bg-[#3F6A58]"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow-xs transition hover:brightness-105"
           >
             <Mic className="h-3.5 w-3.5" />
             {t("Record Voice", "Nói bằng Micro")}
@@ -215,7 +218,7 @@ export function CoachVoiceInput({
       </div>
 
       {micError && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-600/40 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-700 dark:text-amber-300">
           {micError}
         </div>
       )}
@@ -240,7 +243,7 @@ export function CoachVoiceInput({
             "Nội dung bạn nói sẽ hiện tại đây (hoặc bạn có thể gõ câu trả lời)...",
           )
         }
-        className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+        className="w-full resize-none bg-transparent p-4 text-[15px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
       />
     </div>
   );

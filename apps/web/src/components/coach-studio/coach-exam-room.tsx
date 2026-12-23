@@ -340,59 +340,85 @@ export function CoachExamRoom({
         return (
           <div
             key={it.itemKey}
-            className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5"
+            className="luma-card p-6 sm:p-7"
           >
-            <div className="text-xs font-semibold text-[#5E5696] dark:text-[#C5C1F0]">
-              {t(`Question ${idx + 1}`, `Câu ${idx + 1}`)} · {skillLabel(it.skill)} · CEFR {it.cefrLevel}
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#A6A1D9]/18 px-3 py-1 text-xs font-bold text-[#5E5696] dark:text-[#C5C1F0]">
+              {t(`Question ${idx + 1}`, `Câu ${idx + 1}`)} · {skillLabel(it.skill)} · {it.cefrLevel}
             </div>
             {audioScript && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#6B9D89]/10 px-3 py-2 text-xs">
-                <span className="text-[var(--text-secondary)]">
-                  {t("Listening recording", "Đoạn nghe đề thi")}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#6B9D89]/35 bg-[#6B9D89]/10 px-4 py-3 text-xs">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {t("Listening recording — listen carefully before choosing.", "Đoạn nghe đề thi — nghe kỹ trước khi chọn đáp án.")}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => speakText(audioScript)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#4E7E6A] px-2.5 py-1 font-semibold text-white"
-                >
-                  <Volume2 className="h-3 w-3" />
-                  {t("Play", "Nghe")}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => speakText(audioScript, 1.0)}
+                    className="btn-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-bold"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    {t("Play", "Nghe")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakText(audioScript, 0.75)}
+                    className="rounded-full border border-[#4E7E6A]/40 bg-[var(--bg-card)] px-2.5 py-1.5 font-bold text-[#3E6A58] dark:text-[#8EC5AE]"
+                  >
+                    0.75×
+                  </button>
+                </div>
               </div>
             )}
-            {passageText && (
-              <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs leading-relaxed text-[var(--text-primary)]">
-                {passageText}
+            {passageText && !audioScript && (
+              <div className="mt-4 rounded-2xl border border-[#A6A1D9]/35 bg-[var(--bg-surface)]/80 p-4">
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
+                  {t("Reading Passage", "Đoạn văn đọc hiểu")}
+                </div>
+                <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                  {passageText}
+                </p>
               </div>
             )}
-            <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
+            <p className="mt-4 text-[16.5px] font-extrabold leading-relaxed text-[var(--text-primary)]">
               {promptText}
             </p>
 
             {it.inputMode === "CHOICE" && options.length > 0 ? (
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {options.map((opt, optIdx) => (
-                  <button
-                    key={optIdx}
-                    type="button"
-                    onClick={() =>
-                      setAnswers((prev) => ({
-                        ...prev,
-                        [it.itemKey]: { selectedIndex: optIdx },
-                      }))
-                    }
-                    className={`rounded-2xl border px-3.5 py-2.5 text-left text-xs transition ${
-                      cur.selectedIndex === optIdx
-                        ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <strong>{String.fromCharCode(65 + optIdx)}.</strong> {opt}
-                  </button>
-                ))}
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {options.map((opt, optIdx) => {
+                  const active = cur.selectedIndex === optIdx;
+                  return (
+                    <button
+                      key={optIdx}
+                      type="button"
+                      onClick={() =>
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [it.itemKey]: { selectedIndex: optIdx },
+                        }))
+                      }
+                      className={`flex min-h-[52px] items-center gap-3 rounded-2xl border-[1.5px] px-4 py-3 text-left text-[13.5px] leading-snug transition-all hover:-translate-y-0.5 ${
+                        active
+                          ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)] shadow-xs"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-primary)] hover:border-[#6B9D89]"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold ${
+                          active
+                            ? "border-[#4E7E6A] bg-[#4E7E6A] text-white"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {String.fromCharCode(65 + optIdx)}
+                      </span>
+                      <span className="flex-1">{opt}</span>
+                    </button>
+                  );
+                })}
               </div>
             ) : it.inputMode === "VOICE_STT" ? (
-              <div className="mt-3">
+              <div className="mt-4">
                 <CoachVoiceInput
                   lang={lang}
                   itemKey={it.itemKey}
@@ -412,7 +438,7 @@ export function CoachExamRoom({
               </div>
             ) : (
               <textarea
-                rows={3}
+                rows={4}
                 value={cur.answerText ?? ""}
                 onChange={(e) =>
                   setAnswers((prev) => ({
@@ -421,7 +447,7 @@ export function CoachExamRoom({
                   }))
                 }
                 placeholder={t("Type your answer...", "Nhập câu trả lời của bạn...")}
-                className="mt-3 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+                className="mt-4 w-full resize-none rounded-2xl border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 p-4 text-[14.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:border-[#4E7E6A] focus:ring-2 focus:ring-[#6B9D89]/25"
               />
             )}
           </div>

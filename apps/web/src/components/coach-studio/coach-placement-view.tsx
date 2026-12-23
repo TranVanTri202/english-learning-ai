@@ -475,38 +475,52 @@ export function CoachPlacementView({
             </div>
           )}
 
-          {passageText && (
-            <div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm leading-relaxed text-[var(--text-primary)]">
-              {passageText}
+          {passageText && !audioScript && (
+            <div className="mb-4 rounded-2xl border border-[#A6A1D9]/35 bg-[var(--bg-surface)]/80 p-4">
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
+                {t("Reading Passage", "Đoạn văn đọc hiểu")}
+              </div>
+              <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                {passageText}
+              </p>
             </div>
           )}
 
-          <p className="text-base font-semibold leading-relaxed text-[var(--text-primary)]">
+          <p className="text-[18px] font-extrabold leading-relaxed tracking-tight text-[var(--text-primary)]">
             {promptText}
           </p>
 
           {q.inputMode === "CHOICE" && options.length > 0 ? (
-            <div className="mt-4 space-y-2.5">
-              {options.map((opt, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedIndex(idx)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${
-                    selectedIndex === idx
-                      ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[#6B9D89]/60"
-                  }`}
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
-                    {String.fromCharCode(65 + idx)}
-                  </span>
-                  <span>{opt}</span>
-                </button>
-              ))}
+            <div className="mt-5 space-y-3">
+              {options.map((opt, idx) => {
+                const active = selectedIndex === idx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setSelectedIndex(idx)}
+                    className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-2xl border-[1.5px] px-4 py-3.5 text-left text-[14.5px] leading-snug transition-all hover:-translate-y-0.5 ${
+                      active
+                        ? "border-[#4E7E6A] bg-[#6B9D89]/15 font-semibold text-[var(--text-primary)] shadow-xs"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 text-[var(--text-primary)] hover:border-[#6B9D89]"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold transition ${
+                        active
+                          ? "border-[#4E7E6A] bg-[#4E7E6A] text-white"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span className="flex-1">{opt}</span>
+                  </button>
+                );
+              })}
             </div>
           ) : q.inputMode === "VOICE_STT" ? (
-            <div className="mt-4">
+            <div className="mt-5">
               <CoachVoiceInput
                 lang={lang}
                 itemKey={q.itemKey}
@@ -523,17 +537,17 @@ export function CoachPlacementView({
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
               placeholder={t("Type your English response here...", "Nhập câu trả lời tiếng Anh của bạn tại đây...")}
-              className="mt-4 w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#4E7E6A]"
+              className="mt-5 w-full resize-none rounded-2xl border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 p-4 text-[15px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition focus:border-[#4E7E6A] focus:ring-2 focus:ring-[#6B9D89]/25"
             />
           )}
 
           {error && (
-            <div className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="mt-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-600 dark:text-rose-300">
               {error}
             </div>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
               disabled={
@@ -541,7 +555,7 @@ export function CoachPlacementView({
                 (q.inputMode === "CHOICE" ? selectedIndex === null : !answerText.trim())
               }
               onClick={() => void handleAnswer()}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#3F6A58] disabled:opacity-50"
+              className="btn-primary inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-[14.5px] font-extrabold shadow-sm transition hover:brightness-105 disabled:opacity-45"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t("Submit Answer", "Gửi đáp án")}
@@ -552,7 +566,7 @@ export function CoachPlacementView({
                 type="button"
                 disabled={loading}
                 onClick={() => void handleComplete()}
-                className="rounded-2xl border border-[#4E7E6A] px-4 py-3 text-sm font-semibold text-[#4E7E6A] transition hover:bg-[#6B9D89]/10 dark:text-[#8EC5AE]"
+                className="min-h-[48px] rounded-2xl border-[1.5px] border-[#4E7E6A] px-5 py-3 text-sm font-bold text-[#4E7E6A] transition hover:bg-[#6B9D89]/12 dark:text-[#8EC5AE]"
               >
                 {t("Finish Now", "Chốt kết quả")}
               </button>

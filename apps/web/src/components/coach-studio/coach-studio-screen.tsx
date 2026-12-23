@@ -438,27 +438,27 @@ export function CoachStudioScreen({
               </div>
             )}
 
-            {/* ĐÃ LÀM TEST ĐẦU VÀO: Hiện rõ trình độ hiện tại + 1 bài học hôm nay siêu rõ */}
-            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
+            {/* ĐÃ LÀM TEST ĐẦU VÀO: Focus Hero Card thoáng đẹp, 1 hành động chính cực rõ */}
+            <div className="luma-card p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6B9D89]/15 px-3 py-1 font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6B9D89]/15 px-3.5 py-1.5 font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {t("Your Level:", "Trình độ hiện tại:")} {levelName(profile.learningLevel)}
+                  {t("Current Level:", "Trình độ hiện tại:")} {levelName(profile.learningLevel)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPlacementOpen(true)}
-                  className="text-xs font-medium text-[var(--text-secondary)] underline-offset-2 hover:underline"
+                  className="rounded-full px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 >
                   {t("Retake placement", "Đánh giá lại trình độ")}
                 </button>
               </div>
 
-              <div className="mt-5">
-                <div className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">
-                  {t("Next Lesson For You (~5 min)", "Bài học tiếp theo dành cho bạn (~5 phút)")}
+              <div className="mt-6">
+                <div className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t("Today's Focused Lesson · ~5 min", "Bài học trọng tâm hôm nay · ~5 phút")}
                 </div>
-                <h1 className="mt-1.5 text-xl font-extrabold leading-snug text-[var(--text-primary)] sm:text-2xl">
+                <h1 className="mt-2 text-[22px] sm:text-[26px] font-extrabold leading-snug tracking-tight text-[var(--text-primary)]">
                   {nextComp
                     ? lang === "vi"
                       ? nextComp.canDoVi
@@ -466,15 +466,14 @@ export function CoachStudioScreen({
                     : t("Continue your daily practice", "Tiếp tục bài luyện tập hôm nay")}
                 </h1>
                 {nextComp && (
-                  <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                    {t("Skill:", "Kỹ năng:")}{" "}
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                     <strong className="text-[var(--text-primary)]">
                       {skillName(nextComp.skill)}
                     </strong>{" "}
                     ·{" "}
                     {t(
-                      "4 short interactive exercises with instant AI feedback.",
-                      "Gồm 4 câu ngắn • AI chấm điểm và giải thích tiếng Việt ngay.",
+                      "Short concept brief + 4 interactive questions with live Luma Tutor.",
+                      "Giảng nhanh công thức + 4 câu tương tác cùng Gia sư Luma sửa lỗi trực tiếp.",
                     )}
                   </p>
                 )}
@@ -484,12 +483,12 @@ export function CoachStudioScreen({
                 type="button"
                 disabled={startSessionMutation.isPending}
                 onClick={() => startSessionMutation.mutate(undefined)}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-4 text-base font-bold text-white shadow-sm transition hover:bg-[#3F6A58] disabled:opacity-50"
+                className="btn-primary mt-7 inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-[15.5px] font-extrabold shadow-sm transition hover:brightness-105 disabled:opacity-50"
               >
                 {startSessionMutation.isPending ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
-                  <Play className="h-5 w-5" />
+                  <Play className="h-5 w-5 fill-current" />
                 )}
                 {t("Start This Lesson", "Bắt đầu học bài này")}
                 <ArrowRight className="h-4 w-4" />
