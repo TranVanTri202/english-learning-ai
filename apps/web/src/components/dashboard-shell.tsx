@@ -63,7 +63,10 @@ import { TranslationScreen } from "@/components/translation-screen";
 import { VocabularyScreen } from "@/components/vocabulary-screen";
 import { WritingScreen } from "@/components/writing-screen";
 import { TodayHome } from "@/components/today-home";
-import { CoachStudioScreen } from "@/components/coach-studio/coach-studio-screen";
+import {
+  CoachStudioScreen,
+  type CoachStudioSection,
+} from "@/components/coach-studio/coach-studio-screen";
 import { apiClient } from "@/lib/api";
 import { playSuccessSound } from "@/lib/sound-effects";
 import { speakText } from "@/lib/speech";
@@ -82,7 +85,10 @@ const COACH_V3_ENABLED = process.env.NEXT_PUBLIC_COACH_V3_ENABLED !== "false";
 
 type NavTabId =
   | "overview"
-  | "coach-studio"
+  | "coach-today"
+  | "coach-roadmap"
+  | "coach-exam"
+  | "coach-mistakes"
   | "create"
   | "listening"
   | "speaking"
@@ -241,7 +247,10 @@ export function DashboardShell() {
     setStudiedSeconds((prev) => Math.max(prev, dbSeconds));
 
     const activeStudyTabs: NavTabId[] = [
-      "coach-studio",
+      "coach-today",
+      "coach-roadmap",
+      "coach-exam",
+      "coach-mistakes",
       "listening",
       "speaking",
       "reading",
@@ -591,15 +600,6 @@ export function DashboardShell() {
       label: t("LEARN", "HỌC TẬP"),
       items: [
         { id: "overview" as const, label: t("Today", "Hôm nay"), icon: Home },
-        ...(COACH_V3_ENABLED
-          ? [
-              {
-                id: "coach-studio" as const,
-                label: t("Coach Studio", "Coach Studio"),
-                icon: Sparkles,
-              },
-            ]
-          : []),
         { id: "listening" as const, label: t("Listening", "Luyện nghe"), icon: Headphones },
         { id: "speaking" as const, label: t("Speaking", "Giao tiếp AI"), icon: Mic },
         { id: "toeic" as const, label: t("TOEIC", "Luyện TOEIC"), icon: Award },
@@ -619,7 +619,10 @@ export function DashboardShell() {
 
   const pageTitleMap: Record<NavTabId, string> = {
     overview: t("Overview", "Tổng quan"),
-    "coach-studio": t("Luma Coach Studio v3.1", "Luma Coach Studio v3.1"),
+    "coach-today": t("Today's AI 1-on-1 Lesson", "Học hôm nay (AI 1-1)"),
+    "coach-roadmap": t("My Learning Roadmap", "Lộ trình của tôi"),
+    "coach-exam": t("Level-Up Exam Center", "Phòng thi lên trình"),
+    "coach-mistakes": t("Mistakes & FSRS Reviews", "Sổ lỗi & Ôn tập"),
     create: t("Create Lesson", "Tạo bài học mới"),
     listening: t("Listening & Lessons", "Luyện nghe & Bài học"),
     speaking: t("AI Speaking Roleplay", "Giao tiếp AI (Roleplay)"),
@@ -675,7 +678,10 @@ export function DashboardShell() {
     if (typeof window === "undefined") return;
     const validTabs = new Set<NavTabId>([
       "overview",
-      "coach-studio",
+      "coach-today",
+      "coach-roadmap",
+      "coach-exam",
+      "coach-mistakes",
       "create",
       "listening",
       "speaking",
@@ -905,45 +911,105 @@ export function DashboardShell() {
 
   const isPandaShell = Boolean(user) && !isListeningFocus;
 
+  const coachProfileQuery = useQuery({
+    queryKey: ["coach-v3-profile", user?.id],
+    queryFn: () => apiClient.getCoachProfile(),
+    enabled: Boolean(user) && COACH_V3_ENABLED,
+    staleTime: 60_000,
+  });
+
+  const isGuidedCoachMode =
+    COACH_V3_ENABLED && coachProfileQuery.data?.mode === "GUIDED";
+
+  const coachModeMutation = useMutation({
+    mutationFn: (mode: "GUIDED" | "FREE") =>
+      apiClient.updateCoachProfile({ mode }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["coach-v3-profile", user?.id], updated);
+      void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
+      if (updated.mode === "GUIDED") {
+        selectTab("coach-today");
+        showToast(
+          t(
+            "Switched to AI 1-on-1 Guided Mode",
+            "Đã chuyển sang chế độ AI Kèm 1-1!",
+          ),
+        );
+      } else {
+        selectTab("overview");
+        showToast(
+          t(
+            "Switched to Free Study Mode",
+            "Đã chuyển sang chế độ Tự học tự do!",
+          ),
+        );
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!coachProfileQuery.data) return;
+    if (coachProfileQuery.data.mode === "GUIDED" && activeTab === "overview") {
+      setActiveTab("coach-today");
+    } else if (
+      coachProfileQuery.data.mode === "FREE" &&
+      activeTab.startsWith("coach-")
+    ) {
+      setActiveTab("overview");
+    }
+  }, [coachProfileQuery.data?.mode, activeTab]);
+
   const pandaSidebarSections: Array<{
     title?: string;
     items: Array<{ id: NavTabId; label: string; icon: typeof Home; badge?: number }>;
-  }> = [
-    {
-      items: [
-        { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
-        ...(COACH_V3_ENABLED
-          ? [{ id: "coach-studio" as const, label: t("Coach Studio", "Coach Studio"), icon: Sparkles }]
-          : []),
-        { id: "progress", label: t("My Progress", "Tiến độ học tập"), icon: BarChart3 },
-      ],
-    },
-    {
-      title: t("SKILLS", "KỸ NĂNG"),
-      items: [
-        { id: "listening", label: t("Listening", "Luyện nghe"), icon: Headphones },
-        { id: "speaking", label: t("Speaking", "Giao tiếp"), icon: Mic },
-        { id: "reading", label: t("Reading", "Luyện đọc"), icon: BookOpen },
-        { id: "writing", label: t("Writing", "Luyện viết"), icon: PenTool },
-        { id: "translation", label: t("Translation", "Luyện dịch"), icon: Languages },
-        { id: "grammar", label: t("Grammar", "Ngữ pháp"), icon: Layers },
-      ],
-    },
-    {
-      title: t("REVIEW", "ÔN TẬP"),
-      items: [
-        { id: "vocabulary", label: t("Vocabulary", "Từ vựng"), icon: BookOpen },
-      ],
-    },
-    {
-      title: t("EXAMS", "LUYỆN THI"),
-      items: [{ id: "toeic", label: "TOEIC", icon: Award }],
-    },
-  ];
+  }> = isGuidedCoachMode
+    ? [
+        {
+          title: t("AI 1-ON-1 TUTOR", "AI KÈM 1-1"),
+          items: [
+            { id: "coach-today", label: t("Today's Lesson", "Học hôm nay"), icon: Sparkles },
+            { id: "coach-roadmap", label: t("My Roadmap", "Lộ trình của tôi"), icon: BookOpen },
+            { id: "coach-exam", label: t("Level-Up Exams", "Phòng thi lên trình"), icon: Award },
+            { id: "coach-mistakes", label: t("Mistakes & FSRS", "Sổ lỗi & Ôn tập"), icon: RotateCcw },
+          ],
+        },
+      ]
+    : [
+        {
+          items: [
+            { id: "overview", label: t("Today", "Hôm nay"), icon: Home },
+            { id: "progress", label: t("My Progress", "Tiến độ học tập"), icon: BarChart3 },
+          ],
+        },
+        {
+          title: t("SKILLS", "KỸ NĂNG"),
+          items: [
+            { id: "listening", label: t("Listening", "Luyện nghe"), icon: Headphones },
+            { id: "speaking", label: t("Speaking", "Giao tiếp"), icon: Mic },
+            { id: "reading", label: t("Reading", "Luyện đọc"), icon: BookOpen },
+            { id: "writing", label: t("Writing", "Luyện viết"), icon: PenTool },
+            { id: "translation", label: t("Translation", "Luyện dịch"), icon: Languages },
+            { id: "grammar", label: t("Grammar", "Ngữ pháp"), icon: Layers },
+          ],
+        },
+        {
+          title: t("REVIEW", "ÔN TẬP"),
+          items: [
+            { id: "vocabulary", label: t("Vocabulary", "Từ vựng"), icon: BookOpen },
+          ],
+        },
+        {
+          title: t("EXAMS", "LUYỆN THI"),
+          items: [{ id: "toeic", label: "TOEIC", icon: Award }],
+        },
+      ];
 
   const pandaBreadcrumbLabel: Record<NavTabId, string> = {
     overview: t("Today", "Hôm nay"),
-    "coach-studio": t("Coach Studio", "Coach Studio v3.1"),
+    "coach-today": t("Today's Lesson", "Học hôm nay"),
+    "coach-roadmap": t("My Roadmap", "Lộ trình của tôi"),
+    "coach-exam": t("Level-Up Exams", "Phòng thi lên trình"),
+    "coach-mistakes": t("Mistakes & FSRS", "Sổ lỗi & Ôn tập"),
     progress: t("My Progress", "Tiến độ học tập"),
     listening: t("Listening", "Luyện nghe"),
     speaking: t("Speaking", "Giao tiếp"),
@@ -1127,12 +1193,20 @@ export function DashboardShell() {
               <div className="hidden lg:flex items-center gap-2 text-[13.5px]">
                 <button
                   type="button"
-                  onClick={() => selectTab("overview")}
+                  onClick={() => selectTab(isGuidedCoachMode ? "coach-today" : "overview")}
                   className="inline-flex items-center gap-1.5 font-medium transition hover:opacity-80"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  <Home className="w-4 h-4" />
-                  <span>{t("Learning", "Học tập")}</span>
+                  {isGuidedCoachMode ? (
+                    <Sparkles className="w-4 h-4 text-[#4E7E6A]" />
+                  ) : (
+                    <Home className="w-4 h-4" />
+                  )}
+                  <span>
+                    {isGuidedCoachMode
+                      ? t("AI 1-on-1", "AI Kèm 1-1")
+                      : t("Free Study", "Tự học tự do")}
+                  </span>
                 </button>
                 <span style={{ color: "var(--text-muted)" }}>/</span>
                 <span className="font-bold" style={{ color: "var(--brand-primary-text)" }}>
@@ -1143,6 +1217,36 @@ export function DashboardShell() {
 
             {/* Right Actions — Unified Cohesive Pill Cluster */}
             <div className="flex items-center gap-2 shrink-0">
+              {user && COACH_V3_ENABLED && (
+                <button
+                  type="button"
+                  onClick={() => selectTab("settings")}
+                  className="hidden sm:inline-flex h-9 items-center gap-1.5 px-3 rounded-full border text-[11.5px] font-bold transition hover:opacity-90"
+                  style={{
+                    backgroundColor: isGuidedCoachMode
+                      ? "rgba(78, 126, 106, 0.14)"
+                      : "var(--bg-surface)",
+                    borderColor: isGuidedCoachMode
+                      ? "rgba(78, 126, 106, 0.4)"
+                      : "var(--border-subtle)",
+                    color: isGuidedCoachMode
+                      ? "var(--brand-primary-text)"
+                      : "var(--text-secondary)",
+                  }}
+                  title={t("Change learning mode in Settings", "Đổi chế độ học trong Cài đặt")}
+                >
+                  {isGuidedCoachMode ? (
+                    <Sparkles className="h-3.5 w-3.5 text-[#4E7E6A]" />
+                  ) : (
+                    <Layers className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isGuidedCoachMode
+                      ? t("AI 1-on-1 Mode", "AI Kèm 1-1")
+                      : t("Free Study Mode", "Tự học tự do")}
+                  </span>
+                </button>
+              )}
               {user && (
                 <div className="relative hidden md:block">
                   <button
@@ -1494,18 +1598,26 @@ export function DashboardShell() {
             </div>
           ) : (
             <>
-              {activeTab !== "overview" && activeTab !== "coach-studio" && !isMobileFocusLesson && (
-                <AiGuidedBar
-                  t={t}
-                  activeTab={activeTab}
-                  onNavigate={(tab) => selectTab(tab)}
-                  onToast={showToast}
-                />
-              )}
-              {activeTab === "coach-studio" && COACH_V3_ENABLED ? (
+              {!isGuidedCoachMode &&
+                activeTab !== "overview" &&
+                !activeTab.startsWith("coach-") &&
+                !isMobileFocusLesson && (
+                  <AiGuidedBar
+                    t={t}
+                    activeTab={activeTab}
+                    onNavigate={(tab) => selectTab(tab)}
+                    onToast={showToast}
+                  />
+                )}
+              {(activeTab === "coach-today" ||
+                activeTab === "coach-roadmap" ||
+                activeTab === "coach-exam" ||
+                activeTab === "coach-mistakes") &&
+              COACH_V3_ENABLED ? (
                 <CoachStudioScreen
                   lang={lang === UiLanguage.VI ? "vi" : "en"}
-                  onSwitchToFreeStudy={() => selectTab("overview")}
+                  section={activeTab.replace("coach-", "") as CoachStudioSection}
+                  onNavigateSection={(sec) => selectTab(`coach-${sec}` as NavTabId)}
                 />
               ) : activeTab === "overview" ? (
             <div className="w-full">
@@ -2586,6 +2698,88 @@ export function DashboardShell() {
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
                   {t("Account & Preferences", "Tài khoản & Cài đặt")}
                 </h1>
+
+                {/* Learning Mode Selector (AI 1-on-1 Guided vs Free Study) */}
+                {COACH_V3_ENABLED && (
+                  <div className="luma-card p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold">
+                          {t("Learning Mode", "Phương pháp học tập")}
+                        </h2>
+                        <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                          {t(
+                            "Choose how Luma organizes your workspace, sidebar, and daily lessons.",
+                            "Chọn cách Luma bố trí giao diện, thanh menu bên trái và lộ trình học cho bạn.",
+                          )}
+                        </p>
+                      </div>
+                      {coachModeMutation.isPending && (
+                        <Loader2 className="w-4 h-4 animate-spin text-[#4E7E6A]" />
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      <button
+                        type="button"
+                        disabled={coachModeMutation.isPending}
+                        onClick={() => coachModeMutation.mutate("GUIDED")}
+                        className={`rounded-2xl border-2 p-4 text-left transition ${
+                          isGuidedCoachMode
+                            ? "border-[#4E7E6A] bg-[#6B9D89]/12 shadow-sm"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[#6B9D89]/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-sm font-extrabold">
+                            <Sparkles className="w-4 h-4 text-[#4E7E6A]" />
+                            {t("AI 1-on-1 Guided Coach", "AI Kèm 1-1 (Có lộ trình)")}
+                          </span>
+                          {isGuidedCoachMode && (
+                            <span className="rounded-full bg-[#4E7E6A] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                              {t("Active", "Đang dùng")}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          {t(
+                            "Clean 4-item sidebar (Today's Lesson, Roadmap, Exam Center, Mistakes). AI tests your level, picks each lesson, teaches when you miss, and unlocks Level-Up exams.",
+                            "Giao diện tối giản 4 mục (Học hôm nay, Lộ trình, Phòng thi, Sổ lỗi). AI test đầu vào, chọn sẵn bài học mỗi ngày, giảng lại khi sai và mở phòng thi lên trình.",
+                          )}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={coachModeMutation.isPending}
+                        onClick={() => coachModeMutation.mutate("FREE")}
+                        className={`rounded-2xl border-2 p-4 text-left transition ${
+                          !isGuidedCoachMode
+                            ? "border-[#4E7E6A] bg-[#6B9D89]/12 shadow-sm"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[#6B9D89]/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-sm font-extrabold">
+                            <Layers className="w-4 h-4 text-[#5E5696]" />
+                            {t("Free Study Studio", "Tự học tự do (Toàn bộ công cụ)")}
+                          </span>
+                          {!isGuidedCoachMode && (
+                            <span className="rounded-full bg-[#4E7E6A] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                              {t("Active", "Đang dùng")}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          {t(
+                            "Classic full sidebar with direct access to Listening, Speaking, Reading, Writing, Translation, Grammar, Vocabulary, and TOEIC whenever you want.",
+                            "Giữ nguyên giao diện đầy đủ cũ: tự do mở ngay Luyện nghe, Giao tiếp, Đọc, Viết, Dịch, Ngữ pháp, Từ vựng và TOEIC bất cứ lúc nào.",
+                          )}
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                   {/* Left Column (5 cols): Account Profile & Appearance */}

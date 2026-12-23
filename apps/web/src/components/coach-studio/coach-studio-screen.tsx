@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   BookOpenCheck,
   CheckCircle2,
   Clock,
   Compass,
-  Layers,
+  FileBarChart2,
   Loader2,
   Lock,
   Mic,
@@ -28,12 +29,13 @@ import { CoachExamRoom } from "./coach-exam-room";
 import { CoachPlacementView } from "./coach-placement-view";
 import { CoachSessionPlayer } from "./coach-session-player";
 
+export type CoachStudioSection = "today" | "roadmap" | "exam" | "mistakes";
+
 interface CoachStudioScreenProps {
   lang: "en" | "vi";
-  onSwitchToFreeStudy?: () => void;
+  section: CoachStudioSection;
+  onNavigateSection: (next: CoachStudioSection) => void;
 }
-
-type StudioView = "roadmap" | "placement" | "session" | "exam" | "mistakes" | "graduation";
 
 const TRACK_OPTIONS = [
   { code: "cefr-core", vi: "CEFR Lõi (A1–C2)", en: "CEFR Core (A1–C2)" },
@@ -72,26 +74,28 @@ const STATUS_LABELS: Record<string, { vi: string; en: string }> = {
 };
 
 const VERIFICATION_LABELS: Record<string, { vi: string; en: string }> = {
-  UNVERIFIED: { vi: "Chưa xác thực", en: "Unverified" },
+  UNVERIFIED: { vi: "Chưa đánh giá đầu vào", en: "Not placed yet" },
   PARTIALLY_VERIFIED: { vi: "Xác thực một phần (Không Micro)", en: "Partially Verified" },
   FULLY_VERIFIED: { vi: "Đã xác thực đầy đủ", en: "Fully Verified" },
 };
 
 export function CoachStudioScreen({
   lang,
-  onSwitchToFreeStudy,
+  section,
+  onNavigateSection,
 }: CoachStudioScreenProps) {
   const t = (en: string, vi: string) => (lang === "vi" ? vi : en);
   const queryClient = useQueryClient();
 
-  const [view, setView] = useState<StudioView>("roadmap");
   const [levelFilter, setLevelFilter] = useState<CefrLevel | "ALL">("ALL");
   const [skillFilter, setSkillFilter] = useState<CoachSkillDto | "ALL">("ALL");
   const [activeSession, setActiveSession] = useState<CoachSessionDto | null>(null);
+  const [placementOpen, setPlacementOpen] = useState(false);
+  const [showGraduation, setShowGraduation] = useState(false);
   const [examConfig, setExamConfig] = useState<{
     examType: "LEVEL_UP" | "CHALLENGE" | "WEEKLY_CHECK" | "SUPPLEMENTAL_SPEAKING";
     targetLevel: CefrLevel;
-  }>({ examType: "LEVEL_UP", targetLevel: "A1" });
+  } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const roadmapQuery = useQuery({
@@ -102,19 +106,19 @@ export function CoachStudioScreen({
   const mistakesQuery = useQuery({
     queryKey: ["coach-v3-mistakes"],
     queryFn: () => apiClient.listCoachMistakes(),
-    enabled: view === "mistakes",
+    enabled: section === "mistakes",
   });
 
   const reviewsQuery = useQuery({
     queryKey: ["coach-v3-due-reviews"],
     queryFn: () => apiClient.listCoachDueReviews(),
-    enabled: view === "mistakes",
+    enabled: section === "mistakes",
   });
 
   const graduationQuery = useQuery({
     queryKey: ["coach-v3-graduation"],
     queryFn: () => apiClient.getCoachGraduationReport(),
-    enabled: view === "graduation",
+    enabled: section === "exam" && showGraduation,
   });
 
   const trackMutation = useMutation({
@@ -127,17 +131,6 @@ export function CoachStudioScreen({
     },
   });
 
-  const modeMutation = useMutation({
-    mutationFn: (mode: "GUIDED" | "FREE") =>
-      apiClient.updateCoachProfile({ mode }),
-    onSuccess: (updated) => {
-      void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
-      if (updated.mode === "FREE" && onSwitchToFreeStudy) {
-        onSwitchToFreeStudy();
-      }
-    },
-  });
-
   const startSessionMutation = useMutation({
     mutationFn: (focusCompetencyCode?: string) =>
       apiClient.createNextCoachSession({
@@ -147,7 +140,6 @@ export function CoachStudioScreen({
     onSuccess: (sess) => {
       setActionError(null);
       setActiveSession(sess);
-      setView("session");
     },
     onError: (err) => {
       setActionError(
@@ -158,15 +150,21 @@ export function CoachStudioScreen({
     },
   });
 
-  const refreshRoadmap = () => {
+  const refreshAll = () => {
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-roadmap"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-mistakes"] });
     void queryClient.invalidateQueries({ queryKey: ["coach-v3-due-reviews"] });
+    void queryClient.invalidateQueries({ queryKey: ["coach-v3-graduation"] });
   };
+
+  const skillName = (sk: string) =>
+    lang === "vi" ? (SKILL_LABELS[sk]?.vi ?? sk) : (SKILL_LABELS[sk]?.en ?? sk);
+  const statusName = (st: string) =>
+    lang === "vi" ? (STATUS_LABELS[st]?.vi ?? st) : (STATUS_LABELS[st]?.en ?? st);
 
   if (roadmapQuery.isLoading) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center">
+      <div className="flex min-h-[340px] items-center justify-center">
         <Loader2 className="h-7 w-7 animate-spin text-[#4E7E6A]" />
       </div>
     );
@@ -174,15 +172,13 @@ export function CoachStudioScreen({
 
   if (roadmapQuery.isError || !roadmapQuery.data) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-center">
+      <div className="mx-auto max-w-lg rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-center">
         <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
         <h3 className="mt-3 text-base font-bold text-[var(--text-primary)]">
-          {t("Coach Studio could not load", "Chưa tải được Luma Coach Studio")}
+          {t("Could not load AI 1-on-1 Coach", "Chưa tải được dữ liệu AI Kèm 1-1")}
         </h3>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          {roadmapQuery.error instanceof Error
-            ? roadmapQuery.error.message
-            : t("Make sure the A1–A2 curriculum is seeded.", "Hãy đảm bảo giáo trình A1–A2 đã được seed trên server.")}
+          {roadmapQuery.error instanceof Error ? roadmapQuery.error.message : ""}
         </p>
         <button
           type="button"
@@ -199,508 +195,303 @@ export function CoachStudioScreen({
   const roadmap = roadmapQuery.data;
   const { profile, masteryGate } = roadmap;
 
-  const filteredCompetencies = roadmap.competencies.filter((c) => {
-    if (levelFilter !== "ALL" && c.cefrLevel !== levelFilter) return false;
-    if (skillFilter !== "ALL" && c.skill !== skillFilter) return false;
-    return true;
-  });
-
-  return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-12">
-      {/* Studio Top Header + Guided/Free Study Switch */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-semibold text-[#4E7E6A] dark:text-[#8EC5AE]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Luma Coach Studio v3.1 · {roadmap.curriculumVersion}
-          </div>
-          <h1 className="mt-2 text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-            {t("Mastery-Based CEFR Roadmap (A1–A2)", "Lộ trình Làm chủ Năng lực CEFR (A1–A2)")}
-          </h1>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            {t("Verified:", "Đã xác thực:")} <strong>{profile.verifiedLevel}</strong> ·{" "}
-            {t("Learning:", "Đang học:")} <strong>{profile.learningLevel}</strong> ·{" "}
-            {t("Target:", "Mục tiêu:")} <strong>{profile.targetLevel}</strong> ·{" "}
-            <span>
-              {lang === "vi"
-                ? (VERIFICATION_LABELS[profile.verificationStatus]?.vi ?? profile.verificationStatus)
-                : (VERIFICATION_LABELS[profile.verificationStatus]?.en ?? profile.verificationStatus)}
-            </span>
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setView("placement")}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
-          >
-            <Compass className="h-3.5 w-3.5 text-[#5E5696]" />
-            {profile.verificationStatus === "UNVERIFIED"
-              ? t("Start Placement", "Đánh giá đầu vào")
-              : t("Retake Placement", "Đánh giá lại")}
-          </button>
-
-          <button
-            type="button"
-            disabled={modeMutation.isPending}
-            onClick={() =>
-              modeMutation.mutate(profile.mode === "GUIDED" ? "FREE" : "GUIDED")
-            }
-            className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-semibold transition ${
-              profile.mode === "FREE"
-                ? "border-[#4E7E6A] bg-[#6B9D89]/15 text-[#3E6A58] dark:text-[#8EC5AE]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            {profile.mode === "GUIDED"
-              ? t("Switch to Free Study", "Chuyển sang Tự học tự do")
-              : t("Enable Guided Coach Mode", "Bật lại chế độ Guided Coach")}
-          </button>
-        </div>
+  // Full-focus overlays: Active Learning Session or Placement Flow
+  if (activeSession) {
+    return (
+      <div className="pb-12">
+        <CoachSessionPlayer
+          key={activeSession.id}
+          lang={lang}
+          session={activeSession}
+          onSessionUpdated={(s) => setActiveSession(s)}
+          onSessionFinished={() => {
+            refreshAll();
+            setActiveSession(null);
+          }}
+        />
       </div>
+    );
+  }
 
-      {/* Global error banner visible on every sub-tab */}
-      {actionError && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
-          <span>{actionError}</span>
-          <button
-            type="button"
-            onClick={() => setActionError(null)}
-            className="font-bold underline"
-          >
-            {t("Dismiss", "Đóng")}
-          </button>
-        </div>
-      )}
-
-      {/* Sub-navigation bar */}
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { id: "roadmap", en: "Roadmap Hub", vi: "Lộ trình & Mastery" },
-            { id: "session", en: "Learning Session", vi: "Phiên luyện tập" },
-            { id: "exam", en: "Exam Room", vi: "Phòng thi CEFR" },
-            {
-              id: "mistakes",
-              en: `Mistakes (${roadmap.activeMistakeCount}) & Reviews (${roadmap.dueReviewCount})`,
-              vi: `Sổ lỗi (${roadmap.activeMistakeCount}) & Ôn FSRS (${roadmap.dueReviewCount})`,
-            },
-            {
-              id: "graduation",
-              en: "Graduation Report",
-              vi: "Báo cáo tốt nghiệp chặng",
-            },
-          ] as Array<{ id: StudioView; en: string; vi: string }>
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setView(tab.id)}
-            className={`rounded-2xl px-4 py-2 text-xs font-semibold transition ${
-              view === tab.id
-                ? "bg-[#4E7E6A] text-white shadow-sm"
-                : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            {lang === "vi" ? tab.vi : tab.en}
-          </button>
-        ))}
-      </div>
-
-      {/* Track Switcher (CEFR Core A1-C2 + 4 Specialized Tracks) */}
-      <div className="flex flex-wrap items-center gap-2">
-        {TRACK_OPTIONS.map((tr) => (
-          <button
-            key={tr.code}
-            type="button"
-            disabled={trackMutation.isPending}
-            onClick={() => trackMutation.mutate(tr.code)}
-            className={`rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition ${
-              roadmap.curriculumCode === tr.code
-                ? "bg-[#5E5696] text-white shadow-sm"
-                : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            {lang === "vi" ? tr.vi : tr.en}
-          </button>
-        ))}
-      </div>
-
-      {/* VIEW: STAGE GRADUATION REPORT */}
-      {view === "graduation" && (
-        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
-          {graduationQuery.isLoading ? (
-            <Loader2 className="h-6 w-6 animate-spin text-[#4E7E6A]" />
-          ) : graduationQuery.data ? (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                  {t("Stage Graduation Report", "Báo cáo Tốt nghiệp Chặng")} ·{" "}
-                  {graduationQuery.data.curriculumCode} ({graduationQuery.data.curriculumVersion})
-                </h2>
-                <span className="rounded-full bg-[#6B9D89]/20 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
-                  {graduationQuery.data.completionPct}% {t("Complete", "Hoàn thành")}
-                </span>
-              </div>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {graduationQuery.data.summaryVi}
-              </p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {Object.entries(graduationQuery.data.skillAverages).map(
-                  ([sk, avg]) => (
-                    <div
-                      key={sk}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
-                    >
-                      <div className="text-[11px] font-medium text-[var(--text-secondary)]">
-                        {lang === "vi"
-                          ? (SKILL_LABELS[sk]?.vi ?? sk)
-                          : (SKILL_LABELS[sk]?.en ?? sk)}
-                      </div>
-                      <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
-                        {avg}%
-                      </div>
-                    </div>
-                  ),
-                )}
-              </div>
-              <div className="pt-2">
-                <div className="text-xs font-semibold text-[var(--text-secondary)]">
-                  {t("Recommended Specialized Tracks:", "Gợi ý Lộ trình Chuyên sâu tiếp theo:")}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {graduationQuery.data.recommendedNextTracks.map((nt) => (
-                    <button
-                      key={nt.code}
-                      type="button"
-                      onClick={() => {
-                        trackMutation.mutate(nt.code);
-                        setView("roadmap");
-                      }}
-                      className="rounded-xl border border-[#4E7E6A]/40 bg-[#6B9D89]/10 px-3 py-1.5 text-xs font-semibold text-[#3E6A58] hover:bg-[#6B9D89]/20 dark:text-[#8EC5AE]"
-                    >
-                      {lang === "vi" ? nt.titleVi : nt.titleEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      {/* VIEW: PLACEMENT */}
-      {view === "placement" && (
+  if (placementOpen) {
+    return (
+      <div className="pb-12">
         <CoachPlacementView
           lang={lang}
           onCompleted={() => {
-            refreshRoadmap();
-            setView("roadmap");
+            refreshAll();
+            setPlacementOpen(false);
           }}
-          onCancel={() => setView("roadmap")}
+          onCancel={() => setPlacementOpen(false)}
         />
-      )}
+      </div>
+    );
+  }
 
-      {/* VIEW: ACTIVE LEARNING SESSION */}
-      {view === "session" && (
-        <>
-          {activeSession ? (
-            <CoachSessionPlayer
-              key={activeSession.id}
-              lang={lang}
-              session={activeSession}
-              onSessionUpdated={(s) => setActiveSession(s)}
-              onSessionFinished={() => {
-                refreshRoadmap();
-                setActiveSession(null);
-                setView("roadmap");
-              }}
-            />
-          ) : (
-            <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center">
-              <BookOpenCheck className="mx-auto h-10 w-10 text-[#4E7E6A]" />
-              <h3 className="mt-3 text-lg font-bold text-[var(--text-primary)]">
-                {t("Ready for your next adaptive lesson?", "Sẵn sàng cho bài học thích ứng tiếp theo?")}
-              </h3>
-              <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                {t(
-                  "Luma Coach picks the highest-priority competency or due review automatically — unlimited study sessions.",
-                  "Luma Coach tự động chọn năng lực ưu tiên cao nhất hoặc bài ôn FSRS đến hạn — học tiếp không giới hạn.",
-                )}
-              </p>
-              <button
-                type="button"
-                disabled={startSessionMutation.isPending}
-                onClick={() => startSessionMutation.mutate(undefined)}
-                className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-3 text-sm font-semibold text-white hover:bg-[#3F6A58] disabled:opacity-50"
-              >
-                {startSessionMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Play className="h-4 w-4" />
-                )}
-                {t("Start Next Adaptive Lesson", "Bắt đầu bài học tiếp theo")}
-              </button>
+  const errorBanner = actionError ? (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+      <span>{actionError}</span>
+      <button
+        type="button"
+        onClick={() => setActionError(null)}
+        className="font-bold underline"
+      >
+        {t("Dismiss", "Đóng")}
+      </button>
+    </div>
+  ) : null;
+
+  // ============================================================================
+  // SECTION 1: HỌC HÔM NAY (Clean, uncluttered single-focus home for AI 1-on-1)
+  // ============================================================================
+  if (section === "today") {
+    const isUnverified = profile.verificationStatus === "UNVERIFIED";
+    const nextComp =
+      roadmap.competencies.find(
+        (c) =>
+          c.cefrLevel === profile.learningLevel &&
+          c.unlocked &&
+          c.status !== "MASTERED",
+      ) ?? roadmap.competencies[0];
+
+    return (
+      <div className="mx-auto max-w-3xl space-y-5 pb-12">
+        {errorBanner}
+
+        {/* Step 1 Banner if not placed yet */}
+        {isUnverified && (
+          <div className="rounded-3xl border-2 border-[#6B9D89]/40 bg-gradient-to-br from-[#6B9D89]/10 via-[var(--bg-card)] to-[#A6A1D9]/10 p-6 shadow-sm sm:p-7">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#4E7E6A]/15 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+              <Compass className="h-3.5 w-3.5" />
+              {t("Step 1 · Recommended First", "Bước 1 · Nên làm trước")}
             </div>
-          )}
-        </>
-      )}
+            <h2 className="mt-3 text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
+              {t("Take a 3-Minute Placement Check", "Làm bài test đầu vào (~3 phút)")}
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+              {t(
+                "AI will measure each of your 5 skills separately and build your exact starting roadmap — you can skip microphone if you're in a quiet place.",
+                "AI sẽ đo riêng từng kỹ năng (Nghe, Đọc, Ngữ pháp, Viết, Nói) để xếp đúng trình độ cho bạn — có hỗ trợ chế độ Không Micro nếu bạn đang ở nơi yên tĩnh.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPlacementOpen(true)}
+              className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6A58]"
+            >
+              <Sparkles className="h-4 w-4" />
+              {t("Start Placement Test", "Bắt đầu test đầu vào")}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
-      {/* VIEW: EXAM ROOM */}
-      {view === "exam" && (
-        <CoachExamRoom
-          key={`${examConfig.examType}-${examConfig.targetLevel}`}
-          lang={lang}
-          targetLevel={examConfig.targetLevel || masteryGate.level}
-          examType={examConfig.examType}
-          hasMicrophone={profile.hasMicrophone}
-          onFinished={() => {
-            refreshRoadmap();
-            setView("roadmap");
-          }}
-          onCancel={() => setView("roadmap")}
-        />
-      )}
-
-      {/* VIEW: MISTAKE BANK & DUE FSRS REVIEWS */}
-      {view === "mistakes" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              {t("Concept Mistake Bank", "Sổ lỗi khái niệm (Error Bank)")}
-            </h3>
-            {mistakesQuery.isLoading ? (
-              <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
-            ) : (mistakesQuery.data ?? []).length === 0 ? (
-              <p className="mt-3 text-xs text-[var(--text-secondary)]">
-                {t("No active concept mistakes tracked yet.", "Chưa có lỗi khái niệm nào được ghi nhận.")}
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {(mistakesQuery.data ?? []).map((m) => (
-                  <div
-                    key={m.id}
-                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[var(--text-primary)]">
-                        {m.conceptCode}
-                      </span>
-                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                        {m.status} · ×{m.occurrences}
-                      </span>
-                    </div>
-                    {m.explanationVi && (
-                      <p className="mt-1.5 text-[var(--text-secondary)]">
-                        {m.explanationVi}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+        {/* Primary Daily Lesson Focus Card */}
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+              <BookOpenCheck className="h-3.5 w-3.5" />
+              {t("Today's AI 1-on-1 Lesson", "Bài học AI chọn cho bạn hôm nay")}
+            </span>
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
+              CEFR {profile.learningLevel} → {profile.targetLevel} ·{" "}
+              {lang === "vi"
+                ? VERIFICATION_LABELS[profile.verificationStatus]?.vi
+                : VERIFICATION_LABELS[profile.verificationStatus]?.en}
+            </span>
           </div>
 
-          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
-            <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              {t("FSRS Due Reviews", "Lịch ôn tập FSRS đến hạn")}
-            </h3>
-            {reviewsQuery.isLoading ? (
-              <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
-            ) : (reviewsQuery.data ?? []).length === 0 ? (
-              <p className="mt-3 text-xs text-[var(--text-secondary)]">
-                {t("You are all caught up on spaced repetition reviews!", "Bạn đã hoàn thành hết các bài ôn FSRS đến hạn!")}
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {(reviewsQuery.data ?? []).map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
-                  >
-                    <div>
-                      <div className="font-bold text-[var(--text-primary)]">
-                        {r.targetKey}
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[var(--text-secondary)]">
-                        <Clock className="h-3 w-3" />
-                        {r.state} · reps {r.reps} · lapses {r.lapses}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => startSessionMutation.mutate(r.targetKey)}
-                      className="rounded-xl bg-[#4E7E6A] px-3 py-1.5 font-semibold text-white hover:bg-[#3F6A58]"
-                    >
-                      {t("Review", "Ôn ngay")}
-                    </button>
-                  </div>
-                ))}
-              </div>
+          <h1 className="mt-3 text-xl font-extrabold text-[var(--text-primary)] sm:text-2xl">
+            {nextComp
+              ? lang === "vi"
+                ? nextComp.canDoVi
+                : nextComp.canDoEn
+              : t("Continue your personalized lesson", "Tiếp tục bài học cá nhân hóa")}
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+            {masteryGate.weakestSkill
+              ? t(
+                  `AI prioritizes ${skillName(masteryGate.weakestSkill)} right now. Each lesson takes ~5 minutes with 3-tier guided hints.`,
+                  `AI đang ưu tiên kỹ năng ${skillName(masteryGate.weakestSkill)} cho bạn. Mỗi phiên học khoảng 5 phút, có 3 nấc gợi ý và giảng lại nếu làm sai.`,
+                )
+              : t(
+                  "Each lesson takes ~5 minutes with instant AI feedback.",
+                  "Mỗi phiên học khoảng 5 phút, chấm điểm và giải thích tiếng Việt ngay lập tức.",
+                )}
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={startSessionMutation.isPending}
+              onClick={() => startSessionMutation.mutate(undefined)}
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#4E7E6A] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#3F6A58] disabled:opacity-50"
+            >
+              {startSessionMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4" />
+              )}
+              {t("Start Lesson Now", "Bắt đầu học ngay")}
+            </button>
+
+            {!isUnverified && (
+              <button
+                type="button"
+                onClick={() => setPlacementOpen(true)}
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {t("Retake Placement", "Làm lại test đầu vào")}
+              </button>
             )}
           </div>
         </div>
-      )}
 
-      {/* VIEW: ROADMAP & MASTERY HUB */}
-      {view === "roadmap" && (
-        <>
-          {/* Mastery Gate Hero Card */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 lg:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-                  <ShieldCheck className="h-5 w-5 text-[#4E7E6A]" />
-                  {t(
-                    `CEFR ${masteryGate.level} Mastery Gate`,
-                    `Cổng Mastery lên cấp CEFR ${masteryGate.level}`,
-                  )}
-                </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    masteryGate.readyForLevelUpExam
-                      ? "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]"
-                      : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                  }`}
-                >
-                  {masteryGate.readyForLevelUpExam
-                    ? t("Unlocked — Ready for Exam", "Đã mở khóa — Sẵn sàng thi")
-                    : t("In Progress", "Đang tích lũy Mastery")}
-                </span>
-              </div>
+        {/* Compact 3-stat Progress Strip */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => onNavigateSection("exam")}
+            className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-left transition hover:border-[#6B9D89]"
+          >
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>{t(`Level ${masteryGate.level} Mastery`, `Tiến độ lên cấp ${masteryGate.level}`)}</span>
+              <ShieldCheck className="h-4 w-4 text-[#4E7E6A]" />
+            </div>
+            <div className="mt-2 text-2xl font-extrabold text-[var(--text-primary)]">
+              {masteryGate.weightedCoveragePct}%
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+              <div
+                className="h-full rounded-full bg-[#4E7E6A]"
+                style={{ width: `${Math.min(100, masteryGate.weightedCoveragePct)}%` }}
+              />
+            </div>
+            <div className="mt-1.5 text-[11px] font-medium text-[#4E7E6A] dark:text-[#8EC5AE]">
+              {masteryGate.readyForLevelUpExam
+                ? t("Ready for Level-Up Exam →", "Đã mở khóa thi lên cấp →")
+                : t("Keep practicing to unlock exam", "Hoàn thành năng lực để mở khóa thi")}
+            </div>
+          </button>
 
-              <div className="mt-4">
-                <div className="flex justify-between text-xs font-medium text-[var(--text-secondary)]">
-                  <span>
-                    {t("Weighted Core Coverage", "Tỷ lệ phủ CORE có trọng số")}
-                  </span>
-                  <strong>{masteryGate.weightedCoveragePct}%</strong>
-                </div>
-                <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
-                  <div
-                    className="h-full rounded-full bg-[#4E7E6A] transition-all"
-                    style={{ width: `${Math.min(100, masteryGate.weightedCoveragePct)}%` }}
-                  />
-                </div>
-              </div>
+          <button
+            type="button"
+            onClick={() => onNavigateSection("mistakes")}
+            className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-left transition hover:border-[#A6A1D9]"
+          >
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>{t("Due FSRS Reviews", "Bài ôn FSRS đến hạn")}</span>
+              <Clock className="h-4 w-4 text-[#5E5696]" />
+            </div>
+            <div className="mt-2 text-2xl font-extrabold text-[var(--text-primary)]">
+              {roadmap.dueReviewCount}
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+              {roadmap.dueReviewCount > 0
+                ? t("Tap to review before forgetting →", "Bấm để ôn trước khi quên →")
+                : t("All caught up today!", "Hôm nay đã ôn xong hết!")}
+            </div>
+          </button>
 
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">
-                <span>
-                  CRITICAL:{" "}
-                  <strong className="text-[var(--text-primary)]">
-                    {masteryGate.criticalMasteredCount}/{masteryGate.criticalTotalCount}
-                  </strong>
-                </span>
-                {masteryGate.weakestSkill && (
-                  <span>
-                    {t("Weakest skill:", "Kỹ năng cần ưu tiên:")}{" "}
-                    <strong className="text-[var(--text-primary)]">
-                      {lang === "vi"
-                        ? (SKILL_LABELS[masteryGate.weakestSkill]?.vi ?? masteryGate.weakestSkill)
-                        : (SKILL_LABELS[masteryGate.weakestSkill]?.en ?? masteryGate.weakestSkill)}
-                    </strong>
-                  </span>
+          <button
+            type="button"
+            onClick={() => onNavigateSection("roadmap")}
+            className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-left transition hover:border-[#6B9D89]"
+          >
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>{t("Active Mistakes", "Lỗi cần sửa")}</span>
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+            </div>
+            <div className="mt-2 text-2xl font-extrabold text-[var(--text-primary)]">
+              {roadmap.activeMistakeCount}
+            </div>
+            <div className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+              {t("View full roadmap & skills →", "Xem toàn bộ lộ trình →")}
+            </div>
+          </button>
+        </div>
+
+        {roadmap.pendingVoiceCompetencyCodes.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-600/30 dark:bg-amber-950/30 dark:text-amber-200">
+            <span className="inline-flex items-center gap-2">
+              <Mic className="h-4 w-4 shrink-0" />
+              {t(
+                `${roadmap.pendingVoiceCompetencyCodes.length} Speaking skill(s) pending voice check.`,
+                `Bạn còn ${roadmap.pendingVoiceCompetencyCodes.length} kỹ năng Nói chờ bổ sung khi có micro.`,
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setExamConfig({
+                  examType: "SUPPLEMENTAL_SPEAKING",
+                  targetLevel: masteryGate.level,
+                });
+                onNavigateSection("exam");
+              }}
+              className="rounded-xl bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+            >
+              {t("Verify Speaking", "Bổ sung phần Nói")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // SECTION 2: LỘ TRÌNH CỦA TÔI (Track Switcher + Filtered Competencies)
+  // ============================================================================
+  if (section === "roadmap") {
+    const filteredCompetencies = roadmap.competencies.filter((c) => {
+      if (levelFilter !== "ALL" && c.cefrLevel !== levelFilter) return false;
+      if (skillFilter !== "ALL" && c.skill !== skillFilter) return false;
+      return true;
+    });
+
+    return (
+      <div className="mx-auto max-w-5xl space-y-5 pb-12">
+        {errorBanner}
+
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-extrabold text-[var(--text-primary)] sm:text-xl">
+                {t("My Learning Roadmap", "Lộ trình Học tập của tôi")}
+              </h1>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {t(
+                  "Choose CEFR Core (A1–C2) or switch to a Specialized Track anytime.",
+                  "Chọn lộ trình nền tảng CEFR (A1–C2) hoặc chuyển sang Chuyên đề bất cứ lúc nào.",
                 )}
-              </div>
-
-              {roadmap.pendingVoiceCompetencyCodes.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-600/30 dark:bg-amber-950/30 dark:text-amber-200">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Mic className="h-4 w-4" />
-                    {t(
-                      `${roadmap.pendingVoiceCompetencyCodes.length} Voice Speaking competency(ies) pending verification.`,
-                      `Còn ${roadmap.pendingVoiceCompetencyCodes.length} năng lực Nói chờ bổ sung micro.`,
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setExamConfig({
-                        examType: "SUPPLEMENTAL_SPEAKING",
-                        targetLevel: masteryGate.level,
-                      });
-                      setView("exam");
-                    }}
-                    className="rounded-xl bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700"
-                  >
-                    {t("Verify Speaking", "Bổ sung phần Nói")}
-                  </button>
-                </div>
-              )}
+              </p>
             </div>
-
-            {/* Quick Actions Card */}
-            <div className="flex flex-col justify-between gap-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
-              <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                  {t("Next Recommended Action", "Bước học tiếp theo")}
-                </h3>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {t(
-                    "Study continuously at your own pace with zero daily lockouts.",
-                    "Học liên tục không giới hạn theo đúng năng lực thực tế của bạn.",
-                  )}
-                </p>
-              </div>
-
-              {actionError && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                  {actionError}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  disabled={startSessionMutation.isPending}
-                  onClick={() => startSessionMutation.mutate(undefined)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#4E7E6A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#3F6A58] disabled:opacity-50"
-                >
-                  {startSessionMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Play className="h-4 w-4" />
-                  )}
-                  {t("Start Next Lesson", "Học bài tiếp theo")}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExamConfig({
-                      examType: "WEEKLY_CHECK",
-                      targetLevel: masteryGate.level,
-                    });
-                    setView("exam");
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
-                >
-                  <Clock className="h-3.5 w-3.5 text-[#5E5696]" />
-                  {t("Weekly Progress Check", "Kiểm tra tiến độ hàng tuần")}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExamConfig({
-                      examType: "LEVEL_UP",
-                      targetLevel: masteryGate.level,
-                    });
-                    setView("exam");
-                  }}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#4E7E6A] px-4 py-2 text-xs font-semibold text-[#4E7E6A] hover:bg-[#6B9D89]/10 dark:text-[#8EC5AE]"
-                >
-                  <Award className="h-4 w-4" />
-                  {t(`Take ${masteryGate.level} Level-Up Exam`, `Thi lên cấp CEFR ${masteryGate.level}`)}
-                </button>
-              </div>
-            </div>
+            <span className="rounded-full bg-[#6B9D89]/15 px-3 py-1 text-xs font-bold text-[#3E6A58] dark:text-[#8EC5AE]">
+              {roadmap.curriculumCode} · {roadmap.curriculumVersion}
+            </span>
           </div>
 
-          {/* Filters */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Track pills */}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {TRACK_OPTIONS.map((tr) => (
+              <button
+                key={tr.code}
+                type="button"
+                disabled={trackMutation.isPending}
+                onClick={() => trackMutation.mutate(tr.code)}
+                className={`rounded-2xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  roadmap.curriculumCode === tr.code
+                    ? "bg-[#5E5696] text-white shadow-sm"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {lang === "vi" ? tr.vi : tr.en}
+              </button>
+            ))}
+          </div>
+
+          {/* Level & Skill Filters */}
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4">
             {(["ALL", ...roadmap.supportedLevels] as const).map((lvl) => (
               <button
                 key={lvl}
@@ -709,10 +500,10 @@ export function CoachStudioScreen({
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
                   levelFilter === lvl
                     ? "bg-[#4E7E6A] text-white"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                 }`}
               >
-                {lvl === "ALL" ? t("All Levels", "Tất cả cấp độ") : `CEFR ${lvl}`}
+                {lvl === "ALL" ? t("All Levels", "Tất cả cấp") : lvl}
               </button>
             ))}
 
@@ -735,94 +526,369 @@ export function CoachStudioScreen({
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
                   skillFilter === sk
                     ? "bg-[#A6A1D9]/30 text-[#4F4789] dark:text-[#D1CEF5]"
-                    : "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
+                    : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                 }`}
               >
-                {sk === "ALL"
-                  ? t("All 5 Skills", "Đủ 5 kỹ năng")
-                  : lang === "vi"
-                    ? (SKILL_LABELS[sk]?.vi ?? sk)
-                    : (SKILL_LABELS[sk]?.en ?? sk)}
+                {sk === "ALL" ? t("All 5 Skills", "Đủ 5 kỹ năng") : skillName(sk)}
               </button>
             ))}
           </div>
+        </div>
 
-          {/* Competency Cards Grid */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {filteredCompetencies.map((comp) => (
-              <div
-                key={comp.code}
-                className="flex flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 transition hover:border-[#6B9D89]/60"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#5E5696] dark:text-[#C5C1F0]">
-                      {comp.cefrLevel} ·{" "}
-                      {lang === "vi"
-                        ? (SKILL_LABELS[comp.skill]?.vi ?? comp.skill)
-                        : (SKILL_LABELS[comp.skill]?.en ?? comp.skill)}{" "}
-                      · {comp.tier}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        STATUS_BADGE[comp.status] ?? STATUS_BADGE.NOT_STARTED
-                      }`}
-                    >
-                      {lang === "vi"
-                        ? (STATUS_LABELS[comp.status]?.vi ?? comp.status)
-                        : (STATUS_LABELS[comp.status]?.en ?? comp.status)}
-                    </span>
+        {/* Competency Cards */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {filteredCompetencies.map((comp) => (
+            <div
+              key={comp.code}
+              className="flex flex-col justify-between rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 transition hover:border-[#6B9D89]/60"
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#5E5696] dark:text-[#C5C1F0]">
+                    {comp.cefrLevel} · {skillName(comp.skill)}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      STATUS_BADGE[comp.status] ?? STATUS_BADGE.NOT_STARTED
+                    }`}
+                  >
+                    {statusName(comp.status)}
+                  </span>
+                </div>
+                <h4 className="mt-2 text-sm font-bold text-[var(--text-primary)]">
+                  {lang === "vi" ? comp.canDoVi : comp.canDoEn}
+                </h4>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {lang === "vi" ? comp.canDoEn : comp.canDoVi}
+                </p>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <div className="flex justify-between text-[11px] text-[var(--text-secondary)]">
+                    <span>Mastery</span>
+                    <strong>{comp.masteryScore}%</strong>
                   </div>
-
-                  <h4 className="mt-2 text-sm font-bold text-[var(--text-primary)]">
-                    {lang === "vi" ? comp.canDoVi : comp.canDoEn}
-                  </h4>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {lang === "vi" ? comp.canDoEn : comp.canDoVi}
-                  </p>
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+                    <div
+                      className="h-full rounded-full bg-[#6B9D89]"
+                      style={{ width: `${comp.masteryScore}%` }}
+                    />
+                  </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <div className="flex-1">
-                    <div className="flex justify-between text-[11px] text-[var(--text-secondary)]">
-                      <span>Mastery</span>
-                      <strong>{comp.masteryScore}%</strong>
-                    </div>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
-                      <div
-                        className="h-full rounded-full bg-[#6B9D89]"
-                        style={{ width: `${comp.masteryScore}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={!comp.unlocked || startSessionMutation.isPending}
-                    onClick={() => startSessionMutation.mutate(comp.code)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#3F6A58] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-secondary)]"
-                  >
-                    {comp.unlocked ? (
-                      comp.status === "MASTERED" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5" />
-                      )
+                <button
+                  type="button"
+                  disabled={!comp.unlocked || startSessionMutation.isPending}
+                  onClick={() => startSessionMutation.mutate(comp.code)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#4E7E6A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#3F6A58] disabled:bg-[var(--bg-surface)] disabled:text-[var(--text-secondary)]"
+                >
+                  {comp.unlocked ? (
+                    comp.status === "MASTERED" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
                     ) : (
-                      <Lock className="h-3.5 w-3.5" />
-                    )}
-                    {comp.unlocked
-                      ? comp.status === "MASTERED"
-                        ? t("Practice", "Ôn lại")
-                        : t("Study", "Học ngay")
-                      : t("Locked", "Chưa mở")}
-                  </button>
+                      <Play className="h-3.5 w-3.5" />
+                    )
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" />
+                  )}
+                  {comp.unlocked
+                    ? comp.status === "MASTERED"
+                      ? t("Practice", "Ôn lại")
+                      : t("Study", "Học ngay")
+                    : t("Locked", "Chưa mở")}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // SECTION 3: PHÒNG THI LÊN TRÌNH & BÁO CÁO TỐT NGHIỆP
+  // ============================================================================
+  if (section === "exam") {
+    if (examConfig) {
+      return (
+        <div className="pb-12">
+          <CoachExamRoom
+            key={`${examConfig.examType}-${examConfig.targetLevel}`}
+            lang={lang}
+            targetLevel={examConfig.targetLevel}
+            examType={examConfig.examType}
+            hasMicrophone={profile.hasMicrophone}
+            onFinished={() => {
+              refreshAll();
+              setExamConfig(null);
+            }}
+            onCancel={() => setExamConfig(null)}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="mx-auto max-w-4xl space-y-5 pb-12">
+        {errorBanner}
+
+        {/* Mastery Gate Status */}
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-base font-extrabold text-[var(--text-primary)]">
+              <Award className="h-5 w-5 text-[#4E7E6A]" />
+              {t(`CEFR ${masteryGate.level} Exam Center`, `Phòng thi Lên trình CEFR ${masteryGate.level}`)}
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-bold ${
+                masteryGate.readyForLevelUpExam
+                  ? "bg-[#6B9D89]/20 text-[#3E6A58] dark:text-[#8EC5AE]"
+                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              }`}
+            >
+              {masteryGate.readyForLevelUpExam
+                ? t("Level-Up Unlocked", "Đã mở khóa Thi lên cấp")
+                : t(`Mastery ${masteryGate.weightedCoveragePct}%`, `Đang tích lũy ${masteryGate.weightedCoveragePct}%`)}
+            </span>
+          </div>
+
+          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+            <div
+              className="h-full rounded-full bg-[#4E7E6A] transition-all"
+              style={{ width: `${Math.min(100, masteryGate.weightedCoveragePct)}%` }}
+            />
+          </div>
+
+          {masteryGate.blockingReasonsVi.length > 0 && (
+            <p className="mt-3 text-xs text-[var(--text-secondary)]">
+              {masteryGate.blockingReasonsVi.join(" · ")}
+            </p>
+          )}
+
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() =>
+                setExamConfig({ examType: "LEVEL_UP", targetLevel: masteryGate.level })
+              }
+              className="flex items-center justify-between rounded-2xl bg-[#4E7E6A] px-5 py-4 text-left text-white transition hover:bg-[#3F6A58]"
+            >
+              <div>
+                <div className="text-sm font-bold">
+                  {t(`CEFR ${masteryGate.level} Level-Up Exam`, `Thi lên cấp CEFR ${masteryGate.level}`)}
+                </div>
+                <div className="mt-0.5 text-xs text-white/80">
+                  {t("Isolated exam bank · Promotes verified level", "Ngân hàng đề thi riêng · Nâng trình chính thức")}
                 </div>
               </div>
-            ))}
+              <ArrowRight className="h-4 w-4 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExamConfig({ examType: "WEEKLY_CHECK", targetLevel: masteryGate.level })
+              }
+              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+            >
+              <div>
+                <div className="text-sm font-bold text-[var(--text-primary)]">
+                  {t("Weekly Progress Check", "Kiểm tra tiến độ hàng tuần")}
+                </div>
+                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {t("Quick 5-question checkup across skills", "5 câu kiểm tra nhanh độ nhớ dài hạn")}
+                </div>
+              </div>
+              <Clock className="h-4 w-4 shrink-0 text-[#5E5696]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExamConfig({ examType: "CHALLENGE", targetLevel: masteryGate.level })
+              }
+              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+            >
+              <div>
+                <div className="text-sm font-bold text-[var(--text-primary)]">
+                  {t("Fast-Track Challenge", "Thử thách vượt chặng")}
+                </div>
+                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {t("Prove mastery faster when you already know a topic", "Vượt nhanh chủ điểm nếu bạn đã nắm vững")}
+                </div>
+              </div>
+              <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setExamConfig({
+                  examType: "SUPPLEMENTAL_SPEAKING",
+                  targetLevel: masteryGate.level,
+                })
+              }
+              className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-left transition hover:border-[#6B9D89]"
+            >
+              <div>
+                <div className="text-sm font-bold text-[var(--text-primary)]">
+                  {t("Supplemental Voice Speaking", "Thi bổ sung kỹ năng Nói")}
+                </div>
+                <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {t("Upgrade from Partially Verified to Fully Verified", "Nâng cấp từ Xác thực một phần lên Đầy đủ")}
+                </div>
+              </div>
+              <Mic className="h-4 w-4 shrink-0 text-[#4E7E6A]" />
+            </button>
           </div>
-        </>
-      )}
+        </div>
+
+        {/* Toggleable Graduation Report */}
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+              <FileBarChart2 className="h-4 w-4 text-[#5E5696]" />
+              {t("Stage Graduation Report", "Báo cáo tốt nghiệp chặng")}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGraduation((v) => !v)}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#6B9D89]"
+            >
+              {showGraduation ? t("Hide Report", "Ẩn báo cáo") : t("View Report", "Xem báo cáo")}
+            </button>
+          </div>
+
+          {showGraduation && (
+            <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+              {graduationQuery.isLoading ? (
+                <Loader2 className="h-5 w-5 animate-spin text-[#4E7E6A]" />
+              ) : graduationQuery.data ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-[var(--text-secondary)]">
+                    {graduationQuery.data.summaryVi}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    {Object.entries(graduationQuery.data.skillAverages).map(
+                      ([sk, avg]) => (
+                        <div
+                          key={sk}
+                          className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
+                        >
+                          <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                            {skillName(sk)}
+                          </div>
+                          <div className="mt-1 text-lg font-bold text-[var(--text-primary)]">
+                            {avg}%
+                          </div>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // SECTION 4: SỔ LỖI & ÔN TẬP FSRS
+  // ============================================================================
+  return (
+    <div className="mx-auto max-w-5xl space-y-5 pb-12">
+      {errorBanner}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+            {t("Concept Mistake Bank", "Sổ lỗi hay mắc (Error Bank)")}
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            {t(
+              "Errors detected by AI are tracked until you master them in fresh contexts.",
+              "Các lỗi ngữ pháp/từ vựng AI phát hiện được lưu lại để luyện đến khi bạn hết mắc lỗi.",
+            )}
+          </p>
+          {mistakesQuery.isLoading ? (
+            <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
+          ) : (mistakesQuery.data ?? []).length === 0 ? (
+            <div className="mt-4 rounded-2xl bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-secondary)]">
+              {t("No active mistakes right now. Great job!", "Hiện chưa có lỗi nào cần sửa. Rất tốt!")}
+            </div>
+          ) : (
+            <div className="mt-4 space-y-2.5">
+              {(mistakesQuery.data ?? []).map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {m.conceptCode}
+                    </span>
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                      {m.status} · ×{m.occurrences}
+                    </span>
+                  </div>
+                  {m.explanationVi && (
+                    <p className="mt-1.5 text-[var(--text-secondary)]">
+                      {m.explanationVi}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm">
+          <h2 className="text-base font-extrabold text-[var(--text-primary)]">
+            {t("FSRS Spaced Repetition Due", "Lịch ôn tập FSRS đến hạn")}
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            {t(
+              "Review items right before your memory curve drops.",
+              "Ôn lại đúng thời điểm trước khi quên để khóa chặt trí nhớ dài hạn.",
+            )}
+          </p>
+          {reviewsQuery.isLoading ? (
+            <Loader2 className="mt-4 h-5 w-5 animate-spin text-[#4E7E6A]" />
+          ) : (reviewsQuery.data ?? []).length === 0 ? (
+            <div className="mt-4 rounded-2xl bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-secondary)]">
+              {t("All caught up on FSRS reviews!", "Bạn đã hoàn thành hết các bài ôn FSRS đến hạn!")}
+            </div>
+          ) : (
+            <div className="mt-4 space-y-2.5">
+              {(reviewsQuery.data ?? []).map((r) => (
+                <div
+                  key={r.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-[var(--text-primary)]">
+                      {r.targetKey}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[var(--text-secondary)]">
+                      <Clock className="h-3 w-3" />
+                      {r.state} · reps {r.reps} · lapses {r.lapses}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => startSessionMutation.mutate(r.targetKey)}
+                    className="rounded-xl bg-[#4E7E6A] px-3 py-1.5 font-semibold text-white hover:bg-[#3F6A58]"
+                  >
+                    {t("Review", "Ôn ngay")}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
