@@ -11,7 +11,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { MediaKind } from "@prisma/client";
 import type { Response } from "express";
 import { createReadStream, existsSync, mkdirSync, statSync } from "fs";
-import { dirname } from "path";
+import { readdir, stat, unlink, utimes } from "fs/promises";
+import { dirname, join } from "path";
 import { Readable } from "stream";
 import type { ReadableStream as NodeReadableStream } from "stream/web";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -97,6 +98,59 @@ export class MediaController {
     createReadStream(fullPath).pipe(res);
   }
 
+  /**
+   * LRU + TTL auto-cleanup for cached social MP4 files (`storage/lessons/:id/video.mp4`).
+   * Keeps disk usage bounded (default 500 MB cap, 7-day TTL) while preserving lesson DB/audio data.
+   */
+  private async pruneSocialVideoCache(excludePath?: string): Promise<void> {
+    try {
+      const maxMb = Number(process.env.MAX_SOCIAL_VIDEO_CACHE_MB ?? "500");
+      const maxBytes = Math.max(50, maxMb) * 1024 * 1024;
+      const ttlMs = 7 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+
+      const lessonsRoot = this.storageService.resolveSafePath("lessons");
+      if (!existsSync(lessonsRoot)) return;
+      const dirs = await readdir(lessonsRoot, { withFileTypes: true });
+      const entries: Array<{ path: string; size: number; mtimeMs: number }> = [];
+
+      for (const d of dirs) {
+        if (!d.isDirectory()) continue;
+        const vidPath = join(lessonsRoot, d.name, "video.mp4");
+        if (vidPath === excludePath || !existsSync(vidPath)) continue;
+        try {
+          const st = await stat(vidPath);
+          if (nowMs - st.mtimeMs > ttlMs) {
+            await unlink(vidPath).catch(() => undefined);
+          } else {
+            entries.push({ path: vidPath, size: st.size, mtimeMs: st.mtimeMs });
+          }
+        } catch {
+          // Ignore races
+        }
+      }
+
+      let totalBytes = entries.reduce((sum, e) => sum + e.size, 0);
+      if (excludePath && existsSync(excludePath)) {
+        try {
+          totalBytes += (await stat(excludePath)).size;
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (totalBytes <= maxBytes) return;
+      entries.sort((a, b) => a.mtimeMs - b.mtimeMs);
+      for (const entry of entries) {
+        if (totalBytes <= maxBytes) break;
+        await unlink(entry.path).catch(() => undefined);
+        totalBytes -= entry.size;
+      }
+    } catch {
+      // Best-effort background cleanup
+    }
+  }
+
   @Get(":lessonId/audio")
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
@@ -165,6 +219,8 @@ export class MediaController {
     const cachedRelPath = `lessons/${lessonId}/video.mp4`;
     const cachedFullPath = this.storageService.resolveSafePath(cachedRelPath);
     if (existsSync(cachedFullPath)) {
+      const now = new Date();
+      void utimes(cachedFullPath, now, now).catch(() => undefined);
       return this.streamFileWithRange(cachedFullPath, "video/mp4", range, res);
     }
 
@@ -184,6 +240,7 @@ export class MediaController {
       await this.storageService.ensureDir(`lessons/${lessonId}`);
       await this.urlSecurityService.downloadSocialVideoMp4(lesson.sourceUrl, cachedFullPath);
       if (existsSync(cachedFullPath)) {
+        void this.pruneSocialVideoCache(cachedFullPath);
         return this.streamFileWithRange(cachedFullPath, "video/mp4", range, res);
       }
       throw new NotFoundException(
