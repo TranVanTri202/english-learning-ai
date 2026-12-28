@@ -570,7 +570,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
         setLookupModalOpen(false);
         return;
       }
-      if (e.altKey && e.key.toLowerCase() === "r") {
+      if ((e.altKey || e.ctrlKey) && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
         repeatCurrentSentence();
         return;
