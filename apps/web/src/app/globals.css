@@ -669,3 +669,18 @@ body {
 .luma-audio-progress {
   animation: lumaAudioProgress 4.5s linear forwards;
 }
+
+/* Prevent iOS Safari auto-zoom on input focus and double-tap zoom on mobile */
+html,
+body {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
