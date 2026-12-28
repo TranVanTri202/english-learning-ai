@@ -577,12 +577,14 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
     if (currentTimeMs >= stopAtMs) {
       if (loopSentence) {
         const startMs = activeSentence.startMs ?? 0;
+        const preRollMs = isYouTube ? 180 : 80;
+        const loopStartSec = Math.max(0, (startMs - preRollMs) / 1000);
         if (isYouTube && ytControlsRef.current) {
-          ytControlsRef.current.seekToSeconds(Math.max(0, startMs / 1000), true);
+          ytControlsRef.current.seekToSeconds(loopStartSec, true);
         } else {
           const media = isRetainedVideo ? videoRef.current : audioRef.current;
           if (media) {
-            media.currentTime = startMs / 1000;
+            media.currentTime = loopStartSec;
             void media.play();
           }
         }
@@ -613,8 +615,19 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && lookupModalOpen) {
-        setLookupModalOpen(false);
+      if (e.key === "Escape") {
+        if (lookupModalOpen) {
+          setLookupModalOpen(false);
+          return;
+        }
+        if (mobileTranscriptOpen) {
+          setMobileTranscriptOpen(false);
+          return;
+        }
+      }
+      if ((e.altKey || e.ctrlKey) && !e.metaKey && !e.shiftKey && e.code === "Space") {
+        e.preventDefault();
+        togglePlayPause();
         return;
       }
       if ((e.altKey || e.ctrlKey) && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "r") {
