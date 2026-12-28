@@ -378,8 +378,10 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
     (index: number, autoPlay = true) => {
       const target = sentences[index];
       if (!target) return;
-      setCurrentIdx(index);
-      resetInteraction();
+      if (index !== currentIdx) {
+        setCurrentIdx(index);
+        resetInteraction();
+      }
       const ttsText = target.tokens
         .map((tk) => tk.display)
         .filter(Boolean)
@@ -411,7 +413,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
         speakText(ttsText, playbackRate);
       }
     },
-    [sentences, resetInteraction, isYouTube, isRetainedVideo, playbackRate],
+    [sentences, currentIdx, resetInteraction, isYouTube, isRetainedVideo, playbackRate],
   );
 
   const togglePlayPause = useCallback(() => {
