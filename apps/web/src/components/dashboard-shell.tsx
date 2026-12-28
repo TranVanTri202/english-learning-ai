@@ -137,6 +137,7 @@ export function DashboardShell() {
   const [newSubtitleText, setNewSubtitleText] = useState("");
   const [createUrlError, setCreateUrlError] = useState<string | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  const [deletingLessonIds, setDeletingLessonIds] = useState<string[]>([]);
   const [toeicFocused, setToeicFocused] = useState(false);
   const [speakingFocused, setSpeakingFocused] = useState(false);
   const [aiCoachHidden, setAiCoachHidden] = useState(false);
@@ -800,13 +801,13 @@ export function DashboardShell() {
     createLessonMutation.mutate();
   };
 
-  const handleInlineCreateLesson = (e?: FormEvent) => {
+  const handleInlineCreateLesson = (e?: FormEvent): boolean => {
     e?.preventDefault();
     setCreateUrlError(null);
     const trimmed = newSourceUrl.trim();
     if (!trimmed) {
       setCreateUrlError(t("Please paste a video link.", "Vui lòng dán link video."));
-      return;
+      return false;
     }
     let parsed: URL;
     try {
@@ -818,13 +819,13 @@ export function DashboardShell() {
           "Đường dẫn không hợp lệ. Vui lòng dán đầy đủ link bắt đầu bằng https://.",
         ),
       );
-      return;
+      return false;
     }
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       setCreateUrlError(
         t("Only http:// or https:// links are supported.", "Chỉ hỗ trợ đường dẫn http:// hoặc https://."),
       );
-      return;
+      return false;
     }
     const host = parsed.hostname.toLowerCase();
     const path = parsed.pathname.toLowerCase();
@@ -844,7 +845,7 @@ export function DashboardShell() {
           "Link không phải YouTube — hãy dán link YouTube hoặc chọn đúng nguồn bên dưới.",
         ),
       );
-      return;
+      return false;
     }
     if (inlinePlatform === "tiktok" && !isTikTokHost) {
       setCreateUrlError(
@@ -853,7 +854,7 @@ export function DashboardShell() {
           "Vui lòng dán đúng link video TikTok (tiktok.com/.../video/... hoặc vt.tiktok.com/...).",
         ),
       );
-      return;
+      return false;
     }
     if (inlinePlatform === "facebook" && !isFacebookHost) {
       setCreateUrlError(
@@ -862,12 +863,13 @@ export function DashboardShell() {
           "Chỉ hỗ trợ link Facebook Reel (facebook.com/reel/... hoặc fb.watch/...).",
         ),
       );
-      return;
+      return false;
     }
 
     setLessonScope("mine");
     setImportMode(inlinePlatform);
     createLessonMutation.mutate();
+    return true;
   };
 
   const handleSaveSettingsSubmit = (e: FormEvent) => {
@@ -2262,8 +2264,9 @@ export function DashboardShell() {
                       >
                         <form
                           onSubmit={(e) => {
-                            handleInlineCreateLesson(e);
-                            if (newSourceUrl.trim()) setMobileAiLessonOpen(false);
+                            if (handleInlineCreateLesson(e)) {
+                              setMobileAiLessonOpen(false);
+                            }
                           }}
                           onClick={(e) => e.stopPropagation()}
                           className="luma-card w-full max-w-xl p-5 sm:p-6 space-y-4 shadow-2xl border luma-pop-in"
@@ -2521,10 +2524,13 @@ export function DashboardShell() {
                             const dur = lesson.durationSeconds
                               ? `${Math.floor(lesson.durationSeconds / 60)}:${Math.floor(lesson.durationSeconds % 60).toString().padStart(2, "0")}`
                               : "";
+                            const isDeleting = deletingLessonIds.includes(lesson.id);
                             return (
                               <div
                                 key={lesson.id}
-                                className="luma-card luma-card-interactive p-3 flex flex-col justify-between gap-3"
+                                className={`luma-card luma-card-interactive p-3 flex flex-col justify-between gap-3 transition-all duration-300 ease-out ${
+                                  isDeleting ? "opacity-0 scale-95 -translate-y-1 pointer-events-none" : "opacity-100 scale-100"
+                                }`}
                               >
                                 <div className="space-y-2.5">
                                   {/* Padded Rounded Thumbnail */}
@@ -3291,9 +3297,16 @@ export function DashboardShell() {
         onCancel={() => setPendingDeleteLesson(null)}
         onConfirm={() => {
           if (!pendingDeleteLesson) return;
-          deleteLessonMutation.mutate(pendingDeleteLesson.id, {
-            onSettled: () => setPendingDeleteLesson(null),
-          });
+          const targetId = pendingDeleteLesson.id;
+          setPendingDeleteLesson(null);
+          setDeletingLessonIds((prev) => [...prev, targetId]);
+          window.setTimeout(() => {
+            deleteLessonMutation.mutate(targetId, {
+              onSettled: () => {
+                setDeletingLessonIds((prev) => prev.filter((id) => id !== targetId));
+              },
+            });
+          }, 240);
         }}
       />
 
