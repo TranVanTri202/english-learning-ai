@@ -242,11 +242,56 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
   const activeSentence =
     sentences[Math.min(currentIdx, Math.max(0, sentences.length - 1))];
 
-  // Reset auto-translated subtitle cache when switching lessons
+  // Reset auto-translated subtitle cache when switching lessons & restore saved progress
+  const restoredLessonRef = useRef<string | null>(null);
   useEffect(() => {
     setAutoViTranslations({});
     requestedViIdsRef.current = new Set();
+    restoredLessonRef.current = null;
   }, [lessonId]);
+
+  useEffect(() => {
+    if (sentences.length === 0 || restoredLessonRef.current === lessonId) return;
+    restoredLessonRef.current = lessonId;
+    try {
+      const raw = window.localStorage.getItem(`luma_listening_state_${lessonId}`);
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          currentIdx?: number;
+          completedSentences?: Record<string, boolean>;
+          solvedTexts?: Record<string, string>;
+        };
+        if (saved.completedSentences) {
+          setCompletedSentences((prev) => ({ ...saved.completedSentences, ...prev }));
+        }
+        if (saved.solvedTexts) {
+          setSolvedTexts((prev) => ({ ...saved.solvedTexts, ...prev }));
+        }
+        if (typeof saved.currentIdx === "number" && saved.currentIdx >= 0) {
+          const safeIdx = Math.min(saved.currentIdx, sentences.length - 1);
+          setCurrentIdx(safeIdx);
+          const targetStart = sentences[safeIdx]?.startMs;
+          if (typeof targetStart === "number") {
+            setCurrentTimeMs(targetStart);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [lessonId, sentences]);
+
+  useEffect(() => {
+    if (restoredLessonRef.current !== lessonId || sentences.length === 0) return;
+    try {
+      window.localStorage.setItem(
+        `luma_listening_state_${lessonId}`,
+        JSON.stringify({ currentIdx, completedSentences, solvedTexts }),
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [lessonId, sentences.length, currentIdx, completedSentences, solvedTexts]);
 
   // Continuous YouTube / video subtitle translation with lookahead prefetch
   // Priority: IndexedDB Cache -> Chrome Translator API -> Backend quick-translate batch
@@ -1760,6 +1805,29 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 />
               )}
 
+              {(mode === "FILL_BLANKS" || mode === "DICTATION") &&
+                (Boolean(completedSentences[activeSentence.sentenceId]) || checkResult?.isCorrect) &&
+                (activeSentence.viText || autoViTranslations[activeSentence.sentenceId]) && (
+                  <div
+                    className="rounded-xl border px-3.5 py-2.5 text-[13.5px] leading-relaxed flex items-start gap-2"
+                    style={{
+                      backgroundColor: "var(--status-success-soft)",
+                      borderColor: "var(--status-success)",
+                      color: "var(--status-success-text)",
+                    }}
+                  >
+                    <span className="font-bold shrink-0">✓</span>
+                    <div>
+                      <span className="font-semibold mr-1.5">
+                        {t("Vietnamese:", "Nghĩa tiếng Việt:")}
+                      </span>
+                      <span>
+                        {activeSentence.viText || autoViTranslations[activeSentence.sentenceId]}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
               {mode === "LISTEN_AND_REPEAT" && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -2167,15 +2235,36 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                   }}
                   className="w-full text-left p-3 rounded-xl border transition-colors space-y-1 cursor-pointer"
                   style={{
-                    borderColor: isCurrent ? "var(--brand-primary)" : "var(--border-subtle)",
-                    backgroundColor: isCurrent ? "var(--brand-primary-soft)" : "var(--bg-canvas)",
+                    borderColor: isSolved
+                      ? "var(--status-success)"
+                      : isCurrent
+                        ? "var(--brand-primary)"
+                        : "var(--border-subtle)",
+                    backgroundColor: isSolved
+                      ? "var(--status-success-soft)"
+                      : isCurrent
+                        ? "var(--brand-primary-soft)"
+                        : "var(--bg-canvas)",
                   }}
                 >
                   <div
                     className="flex items-center justify-between text-[11px]"
-                    style={{ color: "var(--text-muted)" }}
+                    style={{ color: isSolved ? "var(--status-success-text)" : "var(--text-muted)" }}
                   >
-                    <span className="font-semibold">#{idx + 1}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold">#{idx + 1}</span>
+                      {isSolved && (
+                        <span
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-bold"
+                          style={{
+                            backgroundColor: "var(--status-success)",
+                            color: "#ffffff",
+                          }}
+                        >
+                          ✓ {t("Done", "Đã xong")}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2">
                       {!hideTextForExercise && (
                         <ShadowingButton
