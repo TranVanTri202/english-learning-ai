@@ -124,12 +124,12 @@ export function DashboardShell() {
   const [lessonSearch, setLessonSearch] = useState("");
   const [lessonScope, setLessonScope] = useState<"mine" | "community">("mine");
   const [lessonTypeFilter, setLessonTypeFilter] = useState<
-    "ALL" | "YOUTUBE_EMBED" | "UPLOAD_MP3" | "UPLOAD_MP4" | "DIRECT_URL"
+    "ALL" | "YOUTUBE" | "FACEBOOK" | "TIKTOK"
   >("ALL");
   const [toast, setToast] = useState<string | null>(null);
 
   // Create Lesson form state
-  const [importMode, setImportMode] = useState<"youtube" | "url">("youtube");
+  const [importMode, setImportMode] = useState<"youtube" | "facebook" | "tiktok">("youtube");
   const [inlinePlatform, setInlinePlatform] = useState<"youtube" | "tiktok" | "facebook">("youtube");
   const [mobileAiLessonOpen, setMobileAiLessonOpen] = useState(false);
   const [vocabResetSignal, setVocabResetSignal] = useState(0);
@@ -771,27 +771,27 @@ export function DashboardShell() {
       setCreateUrlError(
         t(
           "Please paste a valid YouTube link (youtube.com/watch?v=..., youtu.be/..., or youtube.com/shorts/...).",
-          "Vui lòng dán đúng link YouTube (youtube.com/watch?v=..., youtu.be/... hoặc youtube.com/shorts/...).",
+          "Bạn đang chọn YouTube — vui lòng dán đúng link YouTube (youtube.com/watch?v=..., youtu.be/... hoặc youtube.com/shorts/...).",
         ),
       );
       return;
     }
 
-    if (importMode === "url" && isYouTubeHost) {
+    if (importMode === "facebook" && !isFacebookReelValid) {
       setCreateUrlError(
         t(
-          "This is a YouTube link — please switch to the YouTube tab above.",
-          "Đây là link YouTube — bạn hãy chuyển sang tab YouTube ở trên nhé.",
+          "Please paste a valid Facebook Reel link (facebook.com/reel/... or fb.watch/...).",
+          "Bạn đang chọn Facebook Reel — vui lòng dán đúng link Facebook Reel (facebook.com/reel/... hoặc fb.watch/...).",
         ),
       );
       return;
     }
 
-    if (importMode === "url" && !isTikTokValid && !isFacebookReelValid) {
+    if (importMode === "tiktok" && !isTikTokValid) {
       setCreateUrlError(
         t(
-          "Only TikTok video links (tiktok.com/.../video/...) and Facebook Reels (facebook.com/reel/... or fb.watch/...) are supported.",
-          "Chỉ hỗ trợ link video TikTok (tiktok.com/.../video/...) hoặc Facebook Reel (facebook.com/reel/..., fb.watch/...).",
+          "Please paste a valid TikTok video link (tiktok.com/.../video/... or vt.tiktok.com/...).",
+          "Bạn đang chọn TikTok — vui lòng dán đúng link video TikTok (tiktok.com/.../video/... hoặc vt.tiktok.com/...).",
         ),
       );
       return;
@@ -866,7 +866,7 @@ export function DashboardShell() {
     }
 
     setLessonScope("mine");
-    setImportMode(inlinePlatform === "youtube" ? "youtube" : "url");
+    setImportMode(inlinePlatform);
     createLessonMutation.mutate();
   };
 
@@ -1691,7 +1691,7 @@ export function DashboardShell() {
                 <h2 className="text-xl font-bold">{t("Create New Lesson", "Tạo bài học mới")}</h2>
 
                 <div
-                  className="grid grid-cols-2 p-1 rounded-xl gap-1"
+                  className="grid grid-cols-3 p-1 rounded-xl gap-1"
                   style={{ backgroundColor: "var(--bg-elevated)" }}
                 >
                   <button
@@ -1711,16 +1711,30 @@ export function DashboardShell() {
                   <button
                     type="button"
                     onClick={() => {
-                      setImportMode("url");
+                      setImportMode("facebook");
                       setCreateUrlError(null);
                     }}
                     className="py-2 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
                     style={{
-                      backgroundColor: importMode === "url" ? "var(--bg-surface)" : "transparent",
+                      backgroundColor: importMode === "facebook" ? "var(--bg-surface)" : "transparent",
                     }}
                   >
                     <Link2 className="w-4 h-4" />
-                    <span>{t("TikTok / Facebook Reel", "TikTok / Facebook Reel")}</span>
+                    <span>Facebook Reel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImportMode("tiktok");
+                      setCreateUrlError(null);
+                    }}
+                    className="py-2 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5"
+                    style={{
+                      backgroundColor: importMode === "tiktok" ? "var(--bg-surface)" : "transparent",
+                    }}
+                  >
+                    <Link2 className="w-4 h-4" />
+                    <span>TikTok</span>
                   </button>
                 </div>
 
@@ -1744,11 +1758,18 @@ export function DashboardShell() {
                           "YouTube: Ưu tiên video tiếng Anh có phụ đề (CC) như TED-Ed, BBC Learning English, Podcast hoặc Shorts.",
                         )}
                       </li>
+                    ) : importMode === "facebook" ? (
+                      <li>
+                        {t(
+                          "Facebook Reel: Paste a public English Reel link (facebook.com/reel/... or fb.watch/...).",
+                          "Facebook Reel: Dán link Facebook Reel tiếng Anh công khai (facebook.com/reel/... hoặc fb.watch/...).",
+                        )}
+                      </li>
                     ) : (
                       <li>
                         {t(
-                          "TikTok / Facebook Reel: Public English video links (tiktok.com/.../video/..., facebook.com/reel/..., fb.watch/...).",
-                          "TikTok / Facebook Reel: Chỉ hỗ trợ link video tiếng Anh công khai (tiktok.com/.../video/..., facebook.com/reel/..., fb.watch/...).",
+                          "TikTok: Paste a public English TikTok video link (tiktok.com/.../video/... or vt.tiktok.com/...).",
+                          "TikTok: Dán link video TikTok tiếng Anh công khai (tiktok.com/.../video/... hoặc vt.tiktok.com/...).",
                         )}
                       </li>
                     )}
@@ -1891,7 +1912,19 @@ export function DashboardShell() {
                 const filteredLessons =
                   lessonTypeFilter === "ALL"
                     ? [...allLessons].sort((a, b) => a.sourceType.localeCompare(b.sourceType))
-                    : allLessons.filter((l) => l.sourceType === lessonTypeFilter);
+                    : lessonTypeFilter === "YOUTUBE"
+                      ? allLessons.filter((l) => l.sourceType === "YOUTUBE_EMBED")
+                      : lessonTypeFilter === "FACEBOOK"
+                        ? allLessons.filter(
+                            (l) =>
+                              l.sourceType === "DIRECT_URL" &&
+                              Boolean(l.sourceUrl && /(facebook\.com|fb\.watch)/i.test(l.sourceUrl)),
+                          )
+                        : allLessons.filter(
+                            (l) =>
+                              l.sourceType === "DIRECT_URL" &&
+                              Boolean(l.sourceUrl && /tiktok\.com/i.test(l.sourceUrl)),
+                          );
 
                 const completedLessonsCount = myLessons.filter((l) => l.progressPercent >= 100).length;
                 const listeningGoal = 5;
@@ -2275,7 +2308,7 @@ export function DashboardShell() {
                                   type="button"
                                   onClick={() => {
                                     setInlinePlatform(plat.id);
-                                    setImportMode(plat.id === "youtube" ? "youtube" : "url");
+                                    setImportMode(plat.id);
                                     if (createUrlError) setCreateUrlError(null);
                                   }}
                                   className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-bold transition hover:opacity-95"
@@ -2310,27 +2343,15 @@ export function DashboardShell() {
                                 type="url"
                                 value={newSourceUrl}
                                 onChange={(e) => {
-                                  const val = e.target.value;
-                                  setNewSourceUrl(val);
+                                  setNewSourceUrl(e.target.value);
                                   if (createUrlError) setCreateUrlError(null);
-                                  const lower = val.toLowerCase();
-                                  if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
-                                    setInlinePlatform("youtube");
-                                    setImportMode("youtube");
-                                  } else if (lower.includes("tiktok.com")) {
-                                    setInlinePlatform("tiktok");
-                                    setImportMode("url");
-                                  } else if (lower.includes("facebook.com") || lower.includes("fb.watch")) {
-                                    setInlinePlatform("facebook");
-                                    setImportMode("url");
-                                  }
                                 }}
                                 placeholder={
                                   inlinePlatform === "youtube"
                                     ? t("Paste YouTube link (youtube.com/watch?v=...)", "Dán link YouTube (youtube.com/watch?v=...)")
                                     : inlinePlatform === "tiktok"
                                       ? t("Paste TikTok link (tiktok.com/@.../video/...)", "Dán link TikTok (tiktok.com/@.../video/...)")
-                                      : t("Paste Facebook video/reel link...", "Dán link video / reel Facebook...")
+                                      : t("Paste Facebook Reel link (facebook.com/reel/...)", "Dán link Facebook Reel (facebook.com/reel/...)")
                                 }
                                 className="w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-[13px] outline-none transition focus:border-[var(--brand-primary)]"
                                 style={{
@@ -2412,8 +2433,9 @@ export function DashboardShell() {
                             {(
                               [
                                 { id: "ALL", label: t("All", "Tất cả") },
-                                { id: "YOUTUBE_EMBED", label: "YouTube" },
-                                { id: "DIRECT_URL", label: "TikTok / FB / URL" },
+                                { id: "YOUTUBE", label: "YouTube" },
+                                { id: "FACEBOOK", label: "Facebook Reel" },
+                                { id: "TIKTOK", label: "TikTok" },
                               ] as const
                             ).map((tab) => {
                               const active = lessonTypeFilter === tab.id;
