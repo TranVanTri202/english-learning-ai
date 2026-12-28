@@ -1,9 +1,16 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 
+export interface CaptionWord {
+  word: string;
+  startMs: number;
+  endMs: number;
+}
+
 export interface CaptionSegment {
   startMs: number;
   endMs: number;
   text: string;
+  words?: CaptionWord[];
 }
 
 function parseTimestampToMs(raw: string): number {
@@ -119,6 +126,7 @@ export class YouTubeService {
           .replace(/♪+/g, "")
           .replace(/\s+/g, " ")
           .trim(),
+        words: s.words?.filter((w) => w.word.trim().length > 0),
       }))
       .filter((s) => s.text.length > 0)
       .sort((a, b) => a.startMs - b.startMs);
@@ -142,7 +150,31 @@ export class YouTubeService {
         .filter(Boolean);
 
       if (parts.length <= 1) {
-        pieces.push({ startMs: seg.startMs, endMs: seg.endMs, text });
+        pieces.push({
+          startMs: seg.words?.[0]?.startMs ?? seg.startMs,
+          endMs: seg.words?.[seg.words.length - 1]?.endMs ?? seg.endMs,
+          text,
+          words: seg.words,
+        });
+        continue;
+      }
+
+      // If word-level timestamps exist, slice them directly instead of guessing by character ratio
+      if (seg.words && seg.words.length > 0) {
+        let wordIdx = 0;
+        for (const part of parts) {
+          const tokenCount = part.split(/\s+/).filter(Boolean).length;
+          const partWords = seg.words.slice(wordIdx, wordIdx + tokenCount);
+          wordIdx += tokenCount;
+          if (partWords.length > 0) {
+            pieces.push({
+              startMs: partWords[0]!.startMs,
+              endMs: Math.max(partWords[0]!.startMs + 150, partWords[partWords.length - 1]!.endMs),
+              text: part,
+              words: partWords,
+            });
+          }
+        }
         continue;
       }
 
@@ -165,6 +197,7 @@ export class YouTubeService {
     // 2. Merge consecutive pieces until a sentence-ending punctuation mark (. ? !)
     const sentences: CaptionSegment[] = [];
     let bufferText: string[] = [];
+    let bufferWords: CaptionWord[] = [];
     let bufferStartMs: number | null = null;
     let bufferEndMs = 0;
 
@@ -189,13 +222,17 @@ export class YouTubeService {
       if (bufferText.length === 0 || bufferStartMs === null) return;
       const text = normalizeCaptionCase(bufferText.join(" "));
       if (text) {
+        const tightStart = bufferWords[0]?.startMs ?? bufferStartMs;
+        const tightEnd = bufferWords[bufferWords.length - 1]?.endMs ?? bufferEndMs;
         sentences.push({
-          startMs: bufferStartMs,
-          endMs: Math.max(bufferEndMs, bufferStartMs + 500),
+          startMs: tightStart,
+          endMs: Math.max(tightEnd, tightStart + 250),
           text,
+          words: bufferWords.length > 0 ? bufferWords : undefined,
         });
       }
       bufferText = [];
+      bufferWords = [];
       bufferStartMs = null;
       bufferEndMs = 0;
     };
@@ -208,11 +245,14 @@ export class YouTubeService {
         bufferStartMs = piece.startMs;
       }
       bufferText.push(piece.text);
+      if (piece.words && piece.words.length > 0) {
+        bufferWords.push(...piece.words);
+      }
       bufferEndMs = Math.max(bufferEndMs, piece.endMs);
 
       const wordCount = bufferText.join(" ").split(/\s+/).length;
       const durationMs = bufferEndMs - bufferStartMs;
-      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 10 || durationMs >= 5000) {
+      if (/[.!?]["')\]]*$/.test(piece.text) || wordCount >= 18 || durationMs >= 7000) {
         flush();
       }
     }
@@ -223,7 +263,7 @@ export class YouTubeService {
       const curr = sentences[i]!;
       const next = sentences[i + 1]!;
       if (next.startMs > curr.startMs && curr.endMs > next.startMs) {
-        curr.endMs = Math.max(curr.startMs + 350, next.startMs);
+        curr.endMs = next.startMs;
       }
     }
 
@@ -291,18 +331,11 @@ export class YouTubeService {
     }
 
     if (body.trimStart().startsWith("WEBVTT")) {
-      return this.mergeSegmentsIntoSentences(this.parseSrtOrVtt(body));
+      return this.parseSrtOrVtt(body);
     }
 
-    // Parse YouTube timedtext XML (<p t="startMs" d="durMs">...</p>)
-    const segments: CaptionSegment[] = [];
-    const pRegex = /<p\s+t="(\d+)"(?:\s+d="(\d+)")?[^>]*>([\s\S]*?)<\/p>/g;
-    let match: RegExpExecArray | null;
-    while ((match = pRegex.exec(body)) !== null) {
-      const startMs = Number(match[1]);
-      const durMs = Number(match[2] ?? "3000");
-      const text = (match[3] ?? "")
-        .replace(/<[^>]+>/g, "")
+    const decodeEntities = (raw: string): string =>
+      raw
         .replace(/&#39;/g, "'")
         .replace(/&quot;/g, '"')
         .replace(/&amp;/g, "&")
@@ -312,11 +345,51 @@ export class YouTubeService {
         .replace(/\s+/g, " ")
         .trim();
 
+    // Parse YouTube timedtext XML (<p t="startMs" d="durMs">...</p>)
+    // Preserve word-level <s t="offsetMs">word</s> millisecond timestamps when available!
+    const segments: CaptionSegment[] = [];
+    const pRegex = /<p\s+t="(\d+)"(?:\s+d="(\d+)")?[^>]*>([\s\S]*?)<\/p>/g;
+    const sRegex = /<s(?:\s+[^>]*?t="(\d+)"[^>]*)?[^>]*>([\s\S]*?)<\/s>/g;
+    let match: RegExpExecArray | null;
+    while ((match = pRegex.exec(body)) !== null) {
+      const startMs = Number(match[1]);
+      const durMs = Number(match[2] ?? "3000");
+      const innerHtml = match[3] ?? "";
+      const pEndMs = startMs + Math.max(500, durMs);
+
+      const rawWords: Array<{ word: string; startMs: number }> = [];
+      let sMatch: RegExpExecArray | null;
+      sRegex.lastIndex = 0;
+      while ((sMatch = sRegex.exec(innerHtml)) !== null) {
+        const offsetMs = sMatch[1] ? Number(sMatch[1]) : 0;
+        const wordText = decodeEntities(sMatch[2] ?? "");
+        if (wordText) {
+          for (const token of wordText.split(/\s+/).filter(Boolean)) {
+            rawWords.push({ word: token, startMs: startMs + offsetMs });
+          }
+        }
+      }
+
+      const words: CaptionWord[] | undefined =
+        rawWords.length > 0
+          ? rawWords.map((rw, idx) => {
+              const nextStart = rawWords[idx + 1]?.startMs;
+              const endMs =
+                nextStart !== undefined && nextStart > rw.startMs
+                  ? Math.min(nextStart, pEndMs)
+                  : Math.max(rw.startMs + 150, pEndMs);
+              return { word: rw.word, startMs: rw.startMs, endMs };
+            })
+          : undefined;
+
+      const text = decodeEntities(innerHtml.replace(/<[^>]+>/g, ""));
+
       if (text) {
         segments.push({
-          startMs,
-          endMs: startMs + Math.max(500, durMs),
+          startMs: words?.[0]?.startMs ?? startMs,
+          endMs: words?.[words.length - 1]?.endMs ?? pEndMs,
           text,
+          words,
         });
       }
     }

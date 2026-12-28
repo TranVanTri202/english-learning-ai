@@ -103,7 +103,7 @@ export function YouTubePlayer({
               if (intervalRef.current) clearInterval(intervalRef.current);
               intervalRef.current = setInterval(() => {
                 onTimeUpdateMs(Math.round(player.getCurrentTime() * 1000));
-              }, 50);
+              }, 20);
             } else if (intervalRef.current) {
               clearInterval(intervalRef.current);
               intervalRef.current = null;

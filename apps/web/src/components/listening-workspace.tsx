@@ -346,7 +346,9 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
         return;
       }
       setCurrentTimeMs(target.startMs);
-      const preRollMs = isYouTube ? 180 : 0;
+      // Small pre-roll compensates for AAC/video seek ramp-up (~60-80ms on HTML5, ~180ms on YouTube)
+      // so the opening consonant of the first word is never clipped.
+      const preRollMs = isYouTube ? 180 : 80;
       const startSec = Math.max(0, (target.startMs - preRollMs) / 1000);
 
       if (isYouTube && ytControlsRef.current) {
@@ -493,16 +495,38 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
     return () => window.cancelAnimationFrame(frameId);
   }, [currentIdx, mode, subtitleLayout, scrollToCenterActive]);
 
+  // High-precision ~16ms playback sync for HTML5 audio/video (Upload, Direct URL, Facebook, TikTok)
+  // so sentence stop/loop and word highlighting avoid HTML5 onTimeUpdate's ~250ms jitter.
+  useEffect(() => {
+    if (!isPlaying || isYouTube) return;
+    let rafId = 0;
+    const tick = () => {
+      const media = isRetainedVideo ? videoRef.current : audioRef.current;
+      if (media && !media.paused) {
+        setCurrentTimeMs(Math.round(media.currentTime * 1000));
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlaying, isYouTube, isRetainedVideo]);
+
   useEffect(() => {
     if (!isPlaying || !activeSentence || activeSentence.endMs === null) return;
     // In Phụ đề (LISTEN_AND_READ) mode without loop, let video play continuously while subtitles follow
     if (mode === "LISTEN_AND_READ" && !loopSentence) return;
-    // Add a small tail buffer on YouTube so the last word is never cut off early
-    const tailBufferMs = isYouTube ? 120 : 40;
-    const stopAtMs = Math.max(
-      (activeSentence.startMs ?? 0) + 300,
-      activeSentence.endMs + tailBufferMs,
-    );
+    // Compensate for player pause/seek audio-buffer latency (~120ms on YouTube iframe,
+    // ~30ms on HTML5) so playback never leaks into the onset/breath of the next sentence.
+    const rawStopAtMs = activeSentence.endMs;
+    const nextSentence = sentences[currentIdx + 1];
+    const nextGuardMs = isYouTube ? 150 : 100;
+    const cappedStopAtMs =
+      nextSentence &&
+      nextSentence.startMs !== null &&
+      nextSentence.startMs > (activeSentence.startMs ?? 0) + 250
+        ? Math.min(rawStopAtMs, nextSentence.startMs - nextGuardMs)
+        : rawStopAtMs;
+    const stopAtMs = Math.max((activeSentence.startMs ?? 0) + 250, cappedStopAtMs);
     if (currentTimeMs >= stopAtMs) {
       if (loopSentence) {
         const startMs = activeSentence.startMs ?? 0;
@@ -1946,15 +1970,9 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                           color: isCurrent ? "var(--text-primary)" : "var(--text-secondary)",
                         }}
                       >
-                        {s.tokens.map((tok, tIdx) => {
-                          const prevText = tIdx > 0 ? (s.tokens[tIdx - 1]?.display ?? "") : "";
-                          const shouldBreak =
-                            s.tokens.length > 14 &&
-                            tIdx > 0 &&
-                            (/[.,!?;]$/.test(prevText) || (tIdx % 10 === 0 && s.tokens.length - tIdx > 3));
+                        {s.tokens.map((tok) => {
                           return (
                             <span key={tok.wordIndex} className="contents">
-                              {shouldBreak && <span className="basis-full h-0" aria-hidden="true" />}
                               <span
                                 onClick={(e) => {
                                   e.stopPropagation();

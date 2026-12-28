@@ -160,7 +160,7 @@ export class LessonPipelineService {
       let transcript = lesson.transcript;
       if (!transcript && lesson.sourceType === "YOUTUBE_EMBED") {
         await this.setStage(lesson.id, jobId, "TRANSCRIBING", 55);
-        const segments = lesson.subtitleText?.trim()
+        let segments = lesson.subtitleText?.trim()
           ? this.youtube.parseSrtOrVtt(lesson.subtitleText)
           : lesson.youtubeVideoId
             ? await this.youtube.fetchPublicCaptions(lesson.youtubeVideoId)
@@ -168,6 +168,84 @@ export class LessonPipelineService {
 
         if (segments.length === 0) {
           throw new Error("No captions or subtitles found for YouTube video");
+        }
+
+        // If YouTube ASR captions lack punctuation (<30% end with . ? !) AND have
+        // real word-level millisecond timestamps, ask LLM to group by wordIndex
+        // while keeping 100% authentic millisecond timestamps deterministically.
+        const punctuatedRatio =
+          segments.filter((s) => /[.!?]["')\]]*$/.test(s.text.trim())).length /
+          segments.length;
+        const flatTimedWords = segments.flatMap((s) => s.words ?? []);
+        if (
+          punctuatedRatio < 0.3 &&
+          flatTimedWords.length >= 10 &&
+          this.configService.get<string>("OPENROUTER_API_KEY")
+        ) {
+          try {
+            const batchWordLimit = 140;
+            const refined: typeof segments = [];
+            for (let offset = 0; offset < flatTimedWords.length; offset += batchWordLimit) {
+              const slice = flatTimedWords.slice(offset, offset + batchWordLimit);
+              const llmGroups = await this.openRouter.restorePunctuationByWordIndex(
+                slice.map((w, idx) => ({ index: idx, word: w.word })),
+                { userId: lesson.userId, lessonId: lesson.id },
+              );
+
+              let cursor = 0;
+              for (const g of llmGroups) {
+                const start = Math.max(cursor, Math.min(g.startIndex, slice.length - 1));
+                const end = Math.max(start, Math.min(g.endIndex, slice.length - 1));
+                if (start > cursor) {
+                  const gapWords = slice.slice(cursor, start);
+                  refined.push({
+                    startMs: gapWords[0]!.startMs,
+                    endMs: gapWords[gapWords.length - 1]!.endMs,
+                    text: gapWords.map((w) => w.word).join(" "),
+                    words: gapWords,
+                  });
+                }
+                const groupWords = slice.slice(start, end + 1);
+                if (groupWords.length > 0) {
+                  refined.push({
+                    startMs: groupWords[0]!.startMs,
+                    endMs: Math.max(
+                      groupWords[0]!.startMs + 150,
+                      groupWords[groupWords.length - 1]!.endMs,
+                    ),
+                    text: g.text.trim(),
+                    words: groupWords,
+                  });
+                }
+                cursor = end + 1;
+              }
+              if (cursor < slice.length) {
+                const tailWords = slice.slice(cursor);
+                refined.push({
+                  startMs: tailWords[0]!.startMs,
+                  endMs: tailWords[tailWords.length - 1]!.endMs,
+                  text: tailWords.map((w) => w.word).join(" "),
+                  words: tailWords,
+                });
+              }
+            }
+
+            if (refined.length > 0) {
+              // Enforce strict 0-overlap across refined sentences
+              for (let i = 0; i < refined.length - 1; i++) {
+                const curr = refined[i]!;
+                const next = refined[i + 1]!;
+                if (next.startMs > curr.startMs && curr.endMs > next.startMs) {
+                  curr.endMs = next.startMs;
+                }
+              }
+              segments = refined;
+            }
+          } catch (segErr) {
+            this.logger.warn(
+              `Word-index punctuation restoration skipped for lesson ${lesson.id}: ${segErr instanceof Error ? segErr.message : String(segErr)}`,
+            );
+          }
         }
 
         const rawYoutubeText = segments.map((s) => s.text).join(" ");
@@ -193,16 +271,25 @@ export class LessonPipelineService {
                 endMs: seg.endMs,
                 enText: seg.text,
                 words: {
-                  create: seg.text
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .map((token, wIdx) => ({
-                      orderIndex: wIdx,
-                      word: token,
-                      normalizedWord: normalizeToken(token),
-                      startMs: null,
-                      endMs: null,
-                    })),
+                  create:
+                    seg.words && seg.words.length > 0
+                      ? seg.words.map((w, wIdx) => ({
+                          orderIndex: wIdx,
+                          word: w.word,
+                          normalizedWord: normalizeToken(w.word),
+                          startMs: w.startMs,
+                          endMs: w.endMs,
+                        }))
+                      : seg.text
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .map((token, wIdx) => ({
+                            orderIndex: wIdx,
+                            word: token,
+                            normalizedWord: normalizeToken(token),
+                            startMs: null,
+                            endMs: null,
+                          })),
                 },
               })),
             },

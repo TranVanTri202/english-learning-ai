@@ -154,14 +154,19 @@ export class MediaController {
     }
 
     const streamUrl = await this.urlSecurityService.resolveSocialStreamUrl(lesson.sourceUrl);
-    const upstreamHeaders: Record<string, string> = {};
+    const upstreamHeaders: Record<string, string> = {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    };
     if (range) {
       upstreamHeaders["Range"] = range;
     }
 
     const upstream = await fetch(streamUrl, { headers: upstreamHeaders });
     if (!upstream.ok || !upstream.body) {
-      throw new NotFoundException("Upstream social video stream unavailable");
+      throw new NotFoundException(
+        `Upstream social video stream unavailable (HTTP ${upstream.status})`,
+      );
     }
 
     res.status(upstream.status);

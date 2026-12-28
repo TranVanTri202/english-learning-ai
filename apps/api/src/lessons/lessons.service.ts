@@ -227,6 +227,26 @@ export class LessonsService {
   async importFromUrl(userId: string, dto: ImportUrlLessonDto): Promise<LessonDto> {
     const maxBytes = Number(process.env.MAX_UPLOAD_MB ?? "100") * 1024 * 1024;
     const parsed = await this.urlSecurity.assertDirectMediaUrl(dto.sourceUrl, maxBytes);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+    const isTikTokValid =
+      (host === "tiktok.com" || host.endsWith(".tiktok.com")) &&
+      (host.startsWith("vm.") ||
+        host.startsWith("vt.") ||
+        path.includes("/video/") ||
+        path.includes("/t/"));
+    const isFacebookReelValid =
+      host === "fb.watch" ||
+      ((host === "facebook.com" || host.endsWith(".facebook.com")) &&
+        (path.startsWith("/reel/") ||
+          path.startsWith("/reels/") ||
+          path.startsWith("/share/r/") ||
+          path.startsWith("/share/v/")));
+    if (!isTikTokValid && !isFacebookReelValid) {
+      throw new BadRequestException(
+        "Chỉ hỗ trợ link video TikTok (tiktok.com/.../video/...) hoặc Facebook Reel (facebook.com/reel/..., fb.watch/...).",
+      );
+    }
     let resolvedTitle = dto.title?.trim();
     if (!resolvedTitle && this.urlSecurity.isSocialVideoUrl(dto.sourceUrl)) {
       resolvedTitle = (await this.urlSecurity.getSocialVideoTitle(dto.sourceUrl)) ?? undefined;

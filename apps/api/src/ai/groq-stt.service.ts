@@ -36,7 +36,7 @@ export function normalizeToken(token: string): string {
 
 @Injectable()
 export class GroqSttService {
-  private readonly model = "whisper-large-v3-turbo";
+  private readonly model = "whisper-large-v3";
 
   constructor(
     private readonly configService: ConfigService,
@@ -64,54 +64,97 @@ export class GroqSttService {
       }));
 
       if (data.segments.length > 0) {
+        // Sequential cursor across chunkWords prevents adjacent segments from
+        // stealing each other's boundary words and yields millisecond-tight edges.
+        let globalWordCursor = 0;
+
         for (const seg of data.segments) {
           const segStartMs = Math.round(seg.start * 1000) + offsetMs;
           const segEndMs = Math.round(seg.end * 1000) + offsetMs;
-          const segWords = chunkWords.filter(
-            (w) =>
-              w.startMs !== null &&
-              w.startMs >= segStartMs - 100 &&
-              (w.endMs ?? w.startMs) <= segEndMs + 250,
-          );
-
           const textTokens = seg.text.trim().split(/\s+/).filter(Boolean);
-          let alignedWords: MergedWordTimestamp[];
-          if (segWords.length === textTokens.length && segWords.length > 0) {
-            alignedWords = segWords;
-          } else {
-            // Preserve every word from seg.text so words are never dropped when
-            // Whisper word timestamps slightly exceed segment boundaries.
-            let cursor = 0;
-            alignedWords = textTokens.map((token) => {
-              const norm = normalizeToken(token);
-              let matched: MergedWordTimestamp | undefined;
-              for (let j = cursor; j < Math.min(segWords.length, cursor + 3); j++) {
-                if (segWords[j] && segWords[j]!.normalizedWord === norm) {
-                  matched = segWords[j];
-                  cursor = j + 1;
-                  break;
-                }
-              }
-              return {
-                word: token,
-                normalizedWord: norm,
-                startMs: matched?.startMs ?? null,
-                endMs: matched?.endMs ?? null,
-              };
-            });
+
+          // Advance cursor past any words clearly before this segment
+          while (
+            globalWordCursor < chunkWords.length &&
+            chunkWords[globalWordCursor]!.endMs !== null &&
+            chunkWords[globalWordCursor]!.endMs! < segStartMs - 120
+          ) {
+            globalWordCursor++;
           }
 
-          segments.push({
-            startMs: segStartMs,
-            endMs: segEndMs,
-            text: seg.text.trim(),
-            words: alignedWords,
+          const alignedWords: MergedWordTimestamp[] = textTokens.map((token) => {
+            const norm = normalizeToken(token);
+            let matched: MergedWordTimestamp | undefined;
+            const searchLimit = Math.min(chunkWords.length, globalWordCursor + 4);
+            for (let j = globalWordCursor; j < searchLimit; j++) {
+              const candidate = chunkWords[j]!;
+              if (
+                candidate.startMs !== null &&
+                candidate.startMs <= segEndMs + 300 &&
+                candidate.normalizedWord === norm
+              ) {
+                matched = candidate;
+                globalWordCursor = j + 1;
+                break;
+              }
+            }
+            return {
+              word: token,
+              normalizedWord: norm,
+              startMs: matched?.startMs ?? null,
+              endMs: matched?.endMs ?? null,
+            };
           });
+
+          // Split multi-sentence Whisper segments into crisp single sentences using
+          // real word-level punctuation (. ? !) and natural speech pauses (>= 500ms).
+          const subBuckets: MergedWordTimestamp[][] = [];
+          let currentBucket: MergedWordTimestamp[] = [];
+
+          for (let wi = 0; wi < alignedWords.length; wi++) {
+            const w = alignedWords[wi]!;
+            const prev = currentBucket[currentBucket.length - 1];
+            if (
+              prev &&
+              prev.endMs !== null &&
+              w.startMs !== null &&
+              w.startMs - prev.endMs >= 500 &&
+              currentBucket.length >= 2
+            ) {
+              subBuckets.push(currentBucket);
+              currentBucket = [];
+            }
+            currentBucket.push(w);
+            const isAbbrev = /^(mr|mrs|ms|dr|prof|st|vs|etc)\.$/i.test(w.word);
+            if (!isAbbrev && /[.!?]["')\]]*$/.test(w.word)) {
+              subBuckets.push(currentBucket);
+              currentBucket = [];
+            }
+          }
+          if (currentBucket.length > 0) {
+            subBuckets.push(currentBucket);
+          }
+
+          for (const bucket of subBuckets) {
+            const firstTimed = bucket.find((w) => w.startMs !== null);
+            const lastTimed = [...bucket].reverse().find((w) => w.endMs !== null);
+            const tightStartMs = firstTimed?.startMs ?? segStartMs;
+            const tightEndMs = Math.max(
+              tightStartMs + 150,
+              lastTimed?.endMs ?? segEndMs,
+            );
+            segments.push({
+              startMs: tightStartMs,
+              endMs: tightEndMs,
+              text: bucket.map((w) => w.word).join(" ").trim(),
+              words: bucket,
+            });
+          }
         }
       } else if (data.text.trim()) {
         segments.push({
-          startMs: null,
-          endMs: null,
+          startMs: chunkWords[0]?.startMs ?? null,
+          endMs: chunkWords[chunkWords.length - 1]?.endMs ?? null,
           text: data.text.trim(),
           words:
             chunkWords.length > 0
@@ -127,6 +170,21 @@ export class GroqSttService {
                     endMs: null,
                   })),
         });
+      }
+    }
+
+    // Clamp adjacent segments so a sentence's endMs never bleeds into the next sentence's startMs
+    for (let i = 0; i < segments.length - 1; i++) {
+      const curr = segments[i]!;
+      const next = segments[i + 1]!;
+      if (
+        curr.startMs !== null &&
+        curr.endMs !== null &&
+        next.startMs !== null &&
+        next.startMs > curr.startMs &&
+        curr.endMs > next.startMs
+      ) {
+        curr.endMs = next.startMs;
       }
     }
 

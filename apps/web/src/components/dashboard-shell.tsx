@@ -754,10 +754,18 @@ export function DashboardShell() {
     }
 
     const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
     const isYouTubeHost =
       host === "youtu.be" ||
       host === "youtube.com" ||
       host.endsWith(".youtube.com");
+    const isTikTokValid =
+      (host === "tiktok.com" || host.endsWith(".tiktok.com")) &&
+      (host.startsWith("vm.") || host.startsWith("vt.") || path.includes("/video/") || path.includes("/t/"));
+    const isFacebookReelValid =
+      host === "fb.watch" ||
+      ((host === "facebook.com" || host.endsWith(".facebook.com")) &&
+        (path.startsWith("/reel/") || path.startsWith("/reels/") || path.startsWith("/share/r/") || path.startsWith("/share/v/")));
 
     if (importMode === "youtube" && !isYouTubeHost) {
       setCreateUrlError(
@@ -774,6 +782,16 @@ export function DashboardShell() {
         t(
           "This is a YouTube link — please switch to the YouTube tab above.",
           "Đây là link YouTube — bạn hãy chuyển sang tab YouTube ở trên nhé.",
+        ),
+      );
+      return;
+    }
+
+    if (importMode === "url" && !isTikTokValid && !isFacebookReelValid) {
+      setCreateUrlError(
+        t(
+          "Only TikTok video links (tiktok.com/.../video/...) and Facebook Reels (facebook.com/reel/... or fb.watch/...) are supported.",
+          "Chỉ hỗ trợ link video TikTok (tiktok.com/.../video/...) hoặc Facebook Reel (facebook.com/reel/..., fb.watch/...).",
         ),
       );
       return;
@@ -809,10 +827,15 @@ export function DashboardShell() {
       return;
     }
     const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
     const isYouTubeHost = host === "youtu.be" || host === "youtube.com" || host.endsWith(".youtube.com");
-    const isTikTokHost = host === "tiktok.com" || host.endsWith(".tiktok.com");
+    const isTikTokHost =
+      (host === "tiktok.com" || host.endsWith(".tiktok.com")) &&
+      (host.startsWith("vm.") || host.startsWith("vt.") || path.includes("/video/") || path.includes("/t/"));
     const isFacebookHost =
-      host === "fb.watch" || host === "facebook.com" || host.endsWith(".facebook.com");
+      host === "fb.watch" ||
+      ((host === "facebook.com" || host.endsWith(".facebook.com")) &&
+        (path.startsWith("/reel/") || path.startsWith("/reels/") || path.startsWith("/share/r/") || path.startsWith("/share/v/")));
 
     if (inlinePlatform === "youtube" && !isYouTubeHost) {
       setCreateUrlError(
@@ -826,8 +849,8 @@ export function DashboardShell() {
     if (inlinePlatform === "tiktok" && !isTikTokHost) {
       setCreateUrlError(
         t(
-          "Please paste a valid TikTok link or switch platform.",
-          "Link không phải TikTok — hãy dán link TikTok hoặc chọn đúng nguồn bên dưới.",
+          "Please paste a valid TikTok video link (tiktok.com/.../video/... or vt.tiktok.com/...).",
+          "Vui lòng dán đúng link video TikTok (tiktok.com/.../video/... hoặc vt.tiktok.com/...).",
         ),
       );
       return;
@@ -835,8 +858,8 @@ export function DashboardShell() {
     if (inlinePlatform === "facebook" && !isFacebookHost) {
       setCreateUrlError(
         t(
-          "Please paste a valid Facebook link or switch platform.",
-          "Link không phải Facebook — hãy dán link Facebook hoặc chọn đúng nguồn bên dưới.",
+          "Please paste a valid Facebook Reel link (facebook.com/reel/... or fb.watch/...).",
+          "Chỉ hỗ trợ link Facebook Reel (facebook.com/reel/... hoặc fb.watch/...).",
         ),
       );
       return;
@@ -1697,7 +1720,7 @@ export function DashboardShell() {
                     }}
                   >
                     <Link2 className="w-4 h-4" />
-                    <span>{t("TikTok / Facebook / URL", "TikTok / Facebook / URL")}</span>
+                    <span>{t("TikTok / Facebook Reel", "TikTok / Facebook Reel")}</span>
                   </button>
                 </div>
 
@@ -1724,8 +1747,8 @@ export function DashboardShell() {
                     ) : (
                       <li>
                         {t(
-                          "TikTok / Direct URL: Direct .mp3 / .mp4 / .m4a media links or public short video URLs.",
-                          "TikTok / URL trực tiếp: Link file .mp3 / .mp4 / .m4a trực tiếp hoặc link video ngắn công khai.",
+                          "TikTok / Facebook Reel: Public English video links (tiktok.com/.../video/..., facebook.com/reel/..., fb.watch/...).",
+                          "TikTok / Facebook Reel: Chỉ hỗ trợ link video tiếng Anh công khai (tiktok.com/.../video/..., facebook.com/reel/..., fb.watch/...).",
                         )}
                       </li>
                     )}
