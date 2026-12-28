@@ -2167,7 +2167,15 @@ export function DashboardShell() {
                                   {latestReadyLesson.cefrLevel ?? "B1"}
                                 </span>
                                 <span>
-                                  {latestReadyLesson.sourceType === "YOUTUBE_EMBED" ? "YouTube" : "Video / Audio"}
+                                  {latestReadyLesson.sourceType === "YOUTUBE_EMBED"
+                                    ? "YouTube"
+                                    : latestReadyLesson.sourceUrl &&
+                                        /(facebook\.com|fb\.watch)/i.test(latestReadyLesson.sourceUrl)
+                                      ? "Facebook Reel"
+                                      : latestReadyLesson.sourceUrl &&
+                                          /tiktok\.com/i.test(latestReadyLesson.sourceUrl)
+                                        ? "TikTok"
+                                        : "Video / Audio"}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
@@ -2563,7 +2571,15 @@ export function DashboardShell() {
                                       </span>
                                       <span>·</span>
                                       <span>
-                                        {lesson.sourceType === "YOUTUBE_EMBED" ? "YouTube" : "Video URL"}
+                                        {lesson.sourceType === "YOUTUBE_EMBED"
+                                          ? "YouTube"
+                                          : lesson.sourceUrl &&
+                                              /(facebook\.com|fb\.watch)/i.test(lesson.sourceUrl)
+                                            ? "Facebook Reel"
+                                            : lesson.sourceUrl &&
+                                                /tiktok\.com/i.test(lesson.sourceUrl)
+                                              ? "TikTok"
+                                              : "Video URL"}
                                       </span>
                                     </div>
 
