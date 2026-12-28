@@ -314,6 +314,51 @@ export class UrlSecurityService {
   }
 
   private readonly socialStreamCache = new Map<string, { url: string; expiresAt: number }>();
+  private readonly socialVideoDownloads = new Map<string, Promise<void>>();
+
+  async downloadSocialVideoMp4(
+    rawUrl: string,
+    destPath: string,
+    maxBytes = 60 * 1024 * 1024,
+  ): Promise<void> {
+    if (!this.isSocialVideoUrl(rawUrl)) {
+      throw new BadRequestException("URL is not a supported TikTok/Facebook video link");
+    }
+    const existing = this.socialVideoDownloads.get(destPath);
+    if (existing) {
+      return existing;
+    }
+
+    const job = (async () => {
+      const parsed = await this.assertSafePublicUrl(rawUrl);
+      const maxMb = Math.max(10, Math.round(maxBytes / (1024 * 1024)));
+      const bin = this.resolveYtDlpBinary();
+
+      await execFileAsync(
+        bin,
+        [
+          "--no-playlist",
+          "--no-warnings",
+          "--force-overwrites",
+          "-f",
+          "best[ext=mp4]/best",
+          "--max-filesize",
+          `${maxMb}M`,
+          "-o",
+          destPath,
+          parsed.toString(),
+        ],
+        { timeout: 120_000, maxBuffer: 5 * 1024 * 1024 },
+      );
+    })();
+
+    this.socialVideoDownloads.set(destPath, job);
+    try {
+      await job;
+    } finally {
+      this.socialVideoDownloads.delete(destPath);
+    }
+  }
 
   async resolveSocialStreamUrl(rawUrl: string): Promise<string> {
     if (!this.isSocialVideoUrl(rawUrl)) {

@@ -56,6 +56,15 @@ export class MediaController {
     }
 
     const fullPath = this.storageService.resolveSafePath(asset.storagePath);
+    return this.streamFileWithRange(fullPath, asset.mimeType || defaultMime, range, res);
+  }
+
+  private streamFileWithRange(
+    fullPath: string,
+    mimeType: string,
+    range: string | undefined,
+    res: Response,
+  ): void {
     let fileSize: number;
     try {
       fileSize = statSync(fullPath).size;
@@ -64,7 +73,7 @@ export class MediaController {
     }
 
     res.setHeader("Accept-Ranges", "bytes");
-    res.setHeader("Content-Type", asset.mimeType || defaultMime);
+    res.setHeader("Content-Type", mimeType);
 
     if (range) {
       const match = /bytes=(\d+)-(\d*)/.exec(range);
@@ -153,6 +162,12 @@ export class MediaController {
       throw new NotFoundException("Video stream not available for this lesson");
     }
 
+    const cachedRelPath = `lessons/${lessonId}/video.mp4`;
+    const cachedFullPath = this.storageService.resolveSafePath(cachedRelPath);
+    if (existsSync(cachedFullPath)) {
+      return this.streamFileWithRange(cachedFullPath, "video/mp4", range, res);
+    }
+
     const streamUrl = await this.urlSecurityService.resolveSocialStreamUrl(lesson.sourceUrl);
     const upstreamHeaders: Record<string, string> = {
       "User-Agent":
@@ -164,6 +179,13 @@ export class MediaController {
 
     const upstream = await fetch(streamUrl, { headers: upstreamHeaders });
     if (!upstream.ok || !upstream.body) {
+      // TikTok CDN URLs are bound to yt-dlp's session cookie (tt_chain_token) and return 403 on raw fetch.
+      // Fall back to downloading the small MP4 once via yt-dlp and serving with HTTP Range support.
+      await this.storageService.ensureDir(`lessons/${lessonId}`);
+      await this.urlSecurityService.downloadSocialVideoMp4(lesson.sourceUrl, cachedFullPath);
+      if (existsSync(cachedFullPath)) {
+        return this.streamFileWithRange(cachedFullPath, "video/mp4", range, res);
+      }
       throw new NotFoundException(
         `Upstream social video stream unavailable (HTTP ${upstream.status})`,
       );
