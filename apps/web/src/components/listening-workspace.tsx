@@ -843,6 +843,22 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
               </span>
             </button>
           )}
+          {mode !== "LISTEN_AND_READ" && (
+            <button
+              type="button"
+              onClick={() => setMobileTranscriptOpen((v) => !v)}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold transition-colors"
+              style={{
+                backgroundColor: mobileTranscriptOpen ? "var(--brand-primary-soft)" : "var(--bg-elevated)",
+                borderColor: mobileTranscriptOpen ? "var(--brand-primary)" : "var(--border-subtle)",
+                color: mobileTranscriptOpen ? "var(--brand-primary-text)" : "var(--text-secondary)",
+              }}
+            >
+              <span>☰</span>
+              <span>{t("Transcript", "Lời thoại")}</span>
+              <span className="opacity-75">({currentIdx + 1}/{sentences.length})</span>
+            </button>
+          )}
           {mode === "FILL_BLANKS" && (
             <div
               className="flex items-center p-0.5 rounded-xl border text-[12px]"
@@ -872,9 +888,11 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
       {/* Main Workspace */}
       <div
         className={
-          mode === "LISTEN_AND_READ" && subtitleLayout === "bottom"
-            ? "max-w-3xl mx-auto w-full flex flex-col gap-2 md:gap-3"
-            : "flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-5 md:items-start"
+          mode === "LISTEN_AND_READ"
+            ? subtitleLayout === "bottom"
+              ? "max-w-3xl mx-auto w-full flex flex-col gap-2 md:gap-3"
+              : "flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-5 md:items-start"
+            : "max-w-4xl mx-auto w-full flex flex-col gap-2 md:gap-3"
         }
       >
         {/* LEFT COLUMN: Media Player + Mode Bar + Subtitles (if bottom) / Exercise */}
@@ -884,7 +902,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
               ? subtitleLayout === "bottom"
                 ? "space-y-2 md:space-y-3"
                 : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 space-y-2 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
-              : "sticky top-0 z-20 md:sticky md:top-3 md:col-span-7 lg:col-span-8 space-y-2 md:space-y-4 bg-[var(--bg-canvas)] md:bg-transparent"
+              : "space-y-2 md:space-y-3"
           }
         >
           {/* Sticky Video + Controls + Mode Tabs wrapper (pins video at top even in CC Phụ đề bottom layout!) */}
@@ -916,7 +934,13 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 />
               </div>
             ) : isRetainedVideo ? (
-              <div className="relative w-full !mt-0 aspect-video rounded-none lg:rounded-xl bg-black overflow-hidden">
+              <div
+                className={`relative w-full !mt-0 rounded-none lg:rounded-xl bg-black overflow-hidden ${
+                  mode === "LISTEN_AND_READ"
+                    ? "aspect-video"
+                    : "aspect-video md:aspect-auto md:h-[300px] lg:h-[340px]"
+                }`}
+              >
                 <video
                   ref={videoRef}
                   src={videoBlobUrl ?? undefined}
@@ -2037,11 +2061,17 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
         {/* RIGHT COLUMN (4/12 on md+): Transcript Panel (or Bottom Sheet on Mobile when opened) */}
         {mode !== "LISTEN_AND_READ" && (
+        {mobileTranscriptOpen && (
+          <div
+            className="hidden md:block fixed inset-0 z-[95] bg-black/45 backdrop-blur-[1px]"
+            onClick={() => setMobileTranscriptOpen(false)}
+          />
+        )}
         <aside
           className={
             mobileTranscriptOpen
-              ? "fixed inset-x-0 bottom-0 z-[100] h-[68vh] rounded-t-3xl border-t p-4 flex flex-col gap-3 shadow-2xl md:static md:inset-auto md:z-auto md:rounded-[20px] md:border md:col-span-5 lg:col-span-4 md:sticky md:top-3 md:h-[calc(100vh-24px)] min-h-0"
-              : "hidden md:flex md:col-span-5 lg:col-span-4 luma-card p-4 flex-col gap-3 md:sticky md:top-3 md:h-[calc(100vh-24px)] min-h-0"
+              ? "fixed inset-x-0 bottom-0 z-[100] h-[68vh] rounded-t-3xl border-t p-4 flex flex-col gap-3 shadow-2xl md:inset-y-4 md:right-4 md:left-auto md:w-[400px] md:h-auto md:rounded-2xl md:border min-h-0"
+              : "hidden"
           }
           style={
             mobileTranscriptOpen
@@ -2067,7 +2097,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
                 <button
                   type="button"
                   onClick={() => setMobileTranscriptOpen(false)}
-                  className="md:hidden px-2.5 py-1 rounded-lg border font-bold"
+                  className="px-2.5 py-1 rounded-lg border font-bold"
                   style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
                 >
                   ✕
