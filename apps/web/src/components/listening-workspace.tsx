@@ -2061,6 +2061,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
 
         {/* RIGHT COLUMN (4/12 on md+): Transcript Panel (or Bottom Sheet on Mobile when opened) */}
         {mode !== "LISTEN_AND_READ" && (
+        <>
         {mobileTranscriptOpen && (
           <div
             className="hidden md:block fixed inset-0 z-[95] bg-black/45 backdrop-blur-[1px]"
@@ -2237,6 +2238,7 @@ export function ListeningWorkspace({ lessonId, initialMode, onBack, t, onToast }
             })}
           </div>
         </aside>
+        </>
         )}
       </div>
 
